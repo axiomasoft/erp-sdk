@@ -19,6 +19,6 @@ Dart 3.12+ / Flutter 3.44 · melos 7 (pub workspaces) · drift + sqlite3 v3 · r
 
 ## Статус
 
-Канон ТЗ полный, стек запиннен (2026-06). Следующий шаг — Фаза 0 (scaffold монорепо). Критпуть Этапа 1: `utils → events → core → data → finance`.
+Канон ТЗ полный, стек запиннен (2026-06). Кодовая волна ERP-IMPL исполняется (P1 — Фаза 0, scaffold монорепо в процессе). Критпуть: `utils → events → core → data → tax → finance`. Порядок чтения для AI-исполнителей — [CLAUDE.md](CLAUDE.md).
 
 > Приватное ядро. Не для публичного распространения.
