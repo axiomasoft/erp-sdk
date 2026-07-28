@@ -1,0 +1,24 @@
+name: axioma_contracts
+description: "базовые типы, значения и контракты ядра (Result, Money, DTO, события)"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  decimal: ^3.2.4
+  freezed_annotation: ^3.1.0
+  meta: any
+
+dev_dependencies:
+  build_runner: any
+  freezed: ^3.2.5
+  test: any
+  very_good_analysis: ^10.3.0
+
+# custom_lint + axioma_lints — НЕ подключать здесь: P1.3 Scope Excluded оставляет
+# "custom-lint реализация" P1.6 целиком; преждевременное подключение здесь ломает
+# резолюцию workspace (custom_lint 0.8.1 -> cli_util ^0.4.2 конфликтует с
+# melos ^7.8.2 -> cli_util ^0.5.0 в едином workspace-lockfile). Подключает P1.6.

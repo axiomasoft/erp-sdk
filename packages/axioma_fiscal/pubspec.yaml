@@ -1,0 +1,21 @@
+name: axioma_fiscal
+description: "фискализация (54-ФЗ, ККТ)"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  axioma_core: ^0.1.0
+  axioma_tax: ^0.1.0
+
+dev_dependencies:
+  test: any
+  very_good_analysis: ^10.3.0
+
+# custom_lint + axioma_lints — НЕ подключать здесь: P1.3 Scope Excluded оставляет
+# "custom-lint реализация" P1.6 целиком; преждевременное подключение здесь ломает
+# резолюцию workspace (custom_lint 0.8.1 -> cli_util ^0.4.2 конфликтует с
+# melos ^7.8.2 -> cli_util ^0.5.0 в едином workspace-lockfile). Подключает P1.6.
