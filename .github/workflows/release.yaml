@@ -1,0 +1,21 @@
+name: release
+
+on:
+  push:
+    tags: ['sdk-v*']
+
+jobs:
+  release:
+    name: "release"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: пайплайн релиза по тегу sdk-vX.Y.Z (канон §6.2), порядок жёсткий:"
+          echo "  1) полный CI (все лейны §6.1, без selective);"
+          echo "  2) melos version уже проставил версии/CHANGELOG (conventional commits; contracts — linked);"
+          echo "  3) Copybara-экспорт contracts/ (export_contracts.yaml);"
+          echo "  4) dart pub publish 5 контрактных пакетов (pub.dev + реестр RegHub);"
+          echo "  5) compat-строка ('aifina_sdk A.B <-> модули X..Y') в release notes;"
+          echo "  6) обновление tools/api_baselines (dart_apitool extract per contract-пакет)."
+          exit 0

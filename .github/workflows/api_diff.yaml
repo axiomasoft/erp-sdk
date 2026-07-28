@@ -1,0 +1,22 @@
+name: api-diff
+
+on:
+  pull_request:        # каждый PR; после наполнения — внутренний skip при неизменённых contracts/
+  push:
+    branches: [main]
+
+concurrency:
+  group: api-diff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api_diff:
+    name: "api:diff"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: dart_apitool против tools/api_baselines (канон §6.1 лейн 6):"
+          echo "contracts/* — строгий diff (любой breaking = fail); packages/* — с --ignore-requiredness."
+          echo "Наполняется после первого экспорта baselines (первый релиз contracts, §6.2)."
+          exit 0

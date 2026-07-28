@@ -1,0 +1,17 @@
+name: export-contracts
+
+on:
+  push:
+    tags: ['sdk-v*']
+  workflow_dispatch:
+
+jobs:
+  export_contracts:
+    name: "export:contracts"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: Copybara-экспорт contracts/ -> репо axioma_sdk_public, squash (канон §6.2);"
+          echo "конфиг: tools/copybara/copy.bara.sky. Наполняется к первому релизу contracts."
+          exit 0

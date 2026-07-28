@@ -1,0 +1,22 @@
+name: golden-tax
+
+on:
+  pull_request:        # БЕЗ paths-фильтра: required-check + paths = вечный pending
+  push:
+    branches: [main, 'release/**']
+
+concurrency:
+  group: golden-tax-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  golden_tax:
+    name: "golden:tax"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: наполняется IT-4 (эпик T) — golden-suite темпорального налогового движка,"
+          echo "детерминизм SQLite<->PG бит-в-бит, блокирующий гейт = DoD Этапа 1"
+          echo "(00_MASTER_PLAN_V3 §8 Фаза 0 строка 0.5; 02 §6.1 лейн 4)."
+          exit 0
