@@ -123,7 +123,7 @@ Perplexity-гейт RUNBOOK: инструмент недоступен → СТ�
 
 | Phase | Title | Items 🟢/всего | Status |
 |:--|:--|:--|:--|
-| P1 | IT-0 — Bootstrap монорепо `axioma_erp_sdk` (Фаза 0, ADR-раунды #1/#2, базовый lint) | 0/11 | 🟡 In progress |
+| P1 | IT-0 — Bootstrap монорепо `axioma_erp_sdk` (Фаза 0, ADR-раунды #1/#2, базовый lint) | 1/11 | 🟡 In progress |
 | P2 | IT-1 — Спайки риска SP-1..20 + SP-UI-1 + SP-27 (каждый — mini-report) | 0/22 | ⬜ Not started |
 | P3 | Ранние сквозные design-контракты (дыры 00 §12.2: H9 Sync / H10 Test-Perf / auto-update+подпись) | 0/3 | ⬜ Not started |
 | P4 | IT-2 — Эпики U/EV/C (utils · events · core) | 0/3 | ⬜ Not started |
@@ -199,6 +199,7 @@ Perplexity-гейт RUNBOOK: инструмент недоступен → СТ�
 | 2026-07-28 | plan-exec/sonnet | D28: владелец авторизовал exec-старт кодовой волны, гейт D12 снят; `roadmap.md` пред-гейт 2 → ✅; запускается серия B1a (P1.1–P1.5) |
 | 2026-07-28 | plan-design/opus-high | Эскалация P1.1 разрешена (D29/D30): переезд SSOT вынесен в новый item P1.0, Validation P1.1/P4.1 — репо-относительная, дефект канона → OQ-8. Замер и разбор — `research/32-P1-writesite-conflict.md`. |
 | 2026-07-28 | plan-exec/sonnet | P1.1 🔴 ESCALATION: код-дифф выполнен (`c6a8835`), но closure гейт `plan_lint.py` D76 (write-site: оба кода task_contract обязаны быть `allow`) конфликтует с `plan-close.md` строка 103 (та же комбинация кодов разрешает 🟠) — структурно бьёт ВСЕ items P1.1–P4.1, пока Home=brain (SSOT в репо только с шага 0 P4.1). Нужен `plan-design ERP-IMPL P1.1` — детали см. phases/P1.md P1.1 blockquote |
+| 2026-07-28 | plan-exec/sonnet | P1.0 закрыт (D29): SSOT плана переехал в `repo:~/projects/packages/erp-sdk/plans/ERP-IMPL`, живые носители — репо-относительные пути, `plans/ACTIVE.md`+`plansDirectory` заведены, item-коммит `20efaf8` — детали см. phases/P1.md P1.0 Completion Notes |
 
 *Примечание к порядку строк: три строки «Design pass k/3» помечены «(ретро-фиксация)» и датированы задним числом (2026-07-12 / 2026-07-27) — они дописаны `finish`'ем 2026-07-27 в конец лога по правилу append-only, поэтому «последняя строка = самое свежее событие» для них не работает. Хронологический порядок событий восстанавливается по колонке «Дата» + этому примечанию.*
 

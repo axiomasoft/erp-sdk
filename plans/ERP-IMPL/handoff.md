@@ -1,77 +1,66 @@
-# HANDOFF — 2026-07-28 — after P1
+# HANDOFF — 2026-07-28 — after P1.0
 
-**Next:** exec-items: task:plan-exec ERP-IMPL P1.0
+**Next:** серия B1a: task:plan-exec ERP-IMPL P1.1 P1.2 P1.3 P1.4 P1.5
 
 | Параметр | Значение |
 |:--|:--|
 | Model class | implementation |
-| Effort | medium — открытых design-решений нет: форма правки задана D29 и `research/32 §7` |
+| Effort | medium — детерминированный scaffold по готовым блюпринтам |
 | Capabilities | — |
-| Context | cold-start — plan-step: plan.md §5 D29 + §2 Execution Rules → phases/P1.md P1.0 → research/32-P1-writesite-conflict.md |
-| Суть | Переезд SSOT плана в `erp-sdk/plans/ERP-IMPL/` — предусловие закрытия P1.1 и всей волны |
+| Context | continue (/clear) — ручной item |
+| Суть | Серия P1.1–P1.5 одной сессией; порядок жёсткий 0.1→0.5; P1.2 начинает с гейта свежести фактуры (D22) |
 
 ```
-/task:plan-exec ERP-IMPL P1.0
-
-РЕЖИМ: исполнение нового item'а P1.0 (заведён ре-дизайном 2026-07-28, D29) — не реопен и не детализация
-ВХОД: plans/ERP-IMPL/plan.md → §5 D29 (решение + Consequences) и §2 Execution Rules (граница живого/исторического); plans/ERP-IMPL/research/32-P1-writesite-conflict.md → §6 замеры, §7 граница правки
-СКОУП: 1) две механические замены vault-путей на репо-относительные в живых носителях; 2) Meta Home → repo:…; 3) plans/ACTIVE.md; 4) plansDirectory в .claude/settings.json; 5) .claude/settings.local.json в .gitignore; 6) первый коммит plans/ в git репо; 7) бухгалтерия закрытия — уже в репо-копии
-НЕ ТРОГАТЬ: исторические носители (plan.md §5/§6 и блоки `## Audit …`, brief/, research/, findings/); vault-копию не удалять; plans/erp/** содержательно не править (D2); чужой канон swissknifeman (OQ-8/D30) — не этим item'ом; код монорепо (P1.1+); .claude/ кроме settings.json
+/task:plan-exec ERP-IMPL P1.1 P1.2 P1.3 P1.4 P1.5
 ```
 
-**Состояние плана:** эскалация P1.1 от 2026-07-28 **разрешена** ре-дизайном (D29/D30), фаза P1
-разблокирована (Status Board: 🟡 In progress, 0/11). Волна ждёт одного механического item'а P1.0;
-после него закрывается P1.1 (код уже в репо) и идёт штатная серия B1a.
+**Состояние плана:** P1.0 закрыт (🟢). SSOT плана переехал в
+`repo:~/projects/packages/erp-sdk/plans/ERP-IMPL` — эта копия репо теперь источник истины,
+vault-копия — зеркало `brain sync` (правки плана в Brain больше не легальны). Status Board:
+P1 1/11, 🟡 In progress. Closure-гейт `pre_final` у P1.1 и P4.1 — `allow`/`allow` (проверено
+`task_contract.evaluate` на дереве этого item'а).
 
-**Done:** (этот заход — `task:plan-design ERP-IMPL P1.1`)
-- **Диагноз с замером** — `research/32-P1-writesite-conflict.md`. Ключевое: заявленный в
-  эскалации масштаб («вся волна P1.1–P4.1») не подтвердился. Прогон `task_contract.evaluate`
-  по всем items: `block:ACCEPTANCE_NOT_PUBLIC` давали **2 item'а из 62** (P1.1, P4.1); 52 уже
-  были `allow`/`allow`, 8 — легальные скелеты P7.
-- **D29** — переезд SSOT плана в репо перенесён с шага 0 P4.1 на новый item **P1.0**
-  (`supersedes` тайминг D22(а); `Consequences` — 4 расхода названы). Основание: `plan-protocol`
-  §12 привязывает переезд к exec-старту, авторизованному D28, — конфликт closure-гейта оказался
-  счётом за отсрочку, а не дефектом формулировки P1.1.
-- **D30** — дефект канона (`plan-close.md`:103 разрешает closure 🟠 при
-  `allow`/`block:ACCEPTANCE_NOT_PUBLIC`, `plan_lint.py` `_lint_write_site_codes_44` её запрещает)
-  вынесен наружу: **OQ-8** + строка `Consumed` в `## 7. Contracts`. Локально не «чинился».
-- **Новый item P1.0** (16 полей, DoR пройден) + перезапись P1.1: blockquote эскалации заменён
-  записью о резолюции, статус 🔴 → 🟡, Validation переведена в репо-относительную форму,
-  Known Deviations фиксирует процессное отклонение (код закоммичен до закрытия item'а).
-- **P4.1** — шаг 0 снят из Scope Included / Files / Code Guidance / Validation / Deliverables.
-- Синхронизированы: `plan.md` (Meta v0.4.0 + `Home`, §2 два новых правила путей и Validation,
-  §3 строка P1.0, §4 борд 0/11 🟡, §5 D29/D30, §6, §7), `roadmap.md` (пред-гейт 5, карта,
-  launch-block P1.0, покрытие 57+6=63), `brief/01-refinements.md` (вход владельца этого захода),
-  `open-questions.md` (OQ-8).
+**Done:** (этот заход — `task:plan-exec ERP-IMPL P1.0`)
+- `brain sync plans AxiomaErpSdk --prefer vault` → `diff -rq` vault/репо — 0 расхождений (вход
+  в item, ре-дизайн 2026-07-28 уже был на месте в обеих копиях).
+- Две буквальные замены путей (`{VP}/erp/` → `plans/erp/`, `{VP}/ERP-IMPL/` → `plans/ERP-IMPL/`)
+  в живых носителях: `phases/P1–P8.md`, `roadmap.md`, `index.md`, `handoff.md` целиком; в
+  `plan.md` — только строки выше `## 5. Decision Log` и между `## 7. Contracts` и следующим
+  `## `-заголовком (§5/§6/audit-блоки не тронуты — сверено вручную и грепом). Остаток `0`.
+- Meta `Home` → `repo:~/projects/packages/erp-sdk/plans/ERP-IMPL`. `plans/ACTIVE.md` заведён
+  (канон 4 строк). `.claude/settings.json` получил `"plansDirectory": "plans"` (существующие
+  ключи сохранены). `.gitignore` получил `.claude/settings.local.json`.
+- Item-коммит `20efaf8` (`chore(plan): SSOT ERP-IMPL переезжает в репо (D29)`) — весь
+  `plans/ERP-IMPL/**` + `plans/erp/**` как есть, `plans/ACTIVE.md`, `.claude/settings.json`,
+  `.gitignore`; посторонний дифф дерева (`docs/**`, прочие файлы `.claude/`, `.mcp.json.bak/
+  .example`) не тронут, назван в отчёте item'а.
+- `brain sync plans AxiomaErpSdk --prefer project` вернул результат в vault; повторный
+  `diff -rq` — 0 расхождений.
+- Bookkeeping: `phases/P1.md` (P1.0 Status/Completion Notes/write-site-строка, Phase Status),
+  `plan.md` (§4 Status Board P1 1/11, §6 Update Log), `handoff.md` (этот файл).
 
-**Проверено прогоном (на рабочем дереве 2026-07-28, после правок):** `task_contract.evaluate`
-по всем **63** items — `block:ACCEPTANCE_NOT_PUBLIC` не даёт **ни один**; не-`allow` остались
-только 8 скелетов P7 (`TaskContractBuildError` на пустых полях — легально при скелет-маркере).
-P1.0, P1.1 и P4.1 дают `allow`/`allow`.
+**Проверено прогоном (на дереве item-коммита `20efaf8`):** `task_contract.evaluate` для P1.0,
+P1.1 (`implementation/medium`) и P4.1 (`frontier/high`) — все три `allow`/`allow`; гейт
+`block:ACCEPTANCE_NOT_PUBLIC` снят.
 
-**Remaining:** P1.0 → закрытие P1.1 → серия B1a (P1.2–P1.5) → P1.6 (⛔ ГЕЙТ-0, solo) → далее по
-`roadmap.md` без изменений.
+**Remaining:** серия B1a (P1.1 закрытие + P1.2–P1.5) → P1.6 (⛔ ГЕЙТ-0, solo) → серия B1b
+(P1.7–P1.8) → P1.9/P1.10 (owner-гейты) → дальше по `roadmap.md` без изменений.
 
-**Sources of truth:** `plan.md` (§2 правила путей, §3 Routing, §4 Status Board, §5 D1–D30,
-§7 Contracts) · `phases/P1.md` (P1.0 — ТЗ переезда; P1.1 — блок резолюции) · `phases/P4.md`
-(P4.1 без шага 0) · `roadmap.md` · `research/32-P1-writesite-conflict.md` (замеры и граница
-правки) · `open-questions.md` (OQ-8).
+**Sources of truth:** `plan.md` (§2 правила путей, §3 Routing, §4 Status Board, §5 D29/D30,
+§7 Contracts) · `phases/P1.md` (P1.0 закрыт; P1.1 — ждёт закрытия) · `roadmap.md` ·
+`research/32-P1-writesite-conflict.md` (замеры и граница правки) · `open-questions.md` (OQ-8).
 
 **Open risks:**
 - **OQ-8 / D30 — дефект канона плановой системы не устранён.** `commands/plan-close.md`:103 ↔
   `lib/task/plan_lint.py`:402-435 в swissknifeman дают противоположный вердикт для
   `allow`/`block:ACCEPTANCE_NOT_PUBLIC`; гейт не opt-in. ERP-IMPL после D29 не задет, но в него
-  упрётся любой следующий кросс-репо план флота. **Уведомление донора — обязанность владельца:**
-  `plan-lint` кросс-корневую связь не сверяет (`plan-protocol` §11), автоматического канала нет.
-- **Необратимость по git:** P1.0 впервые коммитит `plans/` (план + дизайн-канон) в приватный
-  репо `erp-sdk` — содержимое становится частью его истории (D29 `Consequences` п.4).
-- **Две живые копии до конца P1.0:** пока item не закрыт, репо-копия и vault-копия существуют
-  параллельно; правки плана вести ТОЛЬКО в vault до шага 6 P1.0, дальше — только в репо.
+  упрётся любой следующий кросс-репо план флота. Уведомление донора — обязанность владельца.
+- **Необратимость по git:** P1.0 впервые закоммитил `plans/` (план + дизайн-канон) в приватный
+  репо `erp-sdk` — содержимое стало частью его истории (D29 `Consequences` п.4).
 - ⛔ гейт P1.6 (`custom_lint` × `drift_dev`) — не снят, не достигнут (OQ-7).
 - ⏱ Гейт свежести фактуры (D22) — не пройден, P1.2 не стартовала; пины от 2026-07-27.
 - Cross-plan контракт Δ3/Δ4 → делегат `2026.07.27-AIFINA` (D23) — без изменений.
 
-**Workarounds/Deferred/Open questions:** OQ-1..OQ-7 без изменений; **новый OQ-8** (конфликт
-канона closure-гейта, держатель — владелец swissknifeman). Deferred: обязательство D23 перед
-делегатом `2026.07.27-AIFINA` (item сбора фактов M3.8 ещё не заведён). Workaround'ов, живущих в
-коде, этот заход не вводил.
+**Workarounds/Deferred/Open questions:** OQ-1..OQ-8 без изменений. Deferred: обязательство D23
+перед делегатом `2026.07.27-AIFINA` (item сбора фактов M3.8 ещё не заведён). Workaround'ов,
+живущих в коде, этот заход не вводил.
