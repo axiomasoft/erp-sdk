@@ -1,0 +1,64 @@
+name: axioma_erp_sdk_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+workspace:
+  - packages/*
+  - contracts/*
+  - tools/axioma_lints
+  - tools/dep_graph_check
+  - examples/example_plugin
+  - examples/playground_app
+
+dev_dependencies:
+  melos: ^7.8.2
+  very_good_analysis: ^10.3.0
+
+melos:
+  ide:
+    intellij: false
+  command:
+    bootstrap:
+      hooks:
+        post: melos run generate --no-select
+  scripts:
+    generate:
+      description: build_runner во всех пакетах, где он есть
+      run: melos exec -c 1 --depends-on=build_runner -- dart run build_runner build --delete-conflicting-outputs
+    analyze:
+      description: dart analyze, fatal-infos (паритет с melos 8 default)
+      run: melos exec -c 4 -- dart analyze --fatal-infos .
+    format:
+      description: проверка форматирования (CI) — без записи
+      run: melos exec -c 4 -- dart format --set-exit-if-changed .
+    "test:unit":
+      description: юнит-тесты всех пакетов с test/
+      run: melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
+    "test:sqlite":
+      description: интеграционные на SQLite (тег sqlite)
+      run: melos exec -c 1 --dir-exists=test -- dart test -t sqlite
+    "test:pg":
+      description: интеграционные на PostgreSQL (тег pg; требует поднятый PG)
+      run: melos exec -c 1 --dir-exists=test -- dart test -t pg
+      env:
+        AXIOMA_PG_URL: postgres://postgres:postgres@localhost:5432/axioma_test
+    "test:property":
+      description: property-тесты glados (тег property)
+      run: melos exec -c 2 --dir-exists=test -- dart test -t property
+    "golden:tax":
+      description: golden-suite налогового движка (тег golden; красный до P6 — тестов нет)
+      run: melos exec -c 1 --scope="axioma_tax*" -- dart test -t golden
+    compat:
+      description: матрица совместимости SDK-продукты (заглушка → наполняет P1.5)
+      run: dart run tool/compat_check.dart
+    "api:diff":
+      description: диф публичного API против последнего тега (заглушка → P1.5)
+      run: dart run tool/api_diff.dart
+    "deps:check":
+      description: pubspec-зависимости ⊆ матрицы §3.1
+      run: dart run --directory=tools/dep_graph_check bin/dep_graph_check.dart
+    bootstrap:
+      description: alias для CI-единообразия (bootstrap встроен; post-hook делает generate)
+      run: melos bootstrap
