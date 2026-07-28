@@ -123,7 +123,7 @@ Perplexity-гейт RUNBOOK: инструмент недоступен → СТ�
 
 | Phase | Title | Items 🟢/всего | Status |
 |:--|:--|:--|:--|
-| P1 | IT-0 — Bootstrap монорепо `axioma_erp_sdk` (Фаза 0, ADR-раунды #1/#2, базовый lint) | 1/11 | 🟡 In progress |
+| P1 | IT-0 — Bootstrap монорепо `axioma_erp_sdk` (Фаза 0, ADR-раунды #1/#2, базовый lint) | 2/11 | 🟡 In progress |
 | P2 | IT-1 — Спайки риска SP-1..20 + SP-UI-1 + SP-27 (каждый — mini-report) | 0/22 | ⬜ Not started |
 | P3 | Ранние сквозные design-контракты (дыры 00 §12.2: H9 Sync / H10 Test-Perf / auto-update+подпись) | 0/3 | ⬜ Not started |
 | P4 | IT-2 — Эпики U/EV/C (utils · events · core) | 0/3 | ⬜ Not started |
@@ -195,6 +195,7 @@ Perplexity-гейт RUNBOOK: инструмент недоступен → СТ�
 | 2026-07-27 | plan-run/fable-high (ретро-фиксация) | **Design pass 3/3.** Сделано: P8 6/6 — RAG-пересверка + 4 норматива research + reconcile и roadmap (D19). Не дотянулись: пропущен `finish` → слой 0, DoR P4–P6, адресаты обязательств (аудит RED). Фокус: `finish` |
 | 2026-07-27 | plan-design/opus-high | **`finish` (§5)** — все 20 находок аудита закрыты: D20–D26, `brief/`, `research/00`+`01`, `## 7. Contracts`, `index.md`, DoR P1–P6, §3 Routing (P1.6/P2.4 вне батчей, P7 → plan-design), roadmap пересобран — детали см. handoff.md |
 | 2026-07-27 | plan-audit/opus-xhigh | Аудит дизайна, заход 2 — вердикт **ATTENTION**: 8 Minor + 3 Nit (бухгалтерия плана); отчёт — блок `## Audit design — 2026-07-27 (заход 2)` |
+| 2026-07-28 | plan-exec/sonnet-medium | P1.1 закрыт (🟢): каркас монорепо `erp-sdk` (`c6a8835`) — Validation репо-относительная зелёная, task-контракт `allow`/`allow` — детали см. phases/P1.md P1.1 Completion Notes |
 | 2026-07-28 | plan-design/opus-high | **Второй свип `finish` (§5)** — все находки захода 2 закрыты (D27): §3 B1b, D26/Meta/brief/research счётные, roadmap 56 items + форма B2 + пред-гейты 1/3, P4.1 шаг 0 в Scope/Files/Validation, Phase Context P2, D23, порядок OQ — детали см. handoff.md |
 | 2026-07-28 | plan-exec/sonnet | D28: владелец авторизовал exec-старт кодовой волны, гейт D12 снят; `roadmap.md` пред-гейт 2 → ✅; запускается серия B1a (P1.1–P1.5) |
 | 2026-07-28 | plan-design/opus-high | Эскалация P1.1 разрешена (D29/D30): переезд SSOT вынесен в новый item P1.0, Validation P1.1/P4.1 — репо-относительная, дефект канона → OQ-8. Замер и разбор — `research/32-P1-writesite-conflict.md`. |
