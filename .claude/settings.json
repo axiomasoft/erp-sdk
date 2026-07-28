@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /home/vostrikov/projects/packages/erp-sdk/.claude/maind-memory.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "autoMemoryEnabled": false,
+  "plansDirectory": "plans"
+}

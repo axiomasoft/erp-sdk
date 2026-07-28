@@ -1,4 +1,5 @@
 .mcp.json
+.claude/settings.local.json
 
 # Dart/Flutter (02 §2.1) — pubspec.lock НЕ игнорируется, коммитится (единый граф резолюции)
 .dart_tool/
