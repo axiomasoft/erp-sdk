@@ -23,12 +23,12 @@ the plugin makes that test fail. Another CLI test checks inheritance of the root
 options. Raw SQL boundary tests use a separate package genuinely named
 `axioma_data`, not a filename special case.
 
-P1.6 implements the blueprint's initial coverage:
+P1.6 implemented the blueprint's initial coverage:
 
 - `axioma_no_double_money`: type-based double declarations, parameters and
   explicit return types in `axioma_*`, with the blueprint's `axioma_ui` exemption.
   It includes inferred variables and nullable/aliased double. Money-specific
-  narrowing, expression-only double and inferred return types belong to P2.9.
+  narrowing, expression-only double and inferred return types are not covered.
 - `axioma_no_raw_sql`: Drift `customStatement`, `customSelect`, `customUpdate`,
   `customInsert` and `customWriteReturning` outside `axioma_data/lib/src`.
   Unrelated methods with these names are allowed; tear-offs are outside v1.
@@ -38,9 +38,31 @@ P1.6 implements the blueprint's initial coverage:
   Drift tables with those fields must carry the marker even without a write.
   `axioma_data` owns legitimate TemporalRepository writes. P5.3 owns the product
   annotation and must preserve the name `Temporal`; fixtures own only a stub.
-  Batch/managers and other write APIs remain P2.9 scope.
+  Batch/managers and other write APIs are not covered by this rule.
 - `axioma_no_src_import`: imports and exports of another `axioma_*` package's src;
-  own src and public barrels are allowed. Conditional URI branches remain P2.9.
+  own src and public barrels are allowed. Conditional URI branches are not covered.
+
+SP-9 verdict (2026-09-24): **confirmed for the declared lint battery**. The
+five additional native diagnostics are registered in `lib/main.dart`:
+
+- `axioma_no_tax_literals`: numeric const names containing rate/vat/threshold
+  and enum names `VatRate`/`TaxSystem`, only in tax/finance/fiscal packages.
+- `axioma_no_dynamic_public`: explicit dynamic return/parameter/field/typedef
+  signatures in a package's public barrel; private declarations are allowed.
+- `axioma_contracts_isolated`: a package under `contracts/` cannot import or
+  export a concrete `packages/axioma_*` library.
+- `axioma_no_flutter_in_domain`: Flutter imports/exports under `lib/src/domain/`.
+- `axioma_dep_matrix`: forbidden `axioma_*` pubspec edges against the transitive
+  closure of §3.1, reported on the package barrel so IDE analysis sees them.
+
+Positive and negative package fixtures live under `test/fixtures/`. The test
+asserts exact native diagnostic codes, including absence on allowed files.
+`dart test` passes 6 tests, `dart analyze --fatal-infos .` and formatting pass,
+and `dart run melos run analyze` passes in all 24 workspace packages. The
+root `analysis_options.yaml` already loads the plugin and now documents its
+complete §3.2 registration. The separate `dep_graph_check` remains the direct
+pubspec change gate: the IDE diagnostic appears when a package barrel is
+analyzed, not on the YAML source line itself.
 
 For an intentional exception use the native namespace, for example
 `// ignore: axioma_lints/axioma_no_double_money`.
