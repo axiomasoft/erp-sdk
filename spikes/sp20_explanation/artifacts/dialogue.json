@@ -1,0 +1,112 @@
+{
+  "answer": [
+    {
+      "text": "Расчёт по доступным данным. Не проведено."
+    },
+    {
+      "text": "Результат ограничен доступной областью."
+    },
+    {
+      "text": "Оборот, коп.: "
+    },
+    {
+      "text": "125000",
+      "field": "totalMinor",
+      "origin": "semanticQuery",
+      "trace_ref": "semantic-a",
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    },
+    {
+      "text": "Налог, коп.: "
+    },
+    {
+      "text": "20000",
+      "field": "taxMinor",
+      "origin": "calculation",
+      "trace_ref": "calc-a",
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "origin": "semanticQuery",
+      "trace_ref": "semantic-a",
+      "refs": {},
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    },
+    {
+      "origin": "calculation",
+      "trace_ref": "calc-a",
+      "refs": {
+        "rule_version": "rule-v7",
+        "legal_source": "legal-synthetic",
+        "facts_hash": "fixture-hash"
+      },
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    },
+    {
+      "origin": "calculation",
+      "trace_ref": "calc-a",
+      "refs": {
+        "rule_version": "rule-v7",
+        "legal_source": "legal-synthetic",
+        "facts_hash": "fixture-hash"
+      },
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    },
+    {
+      "origin": "calculation",
+      "trace_ref": "calc-a",
+      "refs": {
+        "rule_version": "rule-v7",
+        "legal_source": "legal-synthetic",
+        "facts_hash": "fixture-hash"
+      },
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    },
+    {
+      "origin": "authorization",
+      "trace_ref": "authz-a",
+      "refs": {},
+      "source_entries": []
+    }
+  ],
+  "breakdown": [
+    {
+      "text": "Налоговая база, коп.: "
+    },
+    {
+      "text": "100000",
+      "field": "baseMinor",
+      "origin": "calculation",
+      "trace_ref": "calc-a",
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    },
+    {
+      "text": "Ставка, nano: "
+    },
+    {
+      "text": "200000000",
+      "field": "rateNano",
+      "origin": "calculation",
+      "trace_ref": "calc-a",
+      "source_entries": [
+        "/drill/org-a/invoice-line-a"
+      ]
+    }
+  ]
+}
