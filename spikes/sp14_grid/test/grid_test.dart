@@ -71,34 +71,53 @@ void main() {
     );
   });
 
-  testWidgets('fallback grid exposes keyboard row navigation', (tester) async {
-    tester.view.physicalSize = const Size(1000, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    TrinaGridStateManager? manager;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TrinaLedgerGrid(
-            entries: syntheticLedger(20),
-            density: GridDensity.compact,
-            textScale: 1,
-            dark: false,
-            onReady: (value) => manager = value as TrinaGridStateManager,
+  testWidgets(
+    'OSS adapter preserves ledger columns and keyboard row navigation',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      TrinaGridStateManager? manager;
+      const LedgerGridAdapter adapter = TrinaLedgerAdapter();
+      final entries = syntheticLedger(20);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: adapter.buildGrid(
+              entries: entries,
+              density: GridDensity.compact,
+              textScale: 1,
+              dark: false,
+              onReady: (value) => manager = value as TrinaGridStateManager,
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(manager, isNotNull);
-    manager!.setCurrentCell(manager!.rows.first.cells['document'], 0);
-    manager!.gridFocusNode.requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump();
-    expect(manager!.currentRowIdx, 1);
-  });
+      );
+      await tester.pump();
+      expect(adapter.backend, 'trina_grid');
+      final grid = tester.widget<TrinaGrid>(find.byType(TrinaGrid));
+      expect(grid.columns.map((column) => column.field), [
+        'document',
+        'date',
+        'debit',
+        'credit',
+        'counterparty',
+        'amount',
+        'status',
+      ]);
+      expect(grid.rows, hasLength(entries.length));
+      expect(grid.rows.first.cells['amount']?.value, entries.first.amountLabel);
+      expect(grid.configuration.style.rowHeight, GridDensity.compact.rowHeight);
+      expect(manager, isNotNull);
+      manager!.setCurrentCell(manager!.rows.first.cells['document'], 0);
+      manager!.gridFocusNode.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(manager!.currentRowIdx, 1);
+    },
+  );
 
   testWidgets('chart offers a text table with the same values', (tester) async {
     await tester.pumpWidget(

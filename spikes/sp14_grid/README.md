@@ -1,6 +1,6 @@
 # SP-14 — Linux grid, density and volume-model
 
-Status 2026-09-24: **partial; Syncfusion acceptance remains open**. The owner confirmed that the project has no active Syncfusion Community or Commercial License. The [package license](https://pub.dev/packages/syncfusion_flutter_datagrid/license) requires one, and the [Community License](https://www.syncfusion.com/products/communitylicense) is issued after an application and eligibility review. No SfDataGrid package was downloaded, run or benchmarked. This spike exercises the MIT-licensed [`trina_grid`](https://pub.dev/packages/trina_grid/license) fallback. The canonical default and ADR-053 have not been changed.
+Status 2026-09-24: **OSS-first PoC per [D43](../../plans/ERP-IMPL/decisions/D43-oss-first-ui.md)**. The project has no Syncfusion license; the [package license](https://pub.dev/packages/syncfusion_flutter_datagrid/license) requires one. No SfDataGrid package was downloaded, run or benchmarked. The accepted baseline is MIT-licensed [`trina_grid`](https://pub.dev/packages/trina_grid/license) and [`fl_chart`](https://pub.dev/packages/fl_chart/license), not a temporary fallback. ADR-053 and SP-14 acceptance were amended explicitly; the adapter seam remains for a future, separately approved backend.
 
 ## What runs
 
@@ -37,6 +37,6 @@ Host: i7-14700K, 31 GiB RAM, Ubuntu 24.04, Wayland, Flutter 3.35.7 (Dart 3.9.2),
 | dense/light | 240 | 448 | 55.96 | 19.02 ms | 37 | 411 MB |
 | dense/light | 120 | 490 | 61.14 | 16.40 ms | 5 | 393 MB |
 
-Exact output is in [benchmarks.json](artifacts/benchmarks.json). Compact is near 60 fps on this host but has a small jank tail. Dense misses ~60 fps at 240 px per tick and recovers at 120 px per tick. This is a fallback calibration, not proof of SfDataGrid performance or Syncfusion/Trina contract parity.
+Exact output is in [benchmarks.json](artifacts/benchmarks.json). Compact is near 60 fps on this host but has a small jank tail. Dense misses ~60 fps at 240 px per tick and recovers at 120 px per tick. Do not advertise a blanket 60 fps guarantee. This is the OSS baseline; it is not proof of production NFRs on all hardware.
 
-`flutter test` covers 100k data determinism, money formatting, density and budget caps, dark color contrast ≥3:1, noncolor series cues, keyboard row movement, chart table alternative, POS touch mode and a [130% text-scale golden](test/goldens/text_scale_130.png). The golden captures the stable row preview; it does not certify all cells of the virtualized grid at 130%. Full grid text-scale, Syncfusion 100k Linux fps and two-backend contract parity remain acceptance gaps.
+`flutter test` covers 100k data determinism, money formatting, density and budget caps, dark color contrast ≥3:1, noncolor series cues, adapter columns and row data, keyboard row movement, chart table alternative, POS touch mode and a [130% text-scale golden](test/goldens/text_scale_130.png). The golden captures the stable row preview; it does not certify all cells of the virtualized grid at 130%. Full virtualized-grid text-scale and a reference-hardware/profile performance matrix remain product follow-ups. PDF/XLSX export is not part of this spike and is not provided by the accepted OSS baseline.
