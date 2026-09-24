@@ -1,0 +1,186 @@
+{
+  "date": "2026-09-24",
+  "cpu": "Intel Core i7-14700K",
+  "runs": {
+    "jit": {
+      "mode": "jit",
+      "dart": "3.13.4 (stable) (Tue Sep 15 01:01:15 2026 -0700) on \"linux_x64\"",
+      "os": "linux",
+      "processors": 28,
+      "seed": 41488,
+      "roles": 50,
+      "policies": 500,
+      "abilities": 400,
+      "subjects": 100,
+      "delegated_subjects": 10,
+      "granted_subjects": 5,
+      "warmup_calls": 2000,
+      "corpus_sha256": "257d79849ed0aec3d9938cba8f74f08dee2b4497c82d2ebdc2994324f4e7861d",
+      "effects": {
+        "allow": 5000,
+        "deny": 5000
+      },
+      "batch_effects": {
+        "allow": 5000,
+        "deny": 5000
+      },
+      "batch_eligible_subjects": 100,
+      "can": {
+        "n": 10000,
+        "p50_us": 1,
+        "p95_us": 1,
+        "p99_us": 2,
+        "max_us": 1775
+      },
+      "canBatch200": {
+        "n": 50,
+        "p50_us": 125,
+        "p95_us": 175,
+        "p99_us": 234,
+        "max_us": 234
+      },
+      "compile": {
+        "n": 100,
+        "p50_us": 3415,
+        "p95_us": 6452,
+        "p99_us": 9669,
+        "max_us": 11376
+      },
+      "checksum": 135739,
+      "invalidation": {
+        "role": "role17",
+        "holders": [
+          "u26",
+          "u66",
+          "u78",
+          "u86",
+          "u92"
+        ],
+        "affected": [
+          "u26",
+          "u66",
+          "u78",
+          "u86",
+          "u92"
+        ],
+        "recompiled": [
+          "u26",
+          "u66",
+          "u78",
+          "u86",
+          "u92"
+        ],
+        "unrelated_recompiled": [],
+        "mutation_us": 53,
+        "affected_recompile_total_us": 16324,
+        "unaffected_before": {
+          "n": 9473,
+          "p50_us": 0,
+          "p95_us": 1,
+          "p99_us": 2,
+          "max_us": 98
+        },
+        "unaffected_after": {
+          "n": 9473,
+          "p50_us": 0,
+          "p95_us": 1,
+          "p99_us": 2,
+          "max_us": 87
+        },
+        "org_policy_recompiled": 100,
+        "correct": true
+      },
+      "thresholds_pass": true
+    },
+    "aot": {
+      "mode": "aot",
+      "dart": "3.13.4 (stable) (Tue Sep 15 01:01:15 2026 -0700) on \"linux_x64\"",
+      "os": "linux",
+      "processors": 28,
+      "seed": 41488,
+      "roles": 50,
+      "policies": 500,
+      "abilities": 400,
+      "subjects": 100,
+      "delegated_subjects": 10,
+      "granted_subjects": 5,
+      "warmup_calls": 2000,
+      "corpus_sha256": "257d79849ed0aec3d9938cba8f74f08dee2b4497c82d2ebdc2994324f4e7861d",
+      "effects": {
+        "allow": 5000,
+        "deny": 5000
+      },
+      "batch_effects": {
+        "allow": 5000,
+        "deny": 5000
+      },
+      "batch_eligible_subjects": 100,
+      "can": {
+        "n": 10000,
+        "p50_us": 0,
+        "p95_us": 2,
+        "p99_us": 2,
+        "max_us": 195
+      },
+      "canBatch200": {
+        "n": 50,
+        "p50_us": 140,
+        "p95_us": 186,
+        "p99_us": 299,
+        "max_us": 299
+      },
+      "compile": {
+        "n": 100,
+        "p50_us": 4874,
+        "p95_us": 9024,
+        "p99_us": 10384,
+        "max_us": 10810
+      },
+      "checksum": 135739,
+      "invalidation": {
+        "role": "role17",
+        "holders": [
+          "u26",
+          "u66",
+          "u78",
+          "u86",
+          "u92"
+        ],
+        "affected": [
+          "u26",
+          "u66",
+          "u78",
+          "u86",
+          "u92"
+        ],
+        "recompiled": [
+          "u26",
+          "u66",
+          "u78",
+          "u86",
+          "u92"
+        ],
+        "unrelated_recompiled": [],
+        "mutation_us": 9,
+        "affected_recompile_total_us": 23603,
+        "unaffected_before": {
+          "n": 9473,
+          "p50_us": 0,
+          "p95_us": 1,
+          "p99_us": 2,
+          "max_us": 110
+        },
+        "unaffected_after": {
+          "n": 9473,
+          "p50_us": 0,
+          "p95_us": 1,
+          "p99_us": 2,
+          "max_us": 208
+        },
+        "org_policy_recompiled": 100,
+        "correct": true
+      },
+      "thresholds_pass": true
+    }
+  }
+}
