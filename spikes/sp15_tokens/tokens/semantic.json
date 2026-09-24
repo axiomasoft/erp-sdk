@@ -1,0 +1,42 @@
+{
+  "color": {
+    "light": {
+      "surface": {"$type": "color", "$value": "{primitive.color.white}"},
+      "surfaceRaised": {"$type": "color", "$value": "{primitive.color.slate50}"},
+      "surfaceSunken": {"$type": "color", "$value": "{primitive.color.slate100}"},
+      "onSurface": {"$type": "color", "$value": "{primitive.color.slate900}"},
+      "onSurfaceMuted": {"$type": "color", "$value": "{primitive.color.slate600}"},
+      "primary": {"$type": "color", "$value": "{primitive.color.blue600}"},
+      "onPrimary": {"$type": "color", "$value": "{primitive.color.white}"},
+      "danger": {"$type": "color", "$value": "{primitive.color.red700}"},
+      "onDanger": {"$type": "color", "$value": "{primitive.color.white}"},
+      "finIncome": {"$type": "color", "$value": "{primitive.color.green700}"},
+      "finExpense": {"$type": "color", "$value": "{primitive.color.slate700}"},
+      "finNegativeAlert": {"$type": "color", "$value": "{primitive.color.red600}"},
+      "finStorno": {"$type": "color", "$value": "{primitive.color.red700}"},
+      "finDraftAi": {"$type": "color", "$value": "{primitive.color.violet600}"}
+    },
+    "dark": {
+      "surface": {"$type": "color", "$value": "{primitive.color.slate900}"},
+      "surfaceRaised": {"$type": "color", "$value": "{primitive.color.slate700}"},
+      "surfaceSunken": {"$type": "color", "$value": "{primitive.color.slate950}"},
+      "onSurface": {"$type": "color", "$value": "{primitive.color.white}"},
+      "onSurfaceMuted": {"$type": "color", "$value": "{primitive.color.slate300}"},
+      "primary": {"$type": "color", "$value": "{primitive.color.blue400}"},
+      "onPrimary": {"$type": "color", "$value": "{primitive.color.slate950}"},
+      "danger": {"$type": "color", "$value": "{primitive.color.red400}"},
+      "onDanger": {"$type": "color", "$value": "{primitive.color.slate950}"},
+      "finIncome": {"$type": "color", "$value": "{primitive.color.green400}"},
+      "finExpense": {"$type": "color", "$value": "{primitive.color.slate400}"},
+      "finNegativeAlert": {"$type": "color", "$value": "{primitive.color.red400}"},
+      "finStorno": {"$type": "color", "$value": "{primitive.color.red400}"},
+      "finDraftAi": {"$type": "color", "$value": "{primitive.color.violet400}"}
+    }
+  },
+  "layout": {
+    "comfortable": {"rowHeight": {"$type": "dimension", "$value": "{primitive.dimension.rowComfortable}"}},
+    "compact": {"rowHeight": {"$type": "dimension", "$value": "{primitive.dimension.rowCompact}"}},
+    "dense": {"rowHeight": {"$type": "dimension", "$value": "{primitive.dimension.rowDense}"}},
+    "touch": {"rowHeight": {"$type": "dimension", "$value": "{primitive.dimension.rowTouch}"}}
+  }
+}
