@@ -1,0 +1,111 @@
+# Semantic performance harness (SP-17 / UV-10)
+
+Run from `tools/perf` (standalone Dart package, outside the SDK workspace):
+
+```bash
+dart pub get --enforce-lockfile
+dart run bin/generator.dart --rows 100000 --seed 42 --out journal.db
+dart run bin/runner.dart --db journal.db --scenario warm --json warm.json
+dart run bin/runner.dart --db journal.db --scenario cold --iterations 50 --json cold.json
+dart run bin/runner.dart --db journal.db --scenario writer --json writer.json
+dart run bin/runner.dart --db journal.db --scenario rollup --json rollup.json
+PERF_PG_URL=postgres://postgres@127.0.0.1:55441/sp17 dart test
+```
+
+The disposable PG service is started from the repository root with
+`docker compose -f spikes/sp17_semantic_perf/docker-compose.yaml up -d --wait`.
+For a fresh PG database use generator `--dialect pg --out unused`; connection
+comes only from `PERF_PG_URL` and is never included in reports. Generator fails
+on an existing schema. Tests create and remove their own uniquely named databases.
+
+`PERF_PG_URL=... dart run bin/suite.dart` runs the measurement matrix. Generate
+the PG baseline first. The suite uses fresh temporary SQLite files and prints
+their location; files are retained for inspection. Every measured run is a
+separate process. `suite.dart` expects the current working directory `tools/perf`.
+Reuse runner/generator on new seeds, volumes or database files; no code edits needed.
+`--queries q3,q4,q5,raw` selects measured paths; e.g. `--scenario rollup --queries q5`
+measures delta refresh and rollup reads without repeating the live benchmarks.
+
+## Dataset and query
+
+`--rows` means journal lines **per organization**, default 100k; two organizations
+give 200k total, with three branches each. Seed 42/43; 365 days of 2025, 200
+accounts in five groups; 20% of accounts receive ~80% of lines. Every entry has
+1–3 debit/credit pairs of equal integer functional-currency amounts. Amounts
+are an integer mixture (80% small, 20% large); no financial double arithmetic.
+Full-year selected scope is one tenant, two of three branches (~1/3 of the total).
+Q3 traverses entries → lines → accounts → groups; Q4 changes only the date range
+to March. Q5 reads the same tenant/branch/day/account grain from the rollup.
+This is an intentionally simplified journal, not the production D-schema.
+
+Volume rationale: [accepted model](../../plans/ERP-IMPL/findings/P2-volume-model.md).
+100k is ~5.2 years of AiFina-small, 6.2 months of AiFina-medium, 7.4 months of
+AiResto-small, 1.9 months of AiResto-medium. The 1M-per-org point probes growth.
+These are estimates, not customer telemetry.
+
+## Method
+
+Warm: W=10 discarded, M=1000 measured, nearest-rank p50/p95/p99. Baseline R=5
+fresh processes, summary = median of five run-level p95 values plus min/max.
+Other scenarios/seed/1M/PG are single-run sensitivity evidence (not R=5 claims).
+Cold: M=50, no warmup, close/reopen a connection each operation, setup included.
+The OS page cache and PostgreSQL shared buffers are **not evicted**; this is
+connection-cold, not a power-on/storage-cold result. In cold reports Q3/Q4 are
+cold; Q5 is still a warm read, explicitly not a cold-rollup measurement.
+No latency assertion belongs in portable correctness tests.
+
+Configuration is part of the result: engine version, SQLite compile options,
+PRAGMAs, Dart SDK, CPU, governor, OS, filesystem, seed, counts/selectivity,
+EXPLAIN and every latency sample. Lockfile pins dependencies. SQLite profile:
+WAL, synchronous=NORMAL, cache_size=-64000, temp_store=MEMORY, foreign_keys=ON,
+busy_timeout=5000; mmap is recorded. No OFF journal/sync or exclusive locking.
+ANALYZE after load; PG VACUUM ANALYZE establishes a static visibility baseline.
+Compare the same SQL/schema/seed/rows/PRAGMAs/SDK/machine/W/M/R; change one axis
+at a time. Use a quiet pinned reference machine for release budgets. Current
+results honestly identify the shared development host and background containers.
+
+Index gate: SQLite requires the tenant/branch/date and covering line indexes;
+PG requires the tenant/branch/date index, unforced, for Q3 and Q4. Full plans
+are retained. PG may choose a parallel sequential line scan + hash join at the
+observed selectivity. This refines the blueprint's overstrict universal
+no-seqscan heuristic; the item's indexed-plan requirement holds, identical
+physical plans are not claimed. A dropped required index makes the gate fail.
+
+Writer: separate isolate/connection, batches of 100 balanced lines followed by
+one second pause (target ~100/s, not an exact rate guarantee). WAL size before/
+after and actual appended lines are reported; short reads, checkpoint between
+series. Writer mutates its dataset, so use fresh generation for comparisons.
+Rollup scenario appends 10k rows and measures refresh once, then verifies full
+recomputation equality. It is a duration sample, **not** a refresh p95.
+
+## Rollup contract and limits
+
+Refresh reserves a writer/state-row lock, reads the upper watermark, applies
+the delta and updates watermark atomically. Tests inject failure between
+aggregate and watermark writes and prove rollback. Repeat refresh is a no-op.
+Reader checks freshness and reads in one snapshot (PG repeatable-read); a stale
+or rebuilding rollup falls back to live aggregation. Grain includes branch:
+rollup cannot widen the selected PDP scope.
+
+The PoC requires immutable dimensions and a **single append writer with IDs in
+commit order**. Arbitrary out-of-order identity commits, updates/deletes,
+dimension supersession, as-of queries and production rollout are not covered.
+Production needs a committed-prefix watermark/invalidation contract before reuse.
+The harness's fixed SQL predicate is not a production PDP; SP-18 owns governance.
+`perf.dart` exposes only the tool's GenConfig/generate, PerfDb/index gate and
+bench/nearestRank; `fixture.dart` is a test utility. No SDK package export changes.
+
+Working thresholds, not approved product SLOs: warm 200ms, connection-cold 500ms,
+writer 250ms, refresh 10k ≤1s. Rollup remains optional where live passes.
+
+## Checks and downstream
+
+```bash
+dart analyze --fatal-infos .
+dart format --output=none --set-exit-if-changed lib bin test
+PERF_PG_URL=postgres://postgres@127.0.0.1:55441/sp17 dart test --reporter expanded
+```
+
+P3.2/H10 can adopt this CLI and methodology; P5.2 must supply the actual schema
+and workload. This standalone package is not yet in root CI/workspace: explicit
+checks above are required; production CI wiring is a downstream integration.
