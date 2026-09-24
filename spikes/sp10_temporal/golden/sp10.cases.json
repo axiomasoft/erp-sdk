@@ -1,0 +1,63 @@
+[
+  {
+    "name": "V-BOUNDARY",
+    "ops": [
+      {"id":"v1","from":"2019-01-01","to":"2026-01-01","tick":10},
+      {"id":"v2","from":"2026-01-01","tick":20}
+    ],
+    "asOfChecks": [
+      {"validAt":"2025-12-31","expectIds":["v1"]},
+      {"validAt":"2026-01-01","expectIds":["v2"]},
+      {"validAt":"2018-12-31","expectIds":[]}
+    ]
+  },
+  {
+    "name": "V-RETRO",
+    "ops": [
+      {"id":"v1","from":"2026-01-01","tick":10,"payload":{"rate_nano":200000000}},
+      {"id":"v2","from":"2026-01-01","tick":20,"supersedes":["v1"],"payload":{"rate_nano":220000000}}
+    ],
+    "asOfChecks": [
+      {"validAt":"2026-03-01","expectIds":["v2"]},
+      {"validAt":"2026-03-01","knowledgeAt":15,"expectIds":["v1"]},
+      {"validAt":"2026-03-01","knowledgeAt":10,"expectIds":["v1"]},
+      {"validAt":"2026-03-01","knowledgeAt":20,"expectIds":["v2"]},
+      {"validAt":"2026-03-01","knowledgeAt":9,"expectIds":[]}
+    ]
+  },
+  {
+    "name": "V-NDS-2026",
+    "ops": [
+      {"id":"nds20","from":"2019-01-01","to":"2026-01-01","tick":10,"payload":{"rate_nano":200000000},"ext":{"plg_x":{"field":22}}},
+      {"id":"nds22","from":"2026-01-01","tick":20,"payload":{"rate_nano":220000000},"ext":{"plg_x":{"field":"22"}}}
+    ],
+    "asOfChecks": [
+      {"validAt":"2025-12-31","expectIds":["nds20"],"rate_nano":200000000},
+      {"validAt":"2026-01-01","expectIds":["nds22"],"rate_nano":220000000}
+    ]
+  },
+  {
+    "name": "V-B1",
+    "ops": [
+      {"id":"federal","jurisdiction":"RU","from":"2026-01-01","tick":10},
+      {"id":"regional","jurisdiction":"RU-73","from":"2026-01-01","tick":20}
+    ],
+    "asOfChecks": [
+      {"validAt":"2026-03-01","jurisdiction":"RU","expectIds":["federal"]},
+      {"validAt":"2026-03-01","jurisdiction":"RU-73","expectIds":["regional"]}
+    ]
+  },
+  {
+    "name": "V-CLOSE",
+    "ops": [
+      {"id":"open","from":"2019-01-01","tick":10},
+      {"id":"bounded","from":"2019-01-01","to":"2026-01-01","tick":20,"supersedes":["open"]},
+      {"id":"next","from":"2026-01-01","tick":30}
+    ],
+    "asOfChecks": [
+      {"validAt":"2025-12-31","expectIds":["bounded"]},
+      {"validAt":"2026-01-01","expectIds":["next"]},
+      {"validAt":"2026-01-01","knowledgeAt":15,"expectIds":["open"]}
+    ]
+  }
+]
