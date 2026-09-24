@@ -162,6 +162,23 @@ erDiagram
 `settings JSON` (ai_tier, auto_post_sync, gap_threshold_days), `period_locked_until DATE`
 (soft close, см. §6.3), `deleted_at NULL`, `created_at`.
 
+### 2.2.1 TZ-семантика дат (PF-1; ERP-IMPL D41)
+
+- `core_organization.settings.timezone` — явная IANA time zone организации,
+  задаваемая при создании/онбординге. Часовой пояс устройства/сервера не является fallback.
+- `doc_date`, дата проводки, `due_on`, календарные и периодные DATE — BusinessDate:
+  календарная дата организации, без UTC offset. Date-only ввод не сдвигается при sync/export.
+- Если вход — instant, слой границы один раз переводит его в org-TZ и выделяет BusinessDate.
+  Нет/невалидна org-TZ — ошибка валидации, а не неявная локальная дата.
+- `created_at`, `posted_at`, `recorded_at`, audit timestamps — UTC instant; local rendering
+  не меняет записанное значение. Моносемантика recorded_at и temporal supersede сохраняется.
+- Смена настройки TZ влияет на новые преобразования instant→date, не пересчитывает
+  сохранённые документы, проводки, due dates и журнал. Дедлайн по due_on и business-day
+  календарю — дата в org-TZ; UTC instant для scheduler выводится из неё явно.
+
+Округление уже нормировано в §3.3 как major/minor; российские названия валютных единиц
+не становятся enum-литералами универсального контракта.
+
 ### 2.3 `party_party` — единый контрагент/лицо (PayerProfile)
 
 Одна сущность для: самой организации (self-party), контрагентов, физлиц, банков, госорганов.

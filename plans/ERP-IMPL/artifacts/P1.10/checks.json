@@ -1,0 +1,24 @@
+{
+  "analyze": {
+    "command": [
+      "dart",
+      "run",
+      "melos",
+      "run",
+      "analyze",
+      "--no-select"
+    ],
+    "exit_code": 0
+  },
+  "test-unit": {
+    "command": [
+      "dart",
+      "run",
+      "melos",
+      "run",
+      "test:unit",
+      "--no-select"
+    ],
+    "exit_code": 0
+  }
+}

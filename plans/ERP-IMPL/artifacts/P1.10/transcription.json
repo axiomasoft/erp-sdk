@@ -1,0 +1,1352 @@
+[
+  {
+    "adr": 24,
+    "file": "docs/adr/ADR-024.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-024 Contract-First Public SDK** | Ядро не дистрибуцируется ни в каком виде; публичны только `axioma_contracts`/`module_api`/`dev_runtime`/`cli` (Apache-2.0); сборка сторонних модулей с ядром — только в CI RegHub; contracts/ изолированы линтом; подписи кода (Sigstore/RegHub) и контента (TUF/RegCloud) раздельны | A1 §2/§5/§6; V4 #4; A5 e.2-1/-4 — **ключевой ADR фазы 2** |",
+    "decision": "Ядро не дистрибуцируется ни в каком виде; публичны только `axioma_contracts`/`module_api`/`dev_runtime`/`cli` (Apache-2.0); сборка сторонних модулей с ядром — только в CI RegHub; contracts/ изолированы линтом; подписи кода (Sigstore/RegHub) и контента (TUF/RegCloud) раздельны",
+    "excerpts": [
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "2.2",
+        "sha256": "ec1a1ca1b51d3b58366576201b6c70421023549ab5a1dd6884c7ff6671f20f76"
+      },
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "8.3",
+        "sha256": "596e22093e61dfa43d740284d3b5becaf98cc93a62cc52d5bde72176b623cdef"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 25,
+    "file": "docs/adr/ADR-025.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-025 Plugin Manifest Schema v1** | Единая нормативная схема манифеста в `axioma_module_api` (плагин-контракт + contributes-каталог + permissions); lane `pluginManifestVersion` версионирует её; RegHub `module.yaml` = надмножество (marketplace-метаданные); три старых формата — superseded | A5 C-6; A3 §4 |",
+    "decision": "Единая нормативная схема манифеста в `axioma_module_api` (плагин-контракт + contributes-каталог + permissions); lane `pluginManifestVersion` версионирует её; RegHub `module.yaml` = надмножество (marketplace-метаданные); три старых формата — superseded",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "2.1",
+        "sha256": "8c22b842b195b639c11736890552014971d3ba2c410c81f7e1b67d1fd23bfb16"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "3",
+        "sha256": "26ed5b320f708bb0aa38bc0eb2a6fd02af84a993ccae0d7ddb76c519082329e4"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "4.2",
+        "sha256": "ab9753f61571cf9b06c41753417aa7e5501ebaa5c7eb63a8572a99f8d112add9"
+      },
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "11",
+        "sha256": "c5a45279cc895e256ae72da4acae6687ebd4ceb9c94219f5a0bd628a07999f1e"
+      },
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "4.3",
+        "sha256": "b5c2628ac7a8a78a6275c1f4a8086d061a8760b901a649bbee3c67989b259553"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 26,
+    "file": "docs/adr/ADR-026.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-026 Public API v1** | REST `/api/v1` на Relic/shelf поверх одного сервисного слоя; OpenAPI 3.1 — source of truth; API keys→JWT + scopes; Standard Webhooks 1.0; Idempotency-Key; RFC 9457 | A4 §2–3, §6.2 |",
+    "decision": "REST `/api/v1` на Relic/shelf поверх одного сервисного слоя; OpenAPI 3.1 — source of truth; API keys→JWT + scopes; Standard Webhooks 1.0; Idempotency-Key; RFC 9457",
+    "excerpts": [
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "5.5",
+        "sha256": "99a7e412d2121ee841e990677b8c791a94703baa1e9cde7310f09e03768901ef"
+      },
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "5.6",
+        "sha256": "473189eea2f68b8cd868faf0d7df33416d46f9215298f22ac297b932844e778d"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 27,
+    "file": "docs/adr/ADR-027.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-027 Server Extension Types** | Три официальных типа v1: compiled module (осн.; Serverpod module для плагинов — §8.2C) / external service / script (dart_eval, вне налогового контура); cloud — standard-образы per plan; WASM — R&D-триггер | A4 §4; A2 §9.2 |",
+    "decision": "Три официальных типа v1: compiled module (осн.; Serverpod module для плагинов — §8.2C) / external service / script (dart_eval, вне налогового контура); cloud — standard-образы per plan; WASM — R&D-триггер",
+    "excerpts": [
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "8.2",
+        "sha256": "f038dfbbfd8f45210aa80a768850b0ad44687bbcb3034a048a7ea59c81cc2d90"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "5",
+        "sha256": "1f98abddd1b78af971e988b3a9e2ab5dd8cb37f0ef4beaff860abaa01e7efe05"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "9.5",
+        "sha256": "dad110a7437220d70daebcb066a9383dc2041f8b4cb9e4fb2d50978a3ccabb82"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 28,
+    "file": "docs/adr/ADR-028.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-028 AXF Format v1** | 6 примитивов (screen/field/section/table/action/rule), YAML→JSON канон, `expressions`-evaluator c whitelist, merge EntitySchema→ext_field_def→AXF→user-оверлей, fallback, schemaVersion; хранение `ui_screen_def` | A3 §3.6, §5–6 |",
+    "decision": "6 примитивов (screen/field/section/table/action/rule), YAML→JSON канон, `expressions`-evaluator c whitelist, merge EntitySchema→ext_field_def→AXF→user-оверлей, fallback, schemaVersion; хранение `ui_screen_def`",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "4",
+        "sha256": "4e8b00138a892569f61b22c9517c455f0ed6b67b386640d1a5bac0ca44b754cf"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 29,
+    "file": "docs/adr/ADR-029.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-029 Repo Topology & Release Train** | Реестр репо §1.1; монорепо per product (§8.1B); git-deps по тегам → реестр RegHub; Copybara-экспорт; месячный train продуктовых SDK (BoM); dual-publish контрактов (§8.3C). **Амендмент (03 §10/RV-4, внесён RV-8):** `contracts/` = 5 пакетов (+meta `axioma_dev_sdk`, ADR-032); 21 публикуемый пакет (16+5), workspace-членов больше — tools/examples (PF-1) | A1 §3–4, §6 |",
+    "decision": "Реестр репо §1.1; монорепо per product (§8.1B); git-deps по тегам → реестр RegHub; Copybara-экспорт; месячный train продуктовых SDK (BoM); dual-publish контрактов (§8.3C). **Амендмент (03 §10/RV-4, внесён RV-8):** `contracts/` = 5 пакетов (+meta `axioma_dev_sdk`, ADR-032); 21 публикуемый пакет (16+5), workspace-членов больше — tools/examples (PF-1)",
+    "excerpts": [
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "1",
+        "sha256": "ebeb5f33b3856ffa487c1d16540f580de48236d1be6b0dc21b7b2c1818a113ed"
+      },
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "6.4",
+        "sha256": "12cffabe73362407fc273980425b5baeb807bc3f657d8e12b86c90d509b04210"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 30,
+    "file": "docs/adr/ADR-030.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-030 Module Entitlement** | v1: runtime-гейт = `ext_plugin_org.enabled`; Этап 4: entitlement-модель RegHub (tenant_module_entitlement, config, usage, settlement) маппится на этот гейт; offline/boxed-отзыв — grace + read-only по аналогии ADR-018 | A4 §5; A5 e.2-3 |",
+    "decision": "v1: runtime-гейт = `ext_plugin_org.enabled`; Этап 4: entitlement-модель RegHub (tenant_module_entitlement, config, usage, settlement) маппится на этот гейт; offline/boxed-отзыв — grace + read-only по аналогии ADR-018",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "6.6",
+        "sha256": "3145e58a681d7b06ea0cc603d952d2940dea8702961a52a1b91aa37cafc8465e"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "7.5",
+        "sha256": "6ede24e128827cf73ebe77a66aa67423759ed2c264688b673fa764eaceeadba9"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "4",
+        "sha256": "832da8ec860ebdb6da52594b9a84c15e2956689bbf3b9f3fe226ab6706f8ac47"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 31,
+    "file": "docs/adr/ADR-031.md",
+    "row_source": "plans/erp/02_Codebase_Architecture.md",
+    "row": "| **ADR-031 Error Handling Policy** | Result/Failure-таксономия §7.3 как контракт (единые codes для REST/MCP/UI) | §7.3 |",
+    "decision": "Result/Failure-таксономия §7.3 как контракт (единые codes для REST/MCP/UI)",
+    "excerpts": [
+      {
+        "source": "plans/erp/02_Codebase_Architecture.md",
+        "section": "7.3",
+        "sha256": "f4aab8be06dea592142ef83b45969cf831adab2d1b3499ce32ec1905cf305cfb"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 32,
+    "file": "docs/adr/ADR-032.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-032 Developer Kit Umbrella** | Meta-пакет `axioma_dev_sdk` (5-й в contracts/): пиннит согласованные версии contracts/module_api/dev_runtime/cli, версия движется train'ом продуктового SDK; публикация всех пакетов kit'а на pub.dev + реестр RegHub после гейта зрелости (§9.3A) | §1.3–1.4; 02 §8.3 |",
+    "decision": "Meta-пакет `axioma_dev_sdk` (5-й в contracts/): пиннит согласованные версии contracts/module_api/dev_runtime/cli, версия движется train'ом продуктового SDK; публикация всех пакетов kit'а на pub.dev + реестр RegHub после гейта зрелости (§9.3A)",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "1.3",
+        "sha256": "40576c1dccbc892649561fa574d3a0f598b907495490922ba08895eda8fd5ad7"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "1.4",
+        "sha256": "2dfc97982bc07a2cc7076f70b51e0d4c4c54be99fe01b0cea40bb603e562fcb7"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 33,
+    "file": "docs/adr/ADR-033.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-033 Dev Host & Local Run** | Локальный запуск модулей = JIT dev-host из `axioma_dev_runtime` (`axioma dev`): шелл ядра на FakeAxiomaContext + сэмпл-данные + hot reload; эмулятор с настоящим ядром НЕ выдаётся (единственная утечка ядра); cloud dev-sandbox — v2+ | §2.3; §9.1 |",
+    "decision": "Локальный запуск модулей = JIT dev-host из `axioma_dev_runtime` (`axioma dev`): шелл ядра на FakeAxiomaContext + сэмпл-данные + hot reload; эмулятор с настоящим ядром НЕ выдаётся (единственная утечка ядра); cloud dev-sandbox — v2+",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "2.3",
+        "sha256": "a7198edb48a06f57bd6d894c7d8d82c47c7c12f87039b42d8e07fc7ee1f87676"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "9.1",
+        "sha256": "3e6b298f55db377bb64246119ffd32f464ab133eeb37624f398a7f7c476ea1b4"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 34,
+    "file": "docs/adr/ADR-034.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-034 RegHub Dart Pipeline v1** | Конвейер §6.1–6.4 как норматив: Quarantine → Stage A (линты запрещённых API, contract kit, сборка с ядром, детонация) → Stage B (AI-first + tiered escalation, категории риска — человек) → Sigstore-подпись + SLSA provenance → доставка (per-plan образы / подписанные бандлы / offline ZIP) → rollback N-1; каждая версия — через конвейер | §6; A2 (VS Code/1С:Фреш); RegHub ADR-001..005 |",
+    "decision": "Конвейер §6.1–6.4 как норматив: Quarantine → Stage A (линты запрещённых API, contract kit, сборка с ядром, детонация) → Stage B (AI-first + tiered escalation, категории риска — человек) → Sigstore-подпись + SLSA provenance → доставка (per-plan образы / подписанные бандлы / offline ZIP) → rollback N-1; каждая версия — через конвейер",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "6.1",
+        "sha256": "991b3f038eed1030e6c353d16a040937eb7625ea75fc3a6bcde6c99e369e27c6"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "6.2",
+        "sha256": "6436c61f15b4de1ddf378560d21543bc2efd8ffa9acae316d6c38b9eb4e9f39e"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "6.3",
+        "sha256": "57bf7dfa5dcd8cfcfba4db142c876f839e0fba5a77fc19a80fcc29d568469e54"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "6.4",
+        "sha256": "5a7d0a56e0240e17e41180c66f413683bde79363c4c2be710d67492c6dc35a58"
+      },
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "7.3",
+        "sha256": "3867b5945a39282ca3c600ef216cc9a8905c6d241e30d78b3ec5da678a9fae33"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 35,
+    "file": "docs/adr/ADR-035.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-035 Module Monetization** | Биллинг только через платформу (RegHub = merchant of record); комиссия 15%, 0% до 1 млн ₽ lifetime per-vendor; 4 стратегии тарификации из каталога платформы; capped amount; usage-леджер наш (dual-write); settlement-субледжер; RF-процессинг — **закрыто F-13 → 13 §5.2** (ЮKassa «Сплитование»/Т-Банк, agent-схема; ADR-035-финал = D87); grandfathering при смене условий | §6.6; §9.4; A2 §8; A4 §5; 13 §5 |",
+    "decision": "Биллинг только через платформу (RegHub = merchant of record); комиссия 15%, 0% до 1 млн ₽ lifetime per-vendor; 4 стратегии тарификации из каталога платформы; capped amount; usage-леджер наш (dual-write); settlement-субледжер; RF-процессинг — **закрыто F-13 → 13 §5.2** (ЮKassa «Сплитование»/Т-Банк, agent-схема; ADR-035-финал = D87); grandfathering при смене условий",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "6.6",
+        "sha256": "3145e58a681d7b06ea0cc603d952d2940dea8702961a52a1b91aa37cafc8465e"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "5.1",
+        "sha256": "e8d27ab6edb8b0e6a2122a689c109a1f556e1f52a4938818506e10298df4bbe8"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "5.2",
+        "sha256": "b66915ab8008d2f78a3b8a793e7a6965456dc1b93c6119beb7f2689dc1aa9c35"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 36,
+    "file": "docs/adr/ADR-036.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-036 Module Kill Switch** | Revocation list RegHub: suspend листинга → дистанционная деактивация (`ext_plugin_org.enabled=false`) cloud-минуты / on-prem-через sync-каналы с grace read-only; данные не удаляются (D33); forensics по SLSA provenance; постмортем пайплайна обязателен | §7.5; A2 (VS Code block list) |",
+    "decision": "Revocation list RegHub: suspend листинга → дистанционная деактивация (`ext_plugin_org.enabled=false`) cloud-минуты / on-prem-через sync-каналы с grace read-only; данные не удаляются (D33); forensics по SLSA provenance; постмортем пайплайна обязателен",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "7.5",
+        "sha256": "6ede24e128827cf73ebe77a66aa67423759ed2c264688b673fa764eaceeadba9"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 37,
+    "file": "docs/adr/ADR-037.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-037 Module Prohibited APIs** | Нормативный список запретов §5.3 (raw SQL, чужие plg_*, ffi/process/mirrors/isolate-spawn, прямая сеть, налоговые литералы, UI вне слотов, deps вне allowlist, обфускация) — enforce: публичная подгруппа axioma_lints + Stage A + рантайм | §5.3; A2 §6 (WordPress-цифры) |",
+    "decision": "Нормативный список запретов §5.3 (raw SQL, чужие plg_*, ffi/process/mirrors/isolate-spawn, прямая сеть, налоговые литералы, UI вне слотов, deps вне allowlist, обфускация) — enforce: публичная подгруппа axioma_lints + Stage A + рантайм",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "5.3",
+        "sha256": "6670aa1a84e3e891bf0bef09f4e39742f63a8494006003e98e22b7a42bdee78f"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "6.2",
+        "sha256": "88a68c7f249403951532e03b85b0d654b1b51fbde73fa5ccfd386714bc822002"
+      },
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "11",
+        "sha256": "b3622092b38d5bb8d1e79708b7ffd5ca7d4c11b19a2390f38f701fccf73bcb11"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 38,
+    "file": "docs/adr/ADR-038.md",
+    "row_source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+    "row": "| **ADR-038 Platform Roadmap Gates** | Критерии переходов v1→v2→v3 из §8 как измеримые гейты; инвариант «контракт разработчика не меняется между версиями платформы» | §8 |",
+    "decision": "Критерии переходов v1→v2→v3 из §8 как измеримые гейты; инвариант «контракт разработчика не меняется между версиями платформы»",
+    "excerpts": [
+      {
+        "source": "plans/erp/03_Developer_SDK_and_Module_Platform.md",
+        "section": "8",
+        "sha256": "4e1a7234bde7436f299de6402c963a12d6eec0683d71fa00135c640abefe60ef"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 39,
+    "file": "docs/adr/ADR-039.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-039 Shell Composition Model** | Композиция = host-owned declarative placement (VS Code/Fiori); запрет императивного plugin-owned (Obsidian) и структурного xpath-вклада (Odoo); slot-ID = semver-контракт; конфликт/переполнение = ошибка манифест-linter на сборке, не рантайм | §5.1; U1 |",
+    "decision": "Композиция = host-owned declarative placement (VS Code/Fiori); запрет императивного plugin-owned (Obsidian) и структурного xpath-вклада (Odoo); slot-ID = semver-контракт; конфликт/переполнение = ошибка манифест-linter на сборке, не рантайм",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "5.1",
+        "sha256": "c668727e528c9451179a08d459a9982c01874d307cda3d1a43cde6f3660b9e63"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 40,
+    "file": "docs/adr/ADR-040.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-040 Two Slot Registries** | Два ортогональных реестра: shell-slot-registry (host, сквозные зоны) vs screen-slot-registry (каждый экран сам); typed target-класс ⊆ реестр | §1.1; U1 |",
+    "decision": "Два ортогональных реестра: shell-slot-registry (host, сквозные зоны) vs screen-slot-registry (каждый экран сам); typed target-класс ⊆ реестр",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "1.1",
+        "sha256": "be58fe4540b0403c1ba971da70d2d7cdbada77af78b3daf4ab30852d8addd7c1"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "4.2",
+        "sha256": "ab9753f61571cf9b06c41753417aa7e5501ebaa5c7eb63a8572a99f8d112add9"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 41,
+    "file": "docs/adr/ADR-041.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-041 Screen Archetype Vocabulary** | Конечный словарь экран-архетипов (list/record-form/dashboard-hub/report/wizard/detail-split); `navigable:false` по умолчанию для вторичных; вариативность параметрами AXF, не новым экраном | §3.1; U1 |",
+    "decision": "Конечный словарь экран-архетипов (list/record-form/dashboard-hub/report/wizard/detail-split); `navigable:false` по умолчанию для вторичных; вариативность параметрами AXF, не новым экраном",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "3.1",
+        "sha256": "847bb7b1accf7f729456f4dd65b312ada60dd11a99a8b175f23279890759b59d"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 42,
+    "file": "docs/adr/ADR-042.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-042 Navigation & Composition Budget** | Subsystem-driven секции (KEEP 1С) + **бюджет композиции на ДВА измерения** (словарь + объём: лимит разделов/глубины/виджетов, запрет оконного стекинга); аддитивный merge с host-приоритетом | §5.2–5.3; U2 |",
+    "decision": "Subsystem-driven секции (KEEP 1С) + **бюджет композиции на ДВА измерения** (словарь + объём: лимит разделов/глубины/виджетов, запрет оконного стекинга); аддитивный merge с host-приоритетом",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "5.2",
+        "sha256": "2c547d88a3b7578f0f9d90df56049827e86a7d8700df696e8b03d95e085c474e"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "5.3",
+        "sha256": "d823394c9d840ec1e9c2513af43ba14a0e56697e6b25d1dc161c5b13e3e3c053"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 43,
+    "file": "docs/adr/ADR-043.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-043 Constraint-Contract & Block Vocabulary** | Двухуровневый словарь блоков (нет raw/canvas/html/custom-widget); «intent-роль, не значение»; каталог ролей DTCG-совместимый (значения → Фаза 05); AXF-экран не видит рендер-дерево оболочки | §6; U5 |",
+    "decision": "Двухуровневый словарь блоков (нет raw/canvas/html/custom-widget); «intent-роль, не значение»; каталог ролей DTCG-совместимый (значения → Фаза 05); AXF-экран не видит рендер-дерево оболочки",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "6.1",
+        "sha256": "38b6dd8ed7b110bbdad6efac2e0da6bb8221583cd7a9fc3fdbafc5439f2207cc"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "6.2",
+        "sha256": "88a68c7f249403951532e03b85b0d654b1b51fbde73fa5ccfd386714bc822002"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "6.3",
+        "sha256": "0219d6639b2e5168ae3eff7ff00f3473f2c83a3ba2689f1d88ef5b67806dfd59"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "6.4",
+        "sha256": "860490e54bff918f7d96a18863cfe53e57e69f506f318de3e3e2379725d5956c"
+      },
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "11",
+        "sha256": "b3622092b38d5bb8d1e79708b7ffd5ca7d4c11b19a2390f38f701fccf73bcb11"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 44,
+    "file": "docs/adr/ADR-044.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-044 Owner-first Invariants as Vocabulary Shape** | 9 INV (HOME/SIGNAL/ACTION/REPORT/DRILL/ASK/EMPTY/ASYNC/ERROR) enforce'ятся формой словаря/AXF, не рантайм-валидацией; INV-ASK-1 связывает с [[ADR-010 AI Write Tiers]] (tier → confirmation-gate) | §7; U3 |",
+    "decision": "9 INV (HOME/SIGNAL/ACTION/REPORT/DRILL/ASK/EMPTY/ASYNC/ERROR) enforce'ятся формой словаря/AXF, не рантайм-валидацией; INV-ASK-1 связывает с [[ADR-010 AI Write Tiers]] (tier → confirmation-gate)",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "7",
+        "sha256": "63546cac3b4166ddafba4f06b3699a50ebae8852870a0ff6c37add5e8d721636"
+      },
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "4.4",
+        "sha256": "1008cb781df2372a9151514d2ab63a36c677045cd21edcf635e990b8549d1a81"
+      },
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "3.1",
+        "sha256": "455371ebd7a8cd5856af40b79d57d4bc07ed36d33d7a74278872fccc5bbce890"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 45,
+    "file": "docs/adr/ADR-045.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-045 Shell Capability Contract** | `ShellCapabilities = f(DeployProfile) ⊕ entitlements` (две ортогональные оси); capability-gated регионы (hide, не disable); один build-артефакт; `requiresCapability` на contribution; два admin-яруса (instanceAdmin vs orgAdmin); multiOrg ≠ cloud. **Амендмент RV-8:** динамическое рантайм-состояние (`connected`/`syncBacklog`/`contentStaleness`) — отдельная реактивная грань `ShellRuntimeState`, не caps (§2.1) | §2.1, §2.3; U4 |",
+    "decision": "`ShellCapabilities = f(DeployProfile) ⊕ entitlements` (две ортогональные оси); capability-gated регионы (hide, не disable); один build-артефакт; `requiresCapability` на contribution; два admin-яруса (instanceAdmin vs orgAdmin); multiOrg ≠ cloud. **Амендмент RV-8:** динамическое рантайм-состояние (`connected`/`syncBacklog`/`contentStaleness`) — отдельная реактивная грань `ShellRuntimeState`, не caps (§2.1)",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "2.1",
+        "sha256": "10ecc1c830a0719e72b1c75bde935ef126923dd2794141edfd0a4df3b21df215"
+      },
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "2.3",
+        "sha256": "be7ade34b8fa81358b924b960e035ac583447e8cec95b1c91d51df00903180b6"
+      },
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "7",
+        "sha256": "6e9cf6384486d6a1b479e70716febe3acc23dfce1e5c5c50f5e0570ed755b61e"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "1",
+        "sha256": "4d8fa65a6d4e26eea8a78e62a272a359f7a7c11af9f53156cc44947da0e819a9"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 46,
+    "file": "docs/adr/ADR-046.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-046 Client Startup Lifecycle** | Staged S0–S7 (стадии S4–S6 no-op по контуру) + двухфазный bootstrap (рама из кэша → гидрация, Linear); разработчик модуля не пишет startup-код | §2.2; U4 |",
+    "decision": "Staged S0–S7 (стадии S4–S6 no-op по контуру) + двухфазный bootstrap (рама из кэша → гидрация, Linear); разработчик модуля не пишет startup-код",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "2.2",
+        "sha256": "2d537ddfb2fcfa00b677467f35c25d671eaf88a3cd53a60ff51a82bf0e016c00"
+      },
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "4.1",
+        "sha256": "5b50efd5707391e5f3bd9cbfd83da5a4eb32c23002d69af3e7d522fb504be3a9"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 47,
+    "file": "docs/adr/ADR-047.md",
+    "row_source": "plans/erp/04_UI_Shell_and_Interface.md",
+    "row": "| **ADR-047 UI MCP Kit** | Собственный MCP-сервер отдаёт агенту РОВНО санкционированный UI-кит (словарь блоков + виджеты + intent-роли + команды); MCP-кит и Stage-A lint — из одного реестра словаря; сильнее линта (нарушение нельзя сформулировать) | §6.5; U5 |",
+    "decision": "Собственный MCP-сервер отдаёт агенту РОВНО санкционированный UI-кит (словарь блоков + виджеты + intent-роли + команды); MCP-кит и Stage-A lint — из одного реестра словаря; сильнее линта (нарушение нельзя сформулировать)",
+    "excerpts": [
+      {
+        "source": "plans/erp/04_UI_Shell_and_Interface.md",
+        "section": "6.5",
+        "sha256": "063f76f57d7bbe52b3a1d23ea7fe66a96b613ae525d7998f3e7e4f05cd2b3316"
+      },
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "3.4",
+        "sha256": "3899c98556fcf2b9382d901aaa8cb67893f2b29ac7a08349e25af218d246213a"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 48,
+    "file": "docs/adr/ADR-048.md",
+    "row_source": "plans/erp/06_Roles_and_Access.md",
+    "row": "| **ADR-048 Hybrid Authorization Model** | RBAC-пол (builtin+custom роли, SoD block/warn) + ABAC-оверлей (AXF-предикаты над конечным атрибутным словарём) + узкий ReBAC (owner_of/delegate_of/grant_on с `expires_at NOT NULL`); без иерархии ролей, без negative-permissions, без графового шаринга | §1–§4, §7; U7 §1; D42-финал |",
+    "decision": "RBAC-пол (builtin+custom роли, SoD block/warn) + ABAC-оверлей (AXF-предикаты над конечным атрибутным словарём) + узкий ReBAC (owner_of/delegate_of/grant_on с `expires_at NOT NULL`); без иерархии ролей, без negative-permissions, без графового шаринга",
+    "excerpts": [
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "1",
+        "sha256": "6525af4b56cef0b90499551d3184ae51b0f9d517da976cd0da5c358b279454ec"
+      },
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "3",
+        "sha256": "03097368769e544c8d04409ea375944ca1fe1a77fb478d254c61e0c534466afc"
+      },
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "4.1",
+        "sha256": "dcf0369da26716478b496f044d70a73664aa762e3246d242d57722811176f697"
+      },
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "7",
+        "sha256": "6b076aa2d59510f73c5b8d56eb7e79eaa776f2acd08e134f5c2b26078781ee52"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 49,
+    "file": "docs/adr/ADR-049.md",
+    "row_source": "plans/erp/06_Roles_and_Access.md",
+    "row": "| **ADR-049 Unified PDP `axioma_authz`** | Модуль №16, pure-Dart, offline-by-design; `can()→Decision{effect, obligations, reason, trace}`; deny-by-default + deny-overrides + перестановочная инвариантность + fail-closed; единственный источник решений для UI/command-bus/MCP/RLS/audit (INV-AZ-3); p99 < 1 мс по снапшоту | §5, §6, §9; U7 §5–6 |",
+    "decision": "Модуль №16, pure-Dart, offline-by-design; `can()→Decision{effect, obligations, reason, trace}`; deny-by-default + deny-overrides + перестановочная инвариантность + fail-closed; единственный источник решений для UI/command-bus/MCP/RLS/audit (INV-AZ-3); p99 < 1 мс по снапшоту",
+    "excerpts": [
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "5",
+        "sha256": "b41db0138b57f0e200aa6fe4d212c2f166966c91ab0f81529ea6134427870211"
+      },
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "9",
+        "sha256": "2dcec49c8e40e5ad0d579ff74e163d8a908c7b47e1d6f416bb149e176fbe9950"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 50,
+    "file": "docs/adr/ADR-050.md",
+    "row_source": "plans/erp/06_Roles_and_Access.md",
+    "row": "| **ADR-050 RLS Generated from Policies** | PG RLS-предикаты компилируются из тех же политик (tenant + компилируемый resource-scope); правило корректности RLS-allow ⊇ PDP-allow; ручной `CREATE POLICY` = fail CI; SQLite-контуры — PDP одной линией (принято ADR-015) | §6.4; SP-authz-1; 1С-боль §3.6 |",
+    "decision": "PG RLS-предикаты компилируются из тех же политик (tenant + компилируемый resource-scope); правило корректности RLS-allow ⊇ PDP-allow; ручной `CREATE POLICY` = fail CI; SQLite-контуры — PDP одной линией (принято ADR-015)",
+    "excerpts": [
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "6.4",
+        "sha256": "1c5bbcbbf6b755caa8e236522768b2cc2207f69d6277ef738c5b8f04595be50f"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 51,
+    "file": "docs/adr/ADR-051.md",
+    "row_source": "plans/erp/06_Roles_and_Access.md",
+    "row": "| **ADR-051 Serverpod Scopes as Transport** | `requiredScopes` — транспорт свёрнутого результата PDP на endpoint-гейт cloud-контура; моделью прав не являются и не расширяются в неё | §8; U7 §3 |",
+    "decision": "`requiredScopes` — транспорт свёрнутого результата PDP на endpoint-гейт cloud-контура; моделью прав не являются и не расширяются в неё",
+    "excerpts": [
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "8",
+        "sha256": "a8f2e9504740ef0e6d19573fa7e119f2f479e4aad4d442bed83ae81e87f78208"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 52,
+    "file": "docs/adr/ADR-052.md",
+    "row_source": "plans/erp/06_Roles_and_Access.md",
+    "row": "| **ADR-052 Authz Engine Strategy** | Внешние сетевые PDP (OpenFGA/SpiceDB) отвергнуты (offline); casbin-dart НЕ включается (один язык политик — AXF; условия пересмотра в 06 §13.1); Cedar — референс-семантика для будущей верифицируемости fiscally-sensitive политик | §4.4; §13.1; U7 §2/§6 |",
+    "decision": "Внешние сетевые PDP (OpenFGA/SpiceDB) отвергнуты (offline); casbin-dart НЕ включается (один язык политик — AXF; условия пересмотра в 06 §13.1); Cedar — референс-семантика для будущей верифицируемости fiscally-sensitive политик",
+    "excerpts": [
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "4.4",
+        "sha256": "1a6a6d743186c7d470252d749ca2ee9681d7a785e488e66e5d9eb498b86ba36b"
+      },
+      {
+        "source": "plans/erp/06_Roles_and_Access.md",
+        "section": "13.1",
+        "sha256": "384eb62bb5f376cae8684292a251c0e8c0dabfdc2874f65779c5f9275c69a698"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 53,
+    "file": "docs/adr/ADR-053.md",
+    "row_source": "plans/erp/05_Design_System.md",
+    "row": "| **ADR-053 Base UI Kit Selection** | Material 3 + DTCG-токен-слой (тема/формы/навигация); data-layer pluggable за адаптерами каталога: дефолт Syncfusion Flutter, fallback trina_grid+fl_chart (CI-паритет contract-тестами); Forui/shadcn/Moon не включаются; kit-типы не покидают `axioma_ui` (custom-lint); стоп-правило по лицензии | §2; U6; финал D41 |",
+    "decision": "Material 3 + DTCG-токен-слой (тема/формы/навигация); data-layer pluggable за адаптерами каталога: дефолт Syncfusion Flutter, fallback trina_grid+fl_chart (CI-паритет contract-тестами); Forui/shadcn/Moon не включаются; kit-типы не покидают `axioma_ui` (custom-lint); стоп-правило по лицензии",
+    "excerpts": [
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "2",
+        "sha256": "805f993c0a29318fb0093d03b6e116d61fb996b69e4e6ff1d24cd3d8b1aed322"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "7.2",
+        "sha256": "75fec61184caf44f71d56657dfff0554b56fcfd851d8b80c77c011c3d65b8c98"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 54,
+    "file": "docs/adr/ADR-054.md",
+    "row_source": "plans/erp/05_Design_System.md",
+    "row": "| **ADR-054 Token Architecture & Pipeline** | 3 слоя (primitive→semantic→component), source of truth DTCG-JSON в `axioma_ui/theme/tokens/`, resolver-оси mode×density; codegen → ColorScheme+ThemeExtension (`generated/` — только codegen, CI-diff); MCP-кит и lint из того же реестра; смена темы без пересборки модулей | §3; ADR-043/047 |",
+    "decision": "3 слоя (primitive→semantic→component), source of truth DTCG-JSON в `axioma_ui/theme/tokens/`, resolver-оси mode×density; codegen → ColorScheme+ThemeExtension (`generated/` — только codegen, CI-diff); MCP-кит и lint из того же реестра; смена темы без пересборки модулей",
+    "excerpts": [
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "3",
+        "sha256": "676ed7b83415659c947d8c1d1aab225910fe0184723b9aa8d68d75bbf339a71a"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 55,
+    "file": "docs/adr/ADR-055.md",
+    "row_source": "plans/erp/05_Design_System.md",
+    "row": "| **ADR-055 Typography** | Inter variable (единственная UI-гарнитура, бандлится) + JetBrains Mono для кодов; tabular figures обязательны во всех числовых контекстах (зашито в money/quantity-примитивы); типошкала §5; Golos — только white-label-замена | §5 |",
+    "decision": "Inter variable (единственная UI-гарнитура, бандлится) + JetBrains Mono для кодов; tabular figures обязательны во всех числовых контекстах (зашито в money/quantity-примитивы); типошкала §5; Golos — только white-label-замена",
+    "excerpts": [
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "5",
+        "sha256": "465605e2cdf06b8c321164bb3452093d291b4f4e063b3b92f90f177bc7659351"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 56,
+    "file": "docs/adr/ADR-056.md",
+    "row_source": "plans/erp/05_Design_System.md",
+    "row": "| **ADR-056 Density & Layout** | База 4px; density-режимы comfortable/compact/dense/touch как контекст resolver'а (режим оболочки, per-persona дефолты, dense — desktop-only); числовые бюджеты композиции §6.3 — нормативные значения манифест-linter'а; POS-профиль ≥48px | §6; 04 §5.3/§11.1/§11.3 |",
+    "decision": "База 4px; density-режимы comfortable/compact/dense/touch как контекст resolver'а (режим оболочки, per-persona дефолты, dense — desktop-only); числовые бюджеты композиции §6.3 — нормативные значения манифест-linter'а; POS-профиль ≥48px",
+    "excerpts": [
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "6",
+        "sha256": "181d7ef30a5f569c7fc4c2f56e5de7897fe76983fe8816a1fd50f97156a680bb"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 57,
+    "file": "docs/adr/ADR-057.md",
+    "row_source": "plans/erp/05_Design_System.md",
+    "row": "| **ADR-057 Motion & Theming Strategy** | Motion = feedback (санкционированный список, данные/деньги не анимируются, reduced-motion обязателен); light+dark first-class; продуктовая/white-label тема = токен-пакет, не код/форк; fin.*-семантика и contrast-гейт не переопределяемы | §8–§9 |",
+    "decision": "Motion = feedback (санкционированный список, данные/деньги не анимируются, reduced-motion обязателен); light+dark first-class; продуктовая/white-label тема = токен-пакет, не код/форк; fin.*-семантика и contrast-гейт не переопределяемы",
+    "excerpts": [
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "8",
+        "sha256": "3ffd60a974f237ae2c6883cee8d4c4c26c28b549404d79593484f9e3f4ab700f"
+      },
+      {
+        "source": "plans/erp/05_Design_System.md",
+        "section": "9",
+        "sha256": "1b34c5beb4a89eb28bf9788b5b1ae9ba281cd0a5720d2a645cc7c8f02c5d0ec3"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 58,
+    "file": "docs/adr/ADR-058.md",
+    "row_source": "plans/erp/07_Internationalization.md",
+    "row": "| **ADR-058 Country Pack as Content** | Страна = контент-пакет (COA/календарь/схемы идентификаторов/статусы/налоги; statutory-отчёты — суб-пакет); org scoped на одну страну (`country_jurisdiction_id`); мультистрановость инсталляции через org-изоляцию; `.atcp` несёт `jurisdiction` first-class (+lane/TUF per-страна) | §2; U8 §C |",
+    "decision": "Страна = контент-пакет (COA/календарь/схемы идентификаторов/статусы/налоги; statutory-отчёты — суб-пакет); org scoped на одну страну (`country_jurisdiction_id`); мультистрановость инсталляции через org-изоляцию; `.atcp` несёт `jurisdiction` first-class (+lane/TUF per-страна)",
+    "excerpts": [
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "2",
+        "sha256": "bafb0a720c323ad17cc48cca5b5473e0a5c17266beccf95e9a7319a32b432777"
+      },
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "7",
+        "sha256": "abda09ac09de3df2c464e0612e5b34ecc22006c931ba44fd3cbc130b48289f75"
+      },
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "6.1",
+        "sha256": "3b921f592386d8119033f29a89fa4eb8ca68111752b70eef95524d325d6a3151"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 59,
+    "file": "docs/adr/ADR-059.md",
+    "row_source": "plans/erp/07_Internationalization.md",
+    "row": "| **ADR-059 Multi-Currency Model** | IAS 21: functional per org, transaction per документ; нога журнала = обе суммы (`base_amount_minor` + `amount_minor`/`currency`); `ref_currency` (ISO 4217 exponent + rounding); `ref_exchange_rate (from,to,type,date,source)` + каталог `ref_rate_source` контентом (RV-8); PDP-лимиты — последний spot + staleness-guard, closing только для отчётной переоценки (RV-8); Money = amount+currency, same-currency ops, largest-remainder allocation; MVP функционально RUB | §3; U8 §A |",
+    "decision": "IAS 21: functional per org, transaction per документ; нога журнала = обе суммы (`base_amount_minor` + `amount_minor`/`currency`); `ref_currency` (ISO 4217 exponent + rounding); `ref_exchange_rate (from,to,type,date,source)` + каталог `ref_rate_source` контентом (RV-8); PDP-лимиты — последний spot + staleness-guard, closing только для отчётной переоценки (RV-8); Money = amount+currency, same-currency ops, largest-remainder allocation; MVP функционально RUB",
+    "excerpts": [
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "3",
+        "sha256": "4315e4642e3a47aaa7a119654e9c5ce5eeb6e9feb91920dc21c9b60876cece72"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 60,
+    "file": "docs/adr/ADR-060.md",
+    "row_source": "plans/erp/07_Internationalization.md",
+    "row": "| **ADR-060 Locale Triple & Data i18n** | Три ортогональные оси `uiLanguage/formatLocale/jurisdiction` в Session (S5b); i18n данных = JSONB locale-map + fallback (SP-16); ядро — ARB/gen-l10n, Failure = code+params; блоки 04 — locale-разрешаемые поля (не `_ru`); RTL structural-ready (lint), CJK deferred | §4; U8 §B |",
+    "decision": "Три ортогональные оси `uiLanguage/formatLocale/jurisdiction` в Session (S5b); i18n данных = JSONB locale-map + fallback (SP-16); ядро — ARB/gen-l10n, Failure = code+params; блоки 04 — locale-разрешаемые поля (не `_ru`); RTL structural-ready (lint), CJK deferred",
+    "excerpts": [
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "4",
+        "sha256": "538a0c1804550b14a4c11dc04b353380405fa081f3e1299417710fd3e8ca5c15"
+      },
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "10.4",
+        "sha256": "c18362d4d8d8b61004ff0f39a5c57e74f2da2957c5aa5290d4f84311bbf3b268"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 61,
+    "file": "docs/adr/ADR-061.md",
+    "row_source": "plans/erp/07_Internationalization.md",
+    "row": "| **ADR-061 Party Identifier & Industry Registry** | `(party, scheme, value)` по ISO 6523 вместо колонок ИНН/КПП/ОГРН; `party_industry_code (scheme, code)` + ISIC-pivot вместо okved-колонок; реестровые статусы — каталог-контент; нац. атрибуты налогов — `attrs JSON`, не колонки | §5; U8 §C.3 |",
+    "decision": "`(party, scheme, value)` по ISO 6523 вместо колонок ИНН/КПП/ОГРН; `party_industry_code (scheme, code)` + ISIC-pivot вместо okved-колонок; реестровые статусы — каталог-контент; нац. атрибуты налогов — `attrs JSON`, не колонки",
+    "excerpts": [
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "5",
+        "sha256": "37f7921d5c6fc1e8c5c02d5a3af39b580e4e12829dfc23323803f191e19feac4"
+      },
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "10.4",
+        "sha256": "c18362d4d8d8b61004ff0f39a5c57e74f2da2957c5aa5290d4f84311bbf3b268"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 62,
+    "file": "docs/adr/ADR-062.md",
+    "row_source": "plans/erp/07_Internationalization.md",
+    "row": "| **ADR-062 Fiscal Adapter per Country** | `axioma_fiscal = core (agnostic receipt) + adapters/ru_ffd (ФФД/АТОЛ/ОФД/tax_bridge)`; СНО уходит из generic-контрактов; fiscalization ≠ e-invoicing (ЭДО — отдельный слой) | §6; U8 §C.5 |",
+    "decision": "`axioma_fiscal = core (agnostic receipt) + adapters/ru_ffd (ФФД/АТОЛ/ОФД/tax_bridge)`; СНО уходит из generic-контрактов; fiscalization ≠ e-invoicing (ЭДО — отдельный слой)",
+    "excerpts": [
+      {
+        "source": "plans/erp/07_Internationalization.md",
+        "section": "6",
+        "sha256": "dbb6a738fe19401f405d1596798789782ca363711ac907b4ce3188d5d9b1d7e0"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 63,
+    "file": "docs/adr/ADR-063.md",
+    "row_source": "plans/erp/08_Reporting_Semantic_Layer.md",
+    "row": "| **ADR-063** | Report-Engine as Semantic Layer (in `axioma_data`) | report-engine = семантический сублой в `axioma_data`, НЕ новый модуль; метрика-как-контент; `axioma_no_raw_sql` + custom-lint read-API (RV-9) = enforcement governed-core | реализация reporting; §5 схема |",
+    "decision": "report-engine = семантический сублой в `axioma_data`, НЕ новый модуль; метрика-как-контент; `axioma_no_raw_sql` + custom-lint read-API (RV-9) = enforcement governed-core",
+    "excerpts": [
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "2",
+        "sha256": "cb4bed364735e8b7bb450b6e265422bc4a2f70df28f5e3c1ed7842034166ff7b"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 64,
+    "file": "docs/adr/ADR-064.md",
+    "row_source": "plans/erp/08_Reporting_Semantic_Layer.md",
+    "row": "| **ADR-064** | One Semantic Query Contract | `SemanticQuery {describe·validate·run}` — единый контракт human-drill (INV-DRILL-1) + MCP-tool (U3); RV-9: governance двухступенчатый — runtime `can()` + RLS-подмножество в WHERE (06 §6.4); НЕ text-to-SQL | 04 §7 реализация; Фаза 09 (explain) |",
+    "decision": "`SemanticQuery {describe·validate·run}` — единый контракт human-drill (INV-DRILL-1) + MCP-tool (U3); RV-9: governance двухступенчатый — runtime `can()` + RLS-подмножество в WHERE (06 §6.4); НЕ text-to-SQL",
+    "excerpts": [
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "4",
+        "sha256": "0c34916adeccb505b31d10d3863296083cc0bed9a801d0671ae90aa9b5cb20ff"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 65,
+    "file": "docs/adr/ADR-065.md",
+    "row_source": "plans/erp/08_Reporting_Semantic_Layer.md",
+    "row": "| **ADR-065** | Statutory-as-content vs Ad-hoc-constructor | statutory = суб-пакет country pack `l10n_xx_reports` (контент, амендмент ADR-058); ad-hoc = конструктор над семантическим слоем; consistency `statutory_safe` | 07 §2.1; country-pack сборка |",
+    "decision": "statutory = суб-пакет country pack `l10n_xx_reports` (контент, амендмент ADR-058); ad-hoc = конструктор над семантическим слоем; consistency `statutory_safe`",
+    "excerpts": [
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "6",
+        "sha256": "87d1af5d17e58af757a569f2c40963d71b0f02fbc78ce49fd00dd8c12319cb50"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 66,
+    "file": "docs/adr/ADR-066.md",
+    "row_source": "plans/erp/08_Reporting_Semantic_Layer.md",
+    "row": "| **ADR-066** | Multi-currency reporting baseline | отчёты на functional currency (I1/`base_amount_minor`); presentation — v2+; closing — reporting/reval-only (07 §3.4) | 07 §3; v2 консолидация |",
+    "decision": "отчёты на functional currency (I1/`base_amount_minor`); presentation — v2+; closing — reporting/reval-only (07 §3.4)",
+    "excerpts": [
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "7",
+        "sha256": "a8c760d06af4167632e5b2d6f00bf1e99cb262f950feb44c8f6b73ed4af1705b"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 67,
+    "file": "docs/adr/ADR-067.md",
+    "row_source": "plans/erp/08_Reporting_Semantic_Layer.md",
+    "row": "| **ADR-067** | Metric-as-content + rollup materialization | определения — `rpt_*`-контент + версионирование; hot-агрегаты — `rpt_rollup` (P5); DuckDB deferred (UV-4) | §5 схема; SP-17 |",
+    "decision": "определения — `rpt_*`-контент + версионирование; hot-агрегаты — `rpt_rollup` (P5); DuckDB deferred (UV-4)",
+    "excerpts": [
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "3",
+        "sha256": "b704034185da6f81476543a43a79445308b248758c880f0c253f728b5bcad5ae"
+      },
+      {
+        "source": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "section": "5.3",
+        "sha256": "0952ca45373a4326f006e4bcf6268bbce8c97d9927cafbe87d13f22bafec5e97"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 68,
+    "file": "docs/adr/ADR-068.md",
+    "row_source": "plans/erp/09_AI_Orchestration_UX.md",
+    "row": "| **ADR-068** | Orchestration as Control-Layer (in `axioma_assistant`) | оркестрация = сублой `orchestration/` в `axioma_assistant`, НЕ новый модуль (16=16); planner/router/executor/verifier/ux-state; LLM — инжектируемая capability (не ядро цикла) → офлайн-выживание | реализация assistant; §7 degrade |",
+    "decision": "оркестрация = сублой `orchestration/` в `axioma_assistant`, НЕ новый модуль (16=16); planner/router/executor/verifier/ux-state; LLM — инжектируемая capability (не ядро цикла) → офлайн-выживание",
+    "excerpts": [
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "2",
+        "sha256": "91a5e8f928d3481aa0343d432d0671c755f2ae355efda295548a87473ef6f813"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 69,
+    "file": "docs/adr/ADR-069.md",
+    "row_source": "plans/erp/09_AI_Orchestration_UX.md",
+    "row": "| **ADR-069** | Autonomy Ladder Tier 0–3 (per-ability, money-excluded) | Tier 0–3 = per-ability org-max-tier через политики PDP (не глобальный слайдер); money-execution AI-исключено на всех tier, draft — Tier 1 (ADR-010; RV-9: execution-class + флаг `ai_forbidden` 06 §2.2); Tier 3 confirm = standing pre-auth + post-hoc review (RV-9, §3.1); tier-матрица политиками, не кодом | 04 INV-ASK-1 реализация; §3 |",
+    "decision": "Tier 0–3 = per-ability org-max-tier через политики PDP (не глобальный слайдер); money-execution AI-исключено на всех tier, draft — Tier 1 (ADR-010; RV-9: execution-class + флаг `ai_forbidden` 06 §2.2); Tier 3 confirm = standing pre-auth + post-hoc review (RV-9, §3.1); tier-матрица политиками, не кодом",
+    "excerpts": [
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "3",
+        "sha256": "d8a9777c5f8660f54abea8edaf60d6d1555d4d5a0af9cc8e7eeee3729f1b4caf"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 70,
+    "file": "docs/adr/ADR-070.md",
+    "row_source": "plans/erp/09_AI_Orchestration_UX.md",
+    "row": "| **ADR-070** | Structured Confirmation Contract | obligation `confirm` (06) реализован как `ConfirmationPackage` (diff/per-scope/impact/action-label/immutable-артефакт); financial writes = reversal, не destructive edit | 04 §7; command-bus write-path |",
+    "decision": "obligation `confirm` (06) реализован как `ConfirmationPackage` (diff/per-scope/impact/action-label/immutable-артефакт); financial writes = reversal, не destructive edit",
+    "excerpts": [
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "4",
+        "sha256": "e82bfee660ef353d7d1c7dd321e54568360c4af69e5c3b07127ca9d4466b5aef"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 71,
+    "file": "docs/adr/ADR-071.md",
+    "row_source": "plans/erp/09_AI_Orchestration_UX.md",
+    "row": "| **ADR-071** | Trace-Grounded Explainability (P10) | объяснение — из `SemanticQuery.explanation` ⊕ `calculate()`-trace ⊕ `authz.explain()`, НЕ из LLM; всякое число несёт `source_entries` (drill); против hallucinated numbers | §5; anomaly-card 04 §7; 08 §4 |",
+    "decision": "объяснение — из `SemanticQuery.explanation` ⊕ `calculate()`-trace ⊕ `authz.explain()`, НЕ из LLM; всякое число несёт `source_entries` (drill); против hallucinated numbers",
+    "excerpts": [
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "5",
+        "sha256": "d64bfd1fd0d7b239a12de7a9bd78e31baa3d5953af9271eb25fae4031c47f22f"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 72,
+    "file": "docs/adr/ADR-072.md",
+    "row_source": "plans/erp/09_AI_Orchestration_UX.md",
+    "row": "| **ADR-072** | Offline AI Degradation Ladder | L0/L1/L2; MVP=детерминированный L2; capability-banner отражает `ShellRuntimeState.connected`; silent cloud-fallback запрещён; on-device small-model (L1) — deferred (UV-5) | §7; 04 §2.3 |",
+    "decision": "L0/L1/L2; MVP=детерминированный L2; capability-banner отражает `ShellRuntimeState.connected`; silent cloud-fallback запрещён; on-device small-model (L1) — deferred (UV-5)",
+    "excerpts": [
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "7",
+        "sha256": "94673edc1fe99e79dafe4a544170e74f4fbac4b8ca0bcb5aee2f092eec878ca5"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 73,
+    "file": "docs/adr/ADR-073.md",
+    "row_source": "plans/erp/09_AI_Orchestration_UX.md",
+    "row": "| **ADR-073** | AI Authority Boundary (untrusted tool/doc content) | tier/scope деривируются только из сессии инициатора; вывод tool'а и контент документа — untrusted data, не instruction (data/instruction-каналы разделены); права AI ⊆ инициатора (амендмент ADR-010) | §8; RAG/OCR-путь; SP-20 |",
+    "decision": "tier/scope деривируются только из сессии инициатора; вывод tool'а и контент документа — untrusted data, не instruction (data/instruction-каналы разделены); права AI ⊆ инициатора (амендмент ADR-010)",
+    "excerpts": [
+      {
+        "source": "plans/erp/09_AI_Orchestration_UX.md",
+        "section": "8",
+        "sha256": "965f387d5ad0ba1b5a2794abc3d4f0a6f9fbfb8f9bd9d5db3227331f9eab03be"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 74,
+    "file": "docs/adr/ADR-074.md",
+    "row_source": "plans/erp/10_Regulatory_Cloud.md",
+    "row": "| **ADR-074** | Publisher/Client Boundary (`axioma_regcloud` вне SDK) | Regulatory Cloud = приватный сервис-издатель вне репо продуктов и вне 16 SDK-модулей (16=16); клиент получает только подписанные ДАННЫЕ (P9); контрактные швы = формат/RuleChange/TUF-метаданные | §2; топология 02 §3.1 |",
+    "decision": "Regulatory Cloud = приватный сервис-издатель вне репо продуктов и вне 16 SDK-модулей (16=16); клиент получает только подписанные ДАННЫЕ (P9); контрактные швы = формат/RuleChange/TUF-метаданные",
+    "excerpts": [
+      {
+        "source": "plans/erp/10_Regulatory_Cloud.md",
+        "section": "2",
+        "sha256": "8ed0465c550a11405a13959b6e0cc0b1e714070c0795c25724a6e75b5653446e"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 75,
+    "file": "docs/adr/ADR-075.md",
+    "row_source": "plans/erp/10_Regulatory_Cloud.md",
+    "row": "| **ADR-075** | Law Watch Agent Pipeline (Stages 0–6) | детерминированный сбор (per-страна, с fallback) → relevance-каскад → structural diff → **schema-constrained LLM = кандидат** → валидаторы → routing по impact → подпись; LLM НИКОГДА не финал на high-impact; retrieval-centric + diff как митигация галлюцинаций | §4; SP-22/SP-23 |",
+    "decision": "детерминированный сбор (per-страна, с fallback) → relevance-каскад → structural diff → **schema-constrained LLM = кандидат** → валидаторы → routing по impact → подпись; LLM НИКОГДА не финал на high-impact; retrieval-centric + diff как митигация галлюцинаций",
+    "excerpts": [
+      {
+        "source": "plans/erp/10_Regulatory_Cloud.md",
+        "section": "4",
+        "sha256": "b77c7083997759285307d61af92abbb236c6bc97da1ba6e88a74b0b43214ae34"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 76,
+    "file": "docs/adr/ADR-076.md",
+    "row_source": "plans/erp/10_Regulatory_Cloud.md",
+    "row": "| **ADR-076** | Human-in-the-Loop Review + Confidence Routing | review-UI side-by-side/accept-correct-reject; очереди A(auto low-impact + sampling 1–5%)/B(quick)/C(high-impact→human, критичное→double-review); escalation rejection>5%/48ч; правки→eval-set; agreement-rate monitoring | §5; §7 (X6) |",
+    "decision": "review-UI side-by-side/accept-correct-reject; очереди A(auto low-impact + sampling 1–5%)/B(quick)/C(high-impact→human, критичное→double-review); escalation rejection>5%/48ч; правки→eval-set; agreement-rate monitoring",
+    "excerpts": [
+      {
+        "source": "plans/erp/10_Regulatory_Cloud.md",
+        "section": "5",
+        "sha256": "226b9f5d72e7d40233b297ab8a00770e2c66aaca893968afb2b38a785c24e460"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 77,
+    "file": "docs/adr/ADR-077.md",
+    "row_source": "plans/erp/10_Regulatory_Cloud.md",
+    "row": "| **ADR-077** | Country-Parameterized Conveyor | конвейер per-страна (источники/валидаторы/консультант/golden); формат `.atcp` нейтрален; **T2 = новый инстанс, не переделка формата и не изменение клиентского контракта**; org — одна страна | §10; 07 §2.4; T2 |",
+    "decision": "конвейер per-страна (источники/валидаторы/консультант/golden); формат `.atcp` нейтрален; **T2 = новый инстанс, не переделка формата и не изменение клиентского контракта**; org — одна страна",
+    "excerpts": [
+      {
+        "source": "plans/erp/10_Regulatory_Cloud.md",
+        "section": "10",
+        "sha256": "115dc58571ae6ea19570b75ce761c0e349dccbe68ee9f8b1e4b45104e2bf8f73"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 78,
+    "file": "docs/adr/ADR-078.md",
+    "row_source": "plans/erp/10_Regulatory_Cloud.md",
+    "row": "| **ADR-078** | Content Entitlements & Staleness | биллинг-B (контент в SaaS-тарифах + SKU on-prem); **entitlement-lapse → read-only последний контент, обновления стоп, staleness-баннер; применённые правила не стираются**; staleness↔entitlement; детальная тарификация → F-13 | §8; 04 §2.1; F-13 |",
+    "decision": "биллинг-B (контент в SaaS-тарифах + SKU on-prem); **entitlement-lapse → read-only последний контент, обновления стоп, staleness-баннер; применённые правила не стираются**; staleness↔entitlement; детальная тарификация → F-13",
+    "excerpts": [
+      {
+        "source": "plans/erp/10_Regulatory_Cloud.md",
+        "section": "8",
+        "sha256": "84d2c34381823a6e92e0bf9240b22caf03ef2130e75551d2977388a3679ab459"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "6",
+        "sha256": "cc076b2f6c3fe44583637e146ed787658df591068e4c61bd59ad028e3ab6671e"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 79,
+    "file": "docs/adr/ADR-079.md",
+    "row_source": "plans/erp/11_Onboarding_1C_Migration.md",
+    "row": "| **ADR-079** | Migration Scope (НСИ+остатки, не история) | MVP = L1 (справочники + входящие остатки на дату перехода); история → архивная база 1С; документы периода — опция L2 за флагом; L3 не поддерживается MVP | скоуп M3.3/M3.4; обещание клиенту |",
+    "decision": "MVP = L1 (справочники + входящие остатки на дату перехода); история → архивная база 1С; документы периода — опция L2 за флагом; L3 не поддерживается MVP",
+    "excerpts": [
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "2.1",
+        "sha256": "f42d1a6e9bdac767c082bada4086446112a22bc411f15836be7b65c5794bce90"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 80,
+    "file": "docs/adr/ADR-080.md",
+    "row_source": "plans/erp/11_Onboarding_1C_Migration.md",
+    "row": "| **ADR-080** | Import Pipeline (staging-first, идемпотентный) | транспорт → staging (`imp_*`) → validate (XSD+кодировка+checksum) → normalize → map → post (`Ledger`) → reconcile; идемпотентность по `(source,kind,external_id)`; фоновые import-jobs per-tenant; переиспользует `imp_batch`/`doc_draft_entry` (01 §2.7) | SP-24/26; M3.3 |",
+    "decision": "транспорт → staging (`imp_*`) → validate (XSD+кодировка+checksum) → normalize → map → post (`Ledger`) → reconcile; идемпотентность по `(source,kind,external_id)`; фоновые import-jobs per-tenant; переиспользует `imp_batch`/`doc_draft_entry` (01 §2.7)",
+    "excerpts": [
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "2.2",
+        "sha256": "86823aec7cf10be527c7a0b376ed81bcf098d56f41ed095fda5f7bf976eee7ef"
+      },
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "2.3",
+        "sha256": "edb9396c354bf26a9ab4f19e966bc89fad5b65dcb25453d5ef4c9ea9802432ef"
+      },
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "3.2",
+        "sha256": "3ae7e4b0123ee785c859c3504234b8036b2c1d464a5a66b19cdda9c07126dfa9"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 81,
+    "file": "docs/adr/ADR-081.md",
+    "row_source": "plans/erp/11_Onboarding_1C_Migration.md",
+    "row": "| **ADR-081** | 1С Identity Mapping (GUID = external id) | GUID/Ref = `party_identifier` scheme `1c.guid` (source-scoped, не дедуп-ключ) + `imp_identity_map`; дедуп юрлица по `ru.inn` (RV-9: `ru.kpp` = подразделение того же party, не идентичность — ADR-061/07 §5.1); merge-UI (RV-9: fallback `(name,country)` auto-merge только exact-match); нормализация до переноса проводок | §5; дедуп-процедура |",
+    "decision": "GUID/Ref = `party_identifier` scheme `1c.guid` (source-scoped, не дедуп-ключ) + `imp_identity_map`; дедуп юрлица по `ru.inn` (RV-9: `ru.kpp` = подразделение того же party, не идентичность — ADR-061/07 §5.1); merge-UI (RV-9: fallback `(name,country)` auto-merge только exact-match); нормализация до переноса проводок",
+    "excerpts": [
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "5",
+        "sha256": "04381d7108caeb4b1919e74942708f844ea3b671ab3d316d2f54382cfc238bd4"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 82,
+    "file": "docs/adr/ADR-082.md",
+    "row_source": "plans/erp/11_Onboarding_1C_Migration.md",
+    "row": "| **ADR-082** | COA Mapping + Suspense Reconciliation | целевой COA = country pack (07 §2.1); `imp_account_map` (контент-правила, N→1, субконто→расширяемые аналитики, RV-9: детерминированный total order); RV-9: unmapped→`suspense_unmapped`, остатки→`suspense_balancing` (два `fin_account.kind=suspense`); входящие остатки = multi-leg (D32) на грануле субконто/контрагента (развёрнутое сальдо); валютные — импортированная база; гейт (RV-9) `suspense_balancing=0 ∧ suspense_unmapped пуст ∧ forward-ОСВ-паритет ∧ source-integrity` (INV-MIG-3); идемпотентность — детерминированный `idempotency_key`; gate-fail resume FSM (topup\\|rollback) | §4/§6; SP-26 |",
+    "decision": "целевой COA = country pack (07 §2.1); `imp_account_map` (контент-правила, N→1, субконто→расширяемые аналитики, RV-9: детерминированный total order); RV-9: unmapped→`suspense_unmapped`, остатки→`suspense_balancing` (два `fin_account.kind=suspense`); входящие остатки = multi-leg (D32) на грануле субконто/контрагента (развёрнутое сальдо); валютные — импортированная база; гейт (RV-9) `suspense_balancing=0 ∧ suspense_unmapped пуст ∧ forward-ОСВ-паритет ∧ source-integrity` (INV-MIG-3); идемпотентность — детерминированный `idempotency_key`; gate-fail resume FSM (topup\\|rollback)",
+    "excerpts": [
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "4",
+        "sha256": "d0d93f3101748b42cb7cb0c5e608ca85fd319723f06183713088d064a810f796"
+      },
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "6",
+        "sha256": "727d67081cdc0a0a90d51cd5ceee451d21e8a4aff797764d10635a329e326dd2"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 83,
+    "file": "docs/adr/ADR-083.md",
+    "row_source": "plans/erp/11_Onboarding_1C_Migration.md",
+    "row": "| **ADR-083** | Onboarding Flow (визард + empty-state activation) | визард 3–5 шагов (профиль→COA→импорт→дашборд); empty-states = guided decision (INV-EMPTY-1, 4 типа); AI-маппинг tier-gated (09, human accept на post); demo-компания; soft-валидация + rollback (reversal, не delete); celebration = первый Баланс (08 §4) | §7; M3.4; SP-25 |",
+    "decision": "визард 3–5 шагов (профиль→COA→импорт→дашборд); empty-states = guided decision (INV-EMPTY-1, 4 типа); AI-маппинг tier-gated (09, human accept на post); demo-компания; soft-валидация + rollback (reversal, не delete); celebration = первый Баланс (08 §4)",
+    "excerpts": [
+      {
+        "source": "plans/erp/11_Onboarding_1C_Migration.md",
+        "section": "7",
+        "sha256": "67480396d3ad76faf663d0793947be858a0a42c5480010c97513f991ee950e49"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 84,
+    "file": "docs/adr/ADR-084.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-084** | Observability as Cross-Cutting Sublayer (16=16) | обсервабилити = `obs/`-сублой `axioma_utils` (zero-dep, дно графа) + грань `ObservabilitySink`/`TelemetryContext` в `contracts/`; НЕ модуль №17; local-синк = `axioma_data`, экспортёр = продукт, SLO-конфиг = ops | H7; эпик utils (Этап 1) |",
+    "decision": "обсервабилити = `obs/`-сублой `axioma_utils` (zero-dep, дно графа) + грань `ObservabilitySink`/`TelemetryContext` в `contracts/`; НЕ модуль №17; local-синк = `axioma_data`, экспортёр = продукт, SLO-конфиг = ops",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "2",
+        "sha256": "220eaff18e29bf89c01181a237635ee5c8c01ef794cc1dd56213e40805953fa7"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 85,
+    "file": "docs/adr/ADR-085.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-085** | Correlation Context via Command-Bus Envelope | RV-9: root `correlation_id` (128-бит ULID-backed; OTLP-wire — 32-hex trace_id) минтится фабрикой конвертов на каждой точке инициации (UI/scheduler/sync-received/AI/import) + read-path PEP; `causation_id` в envelope (03 §7.1); протаскивается в sync/fiscal/print/KOT/MCP; = `authz_trace_ref`-линковка `sys_audit_record`/`authz_read_audit`/telemetry-span; конверт без id отклоняется bus'ом (fail-closed, анти-hand-rolled) | INV-OBS-1/5; P1 (command handler) |",
+    "decision": "RV-9: root `correlation_id` (128-бит ULID-backed; OTLP-wire — 32-hex trace_id) минтится фабрикой конвертов на каждой точке инициации (UI/scheduler/sync-received/AI/import) + read-path PEP; `causation_id` в envelope (03 §7.1); протаскивается в sync/fiscal/print/KOT/MCP; = `authz_trace_ref`-линковка `sys_audit_record`/`authz_read_audit`/telemetry-span; конверт без id отклоняется bus'ом (fail-closed, анти-hand-rolled)",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "3",
+        "sha256": "11eae97afbe984f0c085baec408743707889be66da3fbd9f8b029900687fcd59"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 86,
+    "file": "docs/adr/ADR-086.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-086** | Vendor-Abstracted OTLP Telemetry (no hard OTel-Dart dep) | целевой проводной формат = OTLP; SDK за `ObservabilitySink`; официального Dart OTel нет (R9) → дефолт собственный лог-пайплайн + опц. OTLP-экспортёр (Dartastic/Workiva); логи OTel не реализованы → своя лог-линия, корреляция по trace_id | UV-8; SP-27 |",
+    "decision": "целевой проводной формат = OTLP; SDK за `ObservabilitySink`; официального Dart OTel нет (R9) → дефолт собственный лог-пайплайн + опц. OTLP-экспортёр (Dartastic/Workiva); логи OTel не реализованы → своя лог-линия, корреляция по trace_id",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "4",
+        "sha256": "354606ad572ffb61bfcae9f314b3a11d0562784d8d39e0aba9bcb9affe87205d"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 87,
+    "file": "docs/adr/ADR-087.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-087** | Per-Contour Telemetry Topology | логическая модель телеметрии идентична на 3 контурах (D28-аналогия); standalone=local ring-buffer+support bundle (нет облака, opt-in upload); local=LAN-агрегация на authority-узел (D17); cloud=OTLP+Serverpod logging; ветвление — `ShellCapabilities` | §4; M3.9 (standalone), M2.1 (sync) |",
+    "decision": "логическая модель телеметрии идентична на 3 контурах (D28-аналогия); standalone=local ring-buffer+support bundle (нет облака, opt-in upload); local=LAN-агрегация на authority-узел (D17); cloud=OTLP+Serverpod logging; ветвление — `ShellCapabilities`",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "4",
+        "sha256": "354606ad572ffb61bfcae9f314b3a11d0562784d8d39e0aba9bcb9affe87205d"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 88,
+    "file": "docs/adr/ADR-088.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-088** | SLO & Error-Budget Policy | каталог SLI критических путей (§5.1); error budget + burn-rate-алерты детерминированно из измеренных SLI; пороги латентности — SP-11 (tax p99<10мс)/SP-13 (PDP p99<1мс) — спайк-цели, алерт-пороги = sustained-window + headroom (RV-9); числовые цели доступности и нечисловые пороги — ops-конфиг, калибрует SP-28 | INV-OBS-6; SP-28; Этап 3.5 |",
+    "decision": "каталог SLI критических путей (§5.1); error budget + burn-rate-алерты детерминированно из измеренных SLI; пороги латентности — SP-11 (tax p99<10мс)/SP-13 (PDP p99<1мс) — спайк-цели, алерт-пороги = sustained-window + headroom (RV-9); числовые цели доступности и нечисловые пороги — ops-конфиг, калибрует SP-28",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "5",
+        "sha256": "20382be34ed36ec1ea00199c2b9ae15d95133ef77facdf534b63df418b94db81"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 89,
+    "file": "docs/adr/ADR-089.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-089** | Support Bundle & Telemetry Privacy (152-ФЗ) | телеметрия opt-in (standalone), согласие локально, disable→purge; 2-проходная санитизация allow-list-first (вне-схемные library-события → drop, RV-9); support bundle = allow-list включаемого (`obs_*`+manifest), окно+редакция, user-initiated, at-rest SQLCipher; весь audit-класс §2.1 вне bundle (RV-9) | H8; INV-OBS-3/4; SP-29; M3.11 (ToS) |",
+    "decision": "телеметрия opt-in (standalone), согласие локально, disable→purge; 2-проходная санитизация allow-list-first (вне-схемные library-события → drop, RV-9); support bundle = allow-list включаемого (`obs_*`+manifest), окно+редакция, user-initiated, at-rest SQLCipher; весь audit-класс §2.1 вне bundle (RV-9)",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "8",
+        "sha256": "4a8b2eec497bfd54976c8a11113c167f52212508c7f91ae144250a8fc1588b7a"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 90,
+    "file": "docs/adr/ADR-090.md",
+    "row_source": "plans/erp/12_Observability_SLO.md",
+    "row": "| **ADR-090** | Health-as-Product Signals + RegCloud Source Monitoring | health-сигналы (`connected`/`syncBacklog`/`contentStaleness`/disk/license) из обсервабилити-сублоя → `ShellRuntimeState` (04 §2.1) → capability-banner (04 §2.3); RegCloud source-freshness/agreement-rate/SLA (X8) = отдельный publisher-домен, не клиентский PII | §7/§8; 04 §2.1/§2.3; X8 |",
+    "decision": "health-сигналы (`connected`/`syncBacklog`/`contentStaleness`/disk/license) из обсервабилити-сублоя → `ShellRuntimeState` (04 §2.1) → capability-banner (04 §2.3); RegCloud source-freshness/agreement-rate/SLA (X8) = отдельный publisher-домен, не клиентский PII",
+    "excerpts": [
+      {
+        "source": "plans/erp/12_Observability_SLO.md",
+        "section": "7",
+        "sha256": "6e9cf6384486d6a1b479e70716febe3acc23dfce1e5c5c50f5e0570ed755b61e"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 91,
+    "file": "docs/adr/ADR-091.md",
+    "row_source": "plans/erp/13_Licensing_Billing.md",
+    "row": "| **091** | Three Money Planes | License ≠ Content-entitlement ≠ Plan-entitlement — независимы, лапс одной не гейтит другую (калька 1С:ИТС) | §1 |",
+    "decision": "License ≠ Content-entitlement ≠ Plan-entitlement — независимы, лапс одной не гейтит другую (калька 1С:ИТС)",
+    "excerpts": [
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "1",
+        "sha256": "4d8fa65a6d4e26eea8a78e62a272a359f7a7c11af9f53156cc44947da0e819a9"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 92,
+    "file": "docs/adr/ADR-092.md",
+    "row_source": "plans/erp/13_Licensing_Billing.md",
+    "row": "| **092** | Billing/Entitlement Bridge | biller-FSM → `ShellCapabilities.entitlementCaps` (S5) + `regc_channel_subscription`; гейт = capability (hide/grace), не if-oплата; grace через ADR-030 | §4 |",
+    "decision": "biller-FSM → `ShellCapabilities.entitlementCaps` (S5) + `regc_channel_subscription`; гейт = capability (hide/grace), не if-oплата; grace через ADR-030",
+    "excerpts": [
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "4",
+        "sha256": "832da8ec860ebdb6da52594b9a84c15e2956689bbf3b9f3fe226ab6706f8ac47"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 93,
+    "file": "docs/adr/ADR-093.md",
+    "row_source": "plans/erp/13_Licensing_Billing.md",
+    "row": "| **093** | RF Billing & Acquiring Topology | cloud = рекуррент карт (CloudPayments дефолт, иностранные карты) + СБП разовый; 54-ФЗ per operation; провайдер за адаптером `PaymentGateway` | §3 |",
+    "decision": "cloud = рекуррент карт (CloudPayments дефолт, иностранные карты) + СБП разовый; 54-ФЗ per operation; провайдер за адаптером `PaymentGateway`",
+    "excerpts": [
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "3",
+        "sha256": "11fbd07ec8b3df1642d3296f26ff4a4d405f05b9ad576c75984ac051a0ece34e"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 94,
+    "file": "docs/adr/ADR-094.md",
+    "row_source": "plans/erp/13_Licensing_Billing.md",
+    "row": "| **094** | RegHub Vendor Payout (Agent Split) | MoR + payout-леджер (append-only), ЮKassa Сплитование/Т-Банк; true multi-merchant deferred (KYC); НДС-22% на комиссию платформы (RV-9: эквайринг НДС не облагается, ст. 149 НК; + vendor-tax-status в settlement) | §5.2 |",
+    "decision": "MoR + payout-леджер (append-only), ЮKassa Сплитование/Т-Банк; true multi-merchant deferred (KYC); НДС-22% на комиссию платформы (RV-9: эквайринг НДС не облагается, ст. 149 НК; + vendor-tax-status в settlement)",
+    "excerpts": [
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "5.2",
+        "sha256": "b66915ab8008d2f78a3b8a793e7a6965456dc1b93c6119beb7f2689dc1aa9c35"
+      },
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "5.3",
+        "sha256": "115bbee861a462786a9551c60a8735090e75b5198d5ac20187bd5d4e32eff730"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 95,
+    "file": "docs/adr/ADR-095.md",
+    "row_source": "plans/erp/13_Licensing_Billing.md",
+    "row": "| **095** | Content SKU & Entitlement Pricing | контент в SaaS-тарифах + SKU on-prem; entitlement per (org,jurisdiction,channel[,region_scope]) (RV-9); read-only-этика INV-REGC-9; цена [UNVERIFIED] доля 1С:ИТС | §6 |",
+    "decision": "контент в SaaS-тарифах + SKU on-prem; entitlement per (org,jurisdiction,channel[,region_scope]) (RV-9); read-only-этика INV-REGC-9; цена [UNVERIFIED] доля 1С:ИТС",
+    "excerpts": [
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "6",
+        "sha256": "cc076b2f6c3fe44583637e146ed787658df591068e4c61bd59ad028e3ab6671e"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  },
+  {
+    "adr": 96,
+    "file": "docs/adr/ADR-096.md",
+    "row_source": "plans/erp/13_Licensing_Billing.md",
+    "row": "| **096** | Tariff Grid & Unit-Economics Baseline | 4-тарифная сетка × COGS-строки (Syncfusion/content-ops/эквайринг-без-НДС RV-9/LLM); стоп-правило Syncfusion (амендмент ADR-053) | §7 |",
+    "decision": "4-тарифная сетка × COGS-строки (Syncfusion/content-ops/эквайринг-без-НДС RV-9/LLM); стоп-правило Syncfusion (амендмент ADR-053)",
+    "excerpts": [
+      {
+        "source": "plans/erp/13_Licensing_Billing.md",
+        "section": "7",
+        "sha256": "75936f8e95418a493a485a1671e60d654d5d726a9689a7c87ad83fbcc1c734be"
+      }
+    ],
+    "source_commit": "5dd52bd6e7195b55ebec244c59a04f634694eb76"
+  }
+]

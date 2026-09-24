@@ -1,0 +1,48 @@
+{
+  "adapter_attestation": null,
+  "commit_sha": "5dd52bd6e7195b55ebec244c59a04f634694eb76",
+  "continuity": {
+    "evidence": [
+      "decisions/D41-adr-round-two-reconciliation.md:proposed",
+      "findings/P1.10-review.md:owner acceptance required"
+    ],
+    "outcome": "waiting-owner",
+    "reason": "owner-wait",
+    "runnable": false,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:a385dc89760c0f35e75b99d93a5644388d85e5005b3fbffc0b9381de2cc34140",
+    "plan": "sha256:d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+    "state": null
+  },
+  "journal": null,
+  "next_exact": "wait-owner: согласовать D41; затем продолжить task:plan-run ERP-IMPL P1.10",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "D2 freeze против незаполненных RV-4; ложная исходная предпосылка keyless offline verify; буквальный Validation open-questions не соответствует Layout v2. Все три разрешения предложены в D41; approval отсутствует.",
+    "remaining": "После явной приёмки D41 применить artifacts/P1.10/canon-amendments.patch (8 файлов), указать owner approval и OQ-2: Resolved → D41 в decision; перевести ADR в карту статусов D41, убрать proposed/pending формулировки обвязки, сохранив исторические цитаты. Перегенерировать decisions/current/open-questions; обновить bundle/spec state инструментом после изменения P1.10/P5.5. Проверить validate.py --require-accepted и document deltas; закоммитить только P1.10-owned diff. Записать terminal event того же run и вызвать plan-work finalize один раз. До приёмки не закрывать item и не начинать P1.11."
+  },
+  "recommendation": "**Next:** wait-owner: согласовать D41; затем продолжить task:plan-run ERP-IMPL P1.10\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo |\n| Model | gpt-6-astra |\n| Thinking | high |\n| Context | waiting-owner |\n| Суть | Принять D41: ADR-раунд, evaluator в utils (16 core), уточнения RV-4/TZ/Tier-3 и Layout v2. |\n\n```session-continuity-decision/v1\n{\"schema_version\":\"session-continuity-decision/v1\",\"outcome\":\"waiting-owner\",\"reason\":\"owner-wait\",\"evidence\":[\"decisions/D41-adr-round-two-reconciliation.md:proposed\",\"findings/P1.10-review.md:owner acceptance required\"],\"runnable\":false}\n```",
+  "route": {
+    "batch": "solo",
+    "command": null,
+    "context": "waiting-owner",
+    "continuity": {
+      "evidence": [
+        "decisions/D41-adr-round-two-reconciliation.md:proposed",
+        "findings/P1.10-review.md:owner acceptance required"
+      ],
+      "outcome": "waiting-owner",
+      "reason": "owner-wait",
+      "runnable": false,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-astra",
+    "thinking": "high"
+  },
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "status": "handoff-persisted",
+  "subject": "P1.10"
+}

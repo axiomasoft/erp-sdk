@@ -183,6 +183,9 @@ flowchart TB
 
 ### 2.1 Корень
 
+Счётчик после P1.10: **16 core + 5 contracts** (ADR-097 / ERP-IMPL D41);
+AXF-evaluator размещается в utils. Tools/examples и интеграции считаются отдельно.
+
 ```text
 axioma_erp_sdk/
 ├── pubspec.yaml            # pub workspace: workspace:[...] + секция melos: (7.8; melos.yaml НЕ существует)
@@ -1032,7 +1035,13 @@ SchemaModule + запись в CLAUDE.md/AGENTS.md.
 `SyncableEntity` поднимается в `axioma_contracts` (он и так нужен сторонним плагинам). **Принять (б)**;
 поправить стрелку в v3 §4.2 при ADR-раунде (правка косметическая, критпуть не меняется).
 
-### 8.5 Размещение общего AXF-предикат-evaluator (открытый вопрос — RV-3)
+### 8.5 Размещение общего AXF-предикат-evaluator (решено — RV-3 F2)
+
+**Решение P1.10 / ERP-IMPL D41 / ADR-097: вариант B.** Общий AST/evaluator
+AXF-подмножества — `axioma_utils/src/expr/`, без UI, PDP, policy vocabulary и I/O.
+UI/authz используют единственную реализацию по существующему направлению зависимостей.
+Contracts не импортирует и не реэкспортирует utils; 16 core + 5 contracts.
+Реализация — P5.5, не P4.1. Ниже сохранены основания выбора и отвергнутые варианты.
 
 06 §4.4 требует, чтобы evaluator AXF-подмножества (тот же компонент, что валидатор форм
 `axioma_ui`) исполнял ABAC-предикаты **внутри `axioma_authz`**. Но `axioma_authz` — data-слой,
@@ -1047,9 +1056,9 @@ SchemaModule + запись в CLAUDE.md/AGENTS.md.
 | C. Интерфейс evaluator в `axioma_contracts` + реализация в utils | contracts-чистота (только контракт) + impl ниже | две сущности на одну способность |
 
 06 §4.4 формулирует «shared-пакет **уровня contracts**», что буквально = zero-logic (§2.2) и
-для evaluator'а с логикой не подходит ⇒ **решение отложено в ADR-раунд** (кандидат — A `axioma_expr`
-или B utils). До решения `axioma_authz` и `axioma_ui` НЕ реализуют evaluator дважды. Держатель —
-ADR-раунд #2 (§9); влияет на счётчик пакетов (16 → возможно 17).
+для evaluator'а с логикой не подходит. Формулировка уточнена ADR-097: приватная реализация
+в utils, публичные contracts остаются без неё. `axioma_authz` и `axioma_ui` НЕ реализуют
+evaluator дважды. Итог раунда #2 — 16 core, новый пакет не требуется.
 
 ---
 
@@ -1071,7 +1080,7 @@ ADR-раунд #2 (§9); влияет на счётчик пакетов (16 →
 C-5/C-8), формулировка D31 (уточнение §5.3), стрелка sync в v3 §4.2 (§8.4).
 **Интеграция Фазы 06 (RV-3):** §3.1-граф += `axioma_authz` (data-слой) + грань `Authz` в
 `contracts` (06 §5.1); `axioma_core` перестаёт владеть моделью прав (PEP, зовёт грань — §2.4.3);
-единый PDP — только `axioma_authz` (D42). Размещение общего AXF-evaluator — §8.5 (в ADR-раунд).
+единый PDP — только `axioma_authz` (D42). Размещение общего AXF-evaluator — §8.5 / ADR-097 (utils, ERP-IMPL D41).
 
 ---
 

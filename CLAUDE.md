@@ -77,6 +77,8 @@ Senior Dart/Flutter SDK-инженер. Любая функциональнос�
 
 ## 6. Состав ядра — 21 пакет (16 core + 5 contracts, `02_Codebase_Architecture.md §3.1`)
 
+Размещение общего AXF-evaluator: `axioma_utils/src/expr/` (ADR-097 / ERP-IMPL D41); 16 core + 5 contracts. Реализация — P5.5, публичные contracts не импортируют utils.
+
 | Пакет | Зависит от | Слой |
 |:---|:---|:---|
 | `contracts/axioma_contracts` | — | public |

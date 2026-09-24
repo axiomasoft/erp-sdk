@@ -162,7 +162,7 @@ version: 1.2.0                        # SemVer модуля
 publisher: acme-soft                  # id вендора в RegHub (verified publisher)
 
 # --- Совместимость (version lanes) ---
-host: ">=2.3.0 <3.0.0"                # диапазон ПРОДУКТОВОГО SDK (aifina_sdk) — паттерн engines.vscode
+host: {aifina: ">=2.3.0 <3.0.0", airesto: ">=2.3.0 <3.0.0"} # ADR-025 / D41: per-product диапазоны
 targets: [aifina]                     # продукты: aifina | airesto | оба
 profiles: [standalone, localServer, cloud]   # деплой-профили, где модуль работает (D28)
 
@@ -239,12 +239,11 @@ dependencies:                         # 3rd-party только из allowlist Re
 | Локаль вне `l10n.supported` → **fallback на `l10n.default`, не ошибка установки** (Δ03-2, 07 §10.2) | рантайм l10n-резолвер + contract kit §2.4 |
 | permissions минимальны; расширение прав = новое ревью | политика RegHub §6.3 |
 
-> **Дыры манифеста (RV-4 b → ADR-раунд #2, амендмент ADR-025; маркер PF-1, 00 §8 п. 0.10):**
-> (1) **dual-target `host`** — модуль, работающий и в AiFina, и в AiResto, не может выразить два
-> host-диапазона одним полем; нужна форма `host: {aifina: ^…, airesto: ^…}` либо per-product запись;
-> (2) **cross-module dependency co-solve** — `dependencies` резолвятся per-модуль, но два модуля в
-> одном образе плана могут требовать несовместимые версии 3rd-party; правило совместного резолва
-> (и кто проигрывает при конфликте) не определено. До закрытия амендмента — не реализовывать.
+> **Amendment RV-4 b, ERP-IMPL D41 / ADR-025:** `host` — непустая карта product id → SDK range;
+> проверяется только целевой product. Скаляр нормализуется лишь при явно заданном product target.
+> RegHub co-solve охватывает весь набор модулей и транзитивных зависимостей одного product train;
+> конфликт отклоняет candidate с диагностикой, сохраняет действующий lock/bundle и не назначает
+> победителя по порядку установки. Полная процедура — `docs/adr/ADR-025.md`.
 
 ### 2.2 Структура папок модуля (канон 02 §4.4, расширено)
 
@@ -316,16 +315,16 @@ plg_wms/                              # package name: aifina_plugin_wms
 | 5 | **`dashboardWidgets`** | виджет грид-дашборда: размер (colSpan/rowSpan), `dataSource` = command/query из contributes, refresh-политика; тело — AXF-фрагмент или widgetType из каталога axioma_ui; пользователь включает виджеты сам | `{ id: plg_wms.low_stock, size: {colSpan: 2}, dataSource: plg_wms.lowStockQuery, refresh: 15m }` |
 | 6 | **`reports`** | `report_key` → интеграция с `rpt_definition` (канон 01 §6); форма параметров — тот же AXF-рендерер; exportFormats | `{ id: plg_wms.stock_report, report_key: plg_wms.stock, paramsAxf: …, exportFormats: [xlsx] }` |
 | 7 | **`commands`** (command handlers) | регистрация handler'а в command bus через `ctx`; `params` = JSON Schema; `permission` обязателен; **единый write-path**: UI-actions (AXF), автоматизации и AI зовут одни и те же команды | `{ id: plg_wms.postGoodsReceipt, permission: plg_wms.receipt.post, params: …, mcpTool: {tier: 1} }` |
-| 8 | **MCP tools** | `mcpTool: {tier: 0|1|2}` на команде — команда экспонируется как MCP tool **из того же реестра** (канон «AI только через MCP»); tier-политика: 0 = read/explain, 1 = пишет только в draft, 2 = операция с подтверждением; tool без схемы/tier не регистрируется; каждый вызов — в `sys_audit_record` | см. commands |
+| 8 | **MCP tools** | `mcpTool: {tier: 0\|1\|2\|3}` на команде — команда экспонируется как MCP tool **из того же реестра** (канон «AI только через MCP»); tier-политика: 0 = read/explain, 1 = пишет только в draft, 2 = операция с подтверждением, 3 = standing pre-auth + post-hoc review через org-opt-in/PDP (09 §3.1); money-execution AI запрещён на всех tier; tool без схемы/tier не регистрируется; каждый вызов — в `sys_audit_record` | см. commands |
 | 9 | **События** | `events.subscribe` — подписка на dot-типы из `EventTypeRegistry` (валидируется при загрузке); `events.emit` — свои типы в своём неймспейсе, попадают в единый реестр → доступны другим модулям, webhooks (§5.6 02) и AI; lifecycle-хуки `before*` — отменяемые (канон axioma_router) | `subscribe: [document.posted]`, handler в `handle(eventType, ctx)` |
 
 Правила каталога: deprecated-слот/якорь живёт ≥2 major (урок Odoo); удаление/подмена чужих
 пунктов запрещены; порядок вкладов детерминирован (по id модуля) — нет «гонки меню».
 
-> **Дыра точки №9 (RV-4 b → ADR-раунд #2, амендмент ADR-025; маркер PF-1, 00 §8 п. 0.10):**
-> события, которые модуль `emit`'ит, потребляются ДРУГИМИ модулями, но **versioning payload'а
-> inter-module событий не определён** — эмиттер меняет схему payload и молча ломает подписчиков.
-> Нужен payload-schema в `EventTypeRegistry` + semver-правило (breaking = новый dot-тип).
+> **Amendment RV-4 b, ERP-IMPL D41 / ADR-025:** EventTypeRegistry хранит payload schema/version;
+> publisher/subscriber объявляют поддерживаемые версии. Breaking = новый dot-тип. Additive
+> изменение допускается только при совместимости consumer schema; Stage A проверяет диапазоны,
+> runtime валидирует payload до dispatch. Незнакомое поле не считается автоматически безопасным.
 
 ---
 
@@ -467,11 +466,10 @@ actions:
 Инвариант (R6): compile-time типы идентичны во всех режимах; сетевые деградируют изящно;
 ни один тип не требует динамической загрузки кода в AOT-образ.
 
-> **Дыра манифеста (RV-4 open, ADR-025):** тип серверного расширения (compiled / script /
-> external / sidecar / wasm) **не декларируется** в §2.1 — значит `profiles` нечем валидировать
-> против этой матрицы (напр., `external service` физически несовместим со `standalone`; `sidecar`
-> в cloud — только v2+). Нужно поле `serverExtensions:` + Stage-A-правило «`profiles` ⊆ профили,
-> где работает заявленный серверный тип».
+> **Amendment RV-4 b, ERP-IMPL D41 / ADR-025:** `serverExtensions` явно объявляет тип
+> compiled/script/external и точку входа. Stage A проверяет `profiles` по матрице §5.1;
+> например, external несовместим со standalone. Sidecar разрешён только ядровым hardware
+> адаптерам в заявленных контурах; third-party sidecar/WASM не становятся v1-возможностями.
 
 **Почему compiled module in-process, а не песочница (осознанное отличие от Figma-принципа):**
 безопасность обеспечивается **пайплайном**, а не рантаймом — модерация RegHub + сборка у нас +
@@ -573,7 +571,7 @@ sequenceDiagram
 | Ось | Правило |
 |:---|:---|
 | Версия модуля | SemVer; миграции `plg_*` — forward-only; версия N кода обязана работать со схемой, созданной N-1 (окно для rollback) |
-| Совместимость с платформой | `host: ">=2.3 <3.0"` — диапазон продуктового SDK; **месячный release train** aifina_sdk (BoM): RegHub автоматически пересобирает endorsed-модули против нового train; собравшиеся помечаются совместимыми, упавшие остаются на предыдущей матрице + уведомление автору (лечим Odoo-боль «порт под каждый мажор» автоматизацией) |
+| Совместимость с платформой | `host: {aifina: ">=2.3 <3.0"}` — карта диапазонов продуктовых SDK; **месячный release train** aifina_sdk (BoM): RegHub автоматически пересобирает endorsed-модули против нового train; собравшиеся помечаются совместимыми, упавшие остаются на предыдущей матрице + уведомление автору (лечим Odoo-боль «порт под каждый мажор» автоматизацией) |
 | Манифест | lane `pluginManifestVersion`: несовместимость = модуль **disabled, не падение** (D34) |
 | SDK major | редко, планово; deprecated контракты живут ≥1 minor, extension-точки ≥2 major; миграционные гайды — часть релиза |
 | Клиентская матрица | cloud-инстанс не активирует модуль, чей `host` не покрывает версию образа; compat-матрица публикуется machine-readable (02 §6.4) |
@@ -592,12 +590,10 @@ sequenceDiagram
 | Продажа «в составе плана» | поддерживается той же entitlement-моделью (модуль включён планом → settlement по внутренней цене) | Odoo-урок |
 | Юридика | RegHub Developer Agreement: право build/sign/distribute/revoke, rev-share, модерация, ответственность за данные | App Store DA |
 
-> **Дыра entitlement-FSM (RV-4 c → ADR-раунд #2, амендмент ADR-030; маркер PF-1, 00 §8 п. 0.10):**
-> state machine `tenant_module_entitlement` (pending/active/suspended/uninstalled) **не имеет
-> состояния `security-revoked`** — kill switch §7.5 сегодня выражается только биллинговым
-> `suspended`, что смешивает «не оплатил» (grace + read-only) и «модуль опасен» (немедленная
-> нейтрализация без grace). Нужно отдельное терминальное/карантинное состояние с собственной
-> политикой переходов.
+> **Amendment RV-4 c, ERP-IMPL D41 / ADR-030:** `security-revoked` — отдельный карантин
+> отозванного artifact, без grace и исполнения кода. Оплата/uninstall/старый entitlement не снимают
+> отзыв. Возврат функциональности — новая одобренная версия и incident resolution. Данные
+> сохраняются и экспортируются доверенным host; billing suspended остаётся grace/read-only.
 
 ---
 
@@ -649,7 +645,7 @@ flowchart LR
 
 | Канал | Что подписывается | Схема | Верификация |
 |:---|:---|:---|:---|
-| **Код** (модули, бандлы) | canonical release-артефакты RegHub | **Sigstore/cosign** keyless + SLSA L2+ provenance + SBOM | CI продукта при включении в bundle (pin по хэшу); инсталлятор/OTA при установке; air-gapped ZIP — cosign verify офлайн-бандлом ключей |
+| **Код** (модули, бандлы) | canonical release-артефакты RegHub | **Sigstore/cosign** keyless + SLSA L2+ provenance + SBOM | CI продукта при включении в bundle (pin по хэшу); инсталлятор/OTA при установке; air-gapped ZIP — key-based cosign с pinned public key по ADR-034/D41 |
 | **Контент** (`.atcp`) | налоговые правила/справочники — данные, не код | **TUF** (root offline, threshold-подпись, timestamp против freeze/replay) — канон 01 §4.2 | `axioma_regcontent` |
 
 Аргумент раздельности: контент ≠ код (разные издатели, каденции, threat-модели); компрометация
@@ -659,11 +655,11 @@ flowchart LR
 подпись артефакта (гарантия происхождения: «собрано платформой из одобренного источника») →
 verify на каждом потребителе. Разработчик **не имеет** ключей подписи — нечему утекать.
 
-> **Дыра air-gap-верификации (RV-4 e → ADR-раунд #2, амендмент ADR-034; маркер PF-1, 00 §8 п. 0.10):**
-> Sigstore **keyless** предполагает онлайн-инфраструктуру (Fulcio/Rekor OIDC + transparency log) —
-> для air-gapped/standalone «cosign verify офлайн-бандлом» в keyless-режиме не работает честно.
-> Решение амендмента: **key-based cosign** (долгоживущий ключ платформы, офлайн-дистрибуция
-> публичной части) либо приватный Sigstore-инстанс; выбрать и зафиксировать процедуру ротации.
+> **Amendment RV-4 e, ERP-IMPL D41 / ADR-034:** air-gap канал использует key-based cosign
+> с заранее доверенным публичным ключом, плановой offline-ротацией и out-of-band recovery
+> при компрометации. Keyless offline verification с полным bundle/trust material возможна;
+> старое утверждение о её невозможности снято. Online signing и offline verification — разные
+> операции. Полная процедура/негативные acceptance-кейсы — `docs/adr/ADR-034.md`.
 
 ### 7.4 Ревью-политика
 
@@ -683,19 +679,19 @@ switch секций Shopify:
 | 1. Триггер | жалоба / телеметрия / CVE зависимости / компрометация вендора | — |
 | 2. Suspend листинга | модуль исчезает из каталога; новые включения невозможны | немедленно |
 | 3. Kill switch | RegHub публикует запись в **revocation list**; cloud: `ext_plugin_org.enabled=false` всем org (миграции/данные не трогаются) | cloud: минуты |
-| 4. Доставка отзыва on-prem/standalone | revocation list едет каналами sync/OTA/лицензии; офлайн-инсталляции — при следующем контакте (grace-политика ADR-030: read-only функции модуля до подтверждения) | часы–дни |
+| 4. Доставка отзыва on-prem/standalone | revocation list едет каналами sync/OTA/лицензии; офлайн-инсталляции — при следующем контакте; после security-revoke без grace, остановка опасного образа по ADR-036/D41; billing-lapse остаётся отдельным | часы–дни |
 | 5. Коммуникация | уведомление затронутым org + вендору; статус-страница платформы | ≤24 ч |
 | 6. Пост-обработка | forensics по provenance (SLSA: какой сабмит, какой билд); needs-fix вендору или перманентный бан; blameless-постмортем пайплайна («почему модерация пропустила») | — |
 
 Деактивация kill switch'ем подчиняется D33: данные клиента сохраняются; клиент может
 экспортировать; восстановление — новой одобренной версией.
 
-> **Дыра kill switch (RV-4 c → ADR-раунд #2, амендмент ADR-036; маркер PF-1, 00 §8 п. 0.10):**
-> `ext_plugin_org.enabled=false` **не нейтрализует код** — compiled module остаётся в общем
-> AOT-образе плана и потенциально достижим (регистрация contributions — единственный барьер).
-> Для скомпрометированного модуля этого мало: нужен путь «пересборка образа плана без модуля»
-> (латентность? кто триггерит?) + связка с состоянием `security-revoked` (амендмент ADR-030,
-> §6.6). До закрытия — kill switch честно документируется как «деактивация, не удаление кода».
+> **Amendment RV-4 c, ERP-IMPL D41 / ADR-036:** enabled=false — деактивация, не удаление кода.
+> При получении security-revoke host останавливает affected AOT processes/workers без grace.
+> Ответственный за инцидент запускает RegHub rebuild без опасного модуля и несовместимых
+> зависимых модулей; возобновление только на проверенном чистом образе, rollback опасной версии
+> запрещён. Возможна остановка всего общего образа. Офлайн-нейтрализация начинается после
+> доставки отзыва; cloud «минуты» относится к доставке, не к длительности rebuild.
 
 ---
 

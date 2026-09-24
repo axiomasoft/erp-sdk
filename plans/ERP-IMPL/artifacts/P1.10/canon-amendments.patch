@@ -1,0 +1,307 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -12,7 +12,7 @@
+   исполнимый план: `plans/ERP-IMPL/`. `docs/03_Dev/modules/` относится к прежней
+   архитектуре и для кода не нормативен. При конфликте запиши вопрос в план, не меняй
+   канон молча. Новое архитектурное решение оформляй ADR.
+-- Ровно 16 core пакетов (`packages/axioma_*`) и 5 contracts (`contracts/`) до решения P1.10;
++- Ровно 16 core пакетов (`packages/axioma_*`) и 5 contracts (`contracts/`) по ADR-097 / ERP-IMPL D41 (evaluator в utils);
+   `agentools_bridge` — отдельная интеграция вне корневого workspace (D35).
+   Граф зависимостей — `plans/erp/02_Codebase_Architecture.md §3.1`; критпуть
+   `utils → events → core → data → tax → finance`. Продуктовую функцию сначала
+--- a/plans/erp/00_MASTER_PLAN_V3.md
++++ b/plans/erp/00_MASTER_PLAN_V3.md
+@@ -258,6 +258,9 @@
+
+ ## 4. Архитектура: 16 модулей SDK и иерархия слоёв
+
++Итог ADR-раунда №2: **16 core + 5 contracts**; общий AXF-evaluator — подмодуль
++`axioma_utils/src/expr/`, не пакет №17 (ADR-097, ERP-IMPL D41).
++
+ ### 4.1 Модули (13 из v1 + 3 новых)
+
+ Слои и 13 модулей — v1 §4.2 (действителен). Новые:
+@@ -732,7 +735,7 @@
+ | RV-2 I7: полный workflow `dualControl`/`authz_approval` (истечение pending, N>2 approvers, UX «жду второго») | таблица заложена (06 §2.2); детальный контракт — эпик AZ | IT-3 (эпик AZ) |
+ | RV-2 I8: within-org sensitive защищён только прикладным PDP (RLS-суперсет) — нужен ли RLS-строгий слой для sensitive | нет (осознанно; FORCE RLS закрывает кросс-org, sensitive — на PDP); пересмотр при аудит-требовании | v1.1 |
+ | RV-2 I10: landing Tier-3 в манифест 03 §7.1 (`mcpTool.tier: 0\|1\|2\|3`) | делта зафиксирована (06 §11); внести при ADR-раунде IT-0 вместе с прочими инлайн-дельтами | IT-0 |
+-| RV-3 F2: размещение общего AXF-evaluator (`axioma_ui`↔`axioma_authz`) — пакет `axioma_expr` (17-й) vs utils (02 §8.5) | отложено в ADR-раунд #2; до решения evaluator НЕ реализуется дважды; влияет на счётчик пакетов | IT-0 / ADR-раунд #2 |
++| RV-3 F2: размещение общего AXF-evaluator | Resolved → ERP-IMPL D41 / ADR-097: utils, 16 core + 5 contracts; единая реализация P5.5, P4.1 исключает evaluator | IT-0 / ADR-раунд #2 |
+ | RV-6 (c): text-scale WCAG SC 1.4.4 на плотных таблицах (05 §13.6) | гибрид (а)+(б): до ~130% с переходом density на comfortable; полные 200% — вне таблиц; golden при `textScaleFactor` — в SP-14 | IT-1 (SP-14) → эпик UI |
+ | RV-6 (d) RAID: bus-factor 1 у `trina_grid`-fallback; третьего grid нет — при провале Syncfusion-лицензии fallback единственный | периодический compile-гейт OSS-адаптера в CI (05 §2.1d); мониторинг живости форка; при смерти форка — вендорить | Этап 1 (эпик UI) |
+ | **Слот «ADR-раунд #2»** (GATE-2/PF-1): приёмка ADR-024..096 + амендменты ADR-025 (dual-target host, event-payload versioning, dep co-solve) / ADR-036+030 (kill-switch-нейтрализация, `security-revoked`) / ADR-034 (key-based Sigstore для air-gap) / evaluator-placement (RV-3 F2) | заведён строкой 0.10 в §8 с DoD; инлайн-маркеры дыр — в теле 03 | IT-0 (0.10) |
+@@ -743,7 +746,7 @@
+ | **Канал auto-update + подпись v1-сборок** (PF-1): auto-update приложений (не контента!) и подпись desktop-сборок не спроектированы (H4 покрывает install, не update-канал) | вход H4-амендмента; решить до первых внешних инсталляций | до IT-8 (AiResto) / IT-10 (AiFina) |
+ | **License-authority сервис** (PF-1): издательская сторона лицензий (выпуск/продление/revoke lease, 13 §2 — клиентская половина есть) | мини-сервис у издателя (может жить в биллинг-backend Этапа 4); до продажи standalone | до Этапа 3 (M3.9) |
+ | **Mode Migration Contract** (PF-1): M3.10 заявлен вехой, контракта-документа нет | пишется в IT-7 (внесено §9) | IT-7 |
+-| **TZ-семантика дат** (PF-1): `date`-поля журнала/обязательств — какой часовой пояс фиксирует «дату операции» (org-TZ vs UTC vs local); критично для дедлайнов 25/28-х | зафиксировать в 01 (амендмент ADR-раунда #2); дефолт-кандидат: org-TZ для бизнес-дат, UTC для timestamps | IT-0 (0.10) → 01 |
++| **TZ-семантика дат** (PF-1): `date`-поля журнала/обязательств — какой часовой пояс фиксирует «дату операции» (org-TZ vs UTC vs local); критично для дедлайнов 25/28-х | Resolved → ERP-IMPL D41: 01 §2.2.1, org-TZ для бизнес-дат, UTC для timestamps; сохранённая дата не меняется при смене TZ | IT-0 (0.10) → 01 |
+ | **152-ФЗ erasure vs append-only аудит + retention/read-access `ai_turn`** (PF-1): право на удаление ПДн против бессрочного аудита (D5/D14) и диалоговой истории ассистента (09) | юр.+тех. решение: анонимизация вместо удаления в append-only; retention-политика `ai_turn`; держатель M3.11 (ToS) + 01/09-амендмент | до M3.5/M3.11 |
+ | **Volume-model** (PF-1): нормативные объёмы данных (строк журнала/чеков/метрик в год по сегментам) нигде не зафиксированы — перф-спайки меряют на «журнал 100k» без обоснования | вывести volume-model (микро/малый/средний × AiFina/AiResto) как ВХОД SP-14/SP-17; одна страница в mini-report SP-17 | IT-1 (SP-14/SP-17) |
+ | **Печатная форма счёта** (PF-1): MVP-домен §7 обещает генерацию, но её нет в ТЗ вех | внесено в M3.4 (§8): через `AxExportAdapter` (05 §2.2), простая форма | Этап 3 (M3.4) |
+--- a/plans/erp/02_Codebase_Architecture.md
++++ b/plans/erp/02_Codebase_Architecture.md
+@@ -182,6 +182,9 @@
+ ## 2. Монорепо ядра `axioma_erp_sdk`
+
+ ### 2.1 Корень
++
++Счётчик после P1.10: **16 core + 5 contracts** (ADR-097 / ERP-IMPL D41);
++AXF-evaluator размещается в utils. Tools/examples и интеграции считаются отдельно.
+
+ ```text
+ axioma_erp_sdk/
+@@ -1032,7 +1035,13 @@
+ `SyncableEntity` поднимается в `axioma_contracts` (он и так нужен сторонним плагинам). **Принять (б)**;
+ поправить стрелку в v3 §4.2 при ADR-раунде (правка косметическая, критпуть не меняется).
+
+-### 8.5 Размещение общего AXF-предикат-evaluator (открытый вопрос — RV-3)
++### 8.5 Размещение общего AXF-предикат-evaluator (решено — RV-3 F2)
++
++**Решение P1.10 / ERP-IMPL D41 / ADR-097: вариант B.** Общий AST/evaluator
++AXF-подмножества — `axioma_utils/src/expr/`, без UI, PDP, policy vocabulary и I/O.
++UI/authz используют единственную реализацию по существующему направлению зависимостей.
++Contracts не импортирует и не реэкспортирует utils; 16 core + 5 contracts.
++Реализация — P5.5, не P4.1. Ниже сохранены основания выбора и отвергнутые варианты.
+
+ 06 §4.4 требует, чтобы evaluator AXF-подмножества (тот же компонент, что валидатор форм
+ `axioma_ui`) исполнял ABAC-предикаты **внутри `axioma_authz`**. Но `axioma_authz` — data-слой,
+@@ -1047,9 +1056,9 @@
+ | C. Интерфейс evaluator в `axioma_contracts` + реализация в utils | contracts-чистота (только контракт) + impl ниже | две сущности на одну способность |
+
+ 06 §4.4 формулирует «shared-пакет **уровня contracts**», что буквально = zero-logic (§2.2) и
+-для evaluator'а с логикой не подходит ⇒ **решение отложено в ADR-раунд** (кандидат — A `axioma_expr`
+-или B utils). До решения `axioma_authz` и `axioma_ui` НЕ реализуют evaluator дважды. Держатель —
+-ADR-раунд #2 (§9); влияет на счётчик пакетов (16 → возможно 17).
++для evaluator'а с логикой не подходит. Формулировка уточнена ADR-097: приватная реализация
++в utils, публичные contracts остаются без неё. `axioma_authz` и `axioma_ui` НЕ реализуют
++evaluator дважды. Итог раунда #2 — 16 core, новый пакет не требуется.
+
+ ---
+
+@@ -1071,7 +1080,7 @@
+ C-5/C-8), формулировка D31 (уточнение §5.3), стрелка sync в v3 §4.2 (§8.4).
+ **Интеграция Фазы 06 (RV-3):** §3.1-граф += `axioma_authz` (data-слой) + грань `Authz` в
+ `contracts` (06 §5.1); `axioma_core` перестаёт владеть моделью прав (PEP, зовёт грань — §2.4.3);
+-единый PDP — только `axioma_authz` (D42). Размещение общего AXF-evaluator — §8.5 (в ADR-раунд).
++единый PDP — только `axioma_authz` (D42). Размещение общего AXF-evaluator — §8.5 / ADR-097 (utils, ERP-IMPL D41).
+
+ ---
+
+--- a/plans/erp/06_Roles_and_Access.md
++++ b/plans/erp/06_Roles_and_Access.md
+@@ -319,7 +319,9 @@
+ ### 4.4 Evaluator
+
+ Исполняет предикаты **сам `axioma_authz`** (pure-Dart evaluator AXF-подмножества — тот же
+-компонент, что валидатор форм из `axioma_ui`, вынесенный в shared-пакет уровня contracts).
++компонент, что валидатор форм из `axioma_ui`, размещённый в `axioma_utils/src/expr/` —
++ADR-097 / ERP-IMPL D41). Это приватный core-подмодуль, не логика публичных contracts;
++PDP и словарь policy-атрибутов остаются в authz. Реализация общая, не две копии.
+ `casbin-dart` в качестве матчера **не берём** (закрытие опции U7 §6) — два языка политик
+ хуже одного; обоснование и условия пересмотра — Обсуждение §13.1.
+
+--- a/plans/erp/01_Data_Model_and_Tax_Engine.md
++++ b/plans/erp/01_Data_Model_and_Tax_Engine.md
+@@ -162,6 +162,23 @@
+ `settings JSON` (ai_tier, auto_post_sync, gap_threshold_days), `period_locked_until DATE`
+ (soft close, см. §6.3), `deleted_at NULL`, `created_at`.
+
++### 2.2.1 TZ-семантика дат (PF-1; ERP-IMPL D41)
++
++- `core_organization.settings.timezone` — явная IANA time zone организации,
++  задаваемая при создании/онбординге. Часовой пояс устройства/сервера не является fallback.
++- `doc_date`, дата проводки, `due_on`, календарные и периодные DATE — BusinessDate:
++  календарная дата организации, без UTC offset. Date-only ввод не сдвигается при sync/export.
++- Если вход — instant, слой границы один раз переводит его в org-TZ и выделяет BusinessDate.
++  Нет/невалидна org-TZ — ошибка валидации, а не неявная локальная дата.
++- `created_at`, `posted_at`, `recorded_at`, audit timestamps — UTC instant; local rendering
++  не меняет записанное значение. Моносемантика recorded_at и temporal supersede сохраняется.
++- Смена настройки TZ влияет на новые преобразования instant→date, не пересчитывает
++  сохранённые документы, проводки, due dates и журнал. Дедлайн по due_on и business-day
++  календарю — дата в org-TZ; UTC instant для scheduler выводится из неё явно.
++
++Округление уже нормировано в §3.3 как major/minor; российские названия валютных единиц
++не становятся enum-литералами универсального контракта.
++
+ ### 2.3 `party_party` — единый контрагент/лицо (PayerProfile)
+
+ Одна сущность для: самой организации (self-party), контрагентов, физлиц, банков, госорганов.
+--- a/plans/erp/03_Developer_SDK_and_Module_Platform.md
++++ b/plans/erp/03_Developer_SDK_and_Module_Platform.md
+@@ -162,7 +162,7 @@
+ publisher: acme-soft                  # id вендора в RegHub (verified publisher)
+
+ # --- Совместимость (version lanes) ---
+-host: ">=2.3.0 <3.0.0"                # диапазон ПРОДУКТОВОГО SDK (aifina_sdk) — паттерн engines.vscode
++host: {aifina: ">=2.3.0 <3.0.0", airesto: ">=2.3.0 <3.0.0"} # ADR-025 / D41: per-product диапазоны
+ targets: [aifina]                     # продукты: aifina | airesto | оба
+ profiles: [standalone, localServer, cloud]   # деплой-профили, где модуль работает (D28)
+
+@@ -239,12 +239,11 @@
+ | Локаль вне `l10n.supported` → **fallback на `l10n.default`, не ошибка установки** (Δ03-2, 07 §10.2) | рантайм l10n-резолвер + contract kit §2.4 |
+ | permissions минимальны; расширение прав = новое ревью | политика RegHub §6.3 |
+
+-> **Дыры манифеста (RV-4 b → ADR-раунд #2, амендмент ADR-025; маркер PF-1, 00 §8 п. 0.10):**
+-> (1) **dual-target `host`** — модуль, работающий и в AiFina, и в AiResto, не может выразить два
+-> host-диапазона одним полем; нужна форма `host: {aifina: ^…, airesto: ^…}` либо per-product запись;
+-> (2) **cross-module dependency co-solve** — `dependencies` резолвятся per-модуль, но два модуля в
+-> одном образе плана могут требовать несовместимые версии 3rd-party; правило совместного резолва
+-> (и кто проигрывает при конфликте) не определено. До закрытия амендмента — не реализовывать.
++> **Amendment RV-4 b, ERP-IMPL D41 / ADR-025:** `host` — непустая карта product id → SDK range;
++> проверяется только целевой product. Скаляр нормализуется лишь при явно заданном product target.
++> RegHub co-solve охватывает весь набор модулей и транзитивных зависимостей одного product train;
++> конфликт отклоняет candidate с диагностикой, сохраняет действующий lock/bundle и не назначает
++> победителя по порядку установки. Полная процедура — `docs/adr/ADR-025.md`.
+
+ ### 2.2 Структура папок модуля (канон 02 §4.4, расширено)
+
+@@ -316,16 +315,16 @@
+ | 5 | **`dashboardWidgets`** | виджет грид-дашборда: размер (colSpan/rowSpan), `dataSource` = command/query из contributes, refresh-политика; тело — AXF-фрагмент или widgetType из каталога axioma_ui; пользователь включает виджеты сам | `{ id: plg_wms.low_stock, size: {colSpan: 2}, dataSource: plg_wms.lowStockQuery, refresh: 15m }` |
+ | 6 | **`reports`** | `report_key` → интеграция с `rpt_definition` (канон 01 §6); форма параметров — тот же AXF-рендерер; exportFormats | `{ id: plg_wms.stock_report, report_key: plg_wms.stock, paramsAxf: …, exportFormats: [xlsx] }` |
+ | 7 | **`commands`** (command handlers) | регистрация handler'а в command bus через `ctx`; `params` = JSON Schema; `permission` обязателен; **единый write-path**: UI-actions (AXF), автоматизации и AI зовут одни и те же команды | `{ id: plg_wms.postGoodsReceipt, permission: plg_wms.receipt.post, params: …, mcpTool: {tier: 1} }` |
+-| 8 | **MCP tools** | `mcpTool: {tier: 0|1|2}` на команде — команда экспонируется как MCP tool **из того же реестра** (канон «AI только через MCP»); tier-политика: 0 = read/explain, 1 = пишет только в draft, 2 = операция с подтверждением; tool без схемы/tier не регистрируется; каждый вызов — в `sys_audit_record` | см. commands |
++| 8 | **MCP tools** | `mcpTool: {tier: 0\|1\|2\|3}` на команде — команда экспонируется как MCP tool **из того же реестра** (канон «AI только через MCP»); tier-политика: 0 = read/explain, 1 = пишет только в draft, 2 = операция с подтверждением, 3 = standing pre-auth + post-hoc review через org-opt-in/PDP (09 §3.1); money-execution AI запрещён на всех tier; tool без схемы/tier не регистрируется; каждый вызов — в `sys_audit_record` | см. commands |
+ | 9 | **События** | `events.subscribe` — подписка на dot-типы из `EventTypeRegistry` (валидируется при загрузке); `events.emit` — свои типы в своём неймспейсе, попадают в единый реестр → доступны другим модулям, webhooks (§5.6 02) и AI; lifecycle-хуки `before*` — отменяемые (канон axioma_router) | `subscribe: [document.posted]`, handler в `handle(eventType, ctx)` |
+
+ Правила каталога: deprecated-слот/якорь живёт ≥2 major (урок Odoo); удаление/подмена чужих
+ пунктов запрещены; порядок вкладов детерминирован (по id модуля) — нет «гонки меню».
+
+-> **Дыра точки №9 (RV-4 b → ADR-раунд #2, амендмент ADR-025; маркер PF-1, 00 §8 п. 0.10):**
+-> события, которые модуль `emit`'ит, потребляются ДРУГИМИ модулями, но **versioning payload'а
+-> inter-module событий не определён** — эмиттер меняет схему payload и молча ломает подписчиков.
+-> Нужен payload-schema в `EventTypeRegistry` + semver-правило (breaking = новый dot-тип).
++> **Amendment RV-4 b, ERP-IMPL D41 / ADR-025:** EventTypeRegistry хранит payload schema/version;
++> publisher/subscriber объявляют поддерживаемые версии. Breaking = новый dot-тип. Additive
++> изменение допускается только при совместимости consumer schema; Stage A проверяет диапазоны,
++> runtime валидирует payload до dispatch. Незнакомое поле не считается автоматически безопасным.
+
+ ---
+
+@@ -467,11 +466,10 @@
+ Инвариант (R6): compile-time типы идентичны во всех режимах; сетевые деградируют изящно;
+ ни один тип не требует динамической загрузки кода в AOT-образ.
+
+-> **Дыра манифеста (RV-4 open, ADR-025):** тип серверного расширения (compiled / script /
+-> external / sidecar / wasm) **не декларируется** в §2.1 — значит `profiles` нечем валидировать
+-> против этой матрицы (напр., `external service` физически несовместим со `standalone`; `sidecar`
+-> в cloud — только v2+). Нужно поле `serverExtensions:` + Stage-A-правило «`profiles` ⊆ профили,
+-> где работает заявленный серверный тип».
++> **Amendment RV-4 b, ERP-IMPL D41 / ADR-025:** `serverExtensions` явно объявляет тип
++> compiled/script/external и точку входа. Stage A проверяет `profiles` по матрице §5.1;
++> например, external несовместим со standalone. Sidecar разрешён только ядровым hardware
++> адаптерам в заявленных контурах; third-party sidecar/WASM не становятся v1-возможностями.
+
+ **Почему compiled module in-process, а не песочница (осознанное отличие от Figma-принципа):**
+ безопасность обеспечивается **пайплайном**, а не рантаймом — модерация RegHub + сборка у нас +
+@@ -573,7 +571,7 @@
+ | Ось | Правило |
+ |:---|:---|
+ | Версия модуля | SemVer; миграции `plg_*` — forward-only; версия N кода обязана работать со схемой, созданной N-1 (окно для rollback) |
+-| Совместимость с платформой | `host: ">=2.3 <3.0"` — диапазон продуктового SDK; **месячный release train** aifina_sdk (BoM): RegHub автоматически пересобирает endorsed-модули против нового train; собравшиеся помечаются совместимыми, упавшие остаются на предыдущей матрице + уведомление автору (лечим Odoo-боль «порт под каждый мажор» автоматизацией) |
++| Совместимость с платформой | `host: {aifina: ">=2.3 <3.0"}` — карта диапазонов продуктовых SDK; **месячный release train** aifina_sdk (BoM): RegHub автоматически пересобирает endorsed-модули против нового train; собравшиеся помечаются совместимыми, упавшие остаются на предыдущей матрице + уведомление автору (лечим Odoo-боль «порт под каждый мажор» автоматизацией) |
+ | Манифест | lane `pluginManifestVersion`: несовместимость = модуль **disabled, не падение** (D34) |
+ | SDK major | редко, планово; deprecated контракты живут ≥1 minor, extension-точки ≥2 major; миграционные гайды — часть релиза |
+ | Клиентская матрица | cloud-инстанс не активирует модуль, чей `host` не покрывает версию образа; compat-матрица публикуется machine-readable (02 §6.4) |
+@@ -592,12 +590,10 @@
+ | Продажа «в составе плана» | поддерживается той же entitlement-моделью (модуль включён планом → settlement по внутренней цене) | Odoo-урок |
+ | Юридика | RegHub Developer Agreement: право build/sign/distribute/revoke, rev-share, модерация, ответственность за данные | App Store DA |
+
+-> **Дыра entitlement-FSM (RV-4 c → ADR-раунд #2, амендмент ADR-030; маркер PF-1, 00 §8 п. 0.10):**
+-> state machine `tenant_module_entitlement` (pending/active/suspended/uninstalled) **не имеет
+-> состояния `security-revoked`** — kill switch §7.5 сегодня выражается только биллинговым
+-> `suspended`, что смешивает «не оплатил» (grace + read-only) и «модуль опасен» (немедленная
+-> нейтрализация без grace). Нужно отдельное терминальное/карантинное состояние с собственной
+-> политикой переходов.
++> **Amendment RV-4 c, ERP-IMPL D41 / ADR-030:** `security-revoked` — отдельный карантин
++> отозванного artifact, без grace и исполнения кода. Оплата/uninstall/старый entitlement не снимают
++> отзыв. Возврат функциональности — новая одобренная версия и incident resolution. Данные
++> сохраняются и экспортируются доверенным host; billing suspended остаётся grace/read-only.
+
+ ---
+
+@@ -649,7 +645,7 @@
+
+ | Канал | Что подписывается | Схема | Верификация |
+ |:---|:---|:---|:---|
+-| **Код** (модули, бандлы) | canonical release-артефакты RegHub | **Sigstore/cosign** keyless + SLSA L2+ provenance + SBOM | CI продукта при включении в bundle (pin по хэшу); инсталлятор/OTA при установке; air-gapped ZIP — cosign verify офлайн-бандлом ключей |
++| **Код** (модули, бандлы) | canonical release-артефакты RegHub | **Sigstore/cosign** keyless + SLSA L2+ provenance + SBOM | CI продукта при включении в bundle (pin по хэшу); инсталлятор/OTA при установке; air-gapped ZIP — key-based cosign с pinned public key по ADR-034/D41 |
+ | **Контент** (`.atcp`) | налоговые правила/справочники — данные, не код | **TUF** (root offline, threshold-подпись, timestamp против freeze/replay) — канон 01 §4.2 | `axioma_regcontent` |
+
+ Аргумент раздельности: контент ≠ код (разные издатели, каденции, threat-модели); компрометация
+@@ -659,11 +655,11 @@
+ подпись артефакта (гарантия происхождения: «собрано платформой из одобренного источника») →
+ verify на каждом потребителе. Разработчик **не имеет** ключей подписи — нечему утекать.
+
+-> **Дыра air-gap-верификации (RV-4 e → ADR-раунд #2, амендмент ADR-034; маркер PF-1, 00 §8 п. 0.10):**
+-> Sigstore **keyless** предполагает онлайн-инфраструктуру (Fulcio/Rekor OIDC + transparency log) —
+-> для air-gapped/standalone «cosign verify офлайн-бандлом» в keyless-режиме не работает честно.
+-> Решение амендмента: **key-based cosign** (долгоживущий ключ платформы, офлайн-дистрибуция
+-> публичной части) либо приватный Sigstore-инстанс; выбрать и зафиксировать процедуру ротации.
++> **Amendment RV-4 e, ERP-IMPL D41 / ADR-034:** air-gap канал использует key-based cosign
++> с заранее доверенным публичным ключом, плановой offline-ротацией и out-of-band recovery
++> при компрометации. Keyless offline verification с полным bundle/trust material возможна;
++> старое утверждение о её невозможности снято. Online signing и offline verification — разные
++> операции. Полная процедура/негативные acceptance-кейсы — `docs/adr/ADR-034.md`.
+
+ ### 7.4 Ревью-политика
+
+@@ -683,19 +679,19 @@
+ | 1. Триггер | жалоба / телеметрия / CVE зависимости / компрометация вендора | — |
+ | 2. Suspend листинга | модуль исчезает из каталога; новые включения невозможны | немедленно |
+ | 3. Kill switch | RegHub публикует запись в **revocation list**; cloud: `ext_plugin_org.enabled=false` всем org (миграции/данные не трогаются) | cloud: минуты |
+-| 4. Доставка отзыва on-prem/standalone | revocation list едет каналами sync/OTA/лицензии; офлайн-инсталляции — при следующем контакте (grace-политика ADR-030: read-only функции модуля до подтверждения) | часы–дни |
++| 4. Доставка отзыва on-prem/standalone | revocation list едет каналами sync/OTA/лицензии; офлайн-инсталляции — при следующем контакте; после security-revoke без grace, остановка опасного образа по ADR-036/D41; billing-lapse остаётся отдельным | часы–дни |
+ | 5. Коммуникация | уведомление затронутым org + вендору; статус-страница платформы | ≤24 ч |
+ | 6. Пост-обработка | forensics по provenance (SLSA: какой сабмит, какой билд); needs-fix вендору или перманентный бан; blameless-постмортем пайплайна («почему модерация пропустила») | — |
+
+ Деактивация kill switch'ем подчиняется D33: данные клиента сохраняются; клиент может
+ экспортировать; восстановление — новой одобренной версией.
+
+-> **Дыра kill switch (RV-4 c → ADR-раунд #2, амендмент ADR-036; маркер PF-1, 00 §8 п. 0.10):**
+-> `ext_plugin_org.enabled=false` **не нейтрализует код** — compiled module остаётся в общем
+-> AOT-образе плана и потенциально достижим (регистрация contributions — единственный барьер).
+-> Для скомпрометированного модуля этого мало: нужен путь «пересборка образа плана без модуля»
+-> (латентность? кто триггерит?) + связка с состоянием `security-revoked` (амендмент ADR-030,
+-> §6.6). До закрытия — kill switch честно документируется как «деактивация, не удаление кода».
++> **Amendment RV-4 c, ERP-IMPL D41 / ADR-036:** enabled=false — деактивация, не удаление кода.
++> При получении security-revoke host останавливает affected AOT processes/workers без grace.
++> Ответственный за инцидент запускает RegHub rebuild без опасного модуля и несовместимых
++> зависимых модулей; возобновление только на проверенном чистом образе, rollback опасной версии
++> запрещён. Возможна остановка всего общего образа. Офлайн-нейтрализация начинается после
++> доставки отзыва; cloud «минуты» относится к доставке, не к длительности rebuild.
+
+ ---
+
+--- a/plans/ERP-IMPL/phases/P5/P5.5.md
++++ b/plans/ERP-IMPL/phases/P5/P5.5.md
+@@ -1,13 +1,13 @@
+ ### P5.5 — Эпик AZ `axioma_authz`
+
+-**Intent:** Реализовать `packages/axioma_authz`: AZ1 — SchemaModule `authz_*` (роли, каталог abilities, role_ability, user_role, policy, delegation, resource_grant, SoD, review, read_audit, approval, rules_version); AZ2 — PDP `can()`/`canBatch()`/`explain()`/`effectiveAbilities()` по нормативному алгоритму шагов 0–7 с компилируемым снапшот-кэшем и адресной инвалидацией; AZ3 — AXF-evaluator политик (сериализуемый AST, размещение — по OQ-2/P1.10, НЕ дублировать с `axioma_ui`); AZ4 — builtin-роли, SoD-линтер, delegation с обязательным `expires_at`; AZ5 — PEP-мосты (command-bus из P4.3, composition-gate, MCP tier-gate); AZ6 — компилятор политик в PG RLS (`ENABLE`/`FORCE`, tenant-политика строго RESTRICTIVE, GUC `axioma.org_id`/`axioma.user_id`) + CI-diff-гейт; AZ7 — property- и golden-тесты `06 §10.1–10.2`; AZ8 — резолв `subject.org.*` из `org_setting`. RAG:— (repo-grounded: `06 §2.2, §4.2–4.4, §5.1–5.5, §6.1–6.6, §10`; `findings/BP-P5-authz-pdp.md`)
++**Intent:** Реализовать `packages/axioma_authz`: AZ1 — SchemaModule `authz_*` (роли, каталог abilities, role_ability, user_role, policy, delegation, resource_grant, SoD, review, read_audit, approval, rules_version); AZ2 — PDP `can()`/`canBatch()`/`explain()`/`effectiveAbilities()` по нормативному алгоритму шагов 0–7 с компилируемым снапшот-кэшем и адресной инвалидацией; AZ3 — AXF-evaluator политик (сериализуемый AST, размещение — utils по ADR-097/D41, НЕ дублировать с `axioma_ui`); AZ4 — builtin-роли, SoD-линтер, delegation с обязательным `expires_at`; AZ5 — PEP-мосты (command-bus из P4.3, composition-gate, MCP tier-gate); AZ6 — компилятор политик в PG RLS (`ENABLE`/`FORCE`, tenant-политика строго RESTRICTIVE, GUC `axioma.org_id`/`axioma.user_id`) + CI-diff-гейт; AZ7 — property- и golden-тесты `06 §10.1–10.2`; AZ8 — резолв `subject.org.*` из `org_setting`. RAG:— (repo-grounded: `06 §2.2, §4.2–4.4, §5.1–5.5, §6.1–6.6, §10`; `findings/BP-P5-authz-pdp.md`)
+ **Why:** Это периметр безопасности всей платформы: единый PDP (D42) — единственное место, где решается «можно ли»; любая проверка прав вне его (INV-AZ-3) создаёт вторую, расходящуюся модель доступа. RLS-компилятор нужен потому, что рукописный `CREATE POLICY` неизбежно разъедется с политиками приложения (INV-AZ-6), а тихое расхождение = кросс-организационная утечка на уровне БД. Ошибки здесь не проявляются в тестах фич — только в инциденте. RAG:— (repo-grounded: `06 §1.3, §6.4`; `findings/RAG-P2-sp12-rls.md`)
+ **Scope Included:** дерево `lib/src/{pdp,policy,roles,rls,audit,schema}/` по `BP-P5-authz-pdp.md §0`; грань `Authz` + `Decision`/`Obligation`/`DecisionTrace` в `contracts` (дословно `06 §5.1`); подъём типов и тестов из спайков SP-12/SP-13 как есть (переписывание запрещено); исполнение obligation `auditRead` на repo-слое (`authz_read_audit`); CI-diff-гейт RLS (`exit 1` при расхождении эталонного дампа и скомпилированного); property-тесты P1–P9 и golden G1–G18.
+ **Scope Excluded:** UI согласований и палитра подтверждений (`confirm`-obligation исполняет UI — IT-6); write-deny аудит команд (пишется в `sys_audit_record` командным middleware из P4.3); модель прав в MCP-слое (tier-gate вызывает PDP, но живёт в `axioma_mcp` — IT-6); deny-политики, иерархии ролей и полный ReBAC — их НЕТ by design (`06 §1.3`), реализовывать запрещено.
+ **Inputs:** `findings/BP-P5-authz-pdp.md` (целиком: таблицы, грань, алгоритм шагов 0–7, снапшот-кэш, RLS-компилятор, PEP-мосты, property PDP↔RLS); `06_Roles_and_Access.md` целиком (нормативный канон, включая словарь атрибутов `§4.2`, GUC-имена `§6.4`, инварианты и тесты `§10`); `briefs/SP-12-13-PDP.md`; `findings/RAG-P2-sp12-rls.md` (`set_config(..., is_local: true)` внутри явной транзакции, FORCE RLS, двухролевой харнесс, отсутствие готового ABAC→POLICY-компилятора); результаты P2.12/P2.13, если закрыты; OQ-2 (размещение evaluator'а).
+ **Files:** `packages/axioma_authz/**` · `contracts/axioma_contracts/lib/src/context/authz.dart` · `packages/axioma_data/lib/src/repositories/**` (точка вызова obligation `auditRead`, минимальная правка) · `packages/axioma_authz/test/**`
+-**Required Reads:** 1) `plans/ERP-IMPL/research/24-P5-authz-deep.md` (норматив P8.4: перечень ветвей deny, Δ1–Δ11, матрица инвалидации §3.3, контракт RLS-компилятора §4, свойства P1–P9 и мутационная матрица §9 — читать ПЕРВЫМ) 2) `plans/ERP-IMPL/findings/BP-P5-authz-pdp.md` (целиком — эталон дерева и сигнатур) 3) `plans/erp/06_Roles_and_Access.md` (целиком) 4) `plans/erp/briefs/SP-12-13-PDP.md` 5) `plans/ERP-IMPL/findings/RAG-P2-sp12-rls.md` 6) `plans/ERP-IMPL/open-questions.md` (OQ-2 — размещение AXF-evaluator'а) 7) `plans/ERP-IMPL/phases/P4.md` (item P4.3 — PEP-точка в command-bus). **НЕ источник:** `docs/03_Dev/modules/axioma_authz.md`, если расходится с `06` (OQ-4).
++**Required Reads:** 1) `plans/ERP-IMPL/research/24-P5-authz-deep.md` (норматив P8.4: перечень ветвей deny, Δ1–Δ11, матрица инвалидации §3.3, контракт RLS-компилятора §4, свойства P1–P9 и мутационная матрица §9 — читать ПЕРВЫМ) 2) `plans/ERP-IMPL/findings/BP-P5-authz-pdp.md` (целиком — эталон дерева и сигнатур) 3) `plans/erp/06_Roles_and_Access.md` (целиком) 4) `plans/erp/briefs/SP-12-13-PDP.md` 5) `plans/ERP-IMPL/findings/RAG-P2-sp12-rls.md` 6) `docs/adr/ADR-097.md` и `plans/ERP-IMPL/decisions/D41-adr-round-two-reconciliation.md` (OQ-2 Resolved → D41: общий evaluator в utils) 7) `plans/ERP-IMPL/phases/P4.md` (item P4.3 — PEP-точка в command-bus). **НЕ источник:** `docs/03_Dev/modules/axioma_authz.md`, если расходится с `06` (OQ-4).
+ **Implementation Rules:** алгоритм `can()` — нормативная последовательность шагов 0–7; порядок не менять. Шаг 0 (кросс-org) пропускается для глобальных ресурсов (`resource.orgId == null`: `tax.rule`, `ref_*`, `regc.package`) — писать `resource.orgId ?? '' != subject.orgId` ЗАПРЕЩЕНО (молча отклонит все справочники). Deny-политик нет: эффект — только `allow` либо отсутствие источника/условия. Неизвестный атрибут в предикате = `false` + warning, а не исключение (тотальность, fail-closed). Каждое `allow` несёт непустой trace (INV-AZ-9), trace детерминирован (два вызова → одинаковый хэш), строки сортируются по `(priority, id)`. `canBatch` делает ОДИН резолв снапшота на вызов. Инвалидация адресная: изменение роли → bump носителей; делегирование → bump делегата И делеганта; org-wide policy → bump org-счётчика; bump выполняется в той же транзакции, что мутация (нет TTL-окна привилегий). `expires_at` делегирования сравнивается с монотонным анкером, не с системными часами (INV-AZ-5). RLS: `ENABLE` + `FORCE` обязательны, tenant-политика строго `RESTRICTIVE` (PERMISSIVE в PG объединяются через OR и откроют кросс-org), GUC — `axioma.org_id`/`axioma.user_id`, `set_config(..., is_local: true)` внутри явной транзакции. Рукописный `CREATE POLICY` вне компилятора запрещён (INV-AZ-6).
+-**Code Guidance:** Порядок: (1) грань `Authz` и типы в contracts → (2) `authz_schema` (SchemaModule) → (3) AXF-AST и evaluator (по вердикту OQ-2: свой пакет либо utils — НЕ две копии) → (4) словарь атрибутов + валидатор политик (INV-AZ-7: неизвестный путь атрибута отвергается при СОХРАНЕНИИ политики) → (5) снапшот-кэш и `RulesVersionIndex` → (6) `pdp.can/canBatch/explain/effectiveAbilities` → (7) роли/SoD/delegation → (8) RLS-компилятор + CI-diff → (9) PEP-мосты и `auditRead` → (10) property/golden-тесты. Дельты Δ1–Δ11 `research/24-P5-authz-deep.md §10` — норматив реализации (obligation-предикат с warning прикрепляет obligation Δ1; GUC/имена политик `axioma.*`/`axg_*` Δ2; без `::uuid`-каста Δ3; включения вместо setEquals Δ4; trace-hash = SHA-256 поверх CanonicalJson Δ5; транзитивный bump по delegation-рёбрам Δ6; `subject.org.*` в снапшоте Δ7; ArgumentError-конструкция/тотальный `can()` Δ8; запрет транзитивности через рецек Δ9; optimistic `effectiveAbilities` Δ10; TraceStore/`ExplanationNotFound` Δ11); матрица инвалидации — research §3.3 (закрытая: новая authz-мутация без строки = дефект ревью). Горячий путь `can()` — без лишних аллокаций и без I/O (org-атрибуты — из снапшота, Δ7); trace собирается лениво (GC-паузы бьют p99, бюджет `p99 < 1 мс` на 50 ролей × 500 политик, batch 200 пар < 10 мс; методика замера — research §6, критерий по AOT). Запрещённые короткие пути: проверка прав «на месте» в репозитории или handler'е вместо PDP; кэш с TTL вместо версионной инвалидации; deny-правило «чтобы быстро закрыть дырку»; PERMISSIVE tenant-политика; сравнение `expires_at` с `DateTime.now()` (монотонный анкер — research §3.6); собственный парсер строковых предикатов (AXF — сериализуемый AST, парсер — скоуп SP-UI-1). Анти-самообман: item НЕ `🟢`, пока не зелены (а) все property-тесты P1–P9 и golden G1–G18; (б) property-эквивалентность PDP↔RLS в форме направленных включений E1–E5 (research §5) на PG-харнессе с двумя ролями; (в) мутационная матрица M1–M12 (research §9): каждая намеренная поломка (снятие FORCE, PERMISSIVE tenant, TTL-кэш, org-wide bump, ручная политика…) даёт КРАСНЫЙ указанный тест — зелёный suite под мутацией = дефект suite. Расхождение PDP↔RLS — блокер item'а, а не «известное поведение».
++**Code Guidance:** Порядок: (1) грань `Authz` и типы в contracts → (2) `authz_schema` (SchemaModule) → (3) AXF-AST и evaluator (в `axioma_utils/src/expr/` по ADR-097/D41 — НЕ две копии) → (4) словарь атрибутов + валидатор политик (INV-AZ-7: неизвестный путь атрибута отвергается при СОХРАНЕНИИ политики) → (5) снапшот-кэш и `RulesVersionIndex` → (6) `pdp.can/canBatch/explain/effectiveAbilities` → (7) роли/SoD/delegation → (8) RLS-компилятор + CI-diff → (9) PEP-мосты и `auditRead` → (10) property/golden-тесты. Дельты Δ1–Δ11 `research/24-P5-authz-deep.md §10` — норматив реализации (obligation-предикат с warning прикрепляет obligation Δ1; GUC/имена политик `axioma.*`/`axg_*` Δ2; без `::uuid`-каста Δ3; включения вместо setEquals Δ4; trace-hash = SHA-256 поверх CanonicalJson Δ5; транзитивный bump по delegation-рёбрам Δ6; `subject.org.*` в снапшоте Δ7; ArgumentError-конструкция/тотальный `can()` Δ8; запрет транзитивности через рецек Δ9; optimistic `effectiveAbilities` Δ10; TraceStore/`ExplanationNotFound` Δ11); матрица инвалидации — research §3.3 (закрытая: новая authz-мутация без строки = дефект ревью). Горячий путь `can()` — без лишних аллокаций и без I/O (org-атрибуты — из снапшота, Δ7); trace собирается лениво (GC-паузы бьют p99, бюджет `p99 < 1 мс` на 50 ролей × 500 политик, batch 200 пар < 10 мс; методика замера — research §6, критерий по AOT). Запрещённые короткие пути: проверка прав «на месте» в репозитории или handler'е вместо PDP; кэш с TTL вместо версионной инвалидации; deny-правило «чтобы быстро закрыть дырку»; PERMISSIVE tenant-политика; сравнение `expires_at` с `DateTime.now()` (монотонный анкер — research §3.6); собственный парсер строковых предикатов (AXF — сериализуемый AST, парсер — скоуп SP-UI-1). Анти-самообман: item НЕ `🟢`, пока не зелены (а) все property-тесты P1–P9 и golden G1–G18; (б) property-эквивалентность PDP↔RLS в форме направленных включений E1–E5 (research §5) на PG-харнессе с двумя ролями; (в) мутационная матрица M1–M12 (research §9): каждая намеренная поломка (снятие FORCE, PERMISSIVE tenant, TTL-кэш, org-wide bump, ручная политика…) даёт КРАСНЫЙ указанный тест — зелёный suite под мутацией = дефект suite. Расхождение PDP↔RLS — блокер item'а, а не «известное поведение».
+ **Validation:** `dart run melos run analyze` → 0 issues; `dart run melos run test --scope=axioma_authz` → зелено (группы property P1–P9, golden G1–G18); PG-харнесс: `dart run packages/axioma_authz/bin/rls_ci_diff.dart` → exit 0 на согласованном состоянии и exit 1 после намеренного изменения политики (обе проверки в тестах); `psql -c "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname='<tenant-таблица>'"` → `t, t`; `psql -c "\d <tenant-таблица>"` показывает tenant-политику как RESTRICTIVE; `grep -rn "CREATE POLICY" packages --include=*.dart | grep -v "/rls/"` → пусто; бенч PDP печатает p99 и он ≤ бюджета `06 §5.5` (иначе — Known Deviations с числом).
+ **Deliverables:** пакет `axioma_authz` (схема, PDP со снапшот-кэшем, evaluator, роли/SoD/delegation, RLS-компилятор с CI-diff, PEP-мосты, read-audit); грань `Authz` в contracts; property/golden-тесты; отчёт p99 в Completion Notes.
+--- a/plans/ERP-IMPL/phases/P1/P1.10.md
++++ b/plans/ERP-IMPL/phases/P1/P1.10.md
+@@ -7,7 +7,7 @@
+ **Inputs:** `plans/erp/00_MASTER_PLAN_V3.md` §3.3, §8, §12.2 (реестр и DoD раунда #2); `plans/erp/02_Codebase_Architecture.md` §8.5, §9 (evaluator и ADR-основания).
+ **Files:** `docs/adr/ADR-024.md … ADR-096.md` · `plans/ERP-IMPL/open-questions.md` (evaluator resolved) · при +17: правка карты пакетов в `CLAUDE.md`/`00 §4`/`02 §2.1` (счётчик)
+ **Required Reads:** 1) `plans/erp/00_MASTER_PLAN_V3.md` §8 (0.10) (DoD ADR-раунда #2, перечень 4 амендментов) 2) `plans/erp/00_MASTER_PLAN_V3.md` §12.2 (мелочь: tier-3, evaluator F2, TZ-даты, rounding, ENUM-append) 3) `plans/erp/02_Codebase_Architecture.md` §9 (ADR-024–031 основания) 4) `plans/erp/02_Codebase_Architecture.md` §8.5 (evaluator-placement развилка) 5) `plans/erp/00_MASTER_PLAN_V3.md` §3.3 (реестр ADR — какие фазы дали 032..096)
+-**Implementation Rules:** ADR транскрибируются из канона (D2 freeze — НЕ сочинять решения); 4 амендмента внести дословно по формулировкам §8 (0.10); **evaluator-placement**: выбрать `axioma_expr` (#17) ЛИБО utils-размещение по аргументам §8.5 — это единственное новое архитектурное решение, требует opus/high + фиксации D# в плане ERP-IMPL и обновления счётчика во всех доках; если решение = #17, добавить пакет-скелет (обновить P1.3-результат) и все счётчики «16»→«17»; TZ-семантика дат (org-TZ для бизнес-дат, UTC для timestamps — дефолт-кандидат §12.2) → амендмент в `01`; rounding ruble/kopek→major/minor; Tier-3 в манифест `mcpTool.tier:0|1|2|3` (06 §11).
+-**Code Guidance:** один файл на ADR; `Status: accepted` или `amended` (с блоком «Amendment RV-N: …»); DoD-критерий строгий — **ВСЕ** ADR-024..096 существуют файлами (грепом проверяемо: `ls docs/adr/ | wc -l` покрывает диапазон); evaluator-решение зафиксировать в `open-questions.md` (`Resolved → D#`) + в `plan.md §5` новый D#; счётчик пакетов согласован во всех доках (иначе DoD не выполнен). Анти-самообман (Code-Guidance §2): item НЕ 🟢, пока хоть один ADR-024..096 отсутствует файлом ИЛИ счётчик пакетов расходится между доками — Pending Work с точным списком. If-then (Code-Guidance §3): если транскрипция ADR обнажает противоречие между доками канона — эскалация (D2), не самовольное «сглаживание».
+-**Validation:** `ls docs/adr/` покрывает ADR-024..096 (нет дыр в диапазоне — скрипт-проверка непрерывности номеров); 4 амендмента присутствуют (`grep -l "Amendment" docs/adr/ADR-{025,036,030,034}.md`); evaluator-placement решён (D# в plan.md + Resolved в open-questions); счётчик пакетов идентичен в `CLAUDE.md`/`00 §4`/`02 §2.1`; `melos run analyze` зелёный (если +17 — новый пакет-скелет добавлен и резолвится).
++**Implementation Rules:** ADR транскрибируются из канона (D2 freeze — НЕ сочинять решения); 4 амендмента внести дословно по формулировкам §8 (0.10); **evaluator-placement**: выбрать `axioma_expr` (#17) ЛИБО utils-размещение по аргументам §8.5 — выбор закреплён ADR-097/D41; открытые RV-4 разрешаются только принятым D41, требуется frontier/high и фиксация D# в плане ERP-IMPL; если решение = #17, добавить пакет-скелет (обновить P1.3-результат) и все счётчики «16»→«17»; TZ-семантика дат (org-TZ для бизнес-дат, UTC для timestamps — дефолт-кандидат §12.2) → амендмент в `01`; rounding ruble/kopek→major/minor; Tier-3 в манифест `mcpTool.tier:0|1|2|3` (06 §11).
++**Code Guidance:** один файл на ADR; `Status: accepted` или `amended` (с блоком «Amendment RV-N: …»); DoD-критерий строгий — **ВСЕ** ADR-024..096 существуют файлами (грепом проверяемо: `ls docs/adr/ | wc -l` покрывает диапазон); evaluator-решение зафиксировать в decision record (`OQ-2: Resolved → D41`); Layout v2 генерирует current/open-questions, руками их не править; `plan.md §5` ссылается на decisions/; счётчик пакетов согласован во всех доках (иначе DoD не выполнен). Анти-самообман (Code-Guidance §2): item НЕ 🟢, пока хоть один ADR-024..096 отсутствует файлом ИЛИ счётчик пакетов расходится между доками — Pending Work с точным списком. If-then (Code-Guidance §3): если транскрипция ADR обнажает противоречие между доками канона — эскалация (D2), не самовольное «сглаживание».
++**Validation:** `ls docs/adr/` покрывает ADR-024..096 (нет дыр в диапазоне — скрипт-проверка непрерывности номеров); 4 амендмента присутствуют (`grep -l "Amendment" docs/adr/ADR-{025,036,030,034}.md`); evaluator-placement решён (accepted D41 с `OQ-2: Resolved → D41`, ADR-097, D41 в generated current и отсутствие D41 в generated open-questions; plan.md §5 указывает decisions/); счётчик пакетов идентичен в `CLAUDE.md`/`00 §4`/`02 §2.1`; `melos run analyze` зелёный (если +17 — новый пакет-скелет добавлен и резолвится).
+ **Deliverables:** `docs/adr/ADR-024..096` (accepted/amended) + 4 амендмента + evaluator-решение (D# + open-questions) + согласованный счётчик пакетов.

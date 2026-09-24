@@ -1,0 +1,87 @@
+melos run test:unit
+  └> dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
+     └> RUNNING
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> RUNNING (in 22 packages)
+
+--------------------------------------------------------------------------------
+[axioma_authz]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_cli]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_assistant]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_contracts]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_authz]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_assistant]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_authz]: 00:00 +1: All tests passed!
+[axioma_assistant]: 00:00 +1: All tests passed!
+[axioma_cli]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_contracts]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_cli]: 00:00 +1: All tests passed!
+[axioma_contracts]: 00:00 +1: All tests passed!
+[axioma_dev_sdk]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_dev_runtime]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_core]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_data]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_dev_sdk]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_dev_sdk]: 00:00 +1: All tests passed!
+[axioma_data]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_dev_runtime]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_core]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_data]: 00:00 +1: All tests passed!
+[axioma_dev_runtime]: 00:00 +1: All tests passed!
+[axioma_core]: 00:00 +1: All tests passed!
+[axioma_mcp]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_finance]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_events]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_fiscal]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_finance]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_finance]: 00:00 +1: All tests passed!
+[axioma_mcp]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_events]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_fiscal]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_events]: 00:00 +1: All tests passed!
+[axioma_mcp]: 00:00 +1: All tests passed!
+[axioma_fiscal]: 00:00 +1: All tests passed!
+[axioma_module_api]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_receipt]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_regcontent]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_plugins]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_module_api]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_plugins]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_module_api]: 00:00 +1: All tests passed!
+[axioma_plugins]: 00:00 +1: All tests passed!
+[axioma_receipt]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_receipt]: 00:00 +1: All tests passed!
+[axioma_regcontent]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_regcontent]: 00:00 +1: All tests passed!
+[axioma_ui]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_sync]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_tax]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_router]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_ui]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_sync]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_ui]: 00:00 +1: All tests passed!
+[axioma_sync]: 00:00 +1: All tests passed!
+[axioma_router]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_router]: 00:00 +1: All tests passed!
+[axioma_tax]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_tax]: 00:00 +1: All tests passed!
+[axioma_utils]: 00:00 +0: loading test/unit/smoke_test.dart
+[dep_graph_check]: 00:00 +0: loading test/dep_graph_check_test.dart
+[dep_graph_check]: 00:00 +0: test/dep_graph_check_test.dart: direct and transitive canonical dependencies pass
+[axioma_utils]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_utils]: 00:00 +1: All tests passed!
+[dep_graph_check]: 00:00 +1: test/dep_graph_check_test.dart: upward dependency fails with its owner and target
+[dep_graph_check]: 00:00 +2: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+[dep_graph_check]: 00:00 +3: test/dep_graph_check_test.dart: integration bridge is excluded from the core matrix and count
+[dep_graph_check]: 00:00 +4: test/dep_graph_check_test.dart: missing core package fails the counter
+[dep_graph_check]: 00:00 +5: test/dep_graph_check_test.dart: extra core package fails the counter and matrix
+[dep_graph_check]: 00:00 +6: test/dep_graph_check_test.dart: same count with wrong package identity cannot pass
+[dep_graph_check]: 00:00 +7: test/dep_graph_check_test.dart: cycles in the matrix are rejected
+[dep_graph_check]: 00:00 +8: All tests passed!
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> SUCCESS
