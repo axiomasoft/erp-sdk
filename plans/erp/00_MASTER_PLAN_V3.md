@@ -340,6 +340,8 @@ riverpod 3.2.1, go_router 17.3, freezed 3.2.5, mcp_dart 2.2.0, very_good_analysi
 uuid 4.5.3 (v7), decimal 3.2.4, serverpod 3 (Этап 3, за адаптером; актуальная линия 3.4.x),
 esc_pos_utils_plus, flutter_libserialport; isar — ❌.
 
+**Поправка тулчейна 2026-09-24:** [ADR-097](../../docs/03_Dev/ADR/ADR-097%20Native%20Lints%20and%20Generator%20Compatibility.md) (ERP-IMPL D39) заменяет dev-пины выше: root Dart `^3.13.0`, CI Flutter `3.47.0`, Freezed `^4.0.2`. Это устраняет конфликт Freezed/drift_dev; остальные предметные пины не меняются.
+
 Дополнения v3:
 
 | Пакет/инструмент | Решение | Примечание |

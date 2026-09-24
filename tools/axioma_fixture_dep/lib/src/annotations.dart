@@ -1,0 +1,3 @@
+class Temporal {
+  const Temporal();
+}

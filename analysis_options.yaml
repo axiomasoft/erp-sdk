@@ -1,14 +1,10 @@
 include: package:very_good_analysis/analysis_options.yaml
 
 analyzer:
-  plugins:
-    - custom_lint
   exclude:
     - '**/*.g.dart'
     - '**/*.freezed.dart'
 
-custom_lint:
-  rules: []
-  # P1.6 включает здесь: axioma_no_src_import, axioma_dep_matrix, axioma_no_double_money,
-  # axioma_no_raw_sql, axioma_no_autoincrement, axioma_no_temporal_update, axioma_no_tax_literals,
-  # axioma_contracts_isolated, axioma_no_dynamic_public, axioma_no_flutter_in_domain (канон §3.2)
+plugins:
+  axioma_lints:
+    path: tools/axioma_lints
