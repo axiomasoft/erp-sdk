@@ -1,0 +1,6 @@
+Resolving dependencies in `tools/axioma_lints`...
+Downloading packages...
+  very_good_analysis 10.3.0 (11.0.0 available)
+Got dependencies in `tools/axioma_lints`!
+1 package has newer versions incompatible with dependency constraints.
+Try `dart pub outdated` for more information.

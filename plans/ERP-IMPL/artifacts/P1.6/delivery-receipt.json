@@ -1,0 +1,48 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P1.6",
+  "status": "🟢 Done",
+  "next_exact": "exec-items: task:plan-exec ERP-IMPL P1.7 P1.8",
+  "recommendation": "**Next:** exec-items: task:plan-exec ERP-IMPL P1.7 P1.8\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | B1b |\n| Model | gpt-6-sol |\n| Thinking | medium |\n| Context | continue-root |\n| Суть | Рекомендация следующего разрешённого планом workset; запрос этой сессии P1.6 выполнен. |\n\n```text\n$ task:plan-exec ERP-IMPL P1.7 P1.8\n```",
+  "route": {
+    "batch": "B1b",
+    "model": "gpt-6-sol",
+    "thinking": "medium",
+    "context": "continue-root",
+    "command": null
+  },
+  "continuity": {
+    "outcome": "continue-root",
+    "reason": "compatible-active-work",
+    "evidence": [
+      "persisted-context:continue-root"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "B1b (P1.7–P1.8) → P1.9 → P1.10 → P1.11. Продуктовую аннотацию Temporal создаёт P5.3 с этим именем; расширение начального охвата линтов — P2.9 по blueprint.",
+    "open_risks": null
+  },
+  "commit_sha": "5da3dbabb3c6366b7f4839075fa3fb1a86bdda40",
+  "journal": {
+    "line": 15,
+    "sha256": "sha256:0da6d870cf4396ea441adac3e08e5ccd3dba96638656c72e7dc9ec8d4c2af78b",
+    "run_id": "37745572a1f02a8a531145adaff2053d2c7c907351110ae3c7caa693f9af9246",
+    "result": "closed-green",
+    "command": "plan-run"
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.24.2",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595"
+  },
+  "digests": {
+    "plan": "sha256:d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+    "handoff": "sha256:1e4ad6159d4a8508fac8f478f9cf8cbc3403ce937396dacf4eb81b0951b77755",
+    "state": "sha256:63c687174fe00be81ca33a776175d9c4d4e9713dc9cbc8e6d053b583600d9a2a",
+    "closure": null
+  }
+}

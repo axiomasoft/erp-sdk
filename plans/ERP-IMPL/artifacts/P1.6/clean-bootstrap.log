@@ -1,0 +1,32 @@
+melos bootstrap
+  └> /tmp/erp-p16-clean-checkout
+
+Running "dart pub get" in workspace...
+  > SUCCESS
+
+ -> 22 packages bootstrapped
+
+melos bootstrap [post]
+  └> dart run melos run generate --no-select
+
+melos run generate
+  └> dart run melos exec -c 1 --depends-on=build_runner -- dart run build_runner build
+     └> RUNNING
+
+$ melos exec
+  └> dart run build_runner build
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_contracts:
+  compiling builders/aot
+  17s compiling builders/aot
+  0s freezed on 2 inputs; lib/axioma_contracts.dart
+  1s freezed on 2 inputs: 2 no-op
+  Built with build_runner/aot in 18s; wrote 0 outputs.
+axioma_contracts: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart run build_runner build
+     └> SUCCESS

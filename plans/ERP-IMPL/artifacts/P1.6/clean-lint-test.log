@@ -1,0 +1,6 @@
+00:00 +0: loading test/fixtures_smoke_test.dart
+00:00 +0: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
+00:15 +1: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
+00:15 +2: test/fixtures_smoke_test.dart: canary requires a real native CLI diagnostic
+00:17 +3: test/fixtures_smoke_test.dart: root options inheritance enables the same canary
+00:33 +4: All tests passed!

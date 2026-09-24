@@ -17,6 +17,6 @@ superseded_by: null
 
 Существующие `melos` scripts должны вызывать локальный `dart run melos`; alias `bootstrap`, затеняющий встроенную команду и вызывающий рекурсию, удалить. Зафиксировать результаты повторных P-1/P-2/P-3 и полного validation. Совместимость Freezed/drift_dev не переносить в открытый вопрос P5.2.
 
-## Доказательства
+## Почему
 
 `artifacts/P1.6/P-2-before-repair.log` фиксирует исходный конфликт Freezed 3.2.5 (analyzer 9–10/12) с drift_dev (13–14). После изменения `artifacts/P1.6/P-2.log` — exit 0. Метаданные pub.dev и changelog Freezed, обоснование выбора и последствия — ADR-097. Полный отчёт: `findings/P1.6-completion.md`.

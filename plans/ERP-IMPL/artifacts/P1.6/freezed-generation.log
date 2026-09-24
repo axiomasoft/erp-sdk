@@ -1,0 +1,10 @@
+$ dart run build_runner build
+  0s freezed on 3 inputs; lib/axioma_contracts.dart
+  0s freezed on 3 inputs: 2 skipped, 1 output
+  Built with build_runner/aot in 0s; wrote 1 output.
+
+exit=0
+$ dart run lib/p16_freezed_probe.dart
+Freezed 4 generated equality/copyWith: OK
+
+exit=0

@@ -1,0 +1,12 @@
+Resolving dependencies...
+Downloading packages...
+  cli_launcher 0.3.3+2 (0.3.4 available)
+  cli_util 0.5.2 (0.6.0 available)
+  melos 7.8.2 (8.9.0 available)
+  package_config 2.2.0 (3.0.0 available)
+  pub_updater 0.5.0 (0.6.0 available)
+  source_gen 4.2.4 (4.3.0 available)
+  very_good_analysis 10.3.0 (11.0.0 available)
+Got dependencies!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.

@@ -1,0 +1,26 @@
+{
+  "pre_mutation": "allow",
+  "pre_mutation_provenance": "plan-work prepare -> plan_recovery.start -> task_contract.pre_mutation, before durable start 2026-09-24T03:37:59Z",
+  "pre_final": "allow",
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E10",
+      "command": "(V1) вывод трёх проб ГЕЙТ-0 (P-1/P-2/P-3) приведён в Completion Notes дословно, вердикт назван одним из трёх; (V2) `git status --porcelain` не содержит следов пробника (`tools/_gate0_probe`), корневой `dart pub get` зелёный; (V3) `dart pub get --directory=tools/axioma_lints` и `dart pub get --directory=tools/axioma_lints_fixtures` зелёные (автономный контур резолвится вне workspace); (V4) `dart analyze` (для классического пути — `dart run custom_lint`) на пакете-фикстуре: КАЖДЫЙ из 5 линтов даёт диагностик на `bad.dart` и молчит на `good.dart` — 5 срабатываний и 0 ложных, числа в отчёте; (V5) `dart test --directory=tools/axioma_lints` зелёный, включая guard-тест «канарейки»; (V6) «канарейка» реально guard: при намеренно отключённом плагине (снятая `plugins:`-секция / снятый dev-dep — правка временная, откатывается) тот же прогон КРАСНЫЙ; (V7) `dart run --directory=tools/dep_graph_check bin/dep_graph_check.dart` зелёный на текущем дереве (deps ⊆ §3.1, число `axioma_*` core-пакетов == счётчику 16; `agentools_bridge` исключён корневым glob и не попадает в root lockfile) и КРАСНЫЙ на намеренно добавленной лишней зависимости (правка временная, откатывается); (V8) `melos run analyze` и `melos run test:unit` зелёные на всём workspace; (V9) `python3 -c \"import yaml,sys; yaml.safe_load(open('.github/workflows/ci.yaml'))\"` без исключения и шаг линта в джобе `lint` вызывает выбранный механизм без guard-скипа; (V10) после коммита `git show HEAD:pubspec.yaml` содержит `packages/axioma_*`, а `git show HEAD:pubspec.lock` существует и не содержит `agentools`/`agentools_bridge`; `dart pub get --enforce-lockfile` и CI-задание Resolve workspace проходят на свежем checkout без локального моста.",
+      "contract_sha256": "568a8eea00a141ec66025ff045b7560ea99be423602459c52044196a46b10c98",
+      "spec_sha256": "dafd79b82145f6ead0579f89d9bb7298108cf6e0ec0d46ceac832a5378068cd4",
+      "head": "5da3dbabb3c6366b7f4839075fa3fb1a86bdda40",
+      "tree": "e802084f9de135c9ea74ef9f818c329f8eeee6d9a9cee58f0db736317bacb2d6",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T08:14:14Z"
+    }
+  ],
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "dafd79b82145f6ead0579f89d9bb7298108cf6e0ec0d46ceac832a5378068cd4",
+    "head": "5da3dbabb3c6366b7f4839075fa3fb1a86bdda40",
+    "tree": "e802084f9de135c9ea74ef9f818c329f8eeee6d9a9cee58f0db736317bacb2d6",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  }
+}

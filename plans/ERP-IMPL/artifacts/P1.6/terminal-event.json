@@ -1,0 +1,110 @@
+{
+  "ts": "2026-09-24T08:11:45Z",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P1.6",
+  "command": "plan-run",
+  "session_id": "01a0d17c-3a65-7e32-88a6-ef5d606fbc67",
+  "run_id": "37745572a1f02a8a531145adaff2053d2c7c907351110ae3c7caa693f9af9246",
+  "attempt": 1,
+  "actor": "codex",
+  "friction": [],
+  "result": "closed-green",
+  "cost_usd": null,
+  "num_turns": null,
+  "duration_ms": null,
+  "note": "ГЕЙТ-0: исход (2), native CLI. V1–V10 GREEN, включая чистый checkout Flutter 3.47.0. D39/ADR-097: конфликт Freezed/drift_dev устранён. Коммиты 76a473a, 5da3dba. Полный вывод проб и Completion Notes: findings/P1.6-completion.md.",
+  "decision": {
+    "signal_class": "acceptance",
+    "scope_class": "item",
+    "action": "close-green",
+    "recovered": true,
+    "terminal": true,
+    "terminal_evidence": {
+      "schema_version": "terminal-evidence/v1",
+      "spec_sha256": "dafd79b82145f6ead0579f89d9bb7298108cf6e0ec0d46ceac832a5378068cd4",
+      "validation": [
+        {
+          "carrier": "V1",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V2",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V3",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V4",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V5",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V6",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V7",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V8",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V9",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        },
+        {
+          "carrier": "V10",
+          "status": "green",
+          "evidence_ids": [
+            "findings/P1.6-completion.md",
+            "artifacts/P1.6/clean-checkout.log"
+          ]
+        }
+      ],
+      "repair_exhausted": null
+    }
+  }
+}
