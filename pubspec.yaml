@@ -8,6 +8,8 @@ workspace:
   - packages/axioma_*
   - contracts/*
   - tools/dep_graph_check
+  - examples/example_plugin
+  - examples/playground_app
 
 dev_dependencies:
   melos: ^7.8.2
