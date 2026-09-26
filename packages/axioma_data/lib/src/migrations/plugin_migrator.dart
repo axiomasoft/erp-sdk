@@ -84,6 +84,8 @@ final class PluginMigrator {
               knownPluginKeys: keys,
             );
             switch (operation) {
+              case CreateExtIndex() || UpgradeExtRegistry():
+                throw StateError('Ext indexes require host deployment');
               case CreateTable(:final table):
                 if (projected.containsKey(table.name)) {
                   throw StateError('Duplicate plugin table declaration');

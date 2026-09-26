@@ -9,8 +9,9 @@ final class DriftTemporalRepository<T extends TemporalRow>
     this._codec,
     this._clock,
     this._ids,
-    this._orgId,
-  ) : _table = _db._table(_codec.tableName) {
+    this._orgId, {
+    this.scopeFilter,
+  }) : _table = _db._table(_codec.tableName) {
     if (_table.definition.temporalKey.isEmpty ||
         _table.definition.tenant != (_orgId != null)) {
       throw ArgumentError('Temporal table and organization scope must agree');
@@ -23,15 +24,21 @@ final class DriftTemporalRepository<T extends TemporalRow>
   final Clock _clock;
   final UlidGenerator _ids;
   final OrgId? _orgId;
+
+  /// Internal SQL visibility for mixed global/tenant registry declarations.
+  final Expression<bool> Function(Map<String, GeneratedColumn<Object>>)?
+  scopeFilter;
   late final _TemporalDialect _hooks = _TemporalDialect(_db);
   List<String> get _keys => _table.definition.temporalKey;
   GeneratedColumn<String> _text(String name) =>
       _table.columnsByName[name]! as GeneratedColumn<String>;
   GeneratedColumn<int> _int(String name) =>
       _table.columnsByName[name]! as GeneratedColumn<int>;
-  Expression<bool> get _scope => _orgId == null
-      ? const Constant(true)
-      : _text('org_id').equals(_orgId.value.toString());
+  Expression<bool> get _scope =>
+      (_orgId == null
+          ? const Constant(true)
+          : _text('org_id').equals(_orgId.value.toString())) &
+      (scopeFilter?.call(_table.columnsByName) ?? const Constant(true));
 
   @override
   Future<T> supersede(

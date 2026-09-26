@@ -28,6 +28,12 @@ final class _DataDialect {
 
   Iterable<String> _constraints(SchemaTable table) sync* {
     if (table.tenant) yield 'UNIQUE ("org_id", "id")';
+    if (table.name == 'ext_field_def' && table.temporalKey.isNotEmpty) {
+      yield 'UNIQUE ("scope_key", "id")';
+      yield "CHECK ((org_id IS NULL AND scope_key = 'global' "
+          "AND owner <> 'user') "
+          "OR (org_id IS NOT NULL AND scope_key = org_id AND owner = 'user'))";
+    }
     if (!_deferReferences) {
       for (final (i, ref) in table.references.indexed) {
         final key = quote('${table.name}_fk_$i');
@@ -51,6 +57,9 @@ final class _DataDialect {
           for (final table in module.tables) {
             await Migrator(db).createTable(db._table(table.name));
             await _TemporalDialect(db).install(table);
+            for (final i in table.extIndexes) {
+              await _ExtDialect(db).createIndex(i);
+            }
             for (final index in table.indexes) {
               await change(CreateIndex(table.name, index));
             }
@@ -79,20 +88,59 @@ final class _DataDialect {
 
     final changes = plan.upgrades(from, to);
     if (changes.isEmpty) throw StateError('Missing upgrade from $from to $to');
-    await db.transaction(() async {
-      for (final operation in changes) {
-        await change(operation);
+    final sqliteRebuild =
+        db.executor.dialect == SqlDialect.sqlite &&
+        changes.any((c) => c is CreateExtIndex);
+    if (sqliteRebuild) {
+      // FK toggles precede the outer transaction; inside it they are no-ops.
+      await db.customStatement('PRAGMA foreign_keys = OFF');
+    }
+    try {
+      await db.transaction(() async {
+        for (final operation in changes) {
+          await change(operation);
+        }
+        if (sqliteRebuild &&
+            (await db.customSelect('PRAGMA foreign_key_check').get())
+                .isNotEmpty) {
+          throw StateError('Migration violates foreign keys');
+        }
+      });
+    } finally {
+      if (sqliteRebuild) {
+        await db.customStatement('PRAGMA foreign_keys = ON');
+        await db.customStatement('PRAGMA legacy_alter_table = OFF');
       }
-    });
+    }
   }
 
   Future<void> change(SchemaChange operation) async {
     switch (operation) {
+      case UpgradeExtRegistry():
+        final existing = await db
+            .customSelect('SELECT 1 FROM ext_field_def LIMIT 1')
+            .get();
+        if (existing.isNotEmpty) {
+          throw StateError(
+            'Legacy ext declarations need an explicit '
+            'temporal data migration',
+          );
+        }
+        await db.customStatement('DROP TABLE "ext_field_def"');
+        final table = db._table('ext_field_def');
+        await Migrator(db).createTable(table);
+        await _TemporalDialect(db).install(table.definition);
+        await _TemporalDialect(db).protect(table.definition, db.runtimeRole);
+      case CreateExtIndex(:final index):
+        await _ExtDialect(db).migrate(index);
       case CreateTable(:final table):
         final mapped = _SchemaTable(db, table);
         await Migrator(db).createTable(mapped);
         await _TemporalDialect(db).install(table);
         await _TemporalDialect(db).protect(table, db.runtimeRole);
+        for (final i in table.extIndexes) {
+          await _ExtDialect(db).createIndex(i);
+        }
         for (final index in table.indexes) {
           await change(CreateIndex(table.name, index));
         }
@@ -166,6 +214,9 @@ final class _DataDialect {
       for (final table in tables.where((t) => t.definition.tenant)) {
         await _tenantPolicy(table.actualTableName);
       }
+      if (tables.any((t) => t.actualTableName == 'ext_field_def')) {
+        await _fieldPolicy();
+      }
       await _auditProtection(tables);
       for (final table in tables) {
         await _TemporalDialect(db).protect(table.definition, runtimeRole);
@@ -204,6 +255,32 @@ final class _DataDialect {
         if (protection.length != 1 ||
             !protection.single.read<bool>('protected')) {
           throw StateError('Deployed tenant table lacks forced RLS');
+        }
+      }
+    }
+    for (final table in tables) {
+      for (final index in table.definition.extIndexes) {
+        final found = await db
+            .customSelect(
+              'SELECT 1 FROM pg_index '
+              r'WHERE indexrelid = $1::regclass AND indisvalid',
+              variables: [Variable<String>(index.indexName)],
+            )
+            .get();
+        if (found.length != 1) {
+          throw StateError('Deployed extension index is invalid');
+        }
+      }
+      if (table.actualTableName == 'ext_field_def') {
+        final policies = await db
+            .customSelect(
+              'SELECT 1 FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid '
+              "WHERE c.oid = 'ext_field_def'::regclass AND c.relrowsecurity "
+              "AND c.relforcerowsecurity AND p.polname = 'field_scope'",
+            )
+            .get();
+        if (policies.length != 1) {
+          throw StateError('Deployed registry lacks scope protection');
         }
       }
     }
@@ -258,6 +335,19 @@ final class _DataDialect {
     await db.customStatement(
       'CREATE POLICY tenant_scope ON $name USING ($predicate) '
       'WITH CHECK ($predicate)',
+    );
+  }
+
+  Future<void> _fieldPolicy() async {
+    const table = '"ext_field_def"';
+    await db.customStatement('ALTER TABLE $table ENABLE ROW LEVEL SECURITY');
+    await db.customStatement('ALTER TABLE $table FORCE ROW LEVEL SECURITY');
+    await db.customStatement('DROP POLICY IF EXISTS field_scope ON $table');
+    const scope = "NULLIF(current_setting('axioma.org_id', true), '')";
+    await db.customStatement(
+      'CREATE POLICY field_scope ON $table '
+      'USING (org_id IS NULL OR org_id = $scope) '
+      'WITH CHECK ((org_id IS NULL AND $scope IS NULL) OR org_id = $scope)',
     );
   }
 

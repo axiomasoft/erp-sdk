@@ -1,3 +1,5 @@
+import 'package:axioma_data/src/ext/index_generator.dart';
+
 /// Storage primitives with the same representation on SQLite and PostgreSQL.
 enum StorageType {
   /// UTF-8 text, including JSON and i18n payloads.
@@ -84,7 +86,9 @@ final class SchemaTable {
     Iterable<SchemaReference> references = const [],
     Iterable<SchemaIndex> indexes = const [],
     Iterable<String> exclusiveReferences = const [],
-  }) : temporalKey = List.unmodifiable(temporalKey),
+    Iterable<ExtIndex> extIndexes = const [],
+  }) : extIndexes = List.unmodifiable(extIndexes),
+       temporalKey = List.unmodifiable(temporalKey),
        columns = List.unmodifiable(columns),
        primaryKey = List.unmodifiable(primaryKey),
        references = List.unmodifiable(references),
@@ -112,6 +116,9 @@ final class SchemaTable {
 
   /// Indexes created together with this table.
   final List<SchemaIndex> indexes;
+
+  /// Deployment-time typed JSON indexes.
+  final List<ExtIndex> extIndexes;
 
   /// Exactly one of these nullable references must be non-null.
   final List<String> exclusiveReferences;
@@ -210,4 +217,20 @@ abstract base class SchemaModule {
 
   /// Bootstrap content inserted only when creating a fresh database.
   List<SchemaSeed> get seeds => const [];
+}
+
+/// Installs a JSON index during a host-owned forward migration.
+final class CreateExtIndex extends SchemaChange {
+  /// The host must also include the index in the complete table declaration.
+  const CreateExtIndex(this.index);
+
+  /// Portable index descriptor.
+  final ExtIndex index;
+}
+
+/// Replaces the pre-registry empty P5.2 scaffold with versioned declarations.
+/// Populated legacy scaffolds require an explicit host data migration.
+final class UpgradeExtRegistry extends SchemaChange {
+  /// Never invents temporal validity for legacy declarations.
+  const UpgradeExtRegistry();
 }

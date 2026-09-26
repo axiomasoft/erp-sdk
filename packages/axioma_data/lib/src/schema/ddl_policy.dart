@@ -93,6 +93,14 @@ final class DdlPolicy {
         throw StateError('Reserved temporal column');
       }
     }
+    for (final index in table.extIndexes) {
+      if (index.entity != table.name ||
+          !names.contains('ext') ||
+          names.contains(index.columnName)) {
+        throw StateError('Invalid extension index');
+      }
+      identifier(index.indexName);
+    }
     for (final index in table.indexes) {
       identifier(index.name);
       if (index.columns.isEmpty || !names.containsAll(index.columns)) {
@@ -134,9 +142,12 @@ final class DdlPolicy {
           throw StateError('Duplicate table ${table.name}');
         }
         tables[table.name] = table;
-        for (final index in table.indexes) {
-          if (!indexes.add(index.name)) {
-            throw StateError('Duplicate index ${index.name}');
+        for (final index in [
+          ...table.indexes.map((i) => i.name),
+          ...table.extIndexes.map((i) => i.indexName),
+        ]) {
+          if (!indexes.add(index)) {
+            throw StateError('Duplicate index $index');
           }
         }
       }
@@ -151,6 +162,8 @@ final class DdlPolicy {
         for (final change in step.changes) {
           final target = switch (change) {
             CreateTable(:final table) => table.name,
+            CreateExtIndex(:final index) => index.entity,
+            UpgradeExtRegistry() => 'ext_field_def',
             AddColumn(:final table) || CreateIndex(:final table) => table,
           };
           identifier(target);
@@ -158,6 +171,20 @@ final class DdlPolicy {
             throw StateError('Migration targets another module namespace');
           }
           switch (change) {
+            case UpgradeExtRegistry():
+              if (tables['ext_field_def']?.temporalKey.isEmpty ?? true) {
+                throw StateError('Missing versioned registry declaration');
+              }
+            case CreateExtIndex(:final index):
+              identifier(index.indexName);
+              identifier(index.columnName);
+              if (!(tables[index.entity]?.extIndexes.any(
+                    (i) =>
+                        i.indexName == index.indexName && i.type == index.type,
+                  ) ??
+                  false)) {
+                throw StateError('Ext index missing from complete schema');
+              }
             case CreateTable(:final table):
               validateTable(table, module.prefixes);
               validateReferences(table, tables);
@@ -227,6 +254,8 @@ final class DdlPolicy {
 
     final table = switch (change) {
       CreateTable(:final table) => table.name,
+      CreateExtIndex(:final index) => index.entity,
+      UpgradeExtRegistry() => 'ext_field_def',
 
       AddColumn(:final table) || CreateIndex(:final table) => table,
     };
@@ -240,6 +269,8 @@ final class DdlPolicy {
       throw StateError('Runtime DDL on core forbidden');
     }
     switch (change) {
+      case CreateExtIndex() || UpgradeExtRegistry():
+        throw StateError('Ext indexes belong to host deployments');
       case CreateTable(:final table):
         if (!table.tenant) {
           throw StateError('Plugin entity tables must be tenant scoped');

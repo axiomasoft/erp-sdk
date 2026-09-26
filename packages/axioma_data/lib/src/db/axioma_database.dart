@@ -5,6 +5,7 @@ import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_core/axioma_core.dart' show guardInfra;
 import 'package:axioma_data/src/db/connection/options.dart';
 import 'package:axioma_data/src/db/dialect/fnv1a.dart';
+import 'package:axioma_data/src/ext/index_generator.dart';
 import 'package:axioma_data/src/migrations/migration_plan.dart';
 import 'package:axioma_data/src/schema/ddl_policy.dart';
 import 'package:axioma_data/src/schema/schema_module.dart';
@@ -25,6 +26,10 @@ part '../temporal/drift_temporal_repository.dart';
 part '../tenancy/org_data_access.dart';
 part 'connection/connect.dart';
 part 'dialect/data_dialect.dart';
+part 'dialect/ext_dialect.dart';
+part '../ext/ext_field_registry.dart';
+part '../ext/settings_repository.dart';
+part '../projections/projection_builder.dart';
 part 'dialect/temporal_dialect.dart';
 
 /// Composed storage facade. Drift objects never escape this library.
@@ -59,6 +64,44 @@ final class AxiomaDatabase {
       rethrow;
     }
   }
+
+  /// Registry bound to a global deployment scope or one organization.
+  ExtFieldRegistry extFields({
+    required Clock clock,
+    required UlidGenerator ids,
+    OrgId? orgId,
+  }) => ExtFieldRegistry._(this, clock, ids, orgId);
+
+  /// Typed installation settings, with optional immutable organization
+  /// overrides.
+  SettingsRepository settings({
+    required Iterable<SettingDefinition> definitions,
+    required Clock clock,
+    required UlidGenerator ids,
+    OrgId? orgId,
+  }) => SettingsRepository._(this, definitions, clock, ids, orgId);
+
+  /// Creates a disposable, tenant-scoped projection with a pure JSON reducer.
+  ProjectionBuilder projection({
+    required OrgId orgId,
+    required String key,
+    required int version,
+    required ProjectionSource source,
+    required Object? Function() initial,
+    required Object? Function(Object? state, Object? event) reduce,
+    required Clock clock,
+    required UlidGenerator ids,
+  }) => ProjectionBuilder._(
+    this,
+    orgId,
+    key,
+    version,
+    source,
+    initial,
+    reduce,
+    clock,
+    ids,
+  );
 
   /// Creates a typed data facet permanently bound to an organization.
   OrgDataAccess forOrganization(OrgId orgId) => OrgDataAccess._(this, orgId);

@@ -8,12 +8,22 @@ export 'src/db/axioma_database.dart'
         AxiomaDatabase,
         DocumentRecord,
         DocumentRepository,
+        ExtFieldDefinition,
+        ExtFieldRegistry,
         OrgDataAccess,
         PartyRecord,
         PartyRepository,
         PluginMigrator,
-        PluginSchemaMigration;
+        PluginSchemaMigration,
+        ProjectionBuilder,
+        ProjectionEvent,
+        ProjectionSnapshot,
+        ProjectionSource,
+        SettingDefinition,
+        SettingType,
+        SettingsRepository;
 export 'src/db/connection/options.dart';
+export 'src/ext/index_generator.dart';
 export 'src/migrations/migration_plan.dart';
 export 'src/schema/ddl_policy.dart';
 export 'src/schema/modules/core_schema.dart';

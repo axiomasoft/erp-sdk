@@ -55,7 +55,11 @@ final class _TemporalDialect implements TemporalDialectHooks {
 
   Iterable<String> constraints(SchemaTable table) sync* {
     if (table.temporalKey.isEmpty) return;
-    final org = table.tenant ? '"org_id", ' : '';
+    final org = table.name == 'ext_field_def'
+        ? '"scope_key", '
+        : table.tenant
+        ? '"org_id", '
+        : '';
     yield 'CONSTRAINT ${_quote('${table.name}_temporal_fk')} '
         'FOREIGN KEY ($org"superseded_by_id") REFERENCES ${_quote(table.name)} '
         '($org"id")';

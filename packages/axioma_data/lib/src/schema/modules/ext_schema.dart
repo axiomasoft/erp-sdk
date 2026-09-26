@@ -1,11 +1,18 @@
 import 'package:axioma_data/src/schema/schema_module.dart';
+import 'package:axioma_data/src/temporal/temporal_columns.dart';
 
 /// ext tables owned by data (canon 01 §8); behavior stays with its domain.
 final class ExtSchemaModule extends SchemaModule {
   /// Declares current tables and optional host-provided bootstrap content.
-  ExtSchemaModule({Iterable<SchemaSeed> seeds = const []})
-    : _seeds = List.unmodifiable(seeds);
+  ExtSchemaModule({
+    Iterable<SchemaSeed> seeds = const [],
+    Iterable<SchemaMigration> migrations = const [],
+  }) : _seeds = List.unmodifiable(seeds),
+       _migrations = List.unmodifiable(migrations);
   final List<SchemaSeed> _seeds;
+  final List<SchemaMigration> _migrations;
+  @override
+  List<SchemaMigration> get migrations => _migrations;
   @override
   String get key => 'ext';
   @override
@@ -18,29 +25,21 @@ final class ExtSchemaModule extends SchemaModule {
   late final List<SchemaTable> tables = List.unmodifiable([
     SchemaTable(
       name: 'ext_field_def',
-      tenant: true,
       columns: [
-        const SchemaColumn('id', StorageType.text),
-
+        ...temporalColumns,
         const SchemaColumn('created_at', StorageType.int64),
-
-        const SchemaColumn('org_id', StorageType.text),
-
+        const SchemaColumn('org_id', StorageType.text, nullable: true),
+        const SchemaColumn('scope_key', StorageType.text),
         const SchemaColumn('entity', StorageType.text),
-
         const SchemaColumn('owner', StorageType.text),
-
         const SchemaColumn('field_key', StorageType.text),
-
         const SchemaColumn('value_type', StorageType.text),
-
+        const SchemaColumn('enum_values', StorageType.text),
         const SchemaColumn('indexed', StorageType.boolean),
-
         const SchemaColumn('required', StorageType.boolean),
-
         const SchemaColumn('label_i18n', StorageType.text),
       ],
-      primaryKey: ['id'],
+      temporalKey: ['scope_key', 'entity', 'owner', 'field_key'],
       references: [
         SchemaReference(
           table: 'core_organization',
@@ -48,15 +47,6 @@ final class ExtSchemaModule extends SchemaModule {
           targetColumns: ['id'],
         ),
       ],
-      indexes: [
-        SchemaIndex('ext_field_def_org_id_entity_owner_field_key_idx', [
-          'org_id',
-          'entity',
-          'owner',
-          'field_key',
-        ], unique: true),
-      ],
-      exclusiveReferences: [],
     ),
 
     SchemaTable(

@@ -54,6 +54,7 @@ final class _SchemaTable extends Table
           requiredDuringInsert: !c.nullable,
         ),
       },
+    ..._ExtDialect(attachedDatabase).columns(this),
   ];
   @override
   Set<GeneratedColumn<Object>> get $primaryKey => {
