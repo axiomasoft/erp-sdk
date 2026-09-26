@@ -169,3 +169,23 @@ jobs:
         run: |
           echo "TODO: наполняется вместе с tools/schema_export — дамп DDL SQLite+PG -> артефакт + diff в комментарий PR (канон §6.1 лейн 8, информирующий)"
           exit 0
+
+  utils_backends:
+    name: "utils: native + wasm (int64 only)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve workspace
+        run: flutter pub get --enforce-lockfile
+      - name: Utils/contracts properties and per-package coverage >=80%
+        run: bash packages/axioma_utils/tool/check_coverage.sh
+      - name: Native/wasm byte parity and dart2js rejection
+        run: bash packages/axioma_utils/tool/check_backends.sh
