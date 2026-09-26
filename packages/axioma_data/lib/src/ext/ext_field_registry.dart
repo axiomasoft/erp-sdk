@@ -113,9 +113,7 @@ final class _FieldCodec implements TemporalCodec<ExtFieldDefinition> {
   String get tableName => 'ext_field_def';
   @override
   Map<String, Object?> encode(ExtFieldDefinition row) => {
-    'created_at': row.id.isEmpty
-        ? clock.nowUtc().microsecondsSinceEpoch
-        : row.createdAt,
+    'created_at': clock.nowUtc().microsecondsSinceEpoch,
     'scope_key': row.orgId?.value.toString() ?? 'global',
     'org_id': row.orgId?.value.toString(),
     'entity': row.entity,

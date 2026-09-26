@@ -11,6 +11,7 @@ void main() {
       late AxiomaDatabase db;
       late ExtFieldRegistry global;
       late ExtFieldRegistry registry;
+      late TestClock clock;
       final date = DateTime.utc(2026, 9, 26);
       final index = ExtIndex(
         entity: 'party_party',
@@ -29,7 +30,7 @@ void main() {
                 m,
           ],
         );
-        final clock = TestClock();
+        clock = TestClock();
         final ids = TestIds();
         global = db.extFields(clock: clock, ids: ids);
         registry = db.extFields(clock: clock, ids: ids, orgId: h.orgA);
@@ -106,6 +107,20 @@ void main() {
                 .schemaFingerprint(date),
             beforeRestart,
           );
+        },
+      );
+
+      test(
+        'replacement owns creation metadata even when reusing a read row',
+        () async {
+          final first = await global.declare(declaration());
+          clock.tick += 100;
+          final replacement = await global.declare(
+            first,
+            supersedes: [first.id],
+          );
+          expect(replacement.id, isNot(first.id));
+          expect(replacement.createdAt, greaterThan(first.createdAt));
         },
       );
 
