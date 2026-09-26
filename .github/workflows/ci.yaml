@@ -72,6 +72,8 @@ jobs:
           else
             echo "MELOS_DIFF=" >> "$GITHUB_ENV"
           fi
+      - name: Start data parity PostgreSQL
+        run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
       - name: unit (dart-пакеты)
         run: >-
           dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --no-flutter --

@@ -1,0 +1,15 @@
+name: axioma_data_parity
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: axioma_test
+      POSTGRES_PASSWORD: axioma_local_test
+      POSTGRES_DB: axioma_data_test
+    ports:
+      - '127.0.0.1:55452:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U axioma_test -d axioma_data_test']
+      interval: 2s
+      timeout: 2s
+      retries: 30

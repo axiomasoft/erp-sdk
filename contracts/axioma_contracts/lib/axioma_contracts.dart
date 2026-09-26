@@ -12,6 +12,7 @@ export 'src/context/facets.dart'
 export 'src/context/locale_context.dart' show LocaleContext;
 export 'src/context/scheduler.dart' show ScheduledTask, Scheduler, TaskContext;
 export 'src/context/session.dart' show Session;
+export 'src/data/pagination.dart' show Pagination;
 export 'src/events/correlation.dart' show CorrelationId;
 export 'src/events/event_envelope.dart' show EventEnvelope, EventType;
 export 'src/events/initiator.dart' show ActorKind, Initiator;

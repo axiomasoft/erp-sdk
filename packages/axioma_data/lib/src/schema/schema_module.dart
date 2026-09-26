@@ -1,0 +1,207 @@
+/// Storage primitives with the same representation on SQLite and PostgreSQL.
+enum StorageType {
+  /// UTF-8 text, including JSON and i18n payloads.
+  text,
+
+  /// Signed 64-bit integers for money, fixed-point values and UTC epoch dates.
+  int64,
+
+  /// Logical booleans mapped by Drift on each engine.
+  boolean,
+
+  /// Binary payloads.
+  blob,
+}
+
+/// Typed column declaration; domain packages never import Drift.
+final class SchemaColumn {
+  /// Declares a column with a portable primitive and optional constant default.
+  const SchemaColumn(
+    this.name,
+    this.type, {
+    this.nullable = false,
+    this.defaultValue,
+  });
+
+  /// SQL identifier, or the user-facing display name on a record.
+  final String name;
+
+  /// Portable on-disk representation.
+  final StorageType type;
+
+  /// Whether SQL NULL is permitted.
+  final bool nullable;
+
+  /// Typed constant used for newly inserted rows.
+  final Object? defaultValue;
+}
+
+/// Composite reference; tenant references must include org_id on both sides.
+final class SchemaReference {
+  /// Declares an ordered composite foreign key.
+  SchemaReference({
+    required this.table,
+    required Iterable<String> columns,
+    required Iterable<String> targetColumns,
+  }) : columns = List.unmodifiable(columns),
+       targetColumns = List.unmodifiable(targetColumns);
+
+  /// Target table identifier or declaration.
+  final String table;
+
+  /// Ordered columns participating in this declaration.
+  final List<String> columns;
+
+  /// Ordered referenced key columns.
+  final List<String> targetColumns;
+}
+
+/// Declarative index; all identifiers are validated before SQL lowering.
+final class SchemaIndex {
+  /// Declares an index with immutable column ordering.
+  SchemaIndex(this.name, Iterable<String> columns, {this.unique = false})
+    : columns = List.unmodifiable(columns);
+
+  /// SQL identifier, or the user-facing display name on a record.
+  final String name;
+
+  /// Ordered columns participating in this declaration.
+  final List<String> columns;
+
+  /// Whether the database enforces uniqueness.
+  final bool unique;
+}
+
+/// Typed table description lowered to private Drift TableInfo objects.
+final class SchemaTable {
+  /// Declares a complete table without exposing SQL or Drift types.
+  SchemaTable({
+    required this.name,
+    required Iterable<SchemaColumn> columns,
+    Iterable<String> primaryKey = const ['id'],
+    this.tenant = false,
+    Iterable<SchemaReference> references = const [],
+    Iterable<SchemaIndex> indexes = const [],
+    Iterable<String> exclusiveReferences = const [],
+  }) : columns = List.unmodifiable(columns),
+       primaryKey = List.unmodifiable(primaryKey),
+       references = List.unmodifiable(references),
+       indexes = List.unmodifiable(indexes),
+       exclusiveReferences = List.unmodifiable(exclusiveReferences);
+
+  /// SQL identifier, or the user-facing display name on a record.
+  final String name;
+
+  /// Ordered columns participating in this declaration.
+  final List<SchemaColumn> columns;
+
+  /// Ordered primary-key column identifiers.
+  final List<String> primaryKey;
+
+  /// Whether rows require org_id and database tenant protection.
+  final bool tenant;
+
+  /// Foreign keys validated for organization alignment before DDL.
+  final List<SchemaReference> references;
+
+  /// Indexes created together with this table.
+  final List<SchemaIndex> indexes;
+
+  /// Exactly one of these nullable references must be non-null.
+  final List<String> exclusiveReferences;
+}
+
+/// Forward-only migration operation without a raw SQL escape hatch.
+sealed class SchemaChange {
+  /// Base constructor for declarative migration operations.
+  const SchemaChange();
+}
+
+/// Forward-only creation of a typed table.
+final class CreateTable extends SchemaChange {
+  /// Creates a new table in the owning namespace.
+  const CreateTable(this.table);
+
+  /// Target table identifier or declaration.
+  final SchemaTable table;
+}
+
+/// Forward-only addition of a typed column.
+final class AddColumn extends SchemaChange {
+  /// Appends one typed column to an existing table.
+  const AddColumn(this.table, this.column);
+
+  /// Target table identifier or declaration.
+  final String table;
+
+  /// Typed column to append to the existing table.
+  final SchemaColumn column;
+}
+
+/// Forward-only creation of a typed index.
+final class CreateIndex extends SchemaChange {
+  /// Creates an index without rebuilding the table.
+  const CreateIndex(this.table, this.index);
+
+  /// Target table identifier or declaration.
+  final String table;
+
+  /// Index to create on the target table.
+  final SchemaIndex index;
+}
+
+/// One module revision placed on the product's single schemaVersion lane.
+final class SchemaMigration {
+  /// Places a module revision on the host schema version lane.
+  SchemaMigration({
+    required this.schemaVersion,
+    required this.moduleVersion,
+    required Iterable<SchemaChange> changes,
+  }) : changes = List.unmodifiable(changes);
+
+  /// Position on the single host schema version lane.
+  final int schemaVersion;
+
+  /// Monotonically increasing revision within the owning module.
+  final int moduleVersion;
+
+  /// Immutable ordered forward-only operations.
+  final List<SchemaChange> changes;
+}
+
+/// Typed seed row; values are bound through Drift, never interpolated.
+final class SchemaSeed {
+  /// Declares a parameter-bound bootstrap row.
+  SchemaSeed(this.table, Map<String, Object?> values)
+    : values = Map.unmodifiable(values);
+
+  /// Target table identifier or declaration.
+  final String table;
+
+  /// Typed seed values bound as parameters.
+  final Map<String, Object?> values;
+}
+
+/// Evolvable module schema boundary. All Drift and SQL mechanics live in data.
+abstract base class SchemaModule {
+  /// Base constructor for a host-owned composable schema.
+  const SchemaModule();
+
+  /// Stable module identifier used for dependency ordering.
+  String get key;
+
+  /// Modules that must precede this module.
+  List<String> get dependencies => const [];
+
+  /// Table namespaces owned by this module.
+  Set<String> get prefixes;
+
+  /// Complete current table declarations for fresh databases.
+  List<SchemaTable> get tables;
+
+  /// Ordered revisions used when upgrading existing databases.
+  List<SchemaMigration> get migrations => const [];
+
+  /// Bootstrap content inserted only when creating a fresh database.
+  List<SchemaSeed> get seeds => const [];
+}
