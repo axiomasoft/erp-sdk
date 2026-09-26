@@ -80,10 +80,12 @@ final class SchemaTable {
     required Iterable<SchemaColumn> columns,
     Iterable<String> primaryKey = const ['id'],
     this.tenant = false,
+    Iterable<String> temporalKey = const [],
     Iterable<SchemaReference> references = const [],
     Iterable<SchemaIndex> indexes = const [],
     Iterable<String> exclusiveReferences = const [],
-  }) : columns = List.unmodifiable(columns),
+  }) : temporalKey = List.unmodifiable(temporalKey),
+       columns = List.unmodifiable(columns),
        primaryKey = List.unmodifiable(primaryKey),
        references = List.unmodifiable(references),
        indexes = List.unmodifiable(indexes),
@@ -100,6 +102,10 @@ final class SchemaTable {
 
   /// Whether rows require org_id and database tenant protection.
   final bool tenant;
+
+  /// Non-null text/integer business key. Empty means non-temporal.
+  /// Tenant temporal keys must begin with org_id.
+  final List<String> temporalKey;
 
   /// Foreign keys validated for organization alignment before DDL.
   final List<SchemaReference> references;

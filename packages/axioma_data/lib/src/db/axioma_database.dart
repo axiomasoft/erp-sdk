@@ -4,9 +4,13 @@ import 'dart:io';
 import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_core/axioma_core.dart' show guardInfra;
 import 'package:axioma_data/src/db/connection/options.dart';
+import 'package:axioma_data/src/db/dialect/fnv1a.dart';
 import 'package:axioma_data/src/migrations/migration_plan.dart';
 import 'package:axioma_data/src/schema/ddl_policy.dart';
 import 'package:axioma_data/src/schema/schema_module.dart';
+import 'package:axioma_data/src/temporal/temporal_errors.dart';
+import 'package:axioma_data/src/temporal/temporal_repository.dart';
+import 'package:axioma_data/src/temporal/temporal_row.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -17,14 +21,16 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 part '../migrations/plugin_migrator.dart';
 part '../repositories/repositories.dart';
 part '../schema/drift_table.dart';
+part '../temporal/drift_temporal_repository.dart';
 part '../tenancy/org_data_access.dart';
 part 'connection/connect.dart';
 part 'dialect/data_dialect.dart';
+part 'dialect/temporal_dialect.dart';
 
 /// Composed storage facade. Drift objects never escape this library.
 final class AxiomaDatabase {
   AxiomaDatabase._(this._db, this._lease);
-  final _DriftDatabase _db;
+  final StorageDatabase _db;
   final _ExecutorLease _lease;
   bool _closed = false;
 
@@ -38,7 +44,7 @@ final class AxiomaDatabase {
 
     const DdlPolicy().validateComposition(plan.modules);
     final lease = await _connect(connection);
-    final db = _DriftDatabase(
+    final db = StorageDatabase(
       lease.executor,
       plan,
       connection.runtimeRole,
@@ -46,7 +52,7 @@ final class AxiomaDatabase {
     );
     final facade = AxiomaDatabase._(db, lease);
     try {
-      await db.dialectAdapter.ping();
+      await db._dialectAdapter.ping();
       return facade;
     } catch (_) {
       await facade.close();
@@ -63,6 +69,20 @@ final class AxiomaDatabase {
     required Ulid Function() newId,
   }) => PluginMigrator._(this, clock, newId);
 
+  /// Creates a typed temporal repository. Tenant tables require orgId; global
+  /// tables reject it. The immutable scope applies to both reads and writes.
+  TemporalRepository<T> temporal<T extends TemporalRow>({
+    required TemporalCodec<T> codec,
+    required Clock clock,
+    required UlidGenerator ids,
+    OrgId? orgId,
+  }) => DriftTemporalRepository<T>(_db, codec, clock, ids, orgId);
+
+  /// Composes temporal calls atomically, including global content updates.
+  /// A temporal batch must address one business key; different keys belong
+  /// in separate transactions to avoid cross-key advisory-lock deadlocks.
+  Future<T> transaction<T>(Future<T> Function() body) => _db.transaction(body);
+
   /// Closes the executor before releasing its instance lock.
   Future<void> close() async {
     if (_closed) return;
@@ -75,39 +95,45 @@ final class AxiomaDatabase {
   }
 }
 
-final class _DriftDatabase extends GeneratedDatabase {
-  _DriftDatabase(
+/// Package-internal Drift engine; never exported by axioma_data.dart.
+final class StorageDatabase extends GeneratedDatabase {
+  /// Binds an executor to an already validated schema plan.
+  StorageDatabase(
     super.executor,
     this.plan,
     this.runtimeRole, {
     required this.manageSchema,
   });
+
+  /// Whether this host owns schema deployment.
   final bool manageSchema;
 
   /// Optional restricted PostgreSQL role selected after schema setup.
   final String? runtimeRole;
+
+  /// Validated module composition and migration lane.
   final MigrationPlan plan;
-  late final _DataDialect dialectAdapter = _DataDialect(this);
-  late final Map<String, _SchemaTable> catalog = {
+  late final _DataDialect _dialectAdapter = _DataDialect(this);
+  late final Map<String, _SchemaTable> _catalog = {
     for (final module in plan.modules)
       for (final table in module.tables) table.name: _SchemaTable(this, table),
   };
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables => catalog.values;
+  Iterable<TableInfo<Table, Object?>> get allTables => _catalog.values;
   @override
   int get schemaVersion => plan.schemaVersion;
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (_) => dialectAdapter.create(plan),
-    onUpgrade: (_, from, to) => dialectAdapter.upgrade(plan, from, to),
-    beforeOpen: (_) => dialectAdapter.beforeOpen(
-      catalog.values,
+    onCreate: (_) => _dialectAdapter.create(plan),
+    onUpgrade: (_, from, to) => _dialectAdapter.upgrade(plan, from, to),
+    beforeOpen: (_) => _dialectAdapter.beforeOpen(
+      _catalog.values,
       runtimeRole: runtimeRole,
       manageSchema: manageSchema,
     ),
   );
-  _SchemaTable table(String name) =>
-      catalog[name] ?? (throw StateError('Unknown table: $name'));
+  _SchemaTable _table(String name) =>
+      _catalog[name] ?? (throw StateError('Unknown table: $name'));
 }
 
 Future<Result<T>> _guard<T>(Future<T> Function() body) =>

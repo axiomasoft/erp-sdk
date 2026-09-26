@@ -5,7 +5,7 @@ final class _SchemaTable extends Table
     with TableInfo<_SchemaTable, Map<String, Object?>> {
   _SchemaTable(this.attachedDatabase, this.definition, [this._alias]);
   @override
-  final _DriftDatabase attachedDatabase;
+  final StorageDatabase attachedDatabase;
   final SchemaTable definition;
   final String? _alias;
   @override
@@ -61,7 +61,7 @@ final class _SchemaTable extends Table
   };
   @override
   List<String> get customConstraints =>
-      attachedDatabase.dialectAdapter.constraints(definition);
+      attachedDatabase._dialectAdapter.constraints(definition);
   @override
   bool get dontWriteConstraints => false;
   @override

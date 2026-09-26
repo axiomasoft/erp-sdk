@@ -1,4 +1,6 @@
 import 'package:axioma_data/src/schema/schema_module.dart';
+import 'package:axioma_data/src/temporal/temporal_columns.dart'
+    show temporalColumns;
 
 /// Fail-closed schema and namespace policy applied before opening any database.
 final class DdlPolicy {
@@ -54,6 +56,43 @@ final class DdlPolicy {
         )) {
       throw StateError('Tenant table requires organization foreign key');
     }
+    if (table.temporalKey.isNotEmpty) {
+      if (table.temporalKey.toSet().length != table.temporalKey.length ||
+          !names.containsAll(table.temporalKey) ||
+          (table.tenant && table.temporalKey.first != 'org_id') ||
+          table.primaryKey.length != 1 ||
+          table.primaryKey.single != 'id') {
+        throw StateError('Invalid temporal key');
+      }
+      for (final expected in temporalColumns) {
+        final actual = table.columns.where((c) => c.name == expected.name);
+        if (actual.length != 1 ||
+            actual.single.type != expected.type ||
+            actual.single.nullable != expected.nullable ||
+            actual.single.defaultValue != null) {
+          throw StateError('Invalid temporal column ${expected.name}');
+        }
+      }
+      for (final key in table.temporalKey) {
+        final c = table.columns.firstWhere((c) => c.name == key);
+        if (c.nullable ||
+            ![StorageType.text, StorageType.int64].contains(c.type) ||
+            temporalColumns.any((c) => c.name == key)) {
+          throw StateError('Invalid temporal business key');
+        }
+      }
+      for (final suffix in [
+        '_key_valid',
+        '_current',
+        '_no_overlap',
+        '_temporal_fk',
+      ]) {
+        identifier('${table.name}$suffix');
+      }
+      if (names.contains('validity')) {
+        throw StateError('Reserved temporal column');
+      }
+    }
     for (final index in table.indexes) {
       identifier(index.name);
       if (index.columns.isEmpty || !names.containsAll(index.columns)) {
@@ -103,6 +142,11 @@ final class DdlPolicy {
       }
     }
     for (final module in modules) {
+      for (final seed in module.seeds) {
+        if (tables[seed.table]?.temporalKey.isNotEmpty ?? false) {
+          throw StateError('Temporal content must use supersede');
+        }
+      }
       for (final step in module.migrations) {
         for (final change in step.changes) {
           final target = switch (change) {

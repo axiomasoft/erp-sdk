@@ -3,7 +3,7 @@ part of '../axioma_database.dart';
 /// The only layer branching on SQL dialect or emitting raw SQL.
 final class _DataDialect {
   _DataDialect(this.db);
-  final _DriftDatabase db;
+  final StorageDatabase db;
   bool _deferReferences = false;
 
   static void configureSqlite(sqlite.Database raw) {
@@ -23,6 +23,7 @@ final class _DataDialect {
 
   List<String> constraints(SchemaTable table) => [
     ..._constraints(table),
+    ..._TemporalDialect(db).constraints(table),
   ];
 
   Iterable<String> _constraints(SchemaTable table) sync* {
@@ -48,22 +49,23 @@ final class _DataDialect {
       await db.transaction(() async {
         for (final module in plan.modules) {
           for (final table in module.tables) {
-            await Migrator(db).createTable(db.table(table.name));
+            await Migrator(db).createTable(db._table(table.name));
+            await _TemporalDialect(db).install(table);
             for (final index in table.indexes) {
               await change(CreateIndex(table.name, index));
             }
           }
         }
         _deferReferences = false;
-        await beforeOpen(db.catalog.values, manageSchema: true);
+        await beforeOpen(db._catalog.values, manageSchema: true);
         for (final module in plan.modules) {
           for (final seed in module.seeds) {
-            if (db.table(seed.table).definition.tenant) {
+            if (db._table(seed.table).definition.tenant) {
               await bindOrg(
                 OrgId(Ulid.parse(seed.values['org_id']! as String)),
               );
             }
-            await insert(db.table(seed.table), seed.values);
+            await insert(db._table(seed.table), seed.values);
           }
         }
       });
@@ -89,6 +91,8 @@ final class _DataDialect {
       case CreateTable(:final table):
         final mapped = _SchemaTable(db, table);
         await Migrator(db).createTable(mapped);
+        await _TemporalDialect(db).install(table);
+        await _TemporalDialect(db).protect(table, db.runtimeRole);
         for (final index in table.indexes) {
           await change(CreateIndex(table.name, index));
         }
@@ -163,6 +167,9 @@ final class _DataDialect {
         await _tenantPolicy(table.actualTableName);
       }
       await _auditProtection(tables);
+      for (final table in tables) {
+        await _TemporalDialect(db).protect(table.definition, runtimeRole);
+      }
     });
     if (runtimeRole != null) {
       await db.customStatement('SET ROLE ${quote(runtimeRole)}');
@@ -178,6 +185,7 @@ final class _DataDialect {
       );
     }
     for (final table in tables) {
+      await _TemporalDialect(db).verify(table.definition);
       await db
           .customSelect(
             'SELECT ${names(table.columnsByName.keys)} '

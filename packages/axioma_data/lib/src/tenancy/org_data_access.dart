@@ -26,7 +26,7 @@ final class OrgDataAccess extends DataAccess {
   @override
   Future<T> transaction<T>(Future<T> Function() body) =>
       database._db.transaction(() async {
-        await database._db.dialectAdapter.bindOrg(orgId);
+        await database._db._dialectAdapter.bindOrg(orgId);
         return body();
       });
 }

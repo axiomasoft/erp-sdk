@@ -78,8 +78,8 @@ abstract base class _TenantRepository<T> {
   _TenantRepository(this.access, this.tableName);
   final OrgDataAccess access;
   final String tableName;
-  _DriftDatabase get db => access.database._db;
-  _SchemaTable get table => db.table(tableName);
+  StorageDatabase get db => access.database._db;
+  _SchemaTable get table => db._table(tableName);
   Expression<bool> _org(_SchemaTable t) =>
       t.columnsByName['org_id']!.equals(access.orgId.value.toString());
   T _decode(Map<String, Object?> row);
@@ -141,7 +141,7 @@ final class PartyRepository extends _TenantRepository<PartyRecord> {
           'ext': CanonicalJson.canonicalize(extension),
           'is_active': true,
         };
-        await db.dialectAdapter.insert(table, values);
+        await db._dialectAdapter.insert(table, values);
         return _decode(values);
       }),
     );
@@ -225,7 +225,7 @@ final class DocumentRepository extends _TenantRepository<DocumentRecord> {
           'posted_at': null,
           'posted_by': null,
         };
-        await db.dialectAdapter.insert(table, values);
+        await db._dialectAdapter.insert(table, values);
         return Result<DocumentRecord>.ok(_decode(values));
       }),
     );

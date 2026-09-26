@@ -23,3 +23,7 @@ export 'src/schema/modules/imp_schema.dart';
 export 'src/schema/modules/ref_schema.dart';
 export 'src/schema/modules/sys_schema.dart';
 export 'src/schema/schema_module.dart';
+export 'src/temporal/temporal_columns.dart' show Temporal, temporalColumns;
+export 'src/temporal/temporal_errors.dart';
+export 'src/temporal/temporal_repository.dart';
+export 'src/temporal/temporal_row.dart';

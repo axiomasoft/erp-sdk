@@ -56,8 +56,8 @@ final class PluginMigrator {
     return _guard(
       () => database._db.transaction(() async {
         final db = database._db;
-        await db.dialectAdapter.lockPlugin(pluginKey);
-        final registered = await db.select(db.table('ext_plugin')).get();
+        await db._dialectAdapter.lockPlugin(pluginKey);
+        final registered = await db.select(db._table('ext_plugin')).get();
         final keys = registered
             .map((row) => row['plugin_key']! as String)
             .toList();
@@ -73,7 +73,7 @@ final class PluginMigrator {
           throw StateError('Overlapping installed plugin namespaces');
         }
         final projected = {
-          for (final entry in db.catalog.entries)
+          for (final entry in db._catalog.entries)
             entry.key: entry.value.definition,
         };
         for (final step in steps) {
@@ -99,6 +99,7 @@ final class PluginMigrator {
                   columns: [...previous.columns, column],
                   primaryKey: previous.primaryKey,
                   tenant: previous.tenant,
+                  temporalKey: previous.temporalKey,
                   references: previous.references,
                   indexes: previous.indexes,
                   exclusiveReferences: previous.exclusiveReferences,
@@ -114,6 +115,7 @@ final class PluginMigrator {
                   columns: previous.columns,
                   primaryKey: previous.primaryKey,
                   tenant: previous.tenant,
+                  temporalKey: previous.temporalKey,
                   references: previous.references,
                   indexes: [...previous.indexes, index],
                   exclusiveReferences: previous.exclusiveReferences,
@@ -124,7 +126,7 @@ final class PluginMigrator {
           }
         }
 
-        final table = db.table('ext_plugin_schema_version');
+        final table = db._table('ext_plugin_schema_version');
         final rows =
             await (db.select(table)
                   ..where(
@@ -147,10 +149,10 @@ final class PluginMigrator {
         }
         for (final step in steps.skip(rows.length)) {
           for (final operation in step.changes) {
-            await db.dialectAdapter.change(operation);
+            await db._dialectAdapter.change(operation);
           }
           final now = clock.nowUtc().millisecondsSinceEpoch;
-          await db.dialectAdapter.insert(table, {
+          await db._dialectAdapter.insert(table, {
             'id': newId().toString(),
             'created_at': now,
             'plugin_key': pluginKey,
