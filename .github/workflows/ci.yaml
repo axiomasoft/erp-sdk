@@ -83,6 +83,9 @@ jobs:
       - name: property (glados, тег property)
         run: dart run melos exec $MELOS_DIFF -c 2 --dir-exists=test --no-flutter -- dart test -t property
 
+      - name: Events/contracts coverage >=80% (H10)
+        run: bash packages/axioma_events/tool/check_coverage.sh
+
   test_sqlite:
     name: "test:sqlite"
     runs-on: ubuntu-latest
