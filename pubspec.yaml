@@ -32,6 +32,9 @@ melos:
     format:
       description: проверка форматирования (CI) — без записи
       run: dart run melos exec -c 4 -- dart format --output=none --set-exit-if-changed .
+    test:
+      description: юнит-тесты; compatibility alias для item Validation
+      run: dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
     "test:unit":
       description: юнит-тесты всех пакетов с test/
       run: dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"

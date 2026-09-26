@@ -8,9 +8,12 @@ environment:
   sdk: ^3.12.0
 
 dependencies:
+  axioma_contracts: ^0.1.0
   axioma_events: ^0.1.0
   axioma_module_api: ^0.1.0
   axioma_utils: ^0.1.0
+  cryptography_plus: ^3.0.0
+  riverpod: ^3.4.0
 
 dev_dependencies:
   test: any

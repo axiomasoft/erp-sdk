@@ -1,0 +1,231 @@
+import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_core/axioma_core.dart';
+import 'package:axioma_utils/axioma_utils.dart';
+import 'package:test/test.dart';
+
+import 'fixtures.dart';
+
+void main() {
+  group('command middleware chain', () {
+    test(
+      'order is correlation → authz → idempotency → audit → handler',
+      () async {
+        final trace = <String>[];
+        final bus = _bus(
+          chain: [
+            for (final name in const [
+              'correlation',
+              'authz',
+              'idempotency',
+              'audit',
+            ])
+              _ProbeMiddleware(name, trace),
+          ],
+          handler: (_, _) async {
+            trace.add('handler');
+            return const Result.ok(7);
+          },
+        );
+
+        final result = await bus.dispatch<Object?, int>(
+          envelope(correlationId: CorrelationId.fromUlid(id(4))),
+        );
+
+        expect(result.valueOrNull, 7);
+        expect(trace, [
+          'correlation',
+          'authz',
+          'idempotency',
+          'audit',
+          'handler',
+        ]);
+      },
+    );
+
+    test(
+      'envelope without correlation returns OBS_CORRELATION_MISSING '
+      'and skips handler',
+      () async {
+        var calls = 0;
+        final bus = _bus(
+          chain: const [CorrelationMiddleware()],
+          handler: (_, _) async {
+            calls++;
+            return const Result.ok(1);
+          },
+        );
+
+        final result = await bus.dispatch<Object?, int>(envelope());
+
+        expect(result.failureOrNull, isA<ValidationFailure>());
+        expect(result.failureOrNull?.code, 'OBS_CORRELATION_MISSING');
+        expect(calls, 0);
+      },
+    );
+
+    test('authz deny records correlation and skips handler', () async {
+      var calls = 0;
+      final denySink = RecordingDenySink();
+      final authz = FakeAuthz(
+        decision: const AuthzDecision.deny(
+          reasonCode: 'ROLE_MISSING',
+          traceRef: 'trace-1',
+        ),
+      );
+      final bus = _bus(
+        authz: authz,
+        chain: [const CorrelationMiddleware(), AuthzMiddleware(denySink)],
+        handler: (_, _) async {
+          calls++;
+          return const Result.ok(1);
+        },
+      );
+
+      final result = await bus.dispatch<Object?, int>(
+        envelope(correlationId: CorrelationId.fromUlid(id(4))),
+      );
+
+      expect(result.failureOrNull, isA<PermissionFailure>());
+      expect(result.failureOrNull?.details['trace_ref'], 'trace-1');
+      expect(denySink.records, hasLength(1));
+      expect(
+        denySink.records.single.envelope.correlationId,
+        CorrelationId.fromUlid(id(4)),
+      );
+      expect(calls, 0);
+    });
+
+    test('idempotency retry invokes handler and audit exactly once', () async {
+      var calls = 0;
+      final store = MemoryIdempotencyStore();
+      final audit = RecordingAuditSink();
+      final authz = FakeAuthz();
+      final bus = _bus(
+        authz: authz,
+        chain: [
+          const CorrelationMiddleware(),
+          AuthzMiddleware(RecordingDenySink()),
+          IdempotencyMiddleware(store),
+          AuditMiddleware(audit, FixedClock(DateTime.utc(2026, 9, 26))),
+        ],
+        handler: (_, _) async {
+          calls++;
+          return const Result.ok(11);
+        },
+      );
+      final command = envelope(
+        correlationId: CorrelationId.fromUlid(id(4)),
+        idempotencyKey: 'retry-1',
+      );
+
+      final first = await bus.dispatch<Object?, int>(command);
+      final retry = await bus.dispatch<Object?, int>(command);
+
+      expect([first.valueOrNull, retry.valueOrNull], [11, 11]);
+      expect(calls, 1);
+      expect(audit.records, hasLength(1));
+      expect(audit.records.single.correlationId, command.correlationId);
+    });
+
+    test('property: no executed command lacks correlation_id', () async {
+      var calls = 0;
+      final audit = RecordingAuditSink();
+      final bus = _bus(
+        authz: FakeAuthz(),
+        chain: [
+          const CorrelationMiddleware(),
+          AuthzMiddleware(RecordingDenySink()),
+          IdempotencyMiddleware(MemoryIdempotencyStore()),
+          AuditMiddleware(audit, FixedClock(DateTime.utc(2026, 9, 26))),
+        ],
+        handler: (_, _) async {
+          calls++;
+          return const Result.ok(1);
+        },
+      );
+
+      for (var sample = 0; sample < 100; sample++) {
+        await bus.dispatch<Object?, int>(
+          envelope(
+            correlationId: sample.isEven
+                ? CorrelationId.fromUlid(id((sample % 250) + 1))
+                : null,
+          ),
+        );
+      }
+
+      expect(calls, 50);
+      expect(audit.records, hasLength(50));
+      expect(
+        audit.records.every(
+          (record) => record.correlationId.toOtlpTraceId().length == 32,
+        ),
+        isTrue,
+      );
+    });
+
+    test('dispatch before ready throws StateError', () {
+      final registry = CommandRegistry()
+        ..register<Object?, int>(
+          CommandSpec(
+            key: 'test.run',
+            handler: (_, _) async => const Result.ok(1),
+            requiredAbility: 'test.run',
+            payloadJsonSchema: const {},
+          ),
+        );
+      final bus = CommandBusImpl(
+        registry: registry,
+        chain: const [],
+        context: () => testContext(authz: FakeAuthz()),
+        readiness: KernelReadiness(),
+      );
+
+      expect(
+        () => bus.dispatch<Object?, int>(
+          envelope(correlationId: CorrelationId.fromUlid(id(4))),
+        ),
+        throwsStateError,
+      );
+    });
+  });
+}
+
+CommandBusImpl _bus({
+  required List<CommandMiddleware> chain,
+  required CommandHandler<Object?, int> handler,
+  Authz? authz,
+}) {
+  final registry = CommandRegistry()
+    ..register<Object?, int>(
+      CommandSpec(
+        key: 'test.run',
+        handler: handler,
+        requiredAbility: 'test.run',
+        payloadJsonSchema: const {},
+      ),
+    );
+  final readiness = KernelReadiness()..markReady();
+  return CommandBusImpl(
+    registry: registry,
+    chain: chain,
+    context: () => testContext(authz: authz ?? FakeAuthz()),
+    readiness: readiness,
+  );
+}
+
+final class _ProbeMiddleware extends CommandMiddleware {
+  const _ProbeMiddleware(this.name, this.trace);
+
+  final String name;
+  final List<String> trace;
+
+  @override
+  Future<Result<R>> invoke<R>(
+    CommandContext context,
+    CommandNext<R> next,
+  ) {
+    trace.add(name);
+    return next();
+  }
+}
