@@ -12,6 +12,7 @@ final class AuditRecord {
     required this.initiator,
     required this.orgId,
     required this.at,
+    this.authzTrace,
   });
 
   /// Unique invocation identity.
@@ -31,6 +32,9 @@ final class AuditRecord {
 
   /// UTC completion time.
   final DateTime at;
+
+  /// Full write evidence; stored alongside the command audit record.
+  final DecisionTrace? authzTrace;
 }
 
 /// Durable sink for successful command execution.
@@ -65,6 +69,7 @@ final class AuditMiddleware extends CommandMiddleware {
         initiator: envelope.initiator,
         orgId: envelope.orgId,
         at: _clock.nowUtc(),
+        authzTrace: context.authzDecision?.trace,
       ),
     );
     return result;

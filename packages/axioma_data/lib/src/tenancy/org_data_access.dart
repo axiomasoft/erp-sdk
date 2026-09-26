@@ -3,7 +3,50 @@ part of '../db/axioma_database.dart';
 /// Org-scoped data facet; the tenant cannot change after repository
 /// construction.
 final class OrgDataAccess extends DataAccess {
-  OrgDataAccess._(this.database, this.orgId);
+  OrgDataAccess._(this.database, this.orgId, [this._readAuthorization]);
+  final RepositoryReadAuthorization? _readAuthorization;
+
+  /// Creates the facet installed in authenticated application contexts.
+  /// The original facet remains a trusted host storage capability.
+  OrgDataAccess authorized(RepositoryReadAuthorization authorization) {
+    if (authorization.subject.orgId != orgId.value.toString()) {
+      throw ArgumentError('Foreign repository principal');
+    }
+    return OrgDataAccess._(database, orgId, authorization);
+  }
+
+  Future<void> _authorize(
+    String table,
+    Map<String, Object?> row, {
+    required bool audit,
+  }) async {
+    final auth = _readAuthorization;
+    if (auth == null) return;
+    final type = table == 'party_party' ? 'party.party' : 'doc.document';
+    final resource = ResourceRef(
+      type,
+      row['id']! as String,
+      row['org_id']! as String,
+      {
+        ...row,
+        'state': row['status'],
+        'amount_minor': row['total_minor'],
+      },
+    );
+    final decision = auth.authz.can(
+      auth.subject,
+      '$type.read',
+      resource,
+      auth.context,
+    );
+    if (decision.effect != Effect.allow ||
+        decision.obligations.any((o) => o is! AuditReadObligation)) {
+      throw _RepositoryDenied('$type.read');
+    }
+    if (audit && decision.obligations.any((o) => o is AuditReadObligation)) {
+      await auth.auditRead(resource);
+    }
+  }
 
   /// Composed storage facade owning this operation.
   final AxiomaDatabase database;
@@ -27,6 +70,39 @@ final class OrgDataAccess extends DataAccess {
   Future<T> transaction<T>(Future<T> Function() body) =>
       database._db.transaction(() async {
         await database._db._dialectAdapter.bindOrg(orgId);
+        if (_readAuthorization != null) {
+          await database._db._dialectAdapter.bindUser(
+            _readAuthorization.subject.id,
+          );
+        }
         return body();
       });
+}
+
+/// Trusted read PEP inputs and durable audit callback for a repository facet.
+final class RepositoryReadAuthorization {
+  /// Requires the sole PDP and an audit implementation that completes durably.
+  const RepositoryReadAuthorization({
+    required this.authz,
+    required this.subject,
+    required this.context,
+    required this.auditRead,
+  });
+
+  /// Shared policy decision point.
+  final Authz authz;
+
+  /// Authenticated human whose rights apply, including AI delegation.
+  final Subject subject;
+
+  /// Verified entry-point attributes.
+  final AuthzContext context;
+
+  /// Persists sensitive-read evidence before the result leaves the repository.
+  final Future<void> Function(ResourceRef resource) auditRead;
+}
+
+final class _RepositoryDenied implements Exception {
+  const _RepositoryDenied(this.action);
+  final String action;
 }

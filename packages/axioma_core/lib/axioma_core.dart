@@ -4,11 +4,11 @@ library;
 export 'package:axioma_contracts/axioma_contracts.dart'
     show
         Authz,
-        AuthzDecision,
         AxiomaContext,
         CommandBus,
         CommandEnvelope,
         DataAccess,
+        Decision,
         LocaleContext,
         McpRegistry,
         RouterRegistry,
@@ -29,7 +29,13 @@ export 'src/commands/command_registry.dart'
 export 'src/commands/middleware/audit_middleware.dart'
     show AuditMiddleware, AuditRecord, AuditSink;
 export 'src/commands/middleware/authz_middleware.dart'
-    show AuthzDenySink, AuthzMiddleware;
+    show
+        AuthzDenySink,
+        AuthzMiddleware,
+        CommandAuthorization,
+        CommandAuthzResolver,
+        CommandDecisionRecorder,
+        CommandObligationExecutor;
 export 'src/commands/middleware/command_middleware.dart'
     show CommandContext, CommandMiddleware, CommandNext;
 export 'src/commands/middleware/correlation_middleware.dart'
@@ -47,8 +53,11 @@ export 'src/di/providers.dart'
         authzProvider,
         axiomaContextProvider,
         clockProvider,
+        commandAuthzResolverProvider,
         commandBusProvider,
+        commandDecisionRecorderProvider,
         commandEnvelopeFactoryProvider,
+        commandObligationExecutorProvider,
         commandRegistryProvider,
         contextScopeProvider,
         dataAccessProvider,

@@ -214,6 +214,14 @@ final class _DataDialect {
       for (final table in tables.where((t) => t.definition.tenant)) {
         await _tenantPolicy(table.actualTableName);
       }
+      for (final table in tables.where(
+        (t) =>
+            !t.definition.tenant &&
+            t.actualTableName.startsWith('authz_') &&
+            t.columnsByName.containsKey('org_id'),
+      )) {
+        await _BootstrapRls(db).mixed(table.actualTableName);
+      }
       if (tables.any((t) => t.actualTableName == 'ext_field_def')) {
         await _fieldPolicy();
       }
@@ -243,12 +251,16 @@ final class _DataDialect {
             'FROM ${quote(table.actualTableName)} LIMIT 0',
           )
           .get();
-      if (table.definition.tenant) {
+      if (table.definition.tenant ||
+          (table.actualTableName.startsWith('authz_') &&
+              table.columnsByName.containsKey('org_id'))) {
         final protection = await db
             .customSelect(
-              'SELECT c.relrowsecurity AND c.relforcerowsecurity AS protected '
+              'SELECT c.relrowsecurity AND c.relforcerowsecurity AND '
+              'NOT p.polpermissive AS protected '
               'FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid '
-              r"WHERE c.oid = $1::regclass AND p.polname = 'tenant_scope'",
+              r'WHERE c.oid = $1::regclass '
+              "AND p.polname IN ('tenant_scope', 'axg_tenant')",
               variables: [Variable<String>(table.actualTableName)],
             )
             .get();
@@ -299,57 +311,43 @@ final class _DataDialect {
   }
 
   Future<void> _auditProtection(Iterable<_SchemaTable> tables) async {
-    if (!tables.any((t) => t.actualTableName == 'sys_audit_record')) return;
-    if (db.executor.dialect == SqlDialect.sqlite) {
-      for (final operation in ['UPDATE', 'DELETE']) {
+    for (final table in tables.where(
+      (t) => const {
+        'sys_audit_record',
+        'authz_read_audit',
+        'authz_role_review',
+      }.contains(t.actualTableName),
+    )) {
+      final name = table.actualTableName;
+      if (db.executor.dialect == SqlDialect.sqlite) {
+        for (final operation in ['UPDATE', 'DELETE']) {
+          await db.customStatement(
+            'CREATE TRIGGER IF NOT EXISTS '
+            '${name}_no_${operation.toLowerCase()} '
+            'BEFORE $operation ON ${quote(name)} BEGIN '
+            "SELECT RAISE(ABORT, 'Audit records are append-only'); END",
+          );
+        }
+      } else {
         await db.customStatement(
-          'CREATE TRIGGER IF NOT EXISTS audit_no_${operation.toLowerCase()} '
-          'BEFORE $operation ON sys_audit_record BEGIN '
-          "SELECT RAISE(ABORT, 'Audit records are append-only'); END",
+          'CREATE OR REPLACE FUNCTION axioma_audit_immutable() RETURNS trigger '
+          "LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION "
+          "''Audit records are append-only''; END'",
+        );
+        await db.customStatement(
+          'DROP TRIGGER IF EXISTS audit_immutable ON ${quote(name)}',
+        );
+        await db.customStatement(
+          'CREATE TRIGGER audit_immutable BEFORE UPDATE OR DELETE ON '
+          '${quote(name)} '
+          'FOR EACH ROW EXECUTE FUNCTION axioma_audit_immutable()',
         );
       }
-    } else {
-      await db.customStatement(
-        'CREATE OR REPLACE FUNCTION axioma_audit_immutable() RETURNS trigger '
-        "LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION "
-        "''Audit records are append-only''; END'",
-      );
-      await db.customStatement(
-        'DROP TRIGGER IF EXISTS audit_immutable ON sys_audit_record',
-      );
-      await db.customStatement(
-        'CREATE TRIGGER audit_immutable BEFORE UPDATE OR DELETE '
-        'ON sys_audit_record '
-        'FOR EACH ROW EXECUTE FUNCTION axioma_audit_immutable()',
-      );
     }
   }
 
-  Future<void> _tenantPolicy(String table) async {
-    final name = quote(table);
-    await db.customStatement('ALTER TABLE $name ENABLE ROW LEVEL SECURITY');
-    await db.customStatement('ALTER TABLE $name FORCE ROW LEVEL SECURITY');
-    await db.customStatement('DROP POLICY IF EXISTS tenant_scope ON $name');
-    const predicate =
-        "org_id = NULLIF(current_setting('axioma.org_id', true), '')";
-    await db.customStatement(
-      'CREATE POLICY tenant_scope ON $name USING ($predicate) '
-      'WITH CHECK ($predicate)',
-    );
-  }
-
-  Future<void> _fieldPolicy() async {
-    const table = '"ext_field_def"';
-    await db.customStatement('ALTER TABLE $table ENABLE ROW LEVEL SECURITY');
-    await db.customStatement('ALTER TABLE $table FORCE ROW LEVEL SECURITY');
-    await db.customStatement('DROP POLICY IF EXISTS field_scope ON $table');
-    const scope = "NULLIF(current_setting('axioma.org_id', true), '')";
-    await db.customStatement(
-      'CREATE POLICY field_scope ON $table '
-      'USING (org_id IS NULL OR org_id = $scope) '
-      'WITH CHECK ((org_id IS NULL AND $scope IS NULL) OR org_id = $scope)',
-    );
-  }
+  Future<void> _tenantPolicy(String table) => _BootstrapRls(db).tenant(table);
+  Future<void> _fieldPolicy() => _BootstrapRls(db).fields();
 
   Future<void> lockPlugin(String pluginKey) async {
     if (db.executor.dialect == SqlDialect.postgres) {
@@ -368,6 +366,17 @@ final class _DataDialect {
           .customSelect(
             r"SELECT set_config('axioma.org_id', $1, true)",
             variables: [Variable<String>(orgId.value.toString())],
+          )
+          .get();
+    }
+  }
+
+  Future<void> bindUser(String user) async {
+    if (db.executor.dialect == SqlDialect.postgres) {
+      await db
+          .customSelect(
+            r"SELECT set_config('axioma.user_id', $1, true)",
+            variables: [Variable<String>(user)],
           )
           .get();
     }

@@ -18,8 +18,10 @@ export 'package:axioma_contracts/axioma_contracts.dart'
         Ulid,
         UnitMismatchError,
         checkedToInt;
+
 export 'src/crypto/hashing.dart'
     show constantTimeEquals, sha256Bytes, sha256Hex;
+export 'src/expr/axf.dart';
 export 'src/ids/testing.dart' show FixedUlidGenerator;
 export 'src/ids/ulid_generator.dart' show UlidGenerator, UuidV7UlidGenerator;
 export 'src/json/canonical_json.dart' show CanonicalJson, CanonicalJsonError;

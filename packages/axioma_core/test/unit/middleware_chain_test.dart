@@ -67,14 +67,11 @@ void main() {
       var calls = 0;
       final denySink = RecordingDenySink();
       final authz = FakeAuthz(
-        decision: const AuthzDecision.deny(
-          reasonCode: 'ROLE_MISSING',
-          traceRef: 'trace-1',
-        ),
+        decision: testDecision(allowed: false),
       );
       final bus = _bus(
         authz: authz,
-        chain: [const CorrelationMiddleware(), AuthzMiddleware(denySink)],
+        chain: [const CorrelationMiddleware(), testAuthzMiddleware(denySink)],
         handler: (_, _) async {
           calls++;
           return const Result.ok(1);
@@ -104,7 +101,7 @@ void main() {
         authz: authz,
         chain: [
           const CorrelationMiddleware(),
-          AuthzMiddleware(RecordingDenySink()),
+          testAuthzMiddleware(RecordingDenySink()),
           IdempotencyMiddleware(store),
           AuditMiddleware(audit, FixedClock(DateTime.utc(2026, 9, 26))),
         ],
@@ -134,7 +131,7 @@ void main() {
         authz: FakeAuthz(),
         chain: [
           const CorrelationMiddleware(),
-          AuthzMiddleware(RecordingDenySink()),
+          testAuthzMiddleware(RecordingDenySink()),
           IdempotencyMiddleware(MemoryIdempotencyStore()),
           AuditMiddleware(audit, FixedClock(DateTime.utc(2026, 9, 26))),
         ],
@@ -163,6 +160,53 @@ void main() {
         isTrue,
       );
     });
+
+    test(
+      'obligations and durable recorder fail closed before handler',
+      () async {
+        for (final failRecorder in [false, true]) {
+          for (final obligation in const <Obligation>[
+            ConfirmObligation(),
+            ReasonRequiredObligation(),
+            DualControlObligation(),
+            AuditReadObligation(),
+          ]) {
+            var calls = 0;
+            final middleware = AuthzMiddleware(
+              RecordingDenySink(),
+              resolve: (ctx) async => CommandAuthorization(
+                Subject(
+                  actor.userId.toString(),
+                  tenant.value.toString(),
+                  const [],
+                ),
+                ResourceRef('test', null, tenant.value.toString()),
+                AuthzContext(),
+              ),
+              recordDecision: (_, _) async {
+                if (failRecorder) throw Exception('audit down');
+              },
+              executeObligation: (_, _, _) async => false,
+            );
+            final bus = _bus(
+              authz: FakeAuthz(
+                decision: testDecision(obligations: [obligation]),
+              ),
+              chain: [middleware],
+              handler: (_, _) async {
+                calls++;
+                return const Result.ok(1);
+              },
+            );
+            final result = await bus.dispatch<Object?, int>(
+              envelope(correlationId: CorrelationId.fromUlid(id(4))),
+            );
+            expect(result.failureOrNull, isA<PermissionFailure>());
+            expect(calls, 0);
+          }
+        }
+      },
+    );
 
     test('dispatch before ready throws StateError', () {
       final registry = CommandRegistry()

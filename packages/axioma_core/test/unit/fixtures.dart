@@ -37,23 +37,62 @@ CommandEnvelope<Object?> envelope({
   idempotencyKey: idempotencyKey,
 );
 
-final class FakeAuthz extends Authz {
-  FakeAuthz({this.decision = const AuthzDecision.allow(), this.trace});
-
-  AuthzDecision decision;
-  final List<String>? trace;
-
+final class TestTrace extends DecisionTrace {
+  TestTrace([String ref = 'trace-1'])
+    : super(ref, [
+        const TraceLine(step: 'source', kind: 'role', refId: 'test'),
+      ], []);
   @override
-  Future<AuthzDecision> can({
-    required Initiator initiator,
-    required String ability,
-    required OrgId orgId,
-    required Object? resource,
-  }) async {
+  String hash() => 'test';
+}
+
+Decision testDecision({
+  bool allowed = true,
+  List<Obligation> obligations = const [],
+}) => Decision(
+  allowed ? Effect.allow : Effect.deny,
+  allowed ? 'allow' : 'deny.no_ability',
+  TestTrace(),
+  obligations,
+);
+
+final class FakeAuthz implements Authz {
+  FakeAuthz({Decision? decision, this.trace})
+    : decision = decision ?? testDecision();
+  Decision decision;
+  final List<String>? trace;
+  @override
+  Decision can(
+    Subject subject,
+    String ability,
+    ResourceRef resource,
+    AuthzContext context,
+  ) {
     trace?.add('authz');
     return decision;
   }
+
+  @override
+  List<Decision> canBatch(
+    Subject subject,
+    List<(String, ResourceRef)> pairs,
+    AuthzContext context,
+  ) => [for (final pair in pairs) can(subject, pair.$1, pair.$2, context)];
+  @override
+  Set<String> effectiveAbilities(Subject subject, AuthzContext context) => {};
+  @override
+  AuthzExplanation explain(String ref) => ExplanationNotFound(ref);
 }
+
+AuthzMiddleware testAuthzMiddleware(AuthzDenySink sink) => AuthzMiddleware(
+  sink,
+  resolve: (ctx) async => CommandAuthorization(
+    Subject(actor.userId.toString(), tenant.value.toString(), const []),
+    ResourceRef('test', null, tenant.value.toString()),
+    AuthzContext(),
+  ),
+  recordDecision: (_, _) async {},
+);
 
 final class RecordingDenySink implements AuthzDenySink {
   final List<CommandContext> records = [];
@@ -61,7 +100,7 @@ final class RecordingDenySink implements AuthzDenySink {
   @override
   Future<void> record(
     CommandContext context,
-    AuthzDecision decision,
+    Decision decision,
   ) async => records.add(context);
 }
 

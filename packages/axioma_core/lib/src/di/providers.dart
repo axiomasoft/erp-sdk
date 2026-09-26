@@ -90,6 +90,21 @@ final kernelReadinessProvider = Provider<KernelReadiness>(
 /// Product authorization adapter.
 final authzProvider = Provider<Authz>((_) => _missing('authzProvider'));
 
+/// Trusted subject/resource preparation for command authorization.
+final commandAuthzResolverProvider = Provider<CommandAuthzResolver>(
+  (_) => _missing('commandAuthzResolverProvider'),
+);
+
+/// Durable trace recorder, required before command handlers execute.
+final commandDecisionRecorderProvider = Provider<CommandDecisionRecorder>(
+  (_) => _missing('commandDecisionRecorderProvider'),
+);
+
+/// Obligation execution supplied by the application host.
+final commandObligationExecutorProvider = Provider<CommandObligationExecutor>(
+  (_) => _missing('commandObligationExecutorProvider'),
+);
+
 /// Product denied-write audit adapter.
 final authzDenySinkProvider = Provider<AuthzDenySink>(
   (_) => _missing('authzDenySinkProvider'),
@@ -146,7 +161,12 @@ final Provider<CommandBus> commandBusProvider = Provider<CommandBus>((ref) {
     registry: ref.watch(commandRegistryProvider),
     chain: [
       const CorrelationMiddleware(),
-      AuthzMiddleware(ref.watch(authzDenySinkProvider)),
+      AuthzMiddleware(
+        ref.watch(authzDenySinkProvider),
+        resolve: ref.watch(commandAuthzResolverProvider),
+        recordDecision: ref.watch(commandDecisionRecorderProvider),
+        executeObligation: ref.watch(commandObligationExecutorProvider),
+      ),
       IdempotencyMiddleware(ref.watch(idempotencyStoreProvider)),
       AuditMiddleware(ref.watch(auditSinkProvider), ref.watch(clockProvider)),
     ],

@@ -84,21 +84,39 @@ abstract base class _TenantRepository<T> {
       t.columnsByName['org_id']!.equals(access.orgId.value.toString());
   T _decode(Map<String, Object?> row);
   Future<Result<T?>> get(Ulid id) => _guard(
-    () => access.transaction(() async {
-      final query = db.select(table)
-        ..where((t) => _org(t) & t.columnsByName['id']!.equals(id.toString()));
-      final row = await query.getSingleOrNull();
-      return row == null ? null : _decode(row);
-    }),
+    () async {
+      final result = await access.transaction(() async {
+        final query = db.select(
+          table,
+        )..where((t) => _org(t) & t.columnsByName['id']!.equals(id.toString()));
+        final row = await query.getSingleOrNull();
+        if (row != null) await access._authorize(tableName, row, audit: false);
+        return row;
+      });
+      if (result != null) {
+        await access._authorize(tableName, result, audit: true);
+      }
+      return result == null ? null : _decode(result);
+    },
   );
   Future<Result<List<T>>> list(Pagination pagination) => _guard(
-    () => access.transaction(() async {
-      final query = db.select(table)
-        ..where(_org)
-        ..orderBy([(t) => OrderingTerm(expression: t.columnsByName['id']!)])
-        ..limit(pagination.limit, offset: pagination.offset);
-      return (await query.get()).map(_decode).toList(growable: false);
-    }),
+    () async {
+      final rows = await access.transaction(() async {
+        final query = db.select(table)
+          ..where(_org)
+          ..orderBy([(t) => OrderingTerm(expression: t.columnsByName['id']!)])
+          ..limit(pagination.limit, offset: pagination.offset);
+        final rows = await query.get();
+        for (final row in rows) {
+          await access._authorize(tableName, row, audit: false);
+        }
+        return rows;
+      });
+      for (final row in rows) {
+        await access._authorize(tableName, row, audit: true);
+      }
+      return rows.map(_decode).toList(growable: false);
+    },
   );
 }
 
@@ -233,5 +251,198 @@ final class DocumentRepository extends _TenantRepository<DocumentRecord> {
       Ok(:final value) => value,
       Err(:final failure) => Result.failure(failure),
     };
+  }
+}
+
+/// Host-owned, org-scoped persistence for the authz module's declared tables.
+/// Module code receives repositories, never this bootstrap/control-plane port.
+extension AuthzStorageAccess on AxiomaDatabase {
+  /// Opens the authz namespace for a trusted control-plane service.
+  AuthzStorage authzStorage(OrgId orgId) => AuthzStorage._(this, orgId);
+}
+
+/// Typed-table access confined to authz; all SQL remains private to data.
+final class AuthzStorage {
+  AuthzStorage._(this._database, this.orgId);
+  final AxiomaDatabase _database;
+
+  /// Permanent tenant scope.
+  final OrgId orgId;
+  StorageDatabase get _db => _database._db;
+  _SchemaTable _table(String name) {
+    if (!name.startsWith('authz_')) throw ArgumentError.value(name, 'table');
+    return _db._table(name);
+  }
+
+  /// Serializes one org's control-plane mutation and its version bumps.
+  Future<T> transaction<T>(Future<T> Function() body) {
+    // Drift has no public transaction-status accessor; reject publication
+    // from nested transactions until an upstream public equivalent exists.
+    // ignore: invalid_use_of_internal_member
+    if (!identical(_db.resolvedEngine, _db)) {
+      throw StateError('Authz requires a committed transaction boundary');
+    }
+    return _db.transaction(() async {
+      await _db._dialectAdapter.bindOrg(orgId);
+      if (_db.executor.dialect == SqlDialect.postgres) {
+        await _db
+            .customSelect(
+              r'SELECT pg_advisory_xact_lock(17495::int4, $1::int4)',
+              variables: [Variable<int>(fnv1a32(orgId.value.toString()))],
+            )
+            .get();
+      }
+      return body();
+    });
+  }
+
+  Expression<bool> _scope(_SchemaTable t, {bool includeGlobal = true}) {
+    final column = t.columnsByName['org_id'];
+    if (column == null) return const Constant(true);
+    final own = column.equals(orgId.value.toString());
+    return includeGlobal ? own | column.isNull() : own;
+  }
+
+  /// Loads a consistent org snapshot; global catalog/template rows are
+  /// readable.
+  Future<List<Map<String, Object?>>> rows(String name) async {
+    final table = _table(name);
+    final query = _db.select(table)..where(_scope);
+    return query.get();
+  }
+
+  /// Advances the installation authz clock under a database lock.
+  /// Call inside this port's transaction before loading authorization state.
+  Future<int> advanceAnchor(int proposed, String newId) async {
+    const key = 'authz.monotonic_anchor';
+    await _db._dialectAdapter.lockPlugin(key);
+    final table = _db._table('sys_setting');
+    final previous = await (_db.select(
+      table,
+    )..where((t) => t.columnsByName['key']!.equals(key))).getSingleOrNull();
+    final old = previous == null
+        ? 0
+        : jsonDecode(previous['value']! as String) as int;
+    final anchor = proposed > old ? proposed : old;
+    if (previous != null && old == anchor) return anchor;
+    final values = <String, Object?>{
+      'id': previous?['id'] ?? newId,
+      'created_at': previous?['created_at'] ?? anchor,
+      'key': key,
+      'value': jsonEncode(anchor),
+      'value_type': 'integer',
+      'declaration_version': 1,
+      'updated_at': anchor,
+    };
+    if (previous == null) {
+      await _db._dialectAdapter.insert(table, values);
+    } else {
+      await (_db.update(table)
+            ..where((t) => t.columnsByName['id']!.equals(previous['id']!)))
+          .write(_db._dialectAdapter._row(table, values));
+    }
+    return anchor;
+  }
+
+  /// Removes only a role membership link; role and assignment history remain.
+  Future<void> removeRoleAbility(String id) async {
+    final table = _table('authz_role_ability');
+    await (_db.delete(table)..where(
+          (t) =>
+              t.columnsByName['id']!.equals(id) &
+              _scope(t, includeGlobal: false),
+        ))
+        .go();
+  }
+
+  /// Stores one full write trace in the existing append-only command audit.
+  Future<void> recordWriteTrace({
+    required String id,
+    required int at,
+    required String actor,
+    required String actorKind,
+    required String action,
+    required String resourceType,
+    required String resourceId,
+    required String correlation,
+    required Map<String, Object?> payload,
+  }) async {
+    final table = _db._table('sys_audit_record');
+    await _db._dialectAdapter.insert(table, {
+      'id': id,
+      'created_at': at,
+      'org_id': orgId.value.toString(),
+      'actor_kind': actorKind,
+      'actor_id': actor,
+      'initiator_user_id': actorKind == 'ai' ? actor : null,
+      'action': action,
+      'object_type': resourceType,
+      'object_id': resourceId,
+      'old_json': null,
+      'new_json': CanonicalJson.canonicalize(payload),
+      'reason': null,
+      'correlation_id': correlation,
+    });
+  }
+
+  /// Reads a recorded trace strictly within this organization.
+  Future<Map<String, Object?>?> writeTrace(String id) async {
+    final table = _db._table('sys_audit_record');
+    final row =
+        await (_db.select(table)..where(
+              (t) =>
+                  t.columnsByName['id']!.equals(id) &
+                  _scope(t, includeGlobal: false),
+            ))
+            .getSingleOrNull();
+    if (row == null || row['new_json'] == null) return null;
+    return jsonDecode(row['new_json']! as String) as Map<String, Object?>;
+  }
+
+  /// Inserts or updates one own-org record; global templates are seed-owned.
+  Future<void> save(String name, Map<String, Object?> values) async {
+    final table = _table(name);
+    if (table.columnsByName.containsKey('org_id') &&
+        values['org_id'] != orgId.value.toString()) {
+      throw ArgumentError('Authz write outside organization');
+    }
+    final id = values['id'];
+    if (id is! String || id.isEmpty) {
+      throw ArgumentError('Missing authz identity');
+    }
+    if (!values.keys.every(table.columnsByName.containsKey)) {
+      throw ArgumentError('Unknown authz field');
+    }
+    final query = _db.select(table)
+      ..where((t) => t.columnsByName['id']!.equals(id));
+    final old = await query.getSingleOrNull();
+    if (old == null) {
+      await _db._dialectAdapter.insert(table, values);
+      return;
+    }
+    if (table.columnsByName.containsKey('org_id') &&
+        old['org_id'] != orgId.value.toString()) {
+      throw ArgumentError('Foreign authz identity');
+    }
+    if (name == 'authz_read_audit' || name == 'authz_role_review') {
+      throw StateError('Append-only authz record');
+    }
+    if (name == 'authz_delegation') {
+      for (final entry in values.entries) {
+        if (!const {'revoked_at', 'revoked_by'}.contains(entry.key) &&
+            entry.value != old[entry.key]) {
+          throw StateError('Delegation changes require a new record');
+        }
+      }
+      if (old['revoked_at'] != null) {
+        throw StateError('Revocation is irreversible');
+      }
+    }
+    final update = _db.update(table)
+      ..where(
+        (t) =>
+            t.columnsByName['id']!.equals(id) & _scope(t, includeGlobal: false),
+      );
+    await update.write(_db._dialectAdapter._row(table, values));
   }
 }

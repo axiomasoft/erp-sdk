@@ -5,7 +5,7 @@ import 'package:axioma_core/src/commands/command_registry.dart';
 /// Invocation state shared by the normative command middleware chain.
 final class CommandContext {
   /// Creates middleware state for one dispatch.
-  const CommandContext({
+  CommandContext({
     required this.envelope,
     required this.spec,
     required this.context,
@@ -19,6 +19,9 @@ final class CommandContext {
 
   /// Facets available to policy and application code.
   final AxiomaContext context;
+
+  /// Decision bound by the PEP for subsequent durable audit.
+  Decision? authzDecision;
 }
 
 /// Remaining command chain.

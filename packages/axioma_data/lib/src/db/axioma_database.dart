@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:axioma_contracts/axioma_contracts.dart';
-import 'package:axioma_core/axioma_core.dart' show guardInfra;
+import 'package:axioma_core/axioma_core.dart' show mapInfraFailure;
 import 'package:axioma_data/src/db/connection/options.dart';
 import 'package:axioma_data/src/db/dialect/fnv1a.dart';
 import 'package:axioma_data/src/ext/index_generator.dart';
 import 'package:axioma_data/src/migrations/migration_plan.dart';
+import 'package:axioma_data/src/rls/policy_sql.dart';
 import 'package:axioma_data/src/schema/ddl_policy.dart';
 import 'package:axioma_data/src/schema/schema_module.dart';
 import 'package:axioma_data/src/temporal/temporal_errors.dart';
@@ -19,17 +20,18 @@ import 'package:drift_postgres/drift_postgres.dart';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+part '../ext/ext_field_registry.dart';
+part '../ext/settings_repository.dart';
 part '../migrations/plugin_migrator.dart';
+part '../projections/projection_builder.dart';
 part '../repositories/repositories.dart';
+part '../rls/bootstrap_rls.dart';
 part '../schema/drift_table.dart';
 part '../temporal/drift_temporal_repository.dart';
 part '../tenancy/org_data_access.dart';
 part 'connection/connect.dart';
 part 'dialect/data_dialect.dart';
 part 'dialect/ext_dialect.dart';
-part '../ext/ext_field_registry.dart';
-part '../ext/settings_repository.dart';
-part '../projections/projection_builder.dart';
 part 'dialect/temporal_dialect.dart';
 
 /// Composed storage facade. Drift objects never escape this library.
@@ -179,5 +181,17 @@ final class StorageDatabase extends GeneratedDatabase {
       _catalog[name] ?? (throw StateError('Unknown table: $name'));
 }
 
-Future<Result<T>> _guard<T>(Future<T> Function() body) =>
-    guardInfra(body, retryable: true);
+Future<Result<T>> _guard<T>(Future<T> Function() body) async {
+  try {
+    return Result.ok(await body());
+  } on _RepositoryDenied catch (error) {
+    return Result.failure(
+      PermissionFailure(
+        message: 'Repository read denied',
+        action: error.action,
+      ),
+    );
+  } on Exception catch (error) {
+    return Result.failure(mapInfraFailure(error, retryable: true));
+  }
+}

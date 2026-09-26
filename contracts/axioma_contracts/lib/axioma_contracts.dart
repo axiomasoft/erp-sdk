@@ -2,7 +2,7 @@
 library;
 
 export 'src/commands/command_envelope.dart' show CommandEnvelope;
-export 'src/context/authz.dart' show Authz, AuthzDecision;
+export 'src/context/authz.dart';
 export 'src/context/axioma_context.dart' show AxiomaContext;
 export 'src/context/command_bus.dart' show CommandBus;
 export 'src/context/event_bus.dart'
