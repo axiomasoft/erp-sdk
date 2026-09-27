@@ -124,12 +124,18 @@ final class AssistantOrchestrator {
     this.maxCalls = 64,
     this.timeout = const Duration(seconds: 30),
     this.onProgress,
+    this.queueOffline,
   });
   final HostMcpRegistry registry;
   final AssistantAvailability Function() availability;
   final AssistantPlanner cloud;
   final AssistantPlanner deterministic;
   final AssistantPlanner? local;
+
+  /// Host durable proposal sink. It receives only a frozen plan/blocked step;
+  /// no confirmation artifact or execution grant crosses this boundary.
+  final Future<void> Function(AssistantPlan plan, AssistantStep step)?
+  queueOffline;
   final int maxRounds;
   final int maxCalls;
   final Duration timeout;
@@ -230,6 +236,9 @@ final class AssistantOrchestrator {
               return finish(AssistantPhase.blocked, 'write-scope-frozen');
             }
             if (!availability().connected && tool.tier.level >= 2) {
+              await bounded(
+                queueOffline?.call(plan, step) ?? Future<void>.value(),
+              );
               return finish(
                 AssistantPhase.queuedReconfirmation,
                 'queued-reconfirm',

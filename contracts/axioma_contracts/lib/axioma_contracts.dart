@@ -35,6 +35,7 @@ export 'src/result/failure.dart'
         ValidationFailure;
 export 'src/result/failure_codes.dart' show FailureCodes;
 export 'src/result/result.dart' show Err, FutureResultX, Ok, Result;
+export 'src/sync/sync.dart';
 export 'src/values/business_date.dart' show BusinessDate;
 export 'src/values/date_range.dart' show DateRange;
 export 'src/values/money.dart'

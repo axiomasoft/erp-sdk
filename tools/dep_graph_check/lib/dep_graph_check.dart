@@ -29,10 +29,10 @@ const Map<String, Set<String>> kAllowedDirect = {
   'axioma_regcontent': {'axioma_tax', 'axioma_data'},
   'axioma_finance': {'axioma_tax', 'axioma_data'},
   'axioma_fiscal': {'axioma_tax', 'axioma_core'},
-  'axioma_receipt': {'axioma_core'},
+  'axioma_receipt': {'axioma_core', 'axioma_data'},
   'axioma_ui': {'axioma_router', 'axioma_core'},
   'axioma_mcp': {'axioma_core'},
-  'axioma_assistant': {'axioma_mcp', 'axioma_core'},
+  'axioma_assistant': {'axioma_mcp', 'axioma_core', 'axioma_data'},
 };
 
 /// Freezed runtime annotations implement the approved Freezed dependency.

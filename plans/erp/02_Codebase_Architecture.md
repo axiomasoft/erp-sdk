@@ -560,8 +560,10 @@ flowchart BT
   UI --> CO
   MC["axioma_mcp"] --> CO
   AS["axioma_assistant"] --> MC
+  AS --> DA
   FS["axioma_fiscal"] --> TX
   RE["axioma_receipt"] --> CO
+  RE --> DA
   MAPI --> CON
   DRT --> MAPI
 ```
@@ -588,10 +590,10 @@ flowchart BT
 | `axioma_regcontent` | tax, data | tax |
 | `axioma_finance` | tax, data | finance |
 | `axioma_fiscal` | tax, core | hardware |
-| `axioma_receipt` | core | hardware |
+| `axioma_receipt` | core, data (P7.4 durable print queue) | hardware |
 | `axioma_ui` | router, core | UI/AI |
 | `axioma_mcp` | core | UI/AI |
-| `axioma_assistant` | mcp, core | UI/AI |
+| `axioma_assistant` | mcp, core, data (P7.4 durable pending proposals) | UI/AI |
 
 Критпуть Этапа 1 читается по графу: `utils → events → core → data → tax → finance` ✓ (D24).
 `axioma_authz` — параллельная ветвь после `data`, вне критпути (00 §4.2); зависит только от `data`,

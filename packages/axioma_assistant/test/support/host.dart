@@ -75,9 +75,16 @@ final class Bus extends CommandBus {
 }
 
 final class HostFixture {
-  HostFixture() {
+  HostFixture({String? organization}) {
+    if (organization != null) {
+      current = ToolActor(
+        Subject(uid(2), organization, const []),
+        AuthzContext(),
+      );
+      targetOrg = organization;
+    }
     registry = HostMcpRegistry(
-      orgId: uid(1),
+      orgId: current.subject.orgId,
       actor: () => current,
       authz: policy,
       clock: clock,

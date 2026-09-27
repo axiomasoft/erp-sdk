@@ -11,6 +11,9 @@ export 'src/db/axioma_database.dart'
         AxiomaDatabase,
         DocumentRecord,
         DocumentRepository,
+        DurableJob,
+        DurableJobStorage,
+        DurableQueueKind,
         ExtFieldDefinition,
         ExtFieldRegistry,
         FinanceStorage,
@@ -29,6 +32,8 @@ export 'src/db/axioma_database.dart'
         RepositoryReadAuthorization,
         RollupBuilder,
         RollupSnapshot,
+        RuntimeAuthority,
+        RuntimeAuthoritySchemaModule,
         SemanticOutcome,
         SemanticQuery,
         SemanticReject,
@@ -39,10 +44,14 @@ export 'src/db/axioma_database.dart'
         SettingType,
         SettingsRepository,
         StoredFinanceEntry,
+        StoredSyncInbox,
+        StoredSyncItem,
         StoredTaxCalculation,
+        SyncStorage,
         TaxCalculationStorage,
         TaxContentReader,
-        TaxPayerStateStorage;
+        TaxPayerStateStorage,
+        durableQueueTables;
 export 'src/db/connection/options.dart';
 export 'src/ext/index_generator.dart';
 export 'src/migrations/migration_plan.dart';
@@ -56,6 +65,7 @@ export 'src/schema/modules/ref_schema.dart';
 export 'src/schema/modules/rpt_schema.dart';
 export 'src/schema/modules/sys_schema.dart';
 export 'src/schema/schema_module.dart';
+export 'src/telemetry/ring_buffer.dart';
 export 'src/temporal/temporal_columns.dart' show Temporal, temporalColumns;
 export 'src/temporal/temporal_errors.dart';
 export 'src/temporal/temporal_repository.dart';

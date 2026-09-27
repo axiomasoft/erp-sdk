@@ -325,9 +325,13 @@ enrich(receipt: NormalizedReceipt, at: DateTime) -> List<FiscalPart>:
   Конкретные имена констант (`LIBFPTR_PARAM_*`, коды ошибок) снимать с заголовков установленного
   ДТО — v1 R-1 «Python-пример → снять сигнатуры» остаётся рабочим путём. Точные имена в этом
   brief не фиксируются `[UNVERIFIED — сверить с libfptr10.h из ДТО 10.10.9.0]`.
-- **Isolate-изоляция:** все FFI-вызовы — в выделенном isolate (`Isolate.run`-воркер с очередью
-  команд); падение нативного драйвера не валит кассу (v1 §A). Крэш isolate = `FiscalUncertain
-  (processCrash)` для команды в полёте → reconciliation.
+- **Native process isolation:** все FFI-вызовы — в serial isolate с одним handle
+  внутри отдельного host-enrolled worker executable. Dart isolate сам по себе не
+  изолирует native segfault от POS-процесса. Private bounded stdin/stdout, без
+  network listener; settings не передаются в argv. Exit/deadline permanently
+  fences session; команда в полёте → uncertain/reconciliation, без autoretry.
+  См. [ADR-107](../../../docs/adr/ADR-107.md). Termination не доказывает отсутствие
+  физического эффекта и не разрешает повтор чека.
 - Хэндл драйвера — один на устройство, не thread-safe: гарантируется single-writer из §4.
 - **Деньги:** libfptr принимает цены/суммы `double` в рублях. Правило: вся арифметика — в
   `Money` (int minor units); конверсия `minor / 100.0` — единственная, в самом низу драйвера,

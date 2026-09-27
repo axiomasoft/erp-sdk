@@ -32,10 +32,10 @@ const _direct = <String, Set<String>>{
   'axioma_regcontent': {'axioma_tax', 'axioma_data'},
   'axioma_finance': {'axioma_tax', 'axioma_data'},
   'axioma_fiscal': {'axioma_tax', 'axioma_core'},
-  'axioma_receipt': {'axioma_core'},
+  'axioma_receipt': {'axioma_core', 'axioma_data'},
   'axioma_ui': {'axioma_router', 'axioma_core'},
   'axioma_mcp': {'axioma_core'},
-  'axioma_assistant': {'axioma_mcp', 'axioma_core'},
+  'axioma_assistant': {'axioma_mcp', 'axioma_core', 'axioma_data'},
 };
 
 Set<String> _allowed(String name, [Set<String> seen = const {}]) {

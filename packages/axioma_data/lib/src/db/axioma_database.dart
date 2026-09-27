@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -29,6 +30,7 @@ part '../repositories/repositories.dart';
 part '../repositories/tax_content.dart';
 part '../repositories/tax_calculations.dart';
 part '../repositories/finance.dart';
+part '../repositories/sync.dart';
 part 'dialect/finance_dialect.dart';
 part '../repositories/tax_payer_state.dart';
 part '../reporting/metric_registry.dart';

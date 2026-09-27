@@ -10,9 +10,10 @@ environment:
 dependencies:
   axioma_contracts: ^0.1.0
   axioma_core: ^0.1.0
+  axioma_data: ^0.1.0
   axioma_mcp: ^0.1.0
-
   axioma_utils: ^0.1.0
+
 dev_dependencies:
   test: any
   very_good_analysis: ^10.3.0

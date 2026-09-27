@@ -12,3 +12,4 @@ export 'src/domain/account.dart';
 export 'src/domain/journal.dart' hide freezeMap;
 export 'src/infrastructure/projections/balance_projection.dart';
 export 'src/infrastructure/schema/fin_schema.dart';
+export 'src/sync_adapters/journal_adapter.dart';

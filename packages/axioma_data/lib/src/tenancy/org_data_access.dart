@@ -78,6 +78,36 @@ final class OrgDataAccess extends DataAccess {
     return FinanceStorage._(this);
   }
 
+  /// Host-only durable synchronization queue.
+  SyncStorage get sync {
+    if (_readAuthorization != null) {
+      throw StateError('Sync requires a trusted host facet');
+    }
+    return SyncStorage._(this);
+  }
+
+  /// Host-only persisted work queues; owners retain their domain state
+  /// machines.
+  Future<RuntimeAuthority> claimAuthority(
+    String resource,
+    String nodeId, {
+    required UlidGenerator ids,
+  }) {
+    if (_readAuthorization != null) {
+      throw StateError('Authority requires a trusted host facet');
+    }
+    return _claimAuthority(this, resource, nodeId, ids);
+  }
+
+  /// Host-only persisted work queues; owners retain their domain state
+  /// machines.
+  DurableJobStorage jobs(DurableQueueKind kind, {required UlidGenerator ids}) {
+    if (_readAuthorization != null) {
+      throw StateError('Work queues require a trusted host facet');
+    }
+    return DurableJobStorage._(this, kind, ids);
+  }
+
   /// Party repository bound to this organization.
   late final PartyRepository parties = PartyRepository._(this);
 
