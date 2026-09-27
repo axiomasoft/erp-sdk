@@ -62,6 +62,14 @@ final class OrgDataAccess extends DataAccess {
     return TaxCalculationStorage._(this);
   }
 
+  /// Disposable tax accumulators, restricted to the trusted host facet.
+  TaxPayerStateStorage get taxPayerStates {
+    if (_readAuthorization != null) {
+      throw StateError('Payer state storage requires a trusted host facet');
+    }
+    return TaxPayerStateStorage._(this);
+  }
+
   /// Party repository bound to this organization.
   late final PartyRepository parties = PartyRepository._(this);
 

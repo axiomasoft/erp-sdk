@@ -3,12 +3,31 @@ import 'package:axioma_data/axioma_data.dart';
 /// Tax-owned schemas; the host supplies core/doc/ref and regc_package modules.
 final class TaxSchemaModule extends SchemaModule {
   /// Optional host upgrade revision and non-temporal bootstrap content.
-  TaxSchemaModule({Iterable<SchemaSeed> seeds = const [], this.installAt})
-    : _seeds = List.unmodifiable(seeds);
+  TaxSchemaModule({
+    Iterable<SchemaSeed> seeds = const [],
+    this.installAt,
+    this.rawStateUpgradeAt,
+  }) : _seeds = List.unmodifiable(seeds) {
+    if (rawStateUpgradeAt != null &&
+        (rawStateUpgradeAt! < 1 ||
+            (installAt != null && rawStateUpgradeAt! <= installAt!))) {
+      throw ArgumentError('Raw state upgrade must follow tax installation');
+    }
+  }
   final List<SchemaSeed> _seeds;
 
   /// Revision at which these new tables are installed in an existing database.
   final int? installAt;
+
+  /// Host schema revision adding D54's exact raw carrier to an existing tax
+  /// installation. Legacy raw rows must be rebuilt, never converted from int.
+  final int? rawStateUpgradeAt;
+
+  static const _rawColumn = SchemaColumn(
+    'raw_decimal',
+    StorageType.text,
+    nullable: true,
+  );
   @override
   String get key => 'tax';
   @override
@@ -23,7 +42,28 @@ final class TaxSchemaModule extends SchemaModule {
       SchemaMigration(
         schemaVersion: installAt!,
         moduleVersion: 1,
-        changes: tables.map(CreateTable.new),
+        changes: tables.map(
+          (table) => CreateTable(
+            rawStateUpgradeAt != null && table.name == 'tax_payer_state'
+                ? SchemaTable(
+                    name: table.name,
+                    columns: table.columns.where(
+                      (c) => c.name != 'raw_decimal',
+                    ),
+                    primaryKey: table.primaryKey,
+                    tenant: table.tenant,
+                    references: table.references,
+                    indexes: table.indexes,
+                  )
+                : table,
+          ),
+        ),
+      ),
+    if (rawStateUpgradeAt != null)
+      SchemaMigration(
+        schemaVersion: rawStateUpgradeAt!,
+        moduleVersion: 2,
+        changes: [const AddColumn('tax_payer_state', _rawColumn)],
       ),
   ];
   @override
@@ -252,6 +292,7 @@ final class TaxSchemaModule extends SchemaModule {
         const SchemaColumn('as_of', StorageType.text),
         const SchemaColumn('value_minor', StorageType.int64, nullable: true),
         const SchemaColumn('value_nano', StorageType.int64, nullable: true),
+        _rawColumn,
         const SchemaColumn('source_watermark', StorageType.int64),
         const SchemaColumn('rebuilt_at', StorageType.int64),
       ],

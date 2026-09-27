@@ -3,6 +3,7 @@ library;
 
 export 'package:axioma_utils/axioma_utils.dart' show BusinessDate;
 
+export 'src/application/payer_state.dart';
 export 'src/application/ruleset_cache.dart';
 export 'src/application/tax_rule_resolver.dart';
 export 'src/domain/calculate.dart';
@@ -18,6 +19,7 @@ export 'src/domain/rounding.dart';
 export 'src/domain/schedule_eval.dart' show ScheduleDomainError, evalSchedule;
 export 'src/domain/trace.dart';
 export 'src/infrastructure/repositories/content_decoder.dart';
+export 'src/infrastructure/repositories/payer_state_repository.dart';
 export 'src/infrastructure/repositories/tax_calculation_repository.dart';
 export 'src/infrastructure/repositories/tax_rule_read_repository.dart';
 export 'src/infrastructure/repositories/temporal_records.dart';
