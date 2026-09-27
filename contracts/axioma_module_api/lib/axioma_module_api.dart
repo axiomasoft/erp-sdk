@@ -1,6 +1,4 @@
-/// axioma_module_api — контракт плагинной системы: манифест, вклад
-/// (contributions), интерфейс модуля.
-///
-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
+/// Normative module manifest contract and parser.
 library;
+
+export 'src/module_manifest.dart';

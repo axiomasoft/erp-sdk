@@ -1,5 +1,9 @@
 /// axioma_mcp — MCP tool-calling слой.
-///
-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
 library;
+
+export 'src/axioma_mcp_server.dart';
+export 'src/axioma_tool.dart';
+export 'src/host_registry.dart';
+export 'src/human_initiator.dart';
+export 'src/semantic_tools.dart' show registerSemanticTools;
+export 'src/tool_tier.dart';

@@ -11,7 +11,9 @@ export 'src/context/facets.dart'
     show DataAccess, McpRegistry, RouterRegistry, UiRegistry;
 export 'src/context/locale_context.dart' show LocaleContext;
 export 'src/context/scheduler.dart' show ScheduledTask, Scheduler, TaskContext;
+export 'src/context/semantic_services.dart' show HostSemanticServices;
 export 'src/context/session.dart' show Session;
+export 'src/context/shell.dart' show ShellCapabilities, ShellRuntimeState;
 export 'src/data/pagination.dart' show Pagination;
 export 'src/events/correlation.dart' show CorrelationId;
 export 'src/events/event_envelope.dart' show EventEnvelope, EventType;

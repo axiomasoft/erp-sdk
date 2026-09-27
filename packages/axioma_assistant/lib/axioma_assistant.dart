@@ -1,5 +1,6 @@
 /// axioma_assistant — AI-ассистент (text/voice, провайдер-агностично).
-///
-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
 library;
+
+export 'src/llm_provider.dart';
+export 'src/orchestration/explanation.dart';
+export 'src/orchestration/orchestration.dart';

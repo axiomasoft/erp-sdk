@@ -22,6 +22,7 @@ export 'package:axioma_contracts/axioma_contracts.dart'
 export 'src/crypto/hashing.dart'
     show constantTimeEquals, sha256Bytes, sha256Hex;
 export 'src/expr/axf.dart';
+export 'src/expr/ui_expression.dart' show AxfUiExpression;
 export 'src/ids/testing.dart' show FixedUlidGenerator;
 export 'src/ids/ulid_generator.dart' show UlidGenerator, UuidV7UlidGenerator;
 export 'src/json/canonical_json.dart' show CanonicalJson, CanonicalJsonError;

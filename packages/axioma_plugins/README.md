@@ -24,7 +24,8 @@ Unload cleans every touched adapter. If an adapter cannot clean up, other adapte
 are still cleaned, its owner stays reserved, and a later `unload(key)` retries the
 remaining cleanup. Loading that key again before cleanup finishes is rejected.
 
-The normative schema package `axioma_module_api` is currently empty. P5.1's
-explicit fallback validates document `03_Developer_SDK_and_Module_Platform.md`
-§2.1 and §3 inside `ManifestLoader`; D47 records the required source-owner
-follow-up. Replace this fallback with the module_api validator when published.
+The normative manifest schema and parser belong to `axioma_module_api`.
+`ManifestLoader` delegates validation to `ModuleManifestParser` and preserves the
+existing immutable `PluginManifest` API. D47's local fallback is superseded by
+that source-owner contract; conformance tests cover identical acceptance and
+rejection diagnostics.
