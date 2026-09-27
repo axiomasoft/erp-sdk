@@ -154,7 +154,7 @@ final class TaxFixture {
     'jurisdiction_id': jurisdiction,
     'applicability': applicability,
     'date_basis': basis,
-    'value_nano': value,
+    'value_nano': schedule == null ? value : null,
     'schedule_id': schedule,
     'formula': null,
     'rounding': '{"unit":"minor","mode":"half_even","scope":"per_document"}',

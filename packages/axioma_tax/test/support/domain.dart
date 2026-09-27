@@ -93,7 +93,7 @@ TaxRule rule(
   validFrom: BusinessDate.parse(from ?? '2025-01-01'),
   validTo: to == null ? null : BusinessDate.parse(to),
   recordedAt: recorded ?? DateTime.utc(2025),
-  valueNano: value,
+  valueNano: schedule == null && formula == null ? value : null,
   schedule: schedule,
   formula: formula,
   supersededById: replacedBy,

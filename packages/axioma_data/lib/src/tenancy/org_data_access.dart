@@ -54,6 +54,14 @@ final class OrgDataAccess extends DataAccess {
   /// Organization permanently owning this record or data facet.
   final OrgId orgId;
 
+  /// Trusted host tax storage, unavailable on an end-user authorized facet.
+  TaxCalculationStorage get taxCalculations {
+    if (_readAuthorization != null) {
+      throw StateError('Tax calculation storage requires a trusted host facet');
+    }
+    return TaxCalculationStorage._(this);
+  }
+
   /// Party repository bound to this organization.
   late final PartyRepository parties = PartyRepository._(this);
 

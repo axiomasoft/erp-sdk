@@ -1,6 +1,7 @@
 import 'package:axioma_tax/src/domain/model/activity_set.dart';
 import 'package:axioma_tax/src/domain/model/tax_rule.dart';
 import 'package:axioma_utils/axioma_utils.dart';
+import 'package:decimal/decimal.dart';
 
 /// All supported event dates; missing derived dates fall back to docDate.
 final class FactDates {
@@ -70,7 +71,11 @@ final class AccumulatorFact {
     required this.valueMinor,
     required this.sourceWatermark,
     this.partyId,
+    this.rawDecimal,
   });
+
+  /// Exact unrounded minor-unit value for raw-ytd metrics (D54).
+  final String? rawDecimal;
 
   /// Content metric identity.
   final String metricKey;
@@ -85,7 +90,34 @@ final class AccumulatorFact {
   final int sourceWatermark;
 }
 
-/// Explicit facts required by applicability. Monetary calculation is P6.2.
+/// Immutable document line; order in TaxFacts is semantically significant.
+final class LineFacts {
+  /// Captures an amount, optional measured quantity and person attribution.
+  const LineFacts({
+    required this.lineId,
+    required this.amount,
+    this.quantity,
+    this.objectKind,
+    this.partyId,
+  });
+
+  /// Stable document line identity.
+  final String lineId;
+
+  /// Functional-currency amount in minor units.
+  final Money amount;
+
+  /// Exact measured quantity for fixed-per-unit formulas.
+  final Decimal? quantity;
+
+  /// Content object selector.
+  final String? objectKind;
+
+  /// Person owning a split-base line.
+  final String? partyId;
+}
+
+/// Explicit immutable inputs; calculation requires minorPerMajor.
 final class TaxFacts {
   /// Copies every caller-owned collection.
   TaxFacts({
@@ -93,6 +125,8 @@ final class TaxFacts {
     required this.dates,
     required this.payerKind,
     required this.jurisdictionId,
+    this.minorPerMajor,
+    Iterable<LineFacts> lines = const [],
     this.regimeCode,
     this.objectKind,
     Iterable<String> statuses = const [],
@@ -104,13 +138,20 @@ final class TaxFacts {
     Map<String, int> registeredYears = const {},
     this.requiredWatermark = 0,
     Iterable<String> specialZoneIds = const [],
-  }) : statuses = Set.unmodifiable(statuses),
+  }) : lines = List.unmodifiable(lines),
+       statuses = Set.unmodifiable(statuses),
        activityCodes = List.unmodifiable(activityCodes),
        accumulators = Map.unmodifiable(accumulators),
        activitySets = Map.unmodifiable(activitySets),
        incomeShares = Map.unmodifiable(incomeShares),
        registeredYears = Map.unmodifiable(registeredYears),
        specialZoneIds = Set.unmodifiable(specialZoneIds);
+
+  /// Required by calculate; resolver-only contexts may omit it.
+  final int? minorPerMajor;
+
+  /// Immutable lines in document order.
+  final List<LineFacts> lines;
 
   /// Trusted organization identity.
   final String orgId;
@@ -166,6 +207,8 @@ final class TaxFacts {
     required Map<String, ActivitySet> activitySets,
   }) => TaxFacts(
     orgId: orgId,
+    minorPerMajor: minorPerMajor,
+    lines: lines,
     dates: dates,
     payerKind: payerKind,
     jurisdictionId: jurisdictionId,

@@ -37,6 +37,8 @@ export 'src/db/axioma_database.dart'
         SettingDefinition,
         SettingType,
         SettingsRepository,
+        StoredTaxCalculation,
+        TaxCalculationStorage,
         TaxContentReader;
 export 'src/db/connection/options.dart';
 export 'src/ext/index_generator.dart';

@@ -1,4 +1,7 @@
-/// Denomination requested by content; actual conversion is P6.3.
+import 'package:axioma_utils/axioma_utils.dart';
+import 'package:decimal/decimal.dart';
+
+/// Denomination requested explicitly by rule content.
 enum RoundingUnit {
   /// Currency major unit.
   major,
@@ -28,7 +31,7 @@ enum RoundingScope {
   perPayerPeriod,
 }
 
-/// Immutable per-rule content contract; no rounding arithmetic in P6.1.
+/// Immutable per-rule rounding contract over exact minor-unit arithmetic.
 final class Rounding {
   /// Requires every policy component explicitly.
   const Rounding({required this.unit, required this.mode, required this.scope});
@@ -41,6 +44,40 @@ final class Rounding {
 
   /// Aggregation granule.
   final RoundingScope scope;
+
+  /// Rounds exact minor units using only this rule's explicit contract.
+  Money apply(
+    Decimal raw, {
+    required int minorPerMajor,
+    required String currencyCode,
+  }) {
+    if (minorPerMajor <= 0) throw ArgumentError.value(minorPerMajor);
+    final factor = unit == RoundingUnit.major ? minorPerMajor : 1;
+    final r = raw.toRational();
+    final rounded = divRounded(
+      r.numerator,
+      r.denominator * BigInt.from(factor),
+      mode == TaxRoundingMode.halfUp
+          ? RoundingMode.halfUp
+          : RoundingMode.halfEven,
+    );
+    return Money(checkedToInt(rounded * BigInt.from(factor)), currencyCode);
+  }
+
+  /// Restores the cumulative invariant, including an unsynchronized retro pair.
+  Money applyCumulative(
+    Decimal raw, {
+    required Decimal rawYtdPrev,
+    required Money emittedYtdPrev,
+    required int minorPerMajor,
+    required String currencyCode,
+  }) =>
+      apply(
+        rawYtdPrev + raw,
+        minorPerMajor: minorPerMajor,
+        currencyCode: currencyCode,
+      ) -
+      emittedYtdPrev;
 
   /// Content wire encoding.
   Map<String, Object?> toJson() => {

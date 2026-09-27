@@ -1,5 +1,6 @@
 import 'package:axioma_tax/src/application/ruleset_cache.dart';
 import 'package:axioma_tax/src/domain/facts.dart';
+import 'package:axioma_tax/src/domain/model/activity_set.dart';
 import 'package:axioma_tax/src/domain/model/formula.dart';
 import 'package:axioma_tax/src/domain/model/jurisdiction.dart';
 import 'package:axioma_tax/src/domain/model/rate_schedule.dart';
@@ -140,6 +141,8 @@ final class TaxRuleResolver {
     }
     final winners = <TaxRule>[];
     final params = <String, int>{};
+    final nanoParams = <String>{};
+    final activitySetsByRule = <String, Map<String, ActivitySet>>{};
     for (final entries in groups.values) {
       entries.sort((a, b) {
         final score = specificityScore(
@@ -170,6 +173,9 @@ final class TaxRuleResolver {
       }
       ties.sort((a, b) => a.id.compareTo(b.id));
       final winner = ties.first;
+      activitySetsByRule[winner.id] =
+          candidates.activitySets[dates.byBasis(winner.dateBasis).toString()] ??
+          const {};
       final year = dates.byBasis(winner.dateBasis).year;
       TaxParameter parameter(String key) =>
           candidates!.parameters[year]?[key] ??
@@ -223,10 +229,13 @@ final class TaxRuleResolver {
           if ((step is MinCap || step is MaxCap) && p.valueMinor == null) {
             throw RulesetBuildError('Incorrect units for parameter $key');
           }
-          if (params.containsKey(key) && params[key] != p.value) {
+          if (params.containsKey(key) &&
+              (params[key] != p.value ||
+                  nanoParams.contains(key) != (p.valueNano != null))) {
             throw RulesetBuildError('Conflicting years for parameter $key');
           }
           params[key] = p.value;
+          if (p.valueNano != null) nanoParams.add(key);
         }
         if (step is BracketApply && step.scheduleId != schedule?.id) {
           throw const RulesetBuildError('Formula schedule mismatch');
@@ -237,6 +246,8 @@ final class TaxRuleResolver {
     return TaxRuleset(
       rules: winners,
       params: params,
+      nanoParams: nanoParams,
+      activitySetsByRule: activitySetsByRule,
       knowledgeAt: candidates.knowledgeAt,
       engineVersion: _engineVersion,
     );
