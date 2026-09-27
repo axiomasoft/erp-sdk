@@ -48,3 +48,17 @@
 ## Граница проверки M2.1
 
 M2.1 должен закрепить этот формат golden-векторами и roundtrip, проверить idempotent effect при потерянном ack, SQLite/PG паритет, детерминированность LWW, append-only конфликт, E-5 parking/replay и N−1 gate. Транспорт (HTTP/WS), интервалы drain, миграции таблиц и продуктовые маршруты выбираются в реализации согласно brief M2.1; этот контракт не задаёт их публичный API.
+
+## 6. IT7 lifecycle
+
+Contract revision: `it7-sync/1`; wire lane unchanged `syncProtocolVersion=1`.
+Sole owner H9: axioma_sync protocol maintainer. Producer: transactional local
+outbox/domain adapter; consumer: receiver inbox/domain adapter. States:
+pending → in-flight → acknowledged or pending(retriable), parked on receiver
+per §4, non-retriable → explicit dead-letter with health. Lost ack returns
+pending with original key. Incompatible envelope rejected before parking/apply;
+financial duplicates/conflicting payloads follow §2–3. Recovery: reconnect,
+compatibility repair, replayParked through original idempotent path, no drop.
+Acceptance remains §Граница проверки M2.1. For revoked devices/auth expiry the
+product transport verifies H3 before accepting a command/apply; this amendment
+adds no field or competing envelope format. Documentation does not prove runtime.

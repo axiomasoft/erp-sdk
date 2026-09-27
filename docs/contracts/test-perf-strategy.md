@@ -99,3 +99,20 @@ Portable correctness CI проверяет seed/fixture, инварианты, �
 | 13 | PG-функции | DB+C: каждая диалектная функция даёт равный результат | `axioma_data` |
 
 Для #5 текущий SQLite без ICU не складывает регистр кириллицы так же, как PostgreSQL: тест должен использовать нормализованное значение, а не объявлять `lower()` универсальным. Для #11 SP-3 уже показал различие сырых SUM/AVG; проверяется нормализованный Dart-результат. Уровни таблицы становятся обязательными при реализации соответствующего SQL/пакета.
+
+## 7. IT7 lifecycle
+
+Contract version: `it7-test-strategy/1`. Sole owner H10: SDK validation maintainer.
+Producer: affected package/product implementer; consumer: CI/release reviewer.
+Declared scenario → pinned fixture/build/environment → executed → PASS/FAIL →
+accepted only with current evidence; missing/stale evidence is unaccepted,
+not PASS. Failure → repair owning behavior and rerun affected checks; historical
+foreign baseline is identified separately. Fake/emulator success does not accept
+physical HIL, real restore or 16h soak; raw logs/build/device identities and
+actual elapsed intervals accompany the product receipt. Unknown benchmark
+calibration does not create a production SLO.
+Acceptance: reviewer rejects unit-only tenant/schema proof, emulator-only hardware
+proof, and two-minute replacement of long-shift soak. v2 §12 contract/replay/chaos/
+soak/golden/migration/installer/HIL apply to their product boundaries; chaos includes
+LAN split/clock skew/cloud loss, installer includes failed rollback. Current
+it7-review is a documentation self-check, not execution of those runtime tests.
