@@ -17,6 +17,7 @@ export 'src/domain/model/ruleset.dart';
 export 'src/domain/model/tax_rule.dart';
 export 'src/domain/rounding.dart';
 export 'src/domain/schedule_eval.dart' show ScheduleDomainError, evalSchedule;
+export 'src/domain/tax_emission.dart';
 export 'src/domain/trace.dart';
 export 'src/infrastructure/repositories/content_decoder.dart';
 export 'src/infrastructure/repositories/payer_state_repository.dart';

@@ -82,6 +82,7 @@ final class SchemaTable {
     required Iterable<SchemaColumn> columns,
     Iterable<String> primaryKey = const ['id'],
     this.tenant = false,
+    this.financePolicy,
     Iterable<String> temporalKey = const [],
     Iterable<SchemaReference> references = const [],
     Iterable<SchemaIndex> indexes = const [],
@@ -103,6 +104,9 @@ final class SchemaTable {
 
   /// Ordered primary-key column identifiers.
   final List<String> primaryKey;
+
+  /// Fixed financial enforcement policy, lowered exclusively by data.
+  final FinanceTablePolicy? financePolicy;
 
   /// Whether rows require org_id and database tenant protection.
   final bool tenant;
@@ -251,4 +255,19 @@ final class UpgradeTaxReferences extends SchemaChange {
     'ref_production_calendar',
     'ref_working_week',
   };
+}
+
+/// Closed set of financial table roles, without arbitrary SQL policies.
+enum FinanceTablePolicy {
+  /// Immutable journal entry with deferred functional balance enforcement.
+  entry,
+
+  /// Immutable positive multi-currency legs.
+  line,
+
+  /// Immutable classified commit-prefix groups.
+  group,
+
+  /// Immutable close and reopen events.
+  period,
 }

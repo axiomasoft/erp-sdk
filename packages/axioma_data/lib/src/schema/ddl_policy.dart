@@ -17,6 +17,59 @@ final class DdlPolicy {
   /// Checks namespace ownership, primitives, keys and reference shape.
   void validateTable(SchemaTable table, Set<String> prefixes) {
     identifier(table.name);
+    if (table.financePolicy != null &&
+        (!table.tenant ||
+            table.name !=
+                switch (table.financePolicy!) {
+                  FinanceTablePolicy.entry => 'fin_journal_entry',
+                  FinanceTablePolicy.line => 'fin_journal_line',
+                  FinanceTablePolicy.group => 'fin_posting_group',
+                  FinanceTablePolicy.period => 'fin_period_close',
+                })) {
+      throw StateError('Invalid finance enforcement target');
+    }
+    final financePolicy = const {
+      'fin_journal_entry': FinanceTablePolicy.entry,
+      'fin_journal_line': FinanceTablePolicy.line,
+      'fin_posting_group': FinanceTablePolicy.group,
+      'fin_period_close': FinanceTablePolicy.period,
+    }[table.name];
+    if (financePolicy != null && financePolicy != table.financePolicy) {
+      throw StateError('Financial append policy is required');
+    }
+    if (financePolicy != null) {
+      final required = switch (financePolicy) {
+        FinanceTablePolicy.entry => {
+          'sequence': StorageType.int64,
+          'group_count': StorageType.int64,
+          'classification_version': StorageType.int64,
+          'functional_currency': StorageType.text,
+        },
+        FinanceTablePolicy.line => {
+          'side': StorageType.text,
+          'amount_minor': StorageType.int64,
+          'base_amount_minor': StorageType.int64,
+          'entry_id': StorageType.text,
+        },
+        FinanceTablePolicy.group => {
+          'entry_id': StorageType.text,
+          'sequence': StorageType.int64,
+          'effective_date': StorageType.text,
+          'payload': StorageType.text,
+        },
+        FinanceTablePolicy.period => {
+          'kind': StorageType.text,
+          'period_end': StorageType.text,
+        },
+      };
+      for (final field in required.entries) {
+        if (!table.columns.any(
+          (c) => c.name == field.key && c.type == field.value && !c.nullable,
+        )) {
+          throw StateError('Invalid financial enforcement field ${field.key}');
+        }
+      }
+    }
     if (!prefixes.any(table.name.startsWith)) {
       throw StateError('Foreign table ${table.name}');
     }

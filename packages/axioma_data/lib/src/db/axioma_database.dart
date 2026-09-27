@@ -28,6 +28,8 @@ part '../projections/projection_builder.dart';
 part '../repositories/repositories.dart';
 part '../repositories/tax_content.dart';
 part '../repositories/tax_calculations.dart';
+part '../repositories/finance.dart';
+part 'dialect/finance_dialect.dart';
 part '../repositories/tax_payer_state.dart';
 part '../reporting/metric_registry.dart';
 part '../reporting/query_compiler.dart';

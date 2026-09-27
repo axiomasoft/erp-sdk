@@ -25,6 +25,7 @@ final class _DataDialect {
     ..._constraints(table),
     ..._ReportingDialect(db).constraints(table),
     ..._TemporalDialect(db).constraints(table),
+    ..._FinanceDialect(db).constraints(table),
   ];
 
   Iterable<String> _constraints(SchemaTable table) sync* {
@@ -184,6 +185,7 @@ final class _DataDialect {
       await db.customStatement('PRAGMA foreign_keys = ON');
       await _auditProtection(tables);
       await _ReportingDialect(db).protect();
+      await _FinanceDialect(db).protect(tables.map((t) => t.definition));
       return;
     }
     if (!manageSchema) {
@@ -234,6 +236,7 @@ final class _DataDialect {
       }
       await _auditProtection(tables);
       await _ReportingDialect(db).protect();
+      await _FinanceDialect(db).protect(tables.map((t) => t.definition));
       for (final table in tables) {
         await _TemporalDialect(db).protect(table.definition, runtimeRole);
       }
@@ -304,6 +307,7 @@ final class _DataDialect {
         }
       }
     }
+    await _FinanceDialect(db).verify(tables.map((t) => t.definition));
     if (tables.any((t) => t.actualTableName == 'sys_audit_record')) {
       final triggers = await db
           .customSelect(
@@ -323,6 +327,7 @@ final class _DataDialect {
       (t) => const {
         'sys_audit_record',
         'rpt_run',
+        'regc_apply_log',
         'authz_read_audit',
         'authz_role_review',
       }.contains(t.actualTableName),

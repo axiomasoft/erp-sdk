@@ -70,6 +70,14 @@ final class OrgDataAccess extends DataAccess {
     return TaxPayerStateStorage._(this);
   }
 
+  /// Fixed financial host capability; never installed on end-user facets.
+  FinanceStorage get finance {
+    if (_readAuthorization != null) {
+      throw StateError('Finance requires a trusted host facet');
+    }
+    return FinanceStorage._(this);
+  }
+
   /// Party repository bound to this organization.
   late final PartyRepository parties = PartyRepository._(this);
 

@@ -4,6 +4,7 @@ import 'package:axioma_tax/src/domain/model/rate_schedule.dart';
 import 'package:axioma_tax/src/domain/model/ruleset.dart';
 import 'package:axioma_tax/src/domain/rounding.dart';
 import 'package:axioma_tax/src/domain/schedule_eval.dart';
+import 'package:axioma_tax/src/domain/tax_emission.dart';
 import 'package:axioma_tax/src/domain/trace.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:decimal/decimal.dart';
@@ -65,11 +66,18 @@ final class TaxWarning {
 /// Immutable result of the pure engine.
 final class TaxResult {
   /// Freezes results and the set of exact rule versions.
-  TaxResult({required Map<String, Money> amountsPerTax, required this.trace})
-    : amountsPerTax = Map.unmodifiable(amountsPerTax),
-      appliedRuleVersionIds = Set.unmodifiable(
-        trace.steps.map((s) => s.ruleVersionId),
-      );
+  TaxResult({
+    required Map<String, Money> amountsPerTax,
+    required this.trace,
+    Iterable<TaxEmission>? emissions,
+  }) : emissions = emissions == null ? null : List.unmodifiable(emissions),
+       amountsPerTax = Map.unmodifiable(amountsPerTax),
+       appliedRuleVersionIds = Set.unmodifiable(
+         trace.steps.map((s) => s.ruleVersionId),
+       );
+
+  /// null denotes legacy output whose exact emissions are unavailable.
+  final List<TaxEmission>? emissions;
 
   /// Authoritative rounded emissions, grouped by tax.
   final Map<String, Money> amountsPerTax;
@@ -102,8 +110,10 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
   }
   final steps = <TraceStep>[];
   final totals = <String, Money>{};
+  final emissions = <TaxEmission>[];
   TaxResult result() => TaxResult(
     amountsPerTax: totals,
+    emissions: emissions,
     trace: EvaluationTrace(
       steps: steps,
       engineVersion: ruleset.engineVersion,
@@ -215,7 +225,7 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
       );
     }
 
-    void round(Decimal raw, {String suffix = ''}) {
+    void round(Decimal raw, {String suffix = '', String? partyId}) {
       Money out;
       var noteSuffix = suffix;
       if (rule.rounding.scope == RoundingScope.perPayerPeriod) {
@@ -252,6 +262,18 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
           currencyCode: currency,
         );
       }
+      emissions.add(
+        TaxEmission(
+          ruleVersionId: rule.id,
+          taxCode: rule.taxCode,
+          roundingStepSeq: steps.length,
+          rawDecimal: raw.toString(),
+          emittedMinor: out.amountMinor,
+          currencyCode: currency,
+          partyId: partyId,
+          effectiveDate: facts.dates.byBasis(rule.dateBasis),
+        ),
+      );
       emit('rounding', raw, raw, rounded: out, note: '$baseNote$noteSuffix');
       totals.update(rule.taxCode, (old) => old + out, ifAbsent: () => out);
     }
@@ -398,7 +420,7 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
       }
       rawTotal += current;
       if (rule.rounding.scope == RoundingScope.perLine) {
-        round(current, suffix: suffix);
+        round(current, suffix: suffix, partyId: party);
       }
     }
     if (rule.rounding.scope != RoundingScope.perLine) round(rawTotal);
