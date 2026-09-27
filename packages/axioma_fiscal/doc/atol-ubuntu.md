@@ -109,9 +109,13 @@ settings, expectedSerial, operatorName и printing mode. Серийный ном
 проверяются после connect. После crash/deadline session fenced;
 восстановление — через host/device reconciliation, не автоматический resend.
 
-Текущий stock-JSON adapter поддерживает обычный приход/возврат и явные shifts.
-Коррекции и маркированные позиции требуют завершения проверенного mapping;
-они отклоняются до native submission. После потерянного ответа stock JSON не
+Stock-JSON adapter поддерживает приход/возврат, коррекции с полным основанием
+и явные shifts. Для целой маркированной единицы validateMarks должен подтвердить
+все четыре ФФД 1.2 флага; результат привязан к точной операции, имеет срок
+действия и используется один раз. Неполный ответ запрещает регистрацию.
+Дробные маркированные позиции требуют отдельного проверенного профиля и
+отклоняются до native submission. Mapping проверен по документации SDK и
+fixtures; аппаратная приёмка ещё не выполнена. После потерянного ответа stock JSON не
 доказывает business key/hash: query возвращает unknown, затем manual recovery.
 Показатели shift opening/OFD/memory не выводятся из неполных status fields.
 

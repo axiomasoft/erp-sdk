@@ -15,7 +15,15 @@ DriverReceipt receipt({
     payload: {
       'currency': 'RUB',
       'kind': kind.name,
-      'correction': null,
+      'correction':
+          kind == ReceiptKind.correction || kind == ReceiptKind.correctionReturn
+          ? {
+              'type': 'self',
+              'baseName': 'Исправление',
+              'baseNumber': 'basis-1',
+              'baseDate': '2026-09-27',
+            }
+          : <String, Object?>{},
       'tags': {'1055': libfptr_taxation_type.LIBFPTR_TT_OSN.value},
       'items': [
         {
@@ -81,24 +89,24 @@ void main() {
     );
   });
   test(
-    'unsupported country cases and changed identity fail before submission',
+    'correction and marking mapping preserve frozen identity',
     () {
-      expect(
-        () => atolReceiptJson(
-          receipt(marked: true),
-          operatorName: 'Кассир',
-          electronically: false,
-        ),
-        throwsUnsupportedError,
+      final marked = atolReceiptJson(
+        receipt(marked: true),
+        operatorName: 'Кассир',
+        electronically: false,
       );
       expect(
-        () => atolReceiptJson(
-          receipt(kind: ReceiptKind.correction),
-          operatorName: 'Кассир',
-          electronically: false,
-        ),
-        throwsUnsupportedError,
+        ((marked['items']! as List).single as Map)['imcParams'],
+        isA<Map<Object?, Object?>>(),
       );
+      final correction = atolReceiptJson(
+        receipt(kind: ReceiptKind.correction),
+        operatorName: 'Кассир',
+        electronically: false,
+      );
+      expect(correction['type'], 'sellCorrection');
+      expect(correction['correctionBaseDate'], '2026-09-27');
       final original = receipt();
       final changed = DriverReceipt(
         const FiscalReceiptIdentity(
@@ -119,6 +127,51 @@ void main() {
         throwsArgumentError,
       );
       expect(() => atolResponseMinor('1.01'), throwsArgumentError);
+    },
+  );
+  test(
+    'incomplete correction and fractional marking fail before submission',
+    () {
+      void refused(
+        DriverReceipt original,
+        Map<String, Object?> payload,
+        Matcher error,
+      ) {
+        final part = PreparedFiscalPart(
+          regimeCode: original.part.regimeCode,
+          totalMinor: original.part.totalMinor,
+          payload: payload,
+          calculationIds: original.part.calculationIds,
+        );
+        final changed = DriverReceipt(
+          FiscalReceiptIdentity(
+            operationKey: original.identity.operationKey,
+            hash: sha256Hex(CanonicalJson.canonicalBytes(part.toJson())),
+            kind: original.identity.kind,
+            totalMinor: part.totalMinor,
+            currency: 'RUB',
+          ),
+          part,
+        );
+        expect(
+          () => atolReceiptJson(
+            changed,
+            operatorName: 'Fixture',
+            electronically: false,
+          ),
+          error,
+        );
+      }
+
+      final correction = receipt(kind: ReceiptKind.correction);
+      refused(correction, {
+        ...correction.part.payload,
+        'correction': {'type': 'self'},
+      }, throwsArgumentError);
+      final marked = receipt(marked: true);
+      final payload = marked.part.payload;
+      ((payload['items']! as List).single as Map)['qtyNano'] = 500000000;
+      refused(marked, payload, throwsUnsupportedError);
     },
   );
 }

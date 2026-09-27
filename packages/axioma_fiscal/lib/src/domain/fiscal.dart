@@ -440,6 +440,19 @@ abstract class FiscalDriver {
   Future<FiscalMarkingDecision> verifyMarking(String code) async =>
       FiscalMarkingDecision.unavailable;
 
+  /// Context-aware preflight for the exact country-prepared part. Legacy
+  /// drivers keep their existing per-code verifier through this default.
+  Future<FiscalMarkingDecision> verifyReceiptMarking(
+    DriverReceipt receipt,
+    Iterable<String> codes,
+  ) async {
+    for (final code in codes) {
+      final decision = await verifyMarking(code);
+      if (decision != FiscalMarkingDecision.allowed) return decision;
+    }
+    return FiscalMarkingDecision.allowed;
+  }
+
   /// Sends country-prepared data; cannot be assumed idempotent.
   Future<FiscalOutcome> registerReceipt(DriverReceipt receipt);
 

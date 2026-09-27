@@ -139,6 +139,9 @@ final class AtolNativeSession {
     }
     final response = (await _call('json', input))! as String;
     final decoded = jsonDecode(response);
+    if (command['type'] == 'validateMarks' && decoded is List) {
+      return {'items': decoded};
+    }
     if (decoded is! Map<String, dynamic>) {
       throw const AtolNativeFailure('native_response_invalid');
     }

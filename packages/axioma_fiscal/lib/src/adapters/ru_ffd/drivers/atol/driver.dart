@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:axioma_fiscal/src/adapters/ru_ffd/drivers/atol/money_ffi.dart';
 import 'package:axioma_fiscal/src/adapters/ru_ffd/drivers/atol/native_session.dart';
 import 'package:axioma_fiscal/src/adapters/ru_ffd/drivers/atol/process_session.dart';
@@ -82,12 +84,15 @@ final class AtolFiscalDriver extends FiscalDriver {
   /// Host-enrolled immutable configuration.
   final AtolDriverConfig config;
   final AtolProcessSession _native;
+  String? _verifiedMarkingIdentity;
+  Stopwatch? _markingProofAge;
   @override
   String get deviceId => config.deviceId;
   @override
   String get revision => config.revision;
   @override
   Future<void> connect() async {
+    _verifiedMarkingIdentity = null;
     await _native.connect();
     try {
       await _verifyDevice();
@@ -98,7 +103,10 @@ final class AtolFiscalDriver extends FiscalDriver {
   }
 
   @override
-  Future<void> disconnect() => _native.disconnect();
+  Future<void> disconnect() async {
+    _verifiedMarkingIdentity = null;
+    await _native.disconnect();
+  }
 
   /// Releases the native handle; no implicit receipt/shift action.
   Future<void> dispose() => _native.dispose();
@@ -141,6 +149,19 @@ final class AtolFiscalDriver extends FiscalDriver {
     } on Object {
       return const FiscalRejected('atol_case_unsupported', retriable: false);
     }
+    final marked = (command['items']! as List).any(
+      (line) => (line as Map)['imcParams'] != null,
+    );
+    final proofAge = _markingProofAge;
+    final markingVerified =
+        _verifiedMarkingIdentity ==
+            CanonicalJson.canonicalize(receipt.identity.toJson()) &&
+        proofAge != null &&
+        proofAge.elapsed <= config.deadline;
+    _verifiedMarkingIdentity = null;
+    if (marked && !markingVerified) {
+      return const FiscalRejected('atol_marking_unproven', retriable: false);
+    }
     try {
       await _requireOpenShift();
     } on Object {
@@ -148,6 +169,9 @@ final class AtolFiscalDriver extends FiscalDriver {
         'atol_preflight_unavailable',
         retriable: true,
       );
+    }
+    if (marked && proofAge!.elapsed > config.deadline) {
+      return const FiscalRejected('atol_marking_expired', retriable: false);
     }
     try {
       final result = await _native.execute(command);
@@ -189,6 +213,64 @@ final class AtolFiscalDriver extends FiscalDriver {
   ) async => const FiscalReceiptUnknown();
 
   @override
+  Future<FiscalMarkingDecision> verifyReceiptMarking(
+    DriverReceipt receipt,
+    Iterable<String> codes,
+  ) async {
+    _verifiedMarkingIdentity = null;
+    try {
+      // Validate the complete country case before modifying the marking buffer.
+      atolReceiptJson(
+        receipt,
+        operatorName: config.operatorName,
+        electronically: config.electronically,
+        operatorTaxId: config.operatorTaxId,
+      );
+      final command = atolMarkingJson(receipt);
+      final parameters = command['params']! as List;
+      if (parameters.isEmpty) return FiscalMarkingDecision.allowed;
+      final originalCodes = codes
+          .map((code) => base64Encode(utf8.encode(code)))
+          .toSet();
+      if (parameters.any(
+        (parameter) => !originalCodes.contains((parameter as Map)['imc']),
+      )) {
+        return FiscalMarkingDecision.denied;
+      }
+      await _requireOpenShift();
+      final result = await _native.execute(command);
+      final responses = result['items'];
+      if (responses is! List || responses.length != parameters.length) {
+        return FiscalMarkingDecision.unavailable;
+      }
+      for (final response in responses) {
+        if (response is! Map ||
+            response['driverError'] is! Map ||
+            (response['driverError']! as Map)['code'] != 0) {
+          return FiscalMarkingDecision.unavailable;
+        }
+        final proof = response['itemInfoCheckResult'];
+        if (proof is! Map ||
+            const [
+              'imcCheckFlag',
+              'imcCheckResult',
+              'imcStatusInfo',
+              'imcEstimatedStatusCorrect',
+            ].any((key) => proof[key] != true)) {
+          return FiscalMarkingDecision.denied;
+        }
+      }
+      _verifiedMarkingIdentity = CanonicalJson.canonicalize(
+        receipt.identity.toJson(),
+      );
+      _markingProofAge = Stopwatch()..start();
+      return FiscalMarkingDecision.allowed;
+    } on Object {
+      return FiscalMarkingDecision.unavailable;
+    }
+  }
+
+  @override
   Future<FiscalDeviceStatus> status() async {
     final result = await _native.execute({'type': 'getDeviceStatus'});
     final value = result['deviceStatus'];
@@ -208,6 +290,7 @@ final class AtolFiscalDriver extends FiscalDriver {
 
   @override
   Future<FiscalShiftOutcome> shift(FiscalShiftCommand command) async {
+    _verifiedMarkingIdentity = null;
     try {
       await _verifyDevice();
     } on Object {

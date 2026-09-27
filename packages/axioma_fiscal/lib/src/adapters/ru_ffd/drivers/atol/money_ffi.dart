@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:axioma_fiscal/src/adapters/ru_ffd/drivers/atol/bindings.g.dart';
 import 'package:axioma_fiscal/src/domain/fiscal.dart';
 import 'package:axioma_utils/axioma_utils.dart';
@@ -44,15 +46,49 @@ Map<String, Object?> atolReceiptJson(
       payload['currency'] != 'RUB' ||
       identity.totalMinor != part.totalMinor ||
       identity.hash != sha256Hex(CanonicalJson.canonicalBytes(part.toJson())) ||
-      payload['kind'] != identity.kind.name ||
-      payload['correction'] != null) {
+      payload['kind'] != identity.kind.name) {
     throw ArgumentError('ATOL receipt identity/country case mismatch');
   }
   final type = switch (identity.kind) {
     ReceiptKind.income => 'sell',
     ReceiptKind.incomeReturn => 'sellReturn',
-    _ => throw UnsupportedError('ATOL correction mapping requires review'),
+    ReceiptKind.correction => 'sellCorrection',
+    ReceiptKind.correctionReturn => 'sellReturnCorrection',
   };
+  final correction = payload['correction'];
+  final isCorrection =
+      identity.kind == ReceiptKind.correction ||
+      identity.kind == ReceiptKind.correctionReturn;
+  final correctionFields = <String, Object?>{};
+  if (isCorrection) {
+    if (correction is! Map ||
+        correction.keys.any(
+          (key) => !const {
+            'type',
+            'baseName',
+            'baseNumber',
+            'baseDate',
+          }.contains(key),
+        ) ||
+        !const {'self', 'instruction'}.contains(correction['type']) ||
+        correction['baseName'] is! String ||
+        (correction['baseName']! as String).isEmpty ||
+        correction['baseNumber'] is! String ||
+        (correction['baseNumber']! as String).isEmpty ||
+        correction['baseDate'] is! String) {
+      throw ArgumentError('Incomplete reviewed correction basis');
+    }
+    final date = BusinessDate.parse(correction['baseDate']! as String);
+    correctionFields.addAll({
+      'correctionType': correction['type'],
+      'correctionBaseName': correction['baseName'],
+      'correctionBaseNumber': correction['baseNumber'],
+      'correctionBaseDate': date.toString(),
+    });
+  } else if (correction != null &&
+      (correction is! Map || correction.isNotEmpty)) {
+    throw ArgumentError('Unexpected correction basis');
+  }
   final tags = payload['tags']! as Map;
   final regime = tags['1055']! as int;
   final taxation = <int, String>{
@@ -69,8 +105,10 @@ Map<String, Object?> atolReceiptJson(
   for (final value in payload['items']! as List) {
     final line = value as Map;
     final tags = line['tags']! as Map;
-    if (tags.keys.any((key) => !const {'1212', '1214', '2108'}.contains(key))) {
-      throw UnsupportedError('ATOL marked/extended item requires review');
+    if (tags.keys.any(
+      (key) => !const {'1212', '1214', '2108', '1163'}.contains(key),
+    )) {
+      throw UnsupportedError('ATOL extended item requires review');
     }
     final tax = line['taxCode']! as int;
     libfptr_tax_type.fromValue(tax);
@@ -88,6 +126,8 @@ Map<String, Object?> atolReceiptJson(
       'paymentObject': tags['1212'].toString(),
       'paymentMethod': tags['1214'].toString(),
       'measurementUnit': tags['2108'],
+      if (tags['1163'] != null)
+        'imcParams': _markingParams(line, identity.kind),
     });
   }
   final payments = <Map<String, Object?>>[];
@@ -114,6 +154,7 @@ Map<String, Object?> atolReceiptJson(
   }
   return {
     'type': type,
+    ...correctionFields,
     'operator': {
       'name': operatorName,
       'vatin': ?operatorTaxId,
@@ -126,5 +167,50 @@ Map<String, Object?> atolReceiptJson(
     'payments': payments,
     'total': _rubles(part.totalMinor),
     if (customer.isNotEmpty) 'clientInfo': Map<String, Object?>.from(customer),
+  };
+}
+
+Map<String, Object?> _markingParams(
+  Map<Object?, Object?> line,
+  ReceiptKind kind,
+) {
+  final tags = line['tags']! as Map;
+  final code = tags['1163'];
+  if (code is! String ||
+      code.isEmpty ||
+      code.length > 4096 ||
+      line['qtyNano'] != 1000000000 ||
+      tags['2108'] != libfptr_item_units.LIBFPTR_IU_PIECE.value) {
+    throw UnsupportedError(
+      'Fractional marked goods require a reviewed profile',
+    );
+  }
+  return {
+    'imc': base64Encode(utf8.encode(code)),
+    'imcType': 'auto',
+    'itemEstimatedStatus':
+        kind == ReceiptKind.incomeReturn || kind == ReceiptKind.correctionReturn
+        ? 'itemDryReturn'
+        : 'itemDryForSale',
+    'imcModeProcessing': 0,
+    'itemQuantity': _quantity(line['qtyNano']! as int),
+    'itemUnits': 'piece',
+  };
+}
+
+/// Context-bound marking request for whole piece goods, with no inferred proof.
+Map<String, Object?> atolMarkingJson(DriverReceipt receipt) {
+  final parameters = <Map<String, Object?>>[];
+  for (final value in receipt.part.payload['items']! as List) {
+    final line = value as Map;
+    if ((line['tags']! as Map)['1163'] != null) {
+      parameters.add(_markingParams(line, receipt.identity.kind));
+    }
+  }
+  return {
+    'type': 'validateMarks',
+    'waitForResult': true,
+    'timeout': 10000,
+    'params': parameters,
   };
 }

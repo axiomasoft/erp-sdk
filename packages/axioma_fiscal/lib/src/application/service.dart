@@ -539,10 +539,15 @@ final class FiscalService {
         return;
       }
     }
-    for (final line in receipt['items']! as List) {
-      final code = (line as Map)['markingCode'] as String?;
-      if (code == null) continue;
-      final decision = await driver.verifyMarking(code).timeout(driverTimeout);
+    final markingCodes = [
+      for (final line in receipt['items']! as List)
+        if ((line as Map)['markingCode'] != null)
+          line['markingCode']! as String,
+    ];
+    if (markingCodes.isNotEmpty) {
+      final decision = await driver
+          .verifyReceiptMarking(DriverReceipt(identity, part), markingCodes)
+          .timeout(driverTimeout);
       if (decision != FiscalMarkingDecision.allowed) {
         if (job.state == FiscalJobState.retryable.name) return;
         await _move(job, FiscalJobState.rejected, {
