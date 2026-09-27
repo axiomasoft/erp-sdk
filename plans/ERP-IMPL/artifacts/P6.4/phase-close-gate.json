@@ -1,0 +1,746 @@
+{
+  "candidate": {
+    "fingerprint": "ac9294633a3fd25065e3ababf4c3404251f61b78ba4ffea667521d22716f14d0",
+    "snapshot": {
+      "phase_id": "P6",
+      "scope": [],
+      "terminal_item_heads": [
+        {
+          "item_id": "P6.1",
+          "status": "🟢 Done",
+          "spec_sha256": "8df34b03e082a916978c69a030ea9df5b7135723288a8a52c4c4e8fc99899c7a",
+          "terminal_evidence_sha256": "682288cc0fbbf2700afafdb4b13faa9db3e1d8f2c0add6ed5c8e1ea753961642"
+        },
+        {
+          "item_id": "P6.2",
+          "status": "🟢 Done",
+          "spec_sha256": "136bb131924a4842923ed913e77cea7b38370da40f4659d6d4c8994ae4e2f478",
+          "terminal_evidence_sha256": "1036ba4c59915e4904824d7ab942a3425269287441a4bfcbe33d5b15674e09f5"
+        },
+        {
+          "item_id": "P6.3",
+          "status": "🟢 Done",
+          "spec_sha256": "a70d8ec8ba96adb0c881a4a536f55a6c366e65376179ed415c8d203987125d96",
+          "terminal_evidence_sha256": "c7524cc8cac1d2d59f95dff7f4bf76a4a94d53a2820870bc41f85ba237725173"
+        },
+        {
+          "item_id": "P6.4",
+          "status": "🟢 Done",
+          "spec_sha256": "85331f94050a63558c0937fa385bbd5ed26f57f9a184cd0eebab0b031a85173e",
+          "terminal_evidence_sha256": "36440645dec3e655eaa1464f0afc112dacd63b0a2ab7a2a9f2d06fe8f53d489a"
+        }
+      ],
+      "material_risks": [],
+      "declared_files": [
+        ".github/workflows/golden_tax.yml",
+        "docs/adr/ADR-104.md",
+        "docs/adr/ADR-105.md",
+        "packages/axioma_data/lib/axioma_data.dart",
+        "packages/axioma_data/lib/src/db/axioma_database.dart",
+        "packages/axioma_data/lib/src/repositories/tax_calculations.dart",
+        "packages/axioma_data/lib/src/repositories/tax_payer_state.dart",
+        "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+        "packages/axioma_data/test/tax_content/payer_state*.dart",
+        "packages/axioma_tax/lib/axioma_tax.dart",
+        "packages/axioma_tax/lib/src/application/payer_state.dart",
+        "packages/axioma_tax/lib/src/application/tax_rule_resolver.dart",
+        "packages/axioma_tax/lib/src/application/{tax_rule_resolver,ruleset_cache}.dart",
+        "packages/axioma_tax/lib/src/dev_seed/**",
+        "packages/axioma_tax/lib/src/domain/calculate.dart",
+        "packages/axioma_tax/lib/src/domain/facts.dart",
+        "packages/axioma_tax/lib/src/domain/model/**",
+        "packages/axioma_tax/lib/src/domain/model/ruleset.dart",
+        "packages/axioma_tax/lib/src/domain/rounding.dart",
+        "packages/axioma_tax/lib/src/domain/schedule_eval.dart",
+        "packages/axioma_tax/lib/src/domain/trace.dart",
+        "packages/axioma_tax/lib/src/infrastructure/**",
+        "packages/axioma_tax/lib/src/infrastructure/repositories/**",
+        "packages/axioma_tax/lib/src/infrastructure/repositories/tax_calculation_repository.dart",
+        "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart",
+        "packages/axioma_tax/pubspec.yaml",
+        "packages/axioma_tax/test/golden/**",
+        "packages/axioma_tax/test/property/**",
+        "packages/axioma_tax/test/support/calculation.dart",
+        "packages/axioma_tax/test/support/domain.dart",
+        "packages/axioma_tax/test/support/payer_state.dart",
+        "packages/axioma_tax/test/support/storage.dart",
+        "packages/axioma_tax/test/unit/**",
+        "packages/axioma_tax/test/unit/calculate_test.dart",
+        "packages/axioma_tax/test/unit/calculation_storage_test.dart",
+        "packages/axioma_tax/test/unit/rounding_test.dart",
+        "packages/axioma_tax/test/unit/schedule_eval_test.dart",
+        "packages/axioma_tax/test/unit/trace_test.dart",
+        "packages/axioma_tax/test/{unit,property}/**"
+      ],
+      "product_tree_sha256": "6ac0ed2ca29e269249e6077b9a991bbf3791e71acdb1123366e14300b595b9ce",
+      "product_files": [
+        {
+          "declared": ".github/workflows/golden_tax.yml",
+          "state": "missing"
+        },
+        {
+          "declared": "docs/adr/ADR-104.md",
+          "path": "docs/adr/ADR-104.md",
+          "state": "file",
+          "sha256": "4fb04e0cc28b722c2d7d14fefb49f64fa46f5a82e1de47acb1a21b48b3e30b86"
+        },
+        {
+          "declared": "docs/adr/ADR-105.md",
+          "path": "docs/adr/ADR-105.md",
+          "state": "file",
+          "sha256": "71179b15f053f2d00b78ceeb8dc09761b6b48bff9a1adf5b568fada6de7abea6"
+        },
+        {
+          "declared": "packages/axioma_data/lib/axioma_data.dart",
+          "path": "packages/axioma_data/lib/axioma_data.dart",
+          "state": "file",
+          "sha256": "04deec7b12433a25df3e5a202ac4c4248cec3d309d60a5be599eaec170f42485"
+        },
+        {
+          "declared": "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "path": "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "state": "file",
+          "sha256": "fd861b9576f2608a836b6e8fc313fd0823caf55866acd5344c23fe30814dd2a8"
+        },
+        {
+          "declared": "packages/axioma_data/lib/src/repositories/tax_calculations.dart",
+          "path": "packages/axioma_data/lib/src/repositories/tax_calculations.dart",
+          "state": "file",
+          "sha256": "2a3272a9293a75513e00185be6c6d3a1b85409203ff082f0dec3cffe72bb9789"
+        },
+        {
+          "declared": "packages/axioma_data/lib/src/repositories/tax_payer_state.dart",
+          "path": "packages/axioma_data/lib/src/repositories/tax_payer_state.dart",
+          "state": "file",
+          "sha256": "f1e6c935de6f72c421e597686ce97f3a7f1926a4c802f8ccfec9383db749f2d3"
+        },
+        {
+          "declared": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+          "path": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+          "state": "file",
+          "sha256": "97fa6a44d7da658311062f7d5d3f2c8ceb8d6304754e1417bbc3b23d0ccb4c6f"
+        },
+        {
+          "declared": "packages/axioma_data/test/tax_content/payer_state*.dart",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_data/test/tax_content/payer_state_access_test.dart",
+              "state": "file",
+              "sha256": "094e9f54f76f701c493caab05b4be62a28deb1cf789ae4fa44a33f6677ae5161"
+            },
+            {
+              "path": "packages/axioma_data/test/tax_content/payer_state_support.dart",
+              "state": "file",
+              "sha256": "d654b278e2018114f0f0f05e4ebac5050f134ae0f1bad1f73a444ce173b29798"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/lib/axioma_tax.dart",
+          "path": "packages/axioma_tax/lib/axioma_tax.dart",
+          "state": "file",
+          "sha256": "3258a764db601f76b78a1a046356c342b2445f47f57ddbba1a2e84c0dea98cdd"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/application/payer_state.dart",
+          "path": "packages/axioma_tax/lib/src/application/payer_state.dart",
+          "state": "file",
+          "sha256": "6596a8bac887c176c076d538ad156d11ea06a8be365e9df74fa89d9cc813abd2"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/application/tax_rule_resolver.dart",
+          "path": "packages/axioma_tax/lib/src/application/tax_rule_resolver.dart",
+          "state": "file",
+          "sha256": "e77996508f94ecb7b7cdecea1d8909bb330ca74abbd5055fb416c9317f608e43"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/application/{tax_rule_resolver,ruleset_cache}.dart",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/lib/src/application/ruleset_cache.dart",
+              "state": "file",
+              "sha256": "7ee1ef900afd6e5dd9ec8a56dff6b851d28e0716fba220c0858fbc98a780c213"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/application/tax_rule_resolver.dart",
+              "state": "file",
+              "sha256": "e77996508f94ecb7b7cdecea1d8909bb330ca74abbd5055fb416c9317f608e43"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/dev_seed/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/lib/src/dev_seed/README.md",
+              "state": "file",
+              "sha256": "433b01cbf92e38eb5079825fbd28ce994649b075dfc16d51cfd57abda17746ed"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/dev_seed/illustrative.jsonl",
+              "state": "file",
+              "sha256": "4816d5d15441d95f53a0b95001515385e3aa20c07b5e2813300ec6e296e3820a"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/dev_seed/loader.dart",
+              "state": "file",
+              "sha256": "dda1c765aac14f127e93c18a439ff1c54a9b551044e30659bd1de79f8b4a571b"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/calculate.dart",
+          "path": "packages/axioma_tax/lib/src/domain/calculate.dart",
+          "state": "file",
+          "sha256": "2ec45233235561b57538446c0da5b9d194e36f99d02a35d104cb606f51b8229c"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/facts.dart",
+          "path": "packages/axioma_tax/lib/src/domain/facts.dart",
+          "state": "file",
+          "sha256": "e1a8662931fd094e5818c4f70c4cd00e1daecff37ba136033dff6c64917bf07f"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/model/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/activity_set.dart",
+              "state": "file",
+              "sha256": "ccb2c867085587733dc06fd503ab6566ace850cadce80e75923b6243ef460e2b"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/applicability.dart",
+              "state": "file",
+              "sha256": "1cfea4167791fca72a95e48aa98b77c0bd6e3d34d94e79d660c29f0c1dc4c15c"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/formula.dart",
+              "state": "file",
+              "sha256": "8ac3f7209938c3e4c71dac035f670bd036d4a49ece3fda646afee6661c93aae9"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/jurisdiction.dart",
+              "state": "file",
+              "sha256": "699462b01bcf8dd343c1dc5c4cc9ddc61012c07e622e860011ab297b88deb58a"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/rate_schedule.dart",
+              "state": "file",
+              "sha256": "aad667d9780479981acc91b7753b5b0b124af7717ea46ff1da83152f7416feb6"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/ruleset.dart",
+              "state": "file",
+              "sha256": "ddce999d19c3d4c40e385ff9fc343b5a83344897089f86df4b2447487c478733"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/domain/model/tax_rule.dart",
+              "state": "file",
+              "sha256": "0cfd712b9be5c65c04dd97f530711a29d3ce2920fed7f6ffd8c751ac33dcf070"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/model/ruleset.dart",
+          "path": "packages/axioma_tax/lib/src/domain/model/ruleset.dart",
+          "state": "file",
+          "sha256": "ddce999d19c3d4c40e385ff9fc343b5a83344897089f86df4b2447487c478733"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/rounding.dart",
+          "path": "packages/axioma_tax/lib/src/domain/rounding.dart",
+          "state": "file",
+          "sha256": "b52d0065dc0090ea7a3594405f296a719fa9477be644c1147d597f13bf95ff04"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/schedule_eval.dart",
+          "path": "packages/axioma_tax/lib/src/domain/schedule_eval.dart",
+          "state": "file",
+          "sha256": "bbde28f3c5981ec7179cc30d396ef834bb66350f6e0545d121032cb9ee75a55c"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/domain/trace.dart",
+          "path": "packages/axioma_tax/lib/src/domain/trace.dart",
+          "state": "file",
+          "sha256": "f44564f76556221b185d133c456dedb901c12b4a9643e2420fe5e28640baff8a"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/infrastructure/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/.gitkeep",
+              "state": "file",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/content_decoder.dart",
+              "state": "file",
+              "sha256": "adaf23e6354adbbe5e3a130e113fab910c1cd2024f769e39223105bae7e18e9b"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart",
+              "state": "file",
+              "sha256": "300263705f9c5c70f4165e5a7e9c062803ef0cd8c23e18cba837d12f09e77e73"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/tax_calculation_repository.dart",
+              "state": "file",
+              "sha256": "2ad264cfeafd61f3efd29c3dd08c4619ed1a3aec24ffcd70a3d6bdaa9778a0e0"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/tax_rule_read_repository.dart",
+              "state": "file",
+              "sha256": "3ae708933280b6b77125c31bbfb7320d9bf94debf740ba78d9b7d0584bda32f8"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/temporal_records.dart",
+              "state": "file",
+              "sha256": "a37a2796330a6d40bbabc69702db5a3cec8ad47c423f92a1cb5d9ab9d062f4b7"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/schema/ref_tax_schema.dart",
+              "state": "file",
+              "sha256": "a4da1dc5b937541da5db009f8b8fd663692c247681e01bb1a225c2caa6e5f5e2"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart",
+              "state": "file",
+              "sha256": "fc7c7fe03f5b18301f965da77ddbc93d0757aefaa830bfe943c4ffaa9b45e423"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/infrastructure/repositories/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/content_decoder.dart",
+              "state": "file",
+              "sha256": "adaf23e6354adbbe5e3a130e113fab910c1cd2024f769e39223105bae7e18e9b"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart",
+              "state": "file",
+              "sha256": "300263705f9c5c70f4165e5a7e9c062803ef0cd8c23e18cba837d12f09e77e73"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/tax_calculation_repository.dart",
+              "state": "file",
+              "sha256": "2ad264cfeafd61f3efd29c3dd08c4619ed1a3aec24ffcd70a3d6bdaa9778a0e0"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/tax_rule_read_repository.dart",
+              "state": "file",
+              "sha256": "3ae708933280b6b77125c31bbfb7320d9bf94debf740ba78d9b7d0584bda32f8"
+            },
+            {
+              "path": "packages/axioma_tax/lib/src/infrastructure/repositories/temporal_records.dart",
+              "state": "file",
+              "sha256": "a37a2796330a6d40bbabc69702db5a3cec8ad47c423f92a1cb5d9ab9d062f4b7"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/infrastructure/repositories/tax_calculation_repository.dart",
+          "path": "packages/axioma_tax/lib/src/infrastructure/repositories/tax_calculation_repository.dart",
+          "state": "file",
+          "sha256": "2ad264cfeafd61f3efd29c3dd08c4619ed1a3aec24ffcd70a3d6bdaa9778a0e0"
+        },
+        {
+          "declared": "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart",
+          "path": "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart",
+          "state": "file",
+          "sha256": "fc7c7fe03f5b18301f965da77ddbc93d0757aefaa830bfe943c4ffaa9b45e423"
+        },
+        {
+          "declared": "packages/axioma_tax/pubspec.yaml",
+          "path": "packages/axioma_tax/pubspec.yaml",
+          "state": "file",
+          "sha256": "04a866d9777679072498961898b5e4296cf5ca0d3964613a1e980464b026d851"
+        },
+        {
+          "declared": "packages/axioma_tax/test/golden/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/test/golden/.gitkeep",
+              "state": "file",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/README.md",
+              "state": "file",
+              "sha256": "24bb34db52d12fafe54beadc895071c522e53f8f0ce69b9f44376d9c0298d25d"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/bless.dart",
+              "state": "file",
+              "sha256": "e1a6296f1f04243de55221bcba92d6b74ef879ae9a4980110e74cafea34e436f"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/dev_seed_test.dart",
+              "state": "file",
+              "sha256": "8d3da45f1f8bbaf373796714054633fac40826f12af01b81b2edf6173cff83f8"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/golden_tax_test.dart",
+              "state": "file",
+              "sha256": "99b711fc096c55cda136cd848db9b3c05302ca3d18e7256cfa5694f7055ed818"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/illustrative.cases.jsonl",
+              "state": "file",
+              "sha256": "cad5bf0194f30b328225016510fbe781a4409ffe73789b64869d547da94ae931"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/negative_check.py",
+              "state": "file",
+              "sha256": "eb2884b5e5a86da1403b65d3de2eb72894991a3bb2d773071b512d910a2857c0"
+            },
+            {
+              "path": "packages/axioma_tax/test/golden/support.dart",
+              "state": "file",
+              "sha256": "6f6ec2f60e0aaec4fdef7726208979274c2a57d615f68dc8ddcd6ca6a040e47b"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/test/property/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/test/property/.gitkeep",
+              "state": "file",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_domain_test.dart",
+              "state": "file",
+              "sha256": "bc85dd66909097172760be184985ceefb1f6bcf3997f79e0d40daee395c86db2"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_journal_test.dart",
+              "state": "file",
+              "sha256": "dd40ee680e96cbc0177551c08a20b265ecd7601c858088dfd475c2476713dcb9"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_stateful_test.dart",
+              "state": "file",
+              "sha256": "ddd14c72dea1e077fb8e1de68c1c812834bfeac4f36392de0ff2d9727df397ac"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_storage_test.dart",
+              "state": "file",
+              "sha256": "2ec03d8eb482a0dcbf5e3ae5c1cf40f295a58552a76af6fe30538150d2bd1225"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/payer_state_rebuild_test.dart",
+              "state": "file",
+              "sha256": "d326e02610e97b94871f406ab0313c0661de445756168fa25c5ff5fbc49c5b98"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/rounding_property_test.dart",
+              "state": "file",
+              "sha256": "8cad39b09d5ef686e250b10e11dbf8c4da36c50c3c7f5ad63f9a16a49e451282"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/support/gen.dart",
+              "state": "file",
+              "sha256": "fac8cc0b423a09e2c98fdc527454567813cff81012b48928c9bc0d0078ebf694"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/support/shrinking_probe.dart",
+              "state": "file",
+              "sha256": "99874fecea08e14bb95054dcf4ad947f8b05bd4e5df8d273f6079d40f2308593"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/verify_lanes.py",
+              "state": "file",
+              "sha256": "a522a2490009994d369591873eb0edc854c776b7d51f1c13bdb35f33db2615c6"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/verify_shrinking.py",
+              "state": "file",
+              "sha256": "3a952a5dc8d7e5720af5ca1a12dae66f913b41c42b5e099c75a12c87227c6a7d"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/test/support/calculation.dart",
+          "path": "packages/axioma_tax/test/support/calculation.dart",
+          "state": "file",
+          "sha256": "cc846bc8626048dc1518d89405b07e151194a90afc79bd8da55cfb0a4c347167"
+        },
+        {
+          "declared": "packages/axioma_tax/test/support/domain.dart",
+          "path": "packages/axioma_tax/test/support/domain.dart",
+          "state": "file",
+          "sha256": "5c2141fba34d4fa5b6fa44d6b1945b9cdab6c3c29eb89f6b784cf659d862f469"
+        },
+        {
+          "declared": "packages/axioma_tax/test/support/payer_state.dart",
+          "path": "packages/axioma_tax/test/support/payer_state.dart",
+          "state": "file",
+          "sha256": "e0b29f4ee0f575ceebb1bdc99012337334c4c30718756e2ca3c86e8364eef3aa"
+        },
+        {
+          "declared": "packages/axioma_tax/test/support/storage.dart",
+          "path": "packages/axioma_tax/test/support/storage.dart",
+          "state": "file",
+          "sha256": "23497441b9623161857f0964ddea8f95a256a0ec8f7bad1717b85edaac994944"
+        },
+        {
+          "declared": "packages/axioma_tax/test/unit/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/test/unit/applicability_test.dart",
+              "state": "file",
+              "sha256": "bb86df854819c940464db8fab45016fe3e185bb02958375bb0b72e7096d7c454"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/calculate_test.dart",
+              "state": "file",
+              "sha256": "9737a42f0c6a6e842b4a0ad6c920c74ab18d2b414b9246eb3f5122052e18985e"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/calculation_storage_test.dart",
+              "state": "file",
+              "sha256": "52ba3da1df455606f0e41cf100f440520bd38e906957fcb935a65b715440d5fa"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/payer_state_storage_test.dart",
+              "state": "file",
+              "sha256": "6169af16d6aa5bf5ec0dfe1b976aa6e815482ef44849b4726a23bc454523e33c"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/payer_state_test.dart",
+              "state": "file",
+              "sha256": "44971e36796c631aec0163b3ba414050fb8745436dbdee197e4edfcabcc413c5"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/resolver_test.dart",
+              "state": "file",
+              "sha256": "1abe61720bd7f9db0dbdf28fedfa1705bf20cfe5dd02534a4e41aec43580f69c"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/rounding_test.dart",
+              "state": "file",
+              "sha256": "491e975cb073502f59fe2e532daa7e6b775d36eafa75e84d0c33cc85b26e59c6"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/schedule_eval_test.dart",
+              "state": "file",
+              "sha256": "6cbdf4d07675af41e69278d07714341e2d8c9798d25d9165300a7c19876300e9"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/schedule_validation_test.dart",
+              "state": "file",
+              "sha256": "452e6d11ce1d4302eb81b808d0d89f110230ab1501ad008fc9f7d74a10fa9841"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/smoke_test.dart",
+              "state": "file",
+              "sha256": "b138838ed310442c317216762ae45a25c7d51eb6199d86e7afd9cd3663a54917"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/trace_test.dart",
+              "state": "file",
+              "sha256": "d31aca2c8367cbf14c92c5401819702c4f58f62765ec5aaa7c6723d9745f3e50"
+            }
+          ]
+        },
+        {
+          "declared": "packages/axioma_tax/test/unit/calculate_test.dart",
+          "path": "packages/axioma_tax/test/unit/calculate_test.dart",
+          "state": "file",
+          "sha256": "9737a42f0c6a6e842b4a0ad6c920c74ab18d2b414b9246eb3f5122052e18985e"
+        },
+        {
+          "declared": "packages/axioma_tax/test/unit/calculation_storage_test.dart",
+          "path": "packages/axioma_tax/test/unit/calculation_storage_test.dart",
+          "state": "file",
+          "sha256": "52ba3da1df455606f0e41cf100f440520bd38e906957fcb935a65b715440d5fa"
+        },
+        {
+          "declared": "packages/axioma_tax/test/unit/rounding_test.dart",
+          "path": "packages/axioma_tax/test/unit/rounding_test.dart",
+          "state": "file",
+          "sha256": "491e975cb073502f59fe2e532daa7e6b775d36eafa75e84d0c33cc85b26e59c6"
+        },
+        {
+          "declared": "packages/axioma_tax/test/unit/schedule_eval_test.dart",
+          "path": "packages/axioma_tax/test/unit/schedule_eval_test.dart",
+          "state": "file",
+          "sha256": "6cbdf4d07675af41e69278d07714341e2d8c9798d25d9165300a7c19876300e9"
+        },
+        {
+          "declared": "packages/axioma_tax/test/unit/trace_test.dart",
+          "path": "packages/axioma_tax/test/unit/trace_test.dart",
+          "state": "file",
+          "sha256": "d31aca2c8367cbf14c92c5401819702c4f58f62765ec5aaa7c6723d9745f3e50"
+        },
+        {
+          "declared": "packages/axioma_tax/test/{unit,property}/**",
+          "state": "tracked-set",
+          "members": [
+            {
+              "path": "packages/axioma_tax/test/property/.gitkeep",
+              "state": "file",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_domain_test.dart",
+              "state": "file",
+              "sha256": "bc85dd66909097172760be184985ceefb1f6bcf3997f79e0d40daee395c86db2"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_journal_test.dart",
+              "state": "file",
+              "sha256": "dd40ee680e96cbc0177551c08a20b265ecd7601c858088dfd475c2476713dcb9"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_stateful_test.dart",
+              "state": "file",
+              "sha256": "ddd14c72dea1e077fb8e1de68c1c812834bfeac4f36392de0ff2d9727df397ac"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/canon_storage_test.dart",
+              "state": "file",
+              "sha256": "2ec03d8eb482a0dcbf5e3ae5c1cf40f295a58552a76af6fe30538150d2bd1225"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/payer_state_rebuild_test.dart",
+              "state": "file",
+              "sha256": "d326e02610e97b94871f406ab0313c0661de445756168fa25c5ff5fbc49c5b98"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/rounding_property_test.dart",
+              "state": "file",
+              "sha256": "8cad39b09d5ef686e250b10e11dbf8c4da36c50c3c7f5ad63f9a16a49e451282"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/support/gen.dart",
+              "state": "file",
+              "sha256": "fac8cc0b423a09e2c98fdc527454567813cff81012b48928c9bc0d0078ebf694"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/support/shrinking_probe.dart",
+              "state": "file",
+              "sha256": "99874fecea08e14bb95054dcf4ad947f8b05bd4e5df8d273f6079d40f2308593"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/verify_lanes.py",
+              "state": "file",
+              "sha256": "a522a2490009994d369591873eb0edc854c776b7d51f1c13bdb35f33db2615c6"
+            },
+            {
+              "path": "packages/axioma_tax/test/property/verify_shrinking.py",
+              "state": "file",
+              "sha256": "3a952a5dc8d7e5720af5ca1a12dae66f913b41c42b5e099c75a12c87227c6a7d"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/applicability_test.dart",
+              "state": "file",
+              "sha256": "bb86df854819c940464db8fab45016fe3e185bb02958375bb0b72e7096d7c454"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/calculate_test.dart",
+              "state": "file",
+              "sha256": "9737a42f0c6a6e842b4a0ad6c920c74ab18d2b414b9246eb3f5122052e18985e"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/calculation_storage_test.dart",
+              "state": "file",
+              "sha256": "52ba3da1df455606f0e41cf100f440520bd38e906957fcb935a65b715440d5fa"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/payer_state_storage_test.dart",
+              "state": "file",
+              "sha256": "6169af16d6aa5bf5ec0dfe1b976aa6e815482ef44849b4726a23bc454523e33c"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/payer_state_test.dart",
+              "state": "file",
+              "sha256": "44971e36796c631aec0163b3ba414050fb8745436dbdee197e4edfcabcc413c5"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/resolver_test.dart",
+              "state": "file",
+              "sha256": "1abe61720bd7f9db0dbdf28fedfa1705bf20cfe5dd02534a4e41aec43580f69c"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/rounding_test.dart",
+              "state": "file",
+              "sha256": "491e975cb073502f59fe2e532daa7e6b775d36eafa75e84d0c33cc85b26e59c6"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/schedule_eval_test.dart",
+              "state": "file",
+              "sha256": "6cbdf4d07675af41e69278d07714341e2d8c9798d25d9165300a7c19876300e9"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/schedule_validation_test.dart",
+              "state": "file",
+              "sha256": "452e6d11ce1d4302eb81b808d0d89f110230ab1501ad008fc9f7d74a10fa9841"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/smoke_test.dart",
+              "state": "file",
+              "sha256": "b138838ed310442c317216762ae45a25c7d51eb6199d86e7afd9cd3663a54917"
+            },
+            {
+              "path": "packages/axioma_tax/test/unit/trace_test.dart",
+              "state": "file",
+              "sha256": "d31aca2c8367cbf14c92c5401819702c4f58f62765ec5aaa7c6723d9745f3e50"
+            }
+          ]
+        }
+      ],
+      "observed_repository_head": "ed4075b83afdffce9bb3dba62cfe629e369bb0ca"
+    }
+  },
+  "gate": {
+    "allow": true,
+    "code": "allow",
+    "journal_line": null,
+    "audit_policy": {
+      "action": "direct-close",
+      "audit_required": false,
+      "close_allowed": true,
+      "code": "PHASE_DIRECT_CLOSE_ASSURED",
+      "reasons": [
+        "green-acceptance-no-approved-audit"
+      ],
+      "assurance": {
+        "schema_version": "phase-assurance/implicit-v1",
+        "impact": "isolated",
+        "integration_seams": [],
+        "live_or_irreversible": false,
+        "audit_intent": "direct-close-eligible",
+        "rationale": "implicit isolated/reversible default"
+      },
+      "impact": null,
+      "audit_admission": {
+        "allowed": false,
+        "code": "AUDIT_CONSENT_MISSING",
+        "record": null
+      },
+      "diagnostics": [],
+      "next_kind": "close",
+      "next_exact": "close: task:plan-close ERP-IMPL P6",
+      "effective_review": "full",
+      "routing_reviews": {
+        "P6.1": "full",
+        "P6.2": "full",
+        "P6.3": "full",
+        "P6.4": "full"
+      }
+    }
+  }
+}

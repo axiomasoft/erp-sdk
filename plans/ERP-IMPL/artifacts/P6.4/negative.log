@@ -1,0 +1,4 @@
+sqlite: corrupt total_tax_minor rejected by golden assertion
+postgres: corrupt total_tax_minor rejected by golden assertion
+sqlite: corrupt trace_hash rejected by golden assertion
+postgres: corrupt trace_hash rejected by golden assertion

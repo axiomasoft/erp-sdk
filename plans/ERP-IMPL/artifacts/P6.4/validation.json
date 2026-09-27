@@ -1,0 +1,90 @@
+{
+  "item": "P6.4",
+  "commit": "ed4075b83afdffce9bb3dba62cfe629e369bb0ca",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "85331f94050a63558c0937fa385bbd5ed26f57f9a184cd0eebab0b031a85173e",
+    "head": "ed4075b83afdffce9bb3dba62cfe629e369bb0ca",
+    "tree": "27c885087af6006b9066f811636ad86f4a96f7da4dace6744f12b0d220fb25dd",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E7",
+      "command": "`dart run melos run test --scope=axioma_tax` → зелено; сверка «число property-тестов == число свойств `01 §9.2`» (скрипт по именам тестов) → совпало; `dart test packages/axioma_tax/test/golden --dart-define=DIALECT=sqlite` и `--dart-define=DIALECT=postgres` → одинаковые суммы и `traceHash`; намеренная порча одного эталона → golden-джоб красный; `grep -rn \"dev_seed\" packages/axioma_tax/lib/src/domain packages/axioma_tax/lib/src/application packages/axioma_tax/lib/src/infrastructure` → пусто.",
+      "contract_sha256": "bc1caa9971ff6d4794023f78ffcb5a3fa7013cd370831dcb9ad54e3708a47d12",
+      "spec_sha256": "85331f94050a63558c0937fa385bbd5ed26f57f9a184cd0eebab0b031a85173e",
+      "head": "ed4075b83afdffce9bb3dba62cfe629e369bb0ca",
+      "tree": "27c885087af6006b9066f811636ad86f4a96f7da4dace6744f12b0d220fb25dd",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-27T08:28:59Z"
+    }
+  ],
+  "gates": {
+    "pre_mutation": "allow",
+    "pre_final": "allow",
+    "reason_codes": {
+      "pre_mutation": null,
+      "pre_final": null
+    },
+    "content_hash": "bc1caa9971ff6d4794023f78ffcb5a3fa7013cd370831dcb9ad54e3708a47d12"
+  },
+  "checks": {
+    "tax_full": "139 PASS; all 17 separate properties with 500 examples/cycles, seed 640017",
+    "stateful": "PT-11 concurrent supersede SQLite/PG, PT-12 signed/retro/reversal fold, PT-13 persist -> retro -> diff/replay SQLite/PG",
+    "golden": "13 hand-checked cases, SQLite/PG amounts AND trace hashes, explicit canonical artifact equality",
+    "negative": "corrupt amount and trace rejected on each dialect",
+    "shrinking": {
+      "minimal_commands": 3,
+      "minimal_value": 10,
+      "original_commands": 6,
+      "original_value": 88066,
+      "shrink_attempts": 87
+    },
+    "finance_fixtures": "PT-14/PT-15 use real data projection persistence/rebuild on SQLite/PG; Ledger adapter integration remains IT-5",
+    "dev_seed": "illustrative-only data; full calendar/working week; no production imports/exports",
+    "melos_tax_unit": "PASS",
+    "workspace_analyze": "PASS",
+    "format": "53 files, 0 changed",
+    "dependency_graph": "PASS",
+    "review": "review.md",
+    "P6_carriers": "PASS: item states, closure, status, decisions, terminal receipt and phase gate"
+  },
+  "validation_command_adaptations": {
+    "dialect": "DIALECT=sqlite/postgres dart test test/golden; dart test rejects --dart-define (unsupported-dart-define.log)",
+    "ci_path": "existing .github/workflows/golden_tax.yaml filled; no duplicate .yml workflow with the same required-check name",
+    "property_count": "python3 packages/axioma_tax/test/property/verify_lanes.py extracts canon and checks exactly PT-1..PT-17",
+    "isolation": "same guard scans all production lib import/export/part paths; checks marker in each seed carrier"
+  },
+  "product_sha256": {
+    ".github/workflows/golden_tax.yaml": "e16ebb479dd260e61b4762fc64d3fdcc7cec199826230c72bcad699cf09e09ca",
+    "packages/axioma_tax/lib/src/dev_seed/README.md": "433b01cbf92e38eb5079825fbd28ce994649b075dfc16d51cfd57abda17746ed",
+    "packages/axioma_tax/lib/src/dev_seed/illustrative.jsonl": "4816d5d15441d95f53a0b95001515385e3aa20c07b5e2813300ec6e296e3820a",
+    "packages/axioma_tax/lib/src/dev_seed/loader.dart": "dda1c765aac14f127e93c18a439ff1c54a9b551044e30659bd1de79f8b4a571b",
+    "packages/axioma_tax/pubspec.yaml": "04a866d9777679072498961898b5e4296cf5ca0d3964613a1e980464b026d851",
+    "packages/axioma_tax/test/golden/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/axioma_tax/test/golden/README.md": "24bb34db52d12fafe54beadc895071c522e53f8f0ce69b9f44376d9c0298d25d",
+    "packages/axioma_tax/test/golden/bless.dart": "e1a6296f1f04243de55221bcba92d6b74ef879ae9a4980110e74cafea34e436f",
+    "packages/axioma_tax/test/golden/dev_seed_test.dart": "8d3da45f1f8bbaf373796714054633fac40826f12af01b81b2edf6173cff83f8",
+    "packages/axioma_tax/test/golden/golden_tax_test.dart": "99b711fc096c55cda136cd848db9b3c05302ca3d18e7256cfa5694f7055ed818",
+    "packages/axioma_tax/test/golden/illustrative.cases.jsonl": "cad5bf0194f30b328225016510fbe781a4409ffe73789b64869d547da94ae931",
+    "packages/axioma_tax/test/golden/negative_check.py": "eb2884b5e5a86da1403b65d3de2eb72894991a3bb2d773071b512d910a2857c0",
+    "packages/axioma_tax/test/golden/support.dart": "6f6ec2f60e0aaec4fdef7726208979274c2a57d615f68dc8ddcd6ca6a040e47b",
+    "packages/axioma_tax/test/property/canon_domain_test.dart": "bc85dd66909097172760be184985ceefb1f6bcf3997f79e0d40daee395c86db2",
+    "packages/axioma_tax/test/property/canon_journal_test.dart": "dd40ee680e96cbc0177551c08a20b265ecd7601c858088dfd475c2476713dcb9",
+    "packages/axioma_tax/test/property/canon_stateful_test.dart": "ddd14c72dea1e077fb8e1de68c1c812834bfeac4f36392de0ff2d9727df397ac",
+    "packages/axioma_tax/test/property/canon_storage_test.dart": "2ec03d8eb482a0dcbf5e3ae5c1cf40f295a58552a76af6fe30538150d2bd1225",
+    "packages/axioma_tax/test/property/support/gen.dart": "fac8cc0b423a09e2c98fdc527454567813cff81012b48928c9bc0d0078ebf694",
+    "packages/axioma_tax/test/property/support/shrinking_probe.dart": "99874fecea08e14bb95054dcf4ad947f8b05bd4e5df8d273f6079d40f2308593",
+    "packages/axioma_tax/test/property/verify_lanes.py": "a522a2490009994d369591873eb0edc854c776b7d51f1c13bdb35f33db2615c6",
+    "packages/axioma_tax/test/property/verify_shrinking.py": "3a952a5dc8d7e5720af5ca1a12dae66f913b41c42b5e099c75a12c87227c6a7d"
+  },
+  "limits": [
+    "PT-14/PT-15: догнать в IT-5 against the finance Ledger and reversal adapter.",
+    "No GitHub-hosted workflow run or branch-protection change; local equivalent checks passed.",
+    "Synthetic seed is not regulatory content; no signed .atcp apply or production values.",
+    "Global plan-lint reports outside-scope P5.3 missing historical write-site marker and P7.1 legacy input alias; scoped P6 freshness/closure/delivery checks pass."
+  ]
+}

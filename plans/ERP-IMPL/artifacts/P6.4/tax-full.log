@@ -1,0 +1,479 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/property/canon_domain_test.dart
+00:00 +0: test/property/canon_domain_test.dart: §9.2 PT-1 Детерминизм
+
+00:00 +1: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +2: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +3: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +4: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +5: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +6: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +7: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +8: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +9: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +10: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +11: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +12: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +13: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +14: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +15: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +16: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +17: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +18: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +19: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +20: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +21: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +22: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +23: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +24: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +25: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +26: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +27: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +28: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +29: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +30: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_journal_test.dart:47:18)
+<asynchronous suspension>
+#7      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+<asynchronous suspension>
+#8      PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+<asynchronous suspension>
+#9      PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+<asynchronous suspension>
+#10     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#11     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#12     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:00 +31: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +32: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +33: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +34: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +35: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +36: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +37: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +38: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +39: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +40: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +41: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +42: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +43: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +44: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +45: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +46: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +47: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +47: test/property/canon_domain_test.dart: §9.2 PT-4 Непрерывность шкал
+
+00:00 +48: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +49: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:00 +50: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +51: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +52: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +53: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +54: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +55: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +56: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +57: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +58: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +59: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +59: test/property/canon_domain_test.dart: §9.2 PT-5 Switch-шкалы
+
+00:01 +60: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +61: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +62: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +63: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +64: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +65: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +66: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +67: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +68: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +69: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +70: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +71: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +72: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +73: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +74: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +75: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +76: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +77: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +78: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +78: test/property/canon_storage_test.dart: §9.2 PT-2 Диалект-паритет
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      TaxFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/support/storage.dart:206:34)
+<asynchronous suspension>
+#7      GoldenHost.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/golden/support.dart:34:15)
+<asynchronous suspension>
+#8      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_storage_test.dart:30:16)
+<asynchronous suspension>
+#9      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+<asynchronous suspension>
+#10     PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+<asynchronous suspension>
+#11     PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+<asynchronous suspension>
+#12     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#13     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#14     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:01 +79: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +80: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +81: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +82: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +83: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +84: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +85: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +85: test/property/canon_domain_test.dart: §9.2 PT-8 Округление
+
+00:01 +86: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +87: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +88: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +88: test/property/canon_domain_test.dart: §9.2 PT-6 Границы дат
+
+00:01 +89: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +89: test/property/canon_domain_test.dart: §9.2 PT-7 Дата-семантика
+
+00:01 +90: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +91: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +91: test/property/canon_domain_test.dart: §9.2 PT-9 Резолвер: детерминированность
+
+00:01 +92: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +93: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:01 +93: test/property/canon_domain_test.dart: §9.2 PT-10 Резолвер: наследование зон
+
+00:01 +94: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +94: test/property/canon_domain_test.dart: §9.2 PT-16 Ничья специфичности
+
+00:02 +95: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +96: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +96: test/property/canon_domain_test.dart: §9.2 PT-17 Свежесть накопителей
+
+00:02 +97: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +98: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +99: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +99: test/unit/payer_state_storage_test.dart: payer_state storage SQLite combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:340:27)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:02 +100: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +100: test/unit/payer_state_storage_test.dart: payer_state storage SQLite combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:347:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:02 +101: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:02 +101: test/unit/payer_state_storage_test.dart: payer_state storage SQLite forward raw migration preserves history and rebuilds legacy raw
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:373:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:391:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:02 +102: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+
+00:04 +103: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +104: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +105: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +106: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +107: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +108: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +109: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +110: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +111: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +112: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +113: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +114: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:04 +115: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:07 +116: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:08 +117: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:08 +118: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:10 +118: test/property/canon_storage_test.dart: §9.2 PT-2 Диалект-паритет
+
+00:13 +119: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:13 +120: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+00:14 +121: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+
+00:15 +121: test/property/canon_storage_test.dart: §9.2 PT-3 Replay
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      TaxFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/support/storage.dart:206:34)
+<asynchronous suspension>
+#7      GoldenHost.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/golden/support.dart:34:15)
+<asynchronous suspension>
+#8      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_storage_test.dart:44:7)
+<asynchronous suspension>
+#9      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+<asynchronous suspension>
+#10     PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+<asynchronous suspension>
+#11     PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+<asynchronous suspension>
+#12     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#13     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#14     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:16 +121: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+
+00:17 +122: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:17 +122: test/property/canon_journal_test.dart: §9.2 PT-15 Сторно на version-грануле
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_journal_test.dart:93:18)
+<asynchronous suspension>
+#7      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+<asynchronous suspension>
+#8      PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+<asynchronous suspension>
+#9      PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+<asynchronous suspension>
+#10     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#11     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#12     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:19 +123: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:19 +124: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:22 +124: test/property/canon_journal_test.dart: §9.2 PT-15 Сторно на version-грануле
+
+00:22 +125: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:22 +126: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:30 +127: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:31 +128: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:33 +129: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:35 +129: test/property/canon_storage_test.dart: §9.2 PT-3 Replay
+
+00:35 +130: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:40 +130: test/unit/payer_state_storage_test.dart: payer_state storage PG combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:340:27)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:40 +131: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:42 +131: test/unit/payer_state_storage_test.dart: payer_state storage PG combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:347:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:44 +132: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:44 +133: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:45 +133: test/property/canon_journal_test.dart: §9.2 PT-15 Сторно на version-грануле
+
+00:46 +134: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:47 +134: test/unit/payer_state_storage_test.dart: payer_state storage PG forward raw migration preserves history and rebuilds legacy raw
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:373:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:391:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:50 +135: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+00:53 +135: test/unit/payer_state_storage_test.dart: payer_state storage PG independent connections serialize checkpoint and materialization
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:419:26)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:53 +136: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+01:24 +136: test/property/canon_storage_test.dart: §9.2 PT-13 Ретро-нейтральность
+
+01:34 +136: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+
+01:34 +137: test/property/canon_storage_test.dart: §9.2 PT-13 Ретро-нейтральность
+01:38 +137: test/property/canon_stateful_test.dart: §9.2 PT-12 Накопители
+
+01:38 +138: test/property/canon_storage_test.dart: §9.2 PT-13 Ретро-нейтральность
+
+03:58 +139: All tests passed!
