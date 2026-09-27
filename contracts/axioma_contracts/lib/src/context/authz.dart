@@ -127,6 +127,7 @@ final class AuthzContext {
 enum Effect {
   /// At least one source survives all its conditions.
   allow,
+
   /// No permitted source remains or a hard boundary rejects the input.
   deny,
 }
@@ -391,3 +392,76 @@ int _hash(Object? v) => switch (v) {
   ),
   _ => v.hashCode,
 };
+
+/// Optional aggregate authorization implemented by the same policy engine.
+abstract interface class QueryAuthz {
+  /// Partially evaluates runtime conditions and preserves exact row predicates.
+  QueryAuthorization authorizeQuery(
+    Subject subject,
+    List<(AbilityKey, ResourceRef)> targets,
+    AuthzContext context,
+  );
+
+  /// Rejects a permit after policy changes or a validity boundary expires.
+  bool isQueryCurrent(QueryPermit permit);
+}
+
+/// Explicit query denial or a bound, SQL-free authorization result.
+sealed class QueryAuthorization {
+  const QueryAuthorization();
+}
+
+/// Authorization failed before any aggregate fact access.
+final class QueryDenied extends QueryAuthorization {
+  /// Preserves the policy decision and its diagnostic evidence.
+  const QueryDenied(this.decision);
+
+  /// Denied decision.
+  final Decision decision;
+}
+
+/// One required ability and its exact residual AXF predicate.
+final class QueryScope {
+  /// Copies the closed AST; its decoder is owned by axioma_utils.
+  QueryScope(
+    this.action,
+    this.resource,
+    Map<String, Object?> predicate, {
+    required this.orgWide,
+  }) : predicate = _freezeMap(predicate);
+
+  /// Required ability.
+  final AbilityKey action;
+
+  /// Bound type-level resource.
+  final ResourceRef resource;
+
+  /// Immutable serialized AXF; never SQL or caller-supplied code.
+  final Map<String, Object?> predicate;
+
+  /// True only when the engine proves unrestricted within-organization access.
+  final bool orgWide;
+}
+
+/// Short-lived, issuer-validated query permit; never accepted in request JSON.
+final class QueryPermit extends QueryAuthorization {
+  /// Freezes all inputs and scopes. Only the issuer can establish freshness.
+  QueryPermit(
+    this.subject,
+    this.context,
+    Iterable<QueryScope> scopes,
+    this.decision,
+  ) : scopes = List.unmodifiable(scopes);
+
+  /// Authoritative principal captured by the PDP.
+  final Subject subject;
+
+  /// Trusted caller context.
+  final AuthzContext context;
+
+  /// Exact scope for every required relation ability.
+  final List<QueryScope> scopes;
+
+  /// Runtime verdict, trace and mandatory obligations.
+  final Decision decision;
+}

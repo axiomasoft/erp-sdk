@@ -23,6 +23,7 @@ final class _DataDialect {
 
   List<String> constraints(SchemaTable table) => [
     ..._constraints(table),
+    ..._ReportingDialect(db).constraints(table),
     ..._TemporalDialect(db).constraints(table),
   ];
 
@@ -177,6 +178,7 @@ final class _DataDialect {
     if (db.executor.dialect == SqlDialect.sqlite) {
       await db.customStatement('PRAGMA foreign_keys = ON');
       await _auditProtection(tables);
+      await _ReportingDialect(db).protect();
       return;
     }
     if (!manageSchema) {
@@ -226,6 +228,7 @@ final class _DataDialect {
         await _fieldPolicy();
       }
       await _auditProtection(tables);
+      await _ReportingDialect(db).protect();
       for (final table in tables) {
         await _TemporalDialect(db).protect(table.definition, runtimeRole);
       }
@@ -314,6 +317,7 @@ final class _DataDialect {
     for (final table in tables.where(
       (t) => const {
         'sys_audit_record',
+        'rpt_run',
         'authz_read_audit',
         'authz_role_review',
       }.contains(t.actualTableName),

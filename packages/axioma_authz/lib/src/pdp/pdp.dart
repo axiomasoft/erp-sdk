@@ -4,6 +4,8 @@ import 'package:axioma_authz/src/policy/model.dart';
 
 export '../policy/model.dart';
 
+part 'query_authorization.dart';
+
 /// Organization and user identity used for cache and version keys.
 typedef SubjectKey = (String, String);
 
@@ -166,7 +168,7 @@ class Snapshot {
 }
 
 /// Synchronous deny-by-default policy engine over committed state.
-class Pdp implements Authz {
+class Pdp implements Authz, QueryAuthz {
   /// Synchronous deny-by-default policy engine over committed state.
   Pdp(
     Iterable<Ability> abilities, {
@@ -174,6 +176,24 @@ class Pdp implements Authz {
     required this.newRef,
     this.traceStore,
   }) : _catalog = {for (final a in abilities) a.key: a};
+  final _queryLeases = Expando<Snapshot>();
+
+  @override
+  QueryAuthorization authorizeQuery(
+    Subject subject,
+    List<(AbilityKey, ResourceRef)> targets,
+    AuthzContext context,
+  ) => _authorizeQuery(this, subject, targets, context);
+
+  @override
+  bool isQueryCurrent(QueryPermit permit) {
+    _advance(permit.context);
+    final issued = _queryLeases[permit];
+    if (issued == null || now >= issued.until) return false;
+    final current = snapshot(permit.subject);
+    return current.subjectVersion == issued.subjectVersion &&
+        current.orgVersion == issued.orgVersion;
+  }
 
   /// Trusted monotonic clock, hydrated before synchronous decisions.
   final int Function() clock;

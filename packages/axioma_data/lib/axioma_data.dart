@@ -5,6 +5,7 @@ export 'package:axioma_contracts/axioma_contracts.dart' show Pagination;
 
 export 'src/db/axioma_database.dart'
     show
+        ActorContext,
         AuthzStorage,
         AuthzStorageAccess,
         AxiomaDatabase,
@@ -12,6 +13,7 @@ export 'src/db/axioma_database.dart'
         DocumentRepository,
         ExtFieldDefinition,
         ExtFieldRegistry,
+        MetricRegistry,
         OrgDataAccess,
         PartyRecord,
         PartyRepository,
@@ -21,7 +23,17 @@ export 'src/db/axioma_database.dart'
         ProjectionEvent,
         ProjectionSnapshot,
         ProjectionSource,
+        ReportingLimits,
+        ReportingObligations,
         RepositoryReadAuthorization,
+        RollupBuilder,
+        RollupSnapshot,
+        SemanticOutcome,
+        SemanticQuery,
+        SemanticReject,
+        SemanticRequest,
+        SemanticResult,
+        SemanticValidation,
         SettingDefinition,
         SettingType,
         SettingsRepository;
@@ -35,6 +47,7 @@ export 'src/schema/modules/doc_schema.dart';
 export 'src/schema/modules/ext_schema.dart';
 export 'src/schema/modules/imp_schema.dart';
 export 'src/schema/modules/ref_schema.dart';
+export 'src/schema/modules/rpt_schema.dart';
 export 'src/schema/modules/sys_schema.dart';
 export 'src/schema/schema_module.dart';
 export 'src/temporal/temporal_columns.dart' show Temporal, temporalColumns;

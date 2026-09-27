@@ -25,6 +25,11 @@ part '../ext/settings_repository.dart';
 part '../migrations/plugin_migrator.dart';
 part '../projections/projection_builder.dart';
 part '../repositories/repositories.dart';
+part '../reporting/metric_registry.dart';
+part '../reporting/query_compiler.dart';
+part '../reporting/semantic_query.dart';
+part '../reporting/rollup_builder.dart';
+part 'dialect/reporting_dialect.dart';
 part '../rls/bootstrap_rls.dart';
 part '../schema/drift_table.dart';
 part '../temporal/drift_temporal_repository.dart';
@@ -65,6 +70,36 @@ final class AxiomaDatabase {
       await facade.close();
       rethrow;
     }
+  }
+
+  /// Captures the active executor profile for repeatable reporting benchmarks.
+  /// This host diagnostic exposes no SQL execution capability or credentials.
+  Future<Map<String, Object?>> reportingEnvironment() =>
+      _ReportingDialect(_db).environment();
+
+  /// Host-owned registry accepting versioned semantic content.
+  MetricRegistry get metrics => MetricRegistry._(this);
+
+  /// Shared governed reporting endpoint for human and MCP clients.
+  SemanticQuery reporting({
+    required QueryAuthz authz,
+    required Clock clock,
+    required UlidGenerator ids,
+    ReportingObligations? fulfill,
+    ReportingLimits limits = const ReportingLimits(),
+  }) => _SemanticQuery(this, authz, clock, ids, fulfill, limits);
+
+  /// Builds a disposable report through the same governed query endpoint.
+  RollupBuilder reportingRollup({
+    required SemanticQuery query,
+    required SemanticRequest request,
+    required ActorContext actor,
+    required ProjectionSource source,
+  }) {
+    if (query is! _SemanticQuery || !identical(query.database, this)) {
+      throw ArgumentError('Query belongs to another database');
+    }
+    return RollupBuilder._(this, query, request, actor, source);
   }
 
   /// Registry bound to a global deployment scope or one organization.
