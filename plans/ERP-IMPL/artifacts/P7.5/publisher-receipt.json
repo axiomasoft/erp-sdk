@@ -1,0 +1,6 @@
+{
+  "schema_version": "regcloud-publisher-receipt/v1",
+  "contract_sha256": "8933b977918fa858eb93c3799075b5902ac2c2dcd7f17487bb3568848bcd9e76",
+  "sdk_build": "d69bc80c7089023da9a50f56d5b54f689f83b47f",
+  "milestones": {}
+}

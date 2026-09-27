@@ -1,0 +1,60 @@
+{
+  "item": "P7.5",
+  "status": "sdk-checkpoint-external-pending",
+  "tests": 40,
+  "environment": "Flutter 3.47.0 / Dart 3.13.0, existing project toolchain",
+  "review": "author self-check; no independent reviewer",
+  "checks": [
+    {
+      "command": "dart run melos exec -c 1 --scope=axioma_regcontent -- dart test test/publisher_acceptance",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "artifact": "tests.log",
+      "sha256": "50b3d87d2adfd630267ef7920d6e7600d22487c78c97a14cbe46bae7229a5b48"
+    },
+    {
+      "command": "dart analyze --fatal-infos tool/regcloud_acceptance.dart packages/axioma_regcontent/test/publisher_acceptance",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "artifact": "analyze.log",
+      "sha256": "36eb75c0f2e28271da4623a6967f97e96db9d7b90bea6bc8b089f3a51ffd62e2"
+    },
+    {
+      "command": "dart format --output=none --set-exit-if-changed tool/regcloud_acceptance.dart packages/axioma_regcontent/test/publisher_acceptance",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "artifact": "format.log",
+      "sha256": "48119b7f93f88ac166398c1576d4686ff2163286c1e198494980483fef718e84"
+    },
+    {
+      "command": "dart run tool/regcloud_acceptance.dart --receipt plans/ERP-IMPL/artifacts/P7.5/publisher-receipt.json",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "artifact": "pending-receipt.log",
+      "sha256": "6482ae58f0a18488522b420910dae5b87d679108d6928bb68d1902c34a93f9c0"
+    },
+    {
+      "command": "git diff --check -- docs/contracts/regcloud-acceptance.md; git diff --cached --check",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "artifact": "diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "pending": [
+    "Publisher/RegHub donor repo/plan/item/owner and commit/build pins",
+    "X1-X8 and SP-21/22/23/31 actual external evidence",
+    "Independent expert production X5 package acceptance",
+    "P7.6 actual X5 clean SQLite/PostgreSQL apply+golden on pinned SDK"
+  ],
+  "limitations": [
+    "Fixtures exercise receipt structure only; no signed production .atcp supplied",
+    "No legal/semantic content, actual signature, payment, deployment or donor acceptance claimed",
+    "Initial attempts used incompatible ambient toolchains; final checks use the existing project toolchain"
+  ],
+  "implementation": {
+    "docs/contracts/regcloud-acceptance.md": "8933b977918fa858eb93c3799075b5902ac2c2dcd7f17487bb3568848bcd9e76",
+    "tool/regcloud_acceptance.dart": "702ca0f179cb5b45e1052a3165603337b18c613bd72debe9ca418d27d8eee1ec",
+    "packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart": "20e4f0e54e650a378e01b0a478bb800e785a2cf78fcc19d8373431570f4bab01"
+  }
+}
