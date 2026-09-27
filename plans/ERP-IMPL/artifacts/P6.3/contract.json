@@ -1,0 +1,348 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p6-3",
+  "version": {
+    "revision": 1,
+    "content_hash": "180b28f5ee09bd47c465e34b2e8c515db3e006fb2bc3c2d53002648522143ae2",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Реализовать `domain/rounding.dart` (`RoundingUnit{major,minor}` × `RoundingMode{halfUp,halfEven}` × `RoundingScope{perDocument,perLine,perPayerPeriod}`, `apply(Decimal) → Money` поверх `divRounded` из utils, накопительный `applyCumulative` для `perPayerPeriod`) и `application/payer_state.dart` (накопители `tax_payer_state`: инкрементальное обновление по постингам + идемпотентный полный `rebuild` из журнала, watermark, метрики `income_ytd.*`, `employee_base_ytd`, `<tax>.raw_ytd`, `<tax>.emitted_ytd`). RAG:— (repo-grounded: `01 §3.3, §3.5`; `findings/BP-P6-tax-domain.md §8`)",
+    "non_goals": [
+      "политика «какой режим округления для какого налога» — это КОНТЕНТ (`tax_rule.rounding`), не код",
+      "механика `divRounded` — `axioma_utils` (P4.1), здесь только вызов",
+      "property-lane целиком — P6.4",
+      "проекции общего назначения — `axioma_data` (P5.4)."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "`Rounding` со всеми комбинациями unit×mode×scope",
+      "source_ref": "phases/P6.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "идемпотентность `apply`",
+      "source_ref": "phases/P6.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "`applyCumulative(raw, rawYtdPrev, emittedYtdPrev)` с гарантией `Σ emitted == apply(Σ raw)`",
+      "source_ref": "phases/P6.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "`payer_state`: инкрементальное применение постингов (идемпотентность по идентификатору события), полный rebuild по журналу, watermark и его согласование с `requiredWatermark` фактов, поведение при ретро-правках (as-of-knowledge из P6.1)",
+      "source_ref": "phases/P6.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "тесты идемпотентности, «инкремент == rebuild», накопительного округления на длинной серии.",
+      "source_ref": "phases/P6.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "политика «какой режим округления для какого налога» — это КОНТЕНТ (`tax_rule.rounding`), не код",
+      "source_ref": "phases/P6.md:6"
+    },
+    {
+      "id": "N2",
+      "prohibition": "механика `divRounded` — `axioma_utils` (P4.1), здесь только вызов",
+      "source_ref": "phases/P6.md:6"
+    },
+    {
+      "id": "N3",
+      "prohibition": "property-lane целиком — P6.4",
+      "source_ref": "phases/P6.md:6"
+    },
+    {
+      "id": "N4",
+      "prohibition": "проекции общего назначения — `axioma_data` (P5.4).",
+      "source_ref": "phases/P6.md:6"
+    },
+    {
+      "id": "N5",
+      "prohibition": "item НЕ `🟢`, пока не зелены property-тесты: (а) идемпотентность `apply`; (б) `Σ emitted == apply(Σ raw)` на серии ≥500 операций, включая ретро-вставки (`research/31 §4.4`); (в) `rebuild == инкремент` на случайной последовательности с ретро-вставками; (г) повторное применение одного постинга не меняет накопитель.",
+      "source_ref": "phases/P6.md:11"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "контракт округления per-rule с накопительным режимом и подсистема накопителей с rebuild-инвариантом; property- и unit-тесты.\n\n> D54 (2026-09-27, принято по делегированию владельца): `decisions/D54-tax-calculation-prerequisites.md` адресно уточняет границу округления, персистенцию, полный snapshot, точный rawDecimal и BracketApply. Чистые apply/applyCumulative реализуются как предпосылка P6.2; проекции/rebuild остаются P6.3. Это дополнение имеет приоритет над противоречащими строками исходного ТЗ.\n\n> D55 (2026-09-27, принято владельцем): `decisions/D55-payer-state-storage-port.md` / `docs/adr/ADR-105.md` разрешают tenant-bound data-порт materialization и его атомарное соединение с существующим ProjectionBuilder. Точный raw-носитель следует D54. Files адресно расширен; прямой contracts dependency только декларирует уже используемый OrgId из существующего workspace, без нового пакета/версии.",
+        "scope": "public",
+        "check": "`dart run melos run test --scope=axioma_tax` → зелено (группы `rounding`, `payer_state`); property-тесты гоняют ≥500 кейсов с фиксированным seed; `grep -rnE \"\\.round\\(\\)|toDouble\\(\" packages/axioma_tax/lib` → пусто; тест ретро-вставки показывает поднятие watermark и отказ устаревшего расчёта (стык с шагом 0 `calculate`).",
+        "evidence_ref": "E9"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P6/P6.3.md:P6.3",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "task:plan-run ERP-IMPL P6.3",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "frontier",
+      "effort": "high"
+    },
+    "actual": {
+      "model_class": "frontier",
+      "effort": "high"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "plans/ERP-IMPL/phases/P5/P5.4.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E8",
+      "path": "docs/adr/ADR-104.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E9",
+      "path": "`dart run melos run test --scope=axioma_tax` → зелено (группы `rounding`, `payer_state`); property-тесты гоняют ≥500 кейсов с фиксированным seed; `grep -rnE \"\\.round\\(\\)|toDouble\\(\" packages/axioma_tax/lib` → пусто; тест ретро-вставки показывает поднятие watermark и отказ устаревшего расчёта (стык с шагом 0 `calculate`).",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P5/P5.4.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P5/P5.4.md",
+        "normalized": "plans/ERP-IMPL/phases/P5/P5.4.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P6/P6.2.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P6/P6.2.md",
+        "normalized": "plans/ERP-IMPL/phases/P6/P6.2.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "normalized": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "normalized": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P6-tax-domain.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P4-money-utils.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P5/P5.4.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P5/P5.4.md",
+        "normalized": "plans/ERP-IMPL/phases/P5/P5.4.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "normalized": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "docs/adr/ADR-104.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "docs/adr/ADR-104.md",
+        "normalized": "docs/adr/ADR-104.md",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P6.3",
+      "codex": "$ task:plan-exec ERP-IMPL P6.3"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P6.3",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6",
+      "E7",
+      "E8"
+    ],
+    "carrier": "task:plan-run ERP-IMPL P6.3"
+  }
+}

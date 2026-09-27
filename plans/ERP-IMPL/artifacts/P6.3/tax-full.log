@@ -1,0 +1,277 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/property/payer_state_rebuild_test.dart
+00:00 +0: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +1: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +2: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +3: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +4: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +5: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +6: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +7: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +8: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +9: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +10: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +11: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +12: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +13: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +14: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +15: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +16: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +17: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +18: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +19: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +20: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +21: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +22: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +23: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +24: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +25: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +26: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +27: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +28: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +29: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +30: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +31: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +32: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +33: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +34: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +35: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +36: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +37: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +38: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +39: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +40: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +41: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +42: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +43: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +44: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +45: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +46: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +47: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +48: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +49: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +50: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:00 +51: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +52: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +53: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +54: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +55: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +56: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +57: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +58: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +59: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +60: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +61: test/property/payer_state_rebuild_test.dart: payer_state N9: 500 journals with retro, reversal and replay seed=630099
+00:01 +62: test/property/rounding_property_test.dart: rounding properties seed=630073 cases=500 N7: 500 emissions per series, signed raw and retro catch-up
+00:01 +63: test/property/rounding_property_test.dart: rounding properties seed=630073 cases=500 N7: 500 emissions per series, signed raw and retro catch-up
+00:01 +64: test/property/rounding_property_test.dart: rounding properties seed=630073 cases=500 N7: 500 emissions per series, signed raw and retro catch-up
+00:01 +65: test/property/rounding_property_test.dart: rounding properties seed=630073 cases=500 N7: 500 emissions per series, signed raw and retro catch-up
+00:01 +66: test/property/rounding_property_test.dart: rounding properties seed=630073 cases=500 N7: 500 emissions per series, signed raw and retro catch-up
+00:01 +67: test/integration/storage_test.dart: storage sqlite referential legal provenance and temporal overlaps enforced
+00:01 +68: test/unit/payer_state_storage_test.dart: payer_state storage SQLite organizations, retro year, exact raw precision and competing builds
+00:01 +69: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:01 +70: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:01 +71: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:01 +72: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:02 +73: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:02 +74: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:02 +75: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:02 +76: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:02 +76: test/unit/payer_state_storage_test.dart: payer_state storage SQLite combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:340:27)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:347:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:02 +77: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:02 +77: test/unit/payer_state_storage_test.dart: payer_state storage SQLite forward raw migration preserves history and rebuilds legacy raw
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:373:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:391:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:03 +78: test/unit/calculation_storage_test.dart: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
+00:06 +79: test/integration/storage_test.dart: storage postgres two basis dates, retroactive rule and coefficient replay
+00:07 +80: test/unit/payer_state_storage_test.dart: payer_state storage PG exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:09 +81: test/integration/storage_test.dart: storage postgres version-bound activity items replay independently of rules
+00:11 +82: test/unit/payer_state_storage_test.dart: payer_state storage PG organizations, retro year, exact raw precision and competing builds
+00:14 +83: test/integration/storage_test.dart: storage postgres special-zone ties fail across real temporal keys
+00:14 +84: test/unit/payer_state_storage_test.dart: payer_state storage PG retro invalidates old facts and catches up emission
+00:18 +85: test/unit/payer_state_storage_test.dart: payer_state storage PG retro invalidates old facts and catches up emission
+00:18 +86: test/integration/storage_test.dart: storage postgres empty legacy ref migration installs temporal schema and tax FK
+00:21 +87: test/unit/payer_state_storage_test.dart: payer_state storage PG foreign-party FK failure rolls back rows AND advanced checkpoint
+00:21 +88: test/integration/storage_test.dart: storage postgres populated legacy migration rejects before changing stored rows
+00:24 +89: test/unit/payer_state_storage_test.dart: payer_state storage PG incomplete, reordered and foreign journal reads fail closed
+00:25 +90: test/integration/storage_test.dart: storage postgres snapshot sees one generation while peer publishes content
+00:27 +91: test/unit/payer_state_storage_test.dart: payer_state storage PG replace validates duplicate buckets, exact denomination and fields
+00:28 +92: test/unit/payer_state_storage_test.dart: payer_state storage PG combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:340:27)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:347:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:35 +93: test/unit/payer_state_storage_test.dart: payer_state storage PG forward raw migration preserves history and rebuilds legacy raw
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:373:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:391:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:43 +94: test/unit/payer_state_storage_test.dart: payer_state storage PG independent connections serialize checkpoint and materialization
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:64:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:419:26)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:46 +95: All tests passed!

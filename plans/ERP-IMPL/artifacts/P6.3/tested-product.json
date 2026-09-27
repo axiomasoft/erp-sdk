@@ -1,0 +1,19 @@
+{
+  "docs/adr/ADR-105.md": "71179b15f053f2d00b78ceeb8dc09761b6b48bff9a1adf5b568fada6de7abea6",
+  "packages/axioma_data/lib/src/repositories/tax_payer_state.dart": "f1e6c935de6f72c421e597686ce97f3a7f1926a4c802f8ccfec9383db749f2d3",
+  "packages/axioma_data/test/tax_content/payer_state_access_test.dart": "094e9f54f76f701c493caab05b4be62a28deb1cf789ae4fa44a33f6677ae5161",
+  "packages/axioma_data/test/tax_content/payer_state_support.dart": "d654b278e2018114f0f0f05e4ebac5050f134ae0f1bad1f73a444ce173b29798",
+  "packages/axioma_tax/lib/src/application/payer_state.dart": "6596a8bac887c176c076d538ad156d11ea06a8be365e9df74fa89d9cc813abd2",
+  "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart": "300263705f9c5c70f4165e5a7e9c062803ef0cd8c23e18cba837d12f09e77e73",
+  "packages/axioma_tax/test/property/payer_state_rebuild_test.dart": "d326e02610e97b94871f406ab0313c0661de445756168fa25c5ff5fbc49c5b98",
+  "packages/axioma_tax/test/property/rounding_property_test.dart": "8cad39b09d5ef686e250b10e11dbf8c4da36c50c3c7f5ad63f9a16a49e451282",
+  "packages/axioma_tax/test/support/payer_state.dart": "e0b29f4ee0f575ceebb1bdc99012337334c4c30718756e2ca3c86e8364eef3aa",
+  "packages/axioma_tax/test/unit/payer_state_storage_test.dart": "6169af16d6aa5bf5ec0dfe1b976aa6e815482ef44849b4726a23bc454523e33c",
+  "packages/axioma_tax/test/unit/payer_state_test.dart": "44971e36796c631aec0163b3ba414050fb8745436dbdee197e4edfcabcc413c5",
+  "packages/axioma_data/lib/axioma_data.dart": "04deec7b12433a25df3e5a202ac4c4248cec3d309d60a5be599eaec170f42485",
+  "packages/axioma_data/lib/src/db/axioma_database.dart": "fd861b9576f2608a836b6e8fc313fd0823caf55866acd5344c23fe30814dd2a8",
+  "packages/axioma_data/lib/src/tenancy/org_data_access.dart": "97fa6a44d7da658311062f7d5d3f2c8ceb8d6304754e1417bbc3b23d0ccb4c6f",
+  "packages/axioma_tax/lib/axioma_tax.dart": "3258a764db601f76b78a1a046356c342b2445f47f57ddbba1a2e84c0dea98cdd",
+  "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart": "fc7c7fe03f5b18301f965da77ddbc93d0757aefaa830bfe943c4ffaa9b45e423",
+  "packages/axioma_tax/pubspec.yaml": "2bb193c51f50b419be83e145495f7e5dbc9c0be8863faec43e3871472e507a8e"
+}

@@ -1,0 +1,24 @@
+{
+  "purpose": "P6.3 prerequisite diagnostic only; not GREEN evidence",
+  "existingRoundingRetroCatchUpMinor": 15,
+  "payerStateColumns": {
+    "id": "text",
+    "org_id": "text",
+    "created_at": "int64",
+    "party_id": "text",
+    "metric_key": "text",
+    "period_year": "int64",
+    "as_of": "text",
+    "value_minor": "int64",
+    "value_nano": "int64",
+    "source_watermark": "int64",
+    "rebuilt_at": "int64"
+  },
+  "existingProjectionFactory": true,
+  "existingProjectionStores": "sys_projection_state.state (canonical JSON)",
+  "existingProjectionWritesPayerState": false,
+  "existingTenantPayerStatePort": false,
+  "existingTenantTaxPort": "taxCalculations: append/read headers and steps only",
+  "authorizedByD54": "exact rawDecimal representation in projection/storage",
+  "additionalBoundary": "new public tenant storage port for tax_payer_state"
+}

@@ -1,0 +1,133 @@
+00:00 +0: loading packages/axioma_tax/test/unit/payer_state_storage_test.dart
+Warning: Tags were used that weren't specified in dart_test.yaml.
+  sqlite was used in the group "payer_state storage SQLite"
+  pg was used in the group "payer_state storage PG"
+
+00:00 +0: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +0 -1: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -1: payer_state storage SQLite organizations, retro year, exact raw precision and competing builds
+00:00 +0 -2: payer_state storage SQLite organizations, retro year, exact raw precision and competing builds [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -2: payer_state storage SQLite foreign-party FK failure rolls back rows AND advanced checkpoint
+00:00 +0 -3: payer_state storage SQLite foreign-party FK failure rolls back rows AND advanced checkpoint [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -3: payer_state storage SQLite incomplete, reordered and foreign journal reads fail closed
+00:00 +0 -4: payer_state storage SQLite incomplete, reordered and foreign journal reads fail closed [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -4: payer_state storage SQLite replace validates duplicate buckets, exact denomination and fields
+00:00 +0 -5: payer_state storage SQLite replace validates duplicate buckets, exact denomination and fields [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -5: payer_state storage SQLite forward raw-column migration preserves history and rebuilds legacy raw
+00:00 +0 -6: payer_state storage SQLite forward raw-column migration preserves history and rebuilds legacy raw [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -6: payer_state storage PG exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +0 -7: payer_state storage PG exact atomic pair, duplicate catch-up, restart and T-15 rebuild [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -7: payer_state storage PG organizations, retro year, exact raw precision and competing builds
+00:00 +0 -8: payer_state storage PG organizations, retro year, exact raw precision and competing builds [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -8: payer_state storage PG foreign-party FK failure rolls back rows AND advanced checkpoint
+00:00 +0 -9: payer_state storage PG foreign-party FK failure rolls back rows AND advanced checkpoint [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -9: payer_state storage PG incomplete, reordered and foreign journal reads fail closed
+00:00 +0 -10: payer_state storage PG incomplete, reordered and foreign journal reads fail closed [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:00 +0 -10: payer_state storage PG replace validates duplicate buckets, exact denomination and fields
+00:01 +0 -11: payer_state storage PG replace validates duplicate buckets, exact denomination and fields [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:01 +0 -11: payer_state storage PG forward raw-column migration preserves history and rebuilds legacy raw
+00:01 +0 -12: payer_state storage PG forward raw-column migration preserves history and rebuilds legacy raw [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:01 +0 -12: payer_state storage PG independent connections serialize checkpoint and materialization
+00:01 +0 -13: payer_state storage PG independent connections serialize checkpoint and materialization [E]
+  Bad state: Temporal content must use supersede
+  package:axioma_data/src/schema/ddl_policy.dart 158:11              DdlPolicy.validateComposition
+  package:axioma_data/src/db/axioma_database.dart 62:23              AxiomaDatabase.compose
+  packages/axioma_data/test/support/harness.dart 85:38               Fixture.open
+  ===== asynchronous gap ===========================
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart 54:14  main.<fn>.<fn>
+  
+00:01 +0 -13: Some tests failed.
+
+Failing tests:
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart: payer_state storage PG exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart: payer_state storage PG foreign-party FK failure rolls back rows AND advanced checkpoint
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart: payer_state storage PG forward raw-column migration preserves history and rebuilds legacy raw
+  packages/axioma_tax/test/unit/payer_state_storage_test.dart: payer_state storage PG incomplete, reordered and foreign journal reads fail closed
+  ... and 9 more
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

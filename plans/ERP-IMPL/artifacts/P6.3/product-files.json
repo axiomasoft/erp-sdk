@@ -1,0 +1,19 @@
+[
+  "docs/adr/ADR-105.md",
+  "packages/axioma_data/lib/src/repositories/tax_payer_state.dart",
+  "packages/axioma_data/test/tax_content/payer_state_access_test.dart",
+  "packages/axioma_data/test/tax_content/payer_state_support.dart",
+  "packages/axioma_tax/lib/src/application/payer_state.dart",
+  "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart",
+  "packages/axioma_tax/test/property/payer_state_rebuild_test.dart",
+  "packages/axioma_tax/test/property/rounding_property_test.dart",
+  "packages/axioma_tax/test/support/payer_state.dart",
+  "packages/axioma_tax/test/unit/payer_state_storage_test.dart",
+  "packages/axioma_tax/test/unit/payer_state_test.dart",
+  "packages/axioma_data/lib/axioma_data.dart",
+  "packages/axioma_data/lib/src/db/axioma_database.dart",
+  "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+  "packages/axioma_tax/lib/axioma_tax.dart",
+  "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart",
+  "packages/axioma_tax/pubspec.yaml"
+]
