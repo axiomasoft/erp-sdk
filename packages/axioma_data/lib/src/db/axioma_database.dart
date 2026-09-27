@@ -9,6 +9,7 @@ import 'package:axioma_data/src/ext/index_generator.dart';
 import 'package:axioma_data/src/migrations/migration_plan.dart';
 import 'package:axioma_data/src/rls/policy_sql.dart';
 import 'package:axioma_data/src/schema/ddl_policy.dart';
+import 'package:axioma_data/src/schema/modules/ref_schema.dart';
 import 'package:axioma_data/src/schema/schema_module.dart';
 import 'package:axioma_data/src/temporal/temporal_errors.dart';
 import 'package:axioma_data/src/temporal/temporal_repository.dart';
@@ -25,6 +26,7 @@ part '../ext/settings_repository.dart';
 part '../migrations/plugin_migrator.dart';
 part '../projections/projection_builder.dart';
 part '../repositories/repositories.dart';
+part '../repositories/tax_content.dart';
 part '../reporting/metric_registry.dart';
 part '../reporting/query_compiler.dart';
 part '../reporting/semantic_query.dart';
@@ -36,6 +38,7 @@ part '../temporal/drift_temporal_repository.dart';
 part '../tenancy/org_data_access.dart';
 part 'connection/connect.dart';
 part 'dialect/data_dialect.dart';
+part 'dialect/tax_content_dialect.dart';
 part 'dialect/ext_dialect.dart';
 part 'dialect/temporal_dialect.dart';
 
@@ -162,6 +165,23 @@ final class AxiomaDatabase {
   /// A temporal batch must address one business key; different keys belong
   /// in separate transactions to avoid cross-key advisory-lock deadlocks.
   Future<T> transaction<T>(Future<T> Function() body) => _db.transaction(body);
+
+  /// Reads immutable global tax content without exposing tables or SQL.
+  TaxContentReader taxContent() => TaxContentReader._(_db);
+
+  /// Captures one repeatable content snapshot, including temporal repositories.
+  /// Must be the outermost transaction; the callback must only read content.
+  Future<T> taxContentSnapshot<T>(Future<T> Function() body) {
+    // Drift exposes transaction identity only through resolvedEngine.
+    // ignore: invalid_use_of_internal_member
+    if (!identical(_db.resolvedEngine, _db)) {
+      throw StateError('Content snapshot requires an outer transaction');
+    }
+    return _db.transaction(() async {
+      await _TaxContentDialect(_db).beginSnapshot();
+      return body();
+    });
+  }
 
   /// Closes the executor before releasing its instance lock.
   Future<void> close() async {

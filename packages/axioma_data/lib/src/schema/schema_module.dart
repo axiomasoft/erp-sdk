@@ -234,3 +234,21 @@ final class UpgradeExtRegistry extends SchemaChange {
   /// Never invents temporal validity for legacy declarations.
   const UpgradeExtRegistry();
 }
+
+/// Replaces only empty legacy tax reference scaffolds during host deployment.
+/// Populated legacy references require an explicit historical data mapping.
+final class UpgradeTaxReferences extends SchemaChange {
+  /// Keeps the set of affected tables fixed and auditable.
+  const UpgradeTaxReferences();
+
+  /// Reference tables transferred to the tax module's declarations.
+  static const tables = {
+    'ref_jurisdiction',
+    'ref_activity_set',
+    'ref_activity_set_item',
+    'ref_index_coefficient',
+    'ref_legal_source',
+    'ref_production_calendar',
+    'ref_working_week',
+  };
+}

@@ -91,7 +91,7 @@ final class _DataDialect {
     if (changes.isEmpty) throw StateError('Missing upgrade from $from to $to');
     final sqliteRebuild =
         db.executor.dialect == SqlDialect.sqlite &&
-        changes.any((c) => c is CreateExtIndex);
+        changes.any((c) => c is CreateExtIndex || c is UpgradeTaxReferences);
     if (sqliteRebuild) {
       // FK toggles precede the outer transaction; inside it they are no-ops.
       await db.customStatement('PRAGMA foreign_keys = OFF');
@@ -100,6 +100,9 @@ final class _DataDialect {
       await db.transaction(() async {
         for (final operation in changes) {
           await change(operation);
+        }
+        if (changes.any((c) => c is UpgradeTaxReferences)) {
+          await beforeOpen(db._catalog.values, manageSchema: true);
         }
         if (sqliteRebuild &&
             (await db.customSelect('PRAGMA foreign_key_check').get())
@@ -117,6 +120,8 @@ final class _DataDialect {
 
   Future<void> change(SchemaChange operation) async {
     switch (operation) {
+      case UpgradeTaxReferences():
+        await _TaxContentDialect(db).upgradeReferences();
       case UpgradeExtRegistry():
         final existing = await db
             .customSelect('SELECT 1 FROM ext_field_def LIMIT 1')

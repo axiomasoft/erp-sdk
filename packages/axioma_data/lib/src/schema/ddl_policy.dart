@@ -164,6 +164,7 @@ final class DdlPolicy {
             CreateTable(:final table) => table.name,
             CreateExtIndex(:final index) => index.entity,
             UpgradeExtRegistry() => 'ext_field_def',
+            UpgradeTaxReferences() => 'ref_jurisdiction',
             AddColumn(:final table) || CreateIndex(:final table) => table,
           };
           identifier(target);
@@ -171,6 +172,11 @@ final class DdlPolicy {
             throw StateError('Migration targets another module namespace');
           }
           switch (change) {
+            case UpgradeTaxReferences():
+              if (!UpgradeTaxReferences.tables.every(tables.containsKey) ||
+                  tables['ref_jurisdiction']!.temporalKey.isEmpty) {
+                throw StateError('Missing tax reference declarations');
+              }
             case UpgradeExtRegistry():
               if (tables['ext_field_def']?.temporalKey.isEmpty ?? true) {
                 throw StateError('Missing versioned registry declaration');
@@ -256,6 +262,7 @@ final class DdlPolicy {
       CreateTable(:final table) => table.name,
       CreateExtIndex(:final index) => index.entity,
       UpgradeExtRegistry() => 'ext_field_def',
+      UpgradeTaxReferences() => 'ref_jurisdiction',
 
       AddColumn(:final table) || CreateIndex(:final table) => table,
     };
@@ -269,7 +276,7 @@ final class DdlPolicy {
       throw StateError('Runtime DDL on core forbidden');
     }
     switch (change) {
-      case CreateExtIndex() || UpgradeExtRegistry():
+      case CreateExtIndex() || UpgradeExtRegistry() || UpgradeTaxReferences():
         throw StateError('Ext indexes belong to host deployments');
       case CreateTable(:final table):
         if (!table.tenant) {
