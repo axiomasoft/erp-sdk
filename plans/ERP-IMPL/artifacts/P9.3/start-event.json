@@ -1,0 +1,55 @@
+{
+  "actor": "gpt-6-sol/high",
+  "attempt": 1,
+  "batch_receipt": {
+    "batch_id": "solo",
+    "completed_prefix": [],
+    "handoff_digest": "32a72ccf7bce40fb8ab969194687bafb58f073b4ff8f90af190ae0a7893bd9be",
+    "invocation_digest": "5c956cf8038734b4ffc320eb230846a2f7179cc8cf8d06ee4d6cfe10cc02f6d5",
+    "membership": [
+      "P9.3"
+    ],
+    "routing_digest": "b7e133fa47a13f16fd1442569655eba09ffbd744aed5f29b484029df80efc5a5",
+    "schema_version": "batch-receipt/v1",
+    "spec_digest": "befadda06ca397a2543ae31e76a056aac89d5d0cae337c41e39910ba1e845b28",
+    "stop_disposition": "continue"
+  },
+  "command": "plan-run",
+  "cost_usd": null,
+  "decision": {
+    "action": "route-bound",
+    "recovered": true,
+    "route_receipt": {
+      "attempt": 1,
+      "evidence": {
+        "cwd": "/home/vostrikov/projects/packages/erp-sdk",
+        "effort": "high",
+        "invocation": "$ task:plan-run ERP-IMPL P9.3",
+        "model": "gpt-6-sol",
+        "model_class": "implementation",
+        "source": "provider-thread-state",
+        "source_version": "codex-turn-context-v1",
+        "thread_id": "01a0e97d-d312-7871-bd32-b90904ab0c45",
+        "ts": "2026-09-28T19:30:11Z"
+      },
+      "item_id": "P9.3",
+      "plan_id": "ERP-IMPL",
+      "run_id": "6abcd190535ac594ddb2de29225e13e2ed82a34e031d70b80618fe279fc32249",
+      "schema_version": "route-run-receipt/v1",
+      "session_id": "01a0e97d-d312-7871-bd32-b90904ab0c45"
+    },
+    "scope_class": "run",
+    "signal_class": "route",
+    "terminal": false
+  },
+  "duration_ms": null,
+  "friction": [],
+  "item_id": "P9.3",
+  "note": null,
+  "num_turns": null,
+  "plan_id": "ERP-IMPL",
+  "result": "in-progress",
+  "run_id": "6abcd190535ac594ddb2de29225e13e2ed82a34e031d70b80618fe279fc32249",
+  "session_id": "01a0e97d-d312-7871-bd32-b90904ab0c45",
+  "ts": "2026-09-28T19:30:24Z"
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "p93-native-grok-proof-recheck/v1",
+  "checks": [
+    {
+      "request": "grok",
+      "source_database": "/home/vostrikov/.cursor/chats/98edb9246e4caf35a2523d2793320f58/0fca62e0-50c1-4178-a43f-37e7ad8b725e/store.db",
+      "session_id": "0fca62e0-50c1-4178-a43f-37e7ad8b725e",
+      "native_assistant_records_checked": 83,
+      "read_only_operations_checked": 320,
+      "proof_sha256": "ea9c26802a07d75d11e7d9c75741e2f281768a53154d710268be1d36727ae218",
+      "verdict": "PASS"
+    },
+    {
+      "request": "grok-continue",
+      "source_database": "/home/vostrikov/.cursor/chats/98edb9246e4caf35a2523d2793320f58/0fca62e0-50c1-4178-a43f-37e7ad8b725e/store.db",
+      "session_id": "0fca62e0-50c1-4178-a43f-37e7ad8b725e",
+      "native_assistant_records_checked": 73,
+      "read_only_operations_checked": 266,
+      "proof_sha256": "003d370fb729185546fd93b14eeb936e19568f6a7ad5b2636f05eb8abda39ac5",
+      "verdict": "PASS"
+    },
+    {
+      "request": "grok-coverage",
+      "source_database": "/home/vostrikov/.cursor/chats/98edb9246e4caf35a2523d2793320f58/0fca62e0-50c1-4178-a43f-37e7ad8b725e/store.db",
+      "session_id": "0fca62e0-50c1-4178-a43f-37e7ad8b725e",
+      "native_assistant_records_checked": 83,
+      "read_only_operations_checked": 320,
+      "proof_sha256": "c096b4973bc23a6fd58ae225b63012298d3e8cbce5dc21c4115364f5879343ef",
+      "verdict": "PASS"
+    },
+    {
+      "request": "grok-recheck",
+      "source_database": "/home/vostrikov/.cursor/chats/98edb9246e4caf35a2523d2793320f58/0fca62e0-50c1-4178-a43f-37e7ad8b725e/store.db",
+      "session_id": "0fca62e0-50c1-4178-a43f-37e7ad8b725e",
+      "native_assistant_records_checked": 93,
+      "read_only_operations_checked": 369,
+      "proof_sha256": "d1af8505d79e7984a9eed2c73617e69f3f7a9b3eb057702a9b3ceeda3395c811",
+      "verdict": "PASS"
+    }
+  ],
+  "method": "read-only native Cursor metadata, exact prompts, blob hashes and tool arguments; no new model call"
+}

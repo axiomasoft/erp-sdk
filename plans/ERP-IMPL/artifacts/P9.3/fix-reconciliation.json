@@ -1,0 +1,1303 @@
+{
+  "schema_version": "p93-fix-reconciliation/v1",
+  "entries": [
+    {
+      "producer": "P9.1",
+      "path": "pubspec.yaml",
+      "findings": [
+        "F001",
+        "F002",
+        "F009"
+      ],
+      "checks": [
+        {
+          "id": "aligned-resolve",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "lint-tests",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "unit-before",
+          "exit_code": 1
+        },
+        {
+          "id": "sqlite-before",
+          "exit_code": 1
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "2edeed9cbee206d251e824e967ccca96d77388341479b54da805f41641064daf",
+      "after_sha256": "b0ecbc4c8b5ff6c162c813464091b57570b01a15bbf50ff2d908a85adceac75a",
+      "current_sha256": "b0ecbc4c8b5ff6c162c813464091b57570b01a15bbf50ff2d908a85adceac75a",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "pubspec.lock",
+      "findings": [
+        "F001"
+      ],
+      "checks": [
+        {
+          "id": "aligned-resolve",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "lint-tests",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "fe29099495402550b6ae9512ad65512285ae8c08457e55ae91e70a9ae23a1406",
+      "after_sha256": "4e60d7c283ab42239475075847865b9d12fdf2f7611ebe2ac885e05825dd3c2b",
+      "current_sha256": "4e60d7c283ab42239475075847865b9d12fdf2f7611ebe2ac885e05825dd3c2b",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "contracts/axioma_contracts/pubspec.yaml",
+      "findings": [
+        "F001"
+      ],
+      "checks": [
+        {
+          "id": "aligned-resolve",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "lint-tests",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "57a2ae0b0caa4e9c693b44ca5da1263b66ddce9744fa8210cb6f3e3d9ac6c617",
+      "after_sha256": "9f658ae26f50fa02eec9123e13dce542540ad686bfef8463253434919cdc5bb0",
+      "current_sha256": "9f658ae26f50fa02eec9123e13dce542540ad686bfef8463253434919cdc5bb0",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "contracts/axioma_cli/pubspec.yaml",
+      "findings": [
+        "F001"
+      ],
+      "checks": [
+        {
+          "id": "aligned-resolve",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "lint-tests",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "0ab45a5f137a4f99da14773aa0e70056c5d0c8c530c3e5f340dc36e1ddd6aa47",
+      "after_sha256": "afb29d0ef3bbd6c3a0874e8927f9c7f60be1ba025487230de729ac32a3faf987",
+      "current_sha256": "75e076accd52005cf8e21dc3d4700aa01c2a81ea427d372c45a99d137038f606",
+      "disposition": "superseded-by-P9.2-G-5-comment"
+    },
+    {
+      "producer": "P9.1",
+      "path": ".github/workflows/ci.yaml",
+      "findings": [
+        "F001",
+        "F002"
+      ],
+      "checks": [
+        {
+          "id": "aligned-resolve",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "lint-tests",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "unit-before",
+          "exit_code": 1
+        },
+        {
+          "id": "sqlite-before",
+          "exit_code": 1
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "cf8e62f904579238266b60a214d6a63b834b48309849755e3589bb13aa8ed5f7",
+      "after_sha256": "da9ab88ce4324937a9371f1a1c2296b073afa27deddf141fd2cc99157dc7abe4",
+      "current_sha256": "da9ab88ce4324937a9371f1a1c2296b073afa27deddf141fd2cc99157dc7abe4",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": ".github/workflows/golden_tax.yaml",
+      "findings": [
+        "F001"
+      ],
+      "checks": [
+        {
+          "id": "aligned-resolve",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "lint-tests",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "e16ebb479dd260e61b4762fc64d3fdcc7cec199826230c72bcad699cf09e09ca",
+      "after_sha256": "b18e6b6020b83fb62c5a5db0bd944191bd6ddb2db8faf147fc94cee0b95d4af4",
+      "current_sha256": "b18e6b6020b83fb62c5a5db0bd944191bd6ddb2db8faf147fc94cee0b95d4af4",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart",
+      "findings": [
+        "F003"
+      ],
+      "checks": [
+        {
+          "id": "idempotency-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "core-boundaries-final",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "60b93401ffb793b3a8b21bffa5c91498a7598d000c9887d91bc443ab1660277d",
+      "after_sha256": "e0a6d01fda619f9d9b69a098f7a5108ba87a2e53ce9ad50c51125015110dc531",
+      "current_sha256": "e0a6d01fda619f9d9b69a098f7a5108ba87a2e53ce9ad50c51125015110dc531",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_core/test/unit/middleware_chain_test.dart",
+      "findings": [
+        "F003"
+      ],
+      "checks": [
+        {
+          "id": "idempotency-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "core-boundaries-final",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "57182f96f7a15692f14e01ce7907bee30e9752f0d87e56826dbe6e6cef1f7a55",
+      "after_sha256": "23f2d38e0b556f88e1ae47a6462155738c7304428c44687f78732bd01a0ffc5e",
+      "current_sha256": "23f2d38e0b556f88e1ae47a6462155738c7304428c44687f78732bd01a0ffc5e",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "contracts/axioma_cli/test/cli_test.dart",
+      "findings": [
+        "F004"
+      ],
+      "checks": [
+        {
+          "id": "unit-stable",
+          "exit_code": 1
+        },
+        {
+          "id": "coverage-events-fixed",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "da570bfdeaa03eabc18853f412fcc4ee6d0634ff57998e12a6e36b0f2a335f90",
+      "after_sha256": "8495993d01875ab04ac0ba5248047eae8f6f8ca97bb4e07d9146300fed446b35",
+      "current_sha256": "8495993d01875ab04ac0ba5248047eae8f6f8ca97bb4e07d9146300fed446b35",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_authz/test/pdp_test.dart",
+      "findings": [
+        "F004"
+      ],
+      "checks": [
+        {
+          "id": "unit-stable",
+          "exit_code": 1
+        },
+        {
+          "id": "coverage-events-fixed",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "4f2af21158371b571e8e607fda454ad2ac2cf54bb705d3da0812b06e3960586f",
+      "after_sha256": "6d0d32345b0fe8df55467f32a1dc61d884c44dd59f81b1240d3904ce786e7716",
+      "current_sha256": "6d0d32345b0fe8df55467f32a1dc61d884c44dd59f81b1240d3904ce786e7716",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart",
+      "findings": [
+        "F004"
+      ],
+      "checks": [
+        {
+          "id": "unit-stable",
+          "exit_code": 1
+        },
+        {
+          "id": "coverage-events-fixed",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "20e4f0e54e650a378e01b0a478bb800e785a2cf78fcc19d8373431570f4bab01",
+      "after_sha256": "3f7ce5cb5c6344b1d0a1521c7f34948101ca466f046670363e09a0c2280ac776",
+      "current_sha256": "3f7ce5cb5c6344b1d0a1521c7f34948101ca466f046670363e09a0c2280ac776",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart",
+      "findings": [
+        "F004"
+      ],
+      "checks": [
+        {
+          "id": "unit-stable",
+          "exit_code": 1
+        },
+        {
+          "id": "coverage-events-fixed",
+          "exit_code": 1
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "1ab3104312ee21ecf9b0063fcb15f15eaf8dc3b543c958e49e43157111d2fb6b",
+      "after_sha256": "7adc401625223ab0a142c9c28126f77162a0560b622dcc0f4e7af193060e7b95",
+      "current_sha256": "7adc401625223ab0a142c9c28126f77162a0560b622dcc0f4e7af193060e7b95",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": ".github/workflows/api_diff.yaml",
+      "findings": [
+        "F005"
+      ],
+      "checks": [
+        {
+          "id": "cli-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "api-diff",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "21cb8898cb84f3d6ab907622c343353d0a7066fdb407940da5a986d68d846b9c",
+      "after_sha256": "819664039e06806a04ba8012d17416d7a9c6c0601603e9d7af6acd3b62189650",
+      "current_sha256": "819664039e06806a04ba8012d17416d7a9c6c0601603e9d7af6acd3b62189650",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "tool/api_diff.dart",
+      "findings": [
+        "F005"
+      ],
+      "checks": [
+        {
+          "id": "cli-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "api-diff",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "300a571805112687c4b46bb1ac6cbf75e6ff8ca03ca70a637de3edf8c4af0a70",
+      "current_sha256": "300a571805112687c4b46bb1ac6cbf75e6ff8ca03ca70a637de3edf8c4af0a70",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "tools/api_baselines/axioma_cli-0.1.0.json",
+      "findings": [
+        "F005"
+      ],
+      "checks": [
+        {
+          "id": "cli-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "api-diff",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "6d53564ea0b5297a58c196e095e62981c54163595e5e08fc3ef8e70452f6c1b8",
+      "after_sha256": "ad74770a15e07a65e10ba3e1109c9e7308fa7042c9bc346d2c47fe807091443e",
+      "current_sha256": "ad74770a15e07a65e10ba3e1109c9e7308fa7042c9bc346d2c47fe807091443e",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "tools/api_baselines/axioma_contracts-0.1.0.json",
+      "findings": [
+        "F005"
+      ],
+      "checks": [
+        {
+          "id": "cli-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "api-diff",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "824002cc2f8713e44d707ad8d8bfa81fcc8e11603174199af1af19d40f033059",
+      "after_sha256": "4a78624c2e1ef9dd9fa6fb2b78389ecc367f452c191a278762566f1517d060b3",
+      "current_sha256": "4a78624c2e1ef9dd9fa6fb2b78389ecc367f452c191a278762566f1517d060b3",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "tools/api_baselines/index.json",
+      "findings": [
+        "F005"
+      ],
+      "checks": [
+        {
+          "id": "cli-red-clean",
+          "exit_code": 1
+        },
+        {
+          "id": "api-diff",
+          "exit_code": 0
+        },
+        {
+          "id": "api-extraction",
+          "exit_code": 0
+        },
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "actionlint",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "47951bd9acd47e28d9d9fb02a1ef9b3f63520ec50350aacc6ac62e2b1a293656",
+      "after_sha256": "edee1603ae90f036a857f1d0e50cb48bc468ace5737d26af59f2d6fc88aad50c",
+      "current_sha256": "edee1603ae90f036a857f1d0e50cb48bc468ace5737d26af59f2d6fc88aad50c",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_core/lib/src/di/providers.dart",
+      "findings": [
+        "F006"
+      ],
+      "checks": [
+        {
+          "id": "core-composition-final",
+          "exit_code": 1
+        },
+        {
+          "id": "core-composition-green",
+          "exit_code": 0
+        },
+        {
+          "id": "core-boundaries-final",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "8ef0c06d70f1f20d33dbc420d98c387665583f90adb2e0eeae6dd829b93d1374",
+      "after_sha256": "29b95d1eba6f2ca43100f4f91abd534cdf7ec8e0a1bf2a18a9f527b0383b47da",
+      "current_sha256": "29b95d1eba6f2ca43100f4f91abd534cdf7ec8e0a1bf2a18a9f527b0383b47da",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_core/test/unit/composition_root_test.dart",
+      "findings": [
+        "F006",
+        "F007"
+      ],
+      "checks": [
+        {
+          "id": "core-composition-final",
+          "exit_code": 1
+        },
+        {
+          "id": "core-composition-green",
+          "exit_code": 0
+        },
+        {
+          "id": "core-boundaries-final",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        },
+        {
+          "id": "coverage-events",
+          "exit_code": 1
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "8c52be234cb445224fa37e04505cf92b9d9924a48580bc6cae79d53dafc25f31",
+      "current_sha256": "8c52be234cb445224fa37e04505cf92b9d9924a48580bc6cae79d53dafc25f31",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_events/tool/check_coverage.sh",
+      "findings": [
+        "F007"
+      ],
+      "checks": [
+        {
+          "id": "coverage-events",
+          "exit_code": 1
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        },
+        {
+          "id": "core-boundaries-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "e43d71fd5630e6f54d879937f1c3dc8ae59ec2b05d350535006b93dc53d5da0d",
+      "after_sha256": "fa7dfb18513d0a5f9739c399a0c1e8cd9cc4ce5bd52f70e60e0eee12c9c6da11",
+      "current_sha256": "fa7dfb18513d0a5f9739c399a0c1e8cd9cc4ce5bd52f70e60e0eee12c9c6da11",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_utils/tool/check_coverage.sh",
+      "findings": [
+        "F007"
+      ],
+      "checks": [
+        {
+          "id": "coverage-events",
+          "exit_code": 1
+        },
+        {
+          "id": "coverage-final",
+          "exit_code": 0
+        },
+        {
+          "id": "core-boundaries-final",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "7a32256f23d7d236b9a18921b66d6b64f11c8e1c3588e570540a08725d504c7e",
+      "after_sha256": "145413e59e69a29e41dafe110d9468756f6c3a4bba4f34e1bce879c5564e923f",
+      "current_sha256": "145413e59e69a29e41dafe110d9468756f6c3a4bba4f34e1bce879c5564e923f",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "tools/perf/bin/run.dart",
+      "findings": [
+        "F008"
+      ],
+      "checks": [
+        {
+          "id": "reporting-perf-fixed",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "a7294bfc6abe9afd9faa959ad6a218bf248a6f5ac23f646fb04ab56806c2717f",
+      "after_sha256": "2f65ba89fada331db07531c2ec530239ccb32fe139d34bfdc2d79c87e5cdfa60",
+      "current_sha256": "2f65ba89fada331db07531c2ec530239ccb32fe139d34bfdc2d79c87e5cdfa60",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_authz/test/storage_test.dart",
+      "findings": [
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "critical-coverage",
+          "exit_code": 1
+        },
+        {
+          "id": "critical-coverage-merged-2",
+          "exit_code": 1
+        },
+        {
+          "id": "authz-control-plane",
+          "exit_code": 0
+        },
+        {
+          "id": "finance-fx-policy",
+          "exit_code": 0
+        },
+        {
+          "id": "fiscal-native-boundary-green",
+          "exit_code": 0
+        },
+        {
+          "id": "late-tests-final",
+          "exit_code": 0
+        },
+        {
+          "id": "late-analysis-final",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "560dbca6ad911d431dc3c187cde09ffa8519cea3d9fbf78413efb7b09d449808",
+      "after_sha256": "4df059ac338ef44b7416a0cf69ab620926914842325894ab1c0bdef7707ec4c6",
+      "current_sha256": "4df059ac338ef44b7416a0cf69ab620926914842325894ab1c0bdef7707ec4c6",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_authz/test/builtin_bootstrap_test.dart",
+      "findings": [
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "critical-coverage",
+          "exit_code": 1
+        },
+        {
+          "id": "critical-coverage-merged-2",
+          "exit_code": 1
+        },
+        {
+          "id": "authz-control-plane",
+          "exit_code": 0
+        },
+        {
+          "id": "finance-fx-policy",
+          "exit_code": 0
+        },
+        {
+          "id": "fiscal-native-boundary-green",
+          "exit_code": 0
+        },
+        {
+          "id": "late-tests-final",
+          "exit_code": 0
+        },
+        {
+          "id": "late-analysis-final",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "fb2b62883e3bf00a15bb0d4f11111419152fdcd14f7da0ee7280d3c79839f5d1",
+      "current_sha256": "fb2b62883e3bf00a15bb0d4f11111419152fdcd14f7da0ee7280d3c79839f5d1",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_finance/test/fx_policy_test.dart",
+      "findings": [
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "critical-coverage",
+          "exit_code": 1
+        },
+        {
+          "id": "critical-coverage-merged-2",
+          "exit_code": 1
+        },
+        {
+          "id": "authz-control-plane",
+          "exit_code": 0
+        },
+        {
+          "id": "finance-fx-policy",
+          "exit_code": 0
+        },
+        {
+          "id": "fiscal-native-boundary-green",
+          "exit_code": 0
+        },
+        {
+          "id": "late-tests-final",
+          "exit_code": 0
+        },
+        {
+          "id": "late-analysis-final",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "c8b52d8b459faac33c429018d2a3f02a79d04b768264ba92fd8182f0b5122240",
+      "current_sha256": "c8b52d8b459faac33c429018d2a3f02a79d04b768264ba92fd8182f0b5122240",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_fiscal/test/integration/atol_marking_test.dart",
+      "findings": [
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "critical-coverage",
+          "exit_code": 1
+        },
+        {
+          "id": "critical-coverage-merged-2",
+          "exit_code": 1
+        },
+        {
+          "id": "authz-control-plane",
+          "exit_code": 0
+        },
+        {
+          "id": "finance-fx-policy",
+          "exit_code": 0
+        },
+        {
+          "id": "fiscal-native-boundary-green",
+          "exit_code": 0
+        },
+        {
+          "id": "late-tests-final",
+          "exit_code": 0
+        },
+        {
+          "id": "late-analysis-final",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "f399ddd4c3d407be89ccaaffe227460013e049048f66ccfe98dca9b92f68599f",
+      "after_sha256": "13c05208125b5b4776391f4f3eaeb79eade2db784b575a343740cfd9bf6620a9",
+      "current_sha256": "13c05208125b5b4776391f4f3eaeb79eade2db784b575a343740cfd9bf6620a9",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_fiscal/test/integration/atol_synthetic_abi_test.dart",
+      "findings": [
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "critical-coverage",
+          "exit_code": 1
+        },
+        {
+          "id": "critical-coverage-merged-2",
+          "exit_code": 1
+        },
+        {
+          "id": "authz-control-plane",
+          "exit_code": 0
+        },
+        {
+          "id": "finance-fx-policy",
+          "exit_code": 0
+        },
+        {
+          "id": "fiscal-native-boundary-green",
+          "exit_code": 0
+        },
+        {
+          "id": "late-tests-final",
+          "exit_code": 0
+        },
+        {
+          "id": "late-analysis-final",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "9832a89ebc18ae02a13c444397d78963f937463790c469989e7f5d1bedaf87bd",
+      "current_sha256": "9832a89ebc18ae02a13c444397d78963f937463790c469989e7f5d1bedaf87bd",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "packages/axioma_fiscal/test/fixtures/synthetic_atol.c",
+      "findings": [
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "critical-coverage",
+          "exit_code": 1
+        },
+        {
+          "id": "critical-coverage-merged-2",
+          "exit_code": 1
+        },
+        {
+          "id": "authz-control-plane",
+          "exit_code": 0
+        },
+        {
+          "id": "finance-fx-policy",
+          "exit_code": 0
+        },
+        {
+          "id": "fiscal-native-boundary-green",
+          "exit_code": 0
+        },
+        {
+          "id": "late-tests-final",
+          "exit_code": 0
+        },
+        {
+          "id": "late-analysis-final",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "dfc6d7965d37e4395c9f41b0f7db8aa3cd37085649c4b1fc10102037072a1abb",
+      "current_sha256": "dfc6d7965d37e4395c9f41b0f7db8aa3cd37085649c4b1fc10102037072a1abb",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "plans/ERP-IMPL/brief/01-refinements.md",
+      "findings": [
+        "F001"
+      ],
+      "checks": [
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        },
+        {
+          "id": "task-views-green",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": "c9c5affef5e8f0f28ff38435c9989bdd2f1f4d0e7faee109560784bacbbb9d40",
+      "after_sha256": "cd61556806743ff00121466986c3bea3c07d59c84511a1d1d501692900ba3272",
+      "current_sha256": "cd61556806743ff00121466986c3bea3c07d59c84511a1d1d501692900ba3272",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "plans/ERP-IMPL/decisions/D78-p91-compatible-stable-toolchain.md",
+      "findings": [
+        "F001"
+      ],
+      "checks": [
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        },
+        {
+          "id": "task-views-green",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "340d0f6fea91b53499fdc4fba8894df3d92457b643f437ae36589d0e18f9bc3b",
+      "current_sha256": "340d0f6fea91b53499fdc4fba8894df3d92457b643f437ae36589d0e18f9bc3b",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.1",
+      "path": "plans/ERP-IMPL/findings/P9.1-sol-audit.md",
+      "findings": [
+        "F001",
+        "F002",
+        "F003",
+        "F004",
+        "F005",
+        "F006",
+        "F007",
+        "F008",
+        "F009",
+        "F010"
+      ],
+      "checks": [
+        {
+          "id": "workspace-green",
+          "exit_code": 0
+        },
+        {
+          "id": "critical-coverage-passing",
+          "exit_code": 0
+        },
+        {
+          "id": "task-views-green",
+          "exit_code": 0
+        }
+      ],
+      "baseline_sha256": null,
+      "after_sha256": "e5cc3b4bd99ebd7e13583501fe6822fab038c344a517c29b4ee98046e3bd1f72",
+      "current_sha256": "e5cc3b4bd99ebd7e13583501fe6822fab038c344a517c29b4ee98046e3bd1f72",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.2",
+      "path": "packages/axioma_regcontent/lib/src/verify/tuf.dart",
+      "finding_ids": [
+        "G-2"
+      ],
+      "checks": [
+        "tuf-surrogate-green",
+        "tuf-canonical-existing",
+        "canonical-money-after"
+      ],
+      "before_sha256": "c54e098aeae84fc883d791c1d71bc278cf10dfe227366b053ac48f6951cc65b9",
+      "after_sha256": "df9946b624d0ce5da6da11d5a4eb373cb100210a9ecfdde0eae27f5572ab0956",
+      "current_sha256": "df9946b624d0ce5da6da11d5a4eb373cb100210a9ecfdde0eae27f5572ab0956",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.2",
+      "path": "packages/axioma_regcontent/test/tuf_canonical_test.dart",
+      "finding_ids": [
+        "G-2"
+      ],
+      "checks": [
+        "tuf-surrogate-green",
+        "tuf-canonical-existing",
+        "canonical-money-after"
+      ],
+      "before_sha256": null,
+      "after_sha256": "9ccc453b76c4bbcbea8eecf0f452c153564eb6d484c6d52e0d55347242398fcd",
+      "current_sha256": "9ccc453b76c4bbcbea8eecf0f452c153564eb6d484c6d52e0d55347242398fcd",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.2",
+      "path": "contracts/axioma_cli/pubspec.yaml",
+      "finding_ids": [
+        "G-5"
+      ],
+      "checks": [
+        "lane-format",
+        "lane-analyze",
+        "lane-deps-check"
+      ],
+      "before_sha256": "afb29d0ef3bbd6c3a0874e8927f9c7f60be1ba025487230de729ac32a3faf987",
+      "after_sha256": "75e076accd52005cf8e21dc3d4700aa01c2a81ea427d372c45a99d137038f606",
+      "current_sha256": "75e076accd52005cf8e21dc3d4700aa01c2a81ea427d372c45a99d137038f606",
+      "disposition": "unchanged"
+    },
+    {
+      "producer": "P9.2",
+      "path": "packages/axioma_mcp/pubspec.yaml",
+      "finding_ids": [
+        "G-5"
+      ],
+      "checks": [
+        "lane-format",
+        "lane-analyze",
+        "lane-deps-check"
+      ],
+      "before_sha256": "3e68b0708a14b27b39b122eb968682faab70ca2f207f51a200775c1c6ba0295e",
+      "after_sha256": "650f7113f0deebdbffe6373033fd44b39939fbcbfec181981e802b5a71604822",
+      "current_sha256": "650f7113f0deebdbffe6373033fd44b39939fbcbfec181981e802b5a71604822",
+      "disposition": "unchanged"
+    }
+  ],
+  "sol_findings": [
+    {
+      "id": "F001",
+      "files": [
+        "pubspec.yaml",
+        "pubspec.lock",
+        "contracts/axioma_contracts/pubspec.yaml",
+        "contracts/axioma_cli/pubspec.yaml",
+        ".github/workflows/ci.yaml",
+        ".github/workflows/golden_tax.yaml"
+      ],
+      "checks": [
+        "aligned-resolve",
+        "workspace-green",
+        "lint-tests",
+        "api-extraction"
+      ]
+    },
+    {
+      "id": "F002",
+      "files": [
+        "pubspec.yaml",
+        ".github/workflows/ci.yaml"
+      ],
+      "checks": [
+        "unit-before",
+        "sqlite-before",
+        "workspace-green",
+        "actionlint"
+      ]
+    },
+    {
+      "id": "F003",
+      "files": [
+        "packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart",
+        "packages/axioma_core/test/unit/middleware_chain_test.dart"
+      ],
+      "checks": [
+        "idempotency-red-clean",
+        "core-boundaries-final",
+        "workspace-green"
+      ]
+    },
+    {
+      "id": "F004",
+      "files": [
+        "contracts/axioma_cli/test/cli_test.dart",
+        "packages/axioma_authz/test/pdp_test.dart",
+        "packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart",
+        "packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart"
+      ],
+      "checks": [
+        "unit-stable",
+        "coverage-events-fixed",
+        "workspace-green",
+        "coverage-final"
+      ]
+    },
+    {
+      "id": "F005",
+      "files": [
+        ".github/workflows/api_diff.yaml",
+        "tool/api_diff.dart",
+        "tools/api_baselines/axioma_cli-0.1.0.json",
+        "tools/api_baselines/axioma_contracts-0.1.0.json",
+        "tools/api_baselines/index.json"
+      ],
+      "checks": [
+        "cli-red-clean",
+        "api-diff",
+        "api-extraction",
+        "workspace-green",
+        "actionlint"
+      ]
+    },
+    {
+      "id": "F006",
+      "files": [
+        "packages/axioma_core/lib/src/di/providers.dart",
+        "packages/axioma_core/test/unit/composition_root_test.dart"
+      ],
+      "checks": [
+        "core-composition-final",
+        "core-composition-green",
+        "core-boundaries-final",
+        "coverage-final"
+      ]
+    },
+    {
+      "id": "F007",
+      "files": [
+        "packages/axioma_events/tool/check_coverage.sh",
+        "packages/axioma_utils/tool/check_coverage.sh",
+        "packages/axioma_core/test/unit/composition_root_test.dart"
+      ],
+      "checks": [
+        "coverage-events",
+        "coverage-final",
+        "core-boundaries-final"
+      ]
+    },
+    {
+      "id": "F008",
+      "files": [
+        "tools/perf/bin/run.dart"
+      ],
+      "checks": [
+        "reporting-perf-fixed"
+      ]
+    },
+    {
+      "id": "F009",
+      "files": [
+        "pubspec.yaml"
+      ],
+      "checks": [
+        "workspace-green"
+      ]
+    },
+    {
+      "id": "F010",
+      "files": [
+        "packages/axioma_authz/test/storage_test.dart",
+        "packages/axioma_authz/test/builtin_bootstrap_test.dart",
+        "packages/axioma_finance/test/fx_policy_test.dart",
+        "packages/axioma_fiscal/test/integration/atol_marking_test.dart",
+        "packages/axioma_fiscal/test/integration/atol_synthetic_abi_test.dart",
+        "packages/axioma_fiscal/test/fixtures/synthetic_atol.c"
+      ],
+      "checks": [
+        "critical-coverage",
+        "critical-coverage-merged-2",
+        "authz-control-plane",
+        "finance-fx-policy",
+        "fiscal-native-boundary-green",
+        "late-tests-final",
+        "late-analysis-final",
+        "critical-coverage-passing"
+      ]
+    }
+  ],
+  "grok_findings": [
+    {
+      "id": "G-1",
+      "reported_severity": "Major",
+      "disposition": "rejected-false-positive",
+      "reason": "Native Dart 3.13.3 wraps signed int64. Existing M7 passes with exact MoneyOverflowError.value; BigInt.isValidInt rejects max+1.",
+      "evidence": [
+        "money-repro",
+        "canonical-money-before"
+      ],
+      "fix": null,
+      "P9.1_relation": "Sol P9.1 checked M7/native/Wasm; withdrawn Grok Major now agrees with that behavior. No Money change."
+    },
+    {
+      "id": "G-2",
+      "reported_severity": "Minor",
+      "disposition": "fixed",
+      "reason": "tufCanonical accepts malformed UTF-16. UTF-8 signing bytes collide with U+FFFD; targeted rejection regression fails.",
+      "evidence": [
+        "canonical-money-before",
+        "tuf-surrogate-red"
+      ],
+      "fixed_files": [
+        "packages/axioma_regcontent/lib/src/verify/tuf.dart",
+        "packages/axioma_regcontent/test/tuf_canonical_test.dart"
+      ],
+      "checks": [
+        "tuf-surrogate-green",
+        "tuf-canonical-existing",
+        "canonical-money-after"
+      ],
+      "P9.1_relation": "New independent finding; absent from P9.1 F001-F010."
+    },
+    {
+      "id": "G-3",
+      "reported_severity": "Minor",
+      "disposition": "rejected-contract-already-explicit",
+      "reason": "docs/contracts/finance-ledger.md explicitly requires functional balance and explicit balancing legs; transaction currency sums do not require balance under I1. Automatic FX residual distribution changes accepted semantics.",
+      "primary": [
+        "docs/contracts/finance-ledger.md",
+        "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "packages/axioma_finance/lib/src/application/ledger.dart"
+      ],
+      "fix": null,
+      "P9.1_relation": "Sol P9.1 FX/posting acceptance agrees with explicit host balancing legs; no new semantic policy accepted."
+    },
+    {
+      "id": "G-4",
+      "reported_severity": "Nit",
+      "disposition": "documented-historical-validation-limit",
+      "reason": "BEGIN IMMEDIATE occurs in the separate telemetry SQLite writer. Temporal supersede uses its accepted transaction/lock path; broad historic grep is not a runtime defect. P9.2 does not rewrite authored historical specs.",
+      "primary": [
+        "packages/axioma_data/lib/src/telemetry/ring_buffer.dart",
+        "packages/axioma_data/lib/src/repositories/drift_temporal_repository.dart"
+      ],
+      "fix": null,
+      "P9.1_relation": "Existing telemetry writer is confined to axioma_data; historical broad temporal grep differs from actual writer scope."
+    },
+    {
+      "id": "G-5",
+      "reported_severity": "Nit",
+      "disposition": "fixed",
+      "reason": "CLI manifest comment retains obsolete melos 7/custom_lint rationale. Update comment to accepted D39/D78 native lint graph.",
+      "fixed_files": [
+        "contracts/axioma_cli/pubspec.yaml",
+        "packages/axioma_mcp/pubspec.yaml"
+      ],
+      "checks": [
+        "lane-format",
+        "lane-analyze",
+        "lane-deps-check"
+      ],
+      "P9.1_relation": "Related to Sol F001/D78 toolchain reconciliation; only obsolete manifest comments remained."
+    }
+  ],
+  "material_unresolved_defects": [],
+  "product_changes_in_P9_3": []
+}

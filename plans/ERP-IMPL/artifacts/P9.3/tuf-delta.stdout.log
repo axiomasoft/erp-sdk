@@ -1,0 +1,17 @@
+00:00 +0: loading packages/axioma_regcontent/test/tuf_canonical_test.dart
+00:00 +0: packages/axioma_regcontent/test/tuf_canonical_test.dart: TUF rejects malformed UTF-16 in signed values and keys
+00:00 +1: packages/axioma_regcontent/test/tuf_canonical_test.dart: TUF preserves replacement characters and valid surrogate pairs
+00:00 +2: packages/axioma_regcontent/test/integration/client_test.dart: SQLite synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+00:00 +3: packages/axioma_regcontent/test/integration/client_test.dart: SQLite synthetic SDK tamper, expiry, mixed identity, unknown payload, incompatible lane never trusted
+00:00 +4: packages/axioma_regcontent/test/integration/client_test.dart: SQLite synthetic SDK golden failure rolls back rules/floors; failed append preserved separately
+00:00 +5: packages/axioma_regcontent/test/integration/client_test.dart: SQLite synthetic SDK old AND new root threshold, rotation, newer floor and rollback after restart
+00:00 +6: packages/axioma_regcontent/test/integration/client_test.dart: SQLite synthetic SDK idle scheduling and lapse preserve rules; N-1 and immutable identity
+00:00 +7: packages/axioma_regcontent/test/integration/client_test.dart: SQLite synthetic SDK append-only accepted log rejects mutation
+00:00 +8: packages/axioma_regcontent/test/integration/client_test.dart: PostgreSQL synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+00:01 +9: packages/axioma_regcontent/test/integration/client_test.dart: PostgreSQL synthetic SDK tamper, expiry, mixed identity, unknown payload, incompatible lane never trusted
+00:02 +10: packages/axioma_regcontent/test/integration/client_test.dart: PostgreSQL synthetic SDK golden failure rolls back rules/floors; failed append preserved separately
+00:02 +11: packages/axioma_regcontent/test/integration/client_test.dart: PostgreSQL synthetic SDK old AND new root threshold, rotation, newer floor and rollback after restart
+00:03 +12: packages/axioma_regcontent/test/integration/client_test.dart: PostgreSQL synthetic SDK idle scheduling and lapse preserve rules; N-1 and immutable identity
+00:04 +13: packages/axioma_regcontent/test/integration/client_test.dart: PostgreSQL synthetic SDK append-only accepted log rejects mutation
+00:05 +14: packages/axioma_regcontent/test/integration/client_test.dart: canonical TUF rejects float/control, preserves unicode and sorts keys
+00:05 +15: All tests passed!

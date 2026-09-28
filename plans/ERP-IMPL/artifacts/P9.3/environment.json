@@ -1,0 +1,33 @@
+{
+  "os": "Linux-7.0.0-34-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "flutter": {
+    "frameworkVersion": "3.47.3",
+    "channel": "[user-branch]",
+    "repositoryUrl": "https://github.com/flutter/flutter.git",
+    "frameworkRevision": "e8113bf45620cbeb8aff64947ee4c93e16adb4cf",
+    "frameworkCommitDate": "2026-09-04 13:20:08 -0700",
+    "engineRevision": "06a2e2a110089dff50fe635cffd2a61e1b24fbcd",
+    "engineCommitDate": "2026-09-03 16:07:13.000Z",
+    "engineContentHash": "0e228ec8c8d2abc9fcf1d053e8a40665bb859ec7",
+    "engineBuildDate": "2026-09-03 19:39:13.722",
+    "dartSdkVersion": "3.13.3",
+    "devToolsVersion": "2.60.0",
+    "flutterVersion": "3.47.3",
+    "flutterRoot": "/home/vostrikov/.cache/erp-sdk/flutter-3.47.3"
+  },
+  "dart_version": "Dart SDK version: 3.13.3 (stable) (Tue Sep 1 01:07:17 2026 -0700) on \"linux_x64\"",
+  "version_stamp_sha256": "c29c1cee7c8448068dc67543254b46f6be8a823c2c1b4163f525eb838b54fedc",
+  "local_pg_identity": "16.14|axioma_data_test|axioma_test",
+  "fixture": "local synthetic test instance; production not contacted",
+  "same_environment_as": "plans/ERP-IMPL/artifacts/P9.1/environment.json",
+  "pg_continuity": {
+    "container_id": "cefc953b924ef3b327744347fb3814fd225ad741af567f8e6ae961485303557d",
+    "image_id": "sha256:de3a4eab8fdfa507ea92aac488b916b08089e515db49b055fe71dfa271ba3a28",
+    "image": "postgres:16-alpine",
+    "started_at": "2026-09-27T14:54:16.126463228Z",
+    "running_before_P9_1": true,
+    "port": "127.0.0.1:55452"
+  },
+  "correction": "P9.2 handoff PG17 prose was inaccurate; actual unchanged fixture is PostgreSQL 16.14. P9.3 reruns PG lane."
+}

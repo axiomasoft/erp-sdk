@@ -1,0 +1,123 @@
+{
+  "schema_version": "evidence-graph/v1",
+  "item_id": "P9.3",
+  "product_paths": [
+    "docs/backlog/**",
+    "docs/contracts/**",
+    "plans/ERP-IMPL/artifacts/P9.3/**",
+    "plans/ERP-IMPL/brief/01-refinements.md",
+    "plans/ERP-IMPL/decisions/**",
+    "plans/ERP-IMPL/execution-sheet.md",
+    "plans/ERP-IMPL/findings/INDEX.md",
+    "plans/ERP-IMPL/findings/P9-final-sdk-acceptance.md",
+    "plans/ERP-IMPL/handoff.md",
+    "plans/ERP-IMPL/index.md"
+  ],
+  "digest_inputs": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "plans/ERP-IMPL/P9-RUNBOOK.md",
+    "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+    "plans/ERP-IMPL/execution-sheet.md",
+    "plans/ERP-IMPL/phases/P9/P9.1.md",
+    "plans/ERP-IMPL/phases/P9/P9.2.md",
+    "plans/ERP-IMPL/phases/P9/P9.md",
+    "plans/ERP-IMPL/plan.md",
+    "plans/ERP-IMPL/roadmap.md"
+  ],
+  "collisions": [
+    "plans/ERP-IMPL/execution-sheet.md"
+  ],
+  "nodes": [
+    {
+      "id": "spec",
+      "kind": "item-spec",
+      "path": "phases/P9/P9.3.md",
+      "sha256": "befadda06ca397a2543ae31e76a056aac89d5d0cae337c41e39910ba1e845b28"
+    },
+    {
+      "id": "bundle",
+      "kind": "bundle",
+      "sha256": "860b0065f7b3dbaf9b91bce13a774b9babe45eb1135dcffdc17a00a265785762",
+      "declaration_sha256": "de702925f142c49f7ee42ca01245944f0bec5d132315f474f9191f3b48e7cf47"
+    },
+    {
+      "id": "product",
+      "kind": "declared-files",
+      "anchor": {
+        "paths": [
+          {
+            "path": "docs/backlog/**",
+            "state": "missing"
+          },
+          {
+            "path": "docs/contracts/**",
+            "state": "missing"
+          },
+          {
+            "path": "plans/ERP-IMPL/artifacts/P9.3/**",
+            "state": "missing"
+          },
+          {
+            "path": "plans/ERP-IMPL/brief/01-refinements.md",
+            "state": "file",
+            "sha256": "cd61556806743ff00121466986c3bea3c07d59c84511a1d1d501692900ba3272"
+          },
+          {
+            "path": "plans/ERP-IMPL/decisions/**",
+            "state": "missing"
+          },
+          {
+            "path": "plans/ERP-IMPL/execution-sheet.md",
+            "state": "file",
+            "sha256": "022e0a681db685d7b7301c7c6db184ca456d5a8bf0ea0bd6c4beaddc87b09d86"
+          },
+          {
+            "path": "plans/ERP-IMPL/findings/INDEX.md",
+            "state": "file",
+            "sha256": "0c978983ff9ccf2a5c1edddd688a2617ad4aa3c27271891db2cf6f16c4e6362a"
+          },
+          {
+            "path": "plans/ERP-IMPL/findings/P9-final-sdk-acceptance.md",
+            "state": "file",
+            "sha256": "f506b7f73ff53c848674467dd4379b5c785c968eeff422414445ea7c44c362ac"
+          },
+          {
+            "path": "plans/ERP-IMPL/handoff.md",
+            "state": "file",
+            "sha256": "32a72ccf7bce40fb8ab969194687bafb58f073b4ff8f90af190ae0a7893bd9be"
+          },
+          {
+            "path": "plans/ERP-IMPL/index.md",
+            "state": "file",
+            "sha256": "6b8067e2a7d9aeeae19a0acb9d403a83321fcfe284bbf12a96806631750c6da6"
+          }
+        ],
+        "sha256": "09f46377b7b47d23abdda9e89f5a7769d081e075169600e970f9a767537812d3"
+      }
+    },
+    {
+      "id": "closure",
+      "kind": "closure-projections",
+      "paths": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "spec",
+      "to": "product",
+      "kind": "precedes"
+    },
+    {
+      "from": "bundle",
+      "to": "product",
+      "kind": "digest-input"
+    },
+    {
+      "from": "product",
+      "to": "closure",
+      "kind": "byte-identity"
+    }
+  ],
+  "sha256": "33082af9082da7ee2a87f34d153f7355005d76770b86d9b7139bd51e2fde7149"
+}

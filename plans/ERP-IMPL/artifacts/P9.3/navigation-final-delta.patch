@@ -1,0 +1,110 @@
+--- a/plans/ERP-IMPL/handoff.md
++++ b/plans/ERP-IMPL/handoff.md
+@@ -1,31 +1,25 @@
+-# HANDOFF — 2026-09-28 — after P9.2
++# HANDOFF — 2026-09-28 — after P9.3
+ 
+-**Sources of truth:** findings/P9.2-grok-audit.md, artifacts/P9.2/{coverage,fixes,validation,grok-recheck,checkpoint}.json; immutable raw Grok responses/proof. Producer P9.1 validation/checkpoint and D77/D78 remain primary.
++**Sources of truth:** findings/P9-final-sdk-acceptance.md; artifacts/P9.3/{validation,coverage-reconciliation,fix-reconciliation,reuse,environment,preservation,checkpoint}.json; native P9.3/P9 terminal and delivery receipts; immutable P9.1/P9.2 evidence.
+ 
+-**Next:** run-items: task:plan-run ERP-IMPL P9.3
++**Next:** план закрыт (принятый SDK scope ERP-IMPL)
+ 
+ | Параметр | Значение |
+ |:--|:--|
+ | Batch | solo |
+ | Model | gpt-6-sol |
+ | Thinking | high |
+-| Context | cold-start-root: owner-requested-new-session |
+-| Суть | Проверить итоговую дельту двух аудитов и SDK acceptance; закрыть P9. |
++| Context | terminal |
++| Суть | Принятый SDK scope завершён; новых items в ERP-IMPL нет. |
+ 
+-**Native Codex command:**
+-
+-```bash
+-codex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-sol -c 'model_reasoning_effort="high"' -a never -s danger-full-access '$ task:plan-run ERP-IMPL P9.3'
++```session-continuity-decision/v1
++{"outcome":"terminal","reason":"terminal-evidence","evidence":["batch:5c956cf8038734b4ffc320eb230846a2f7179cc8cf8d06ee4d6cfe10cc02f6d5","loaded-inputs:reusable","cold-start-cost:0"],"runnable":false,"schema_version":"session-continuity-decision/v1"}
+ ```
+ 
+-```session-continuity-decision/v1
+-{"outcome":"cold-start-root","reason":"owner-requested-new-session","evidence":["batch:f551d6d0d6bac260e47032dc0e08d702a85cc6a68855434af0b762356dcf52a4","loaded-inputs:not-reusable","cold-start-cost:8","checkpoint:plans/ERP-IMPL/artifacts/P9.2/checkpoint.json"],"runnable":true,"schema_version":"session-continuity-decision/v1"}
+-```
++**Done:** P9.1 Sol and P9.2 native Grok independently cover all 64 IDs; P9.3 union/intersection and SHA reconciliation PASS. Native Grok metadata, exact requests and read-only operations verified directly. F001–F010 fixed/rechecked; G-2 TUF fixed/rechecked; G-1/G-3 rejected with primary contract evidence; G-4 documented, G-5 comments fixed. No unresolved SDK Blocker/Major; no product edits in P9.3. Binding runbook has final PASS evidence, nine lanes reused with unchanged inputs/environment; PG lane rerun. Actual P9.3 TUF/client integration: 15 tests PASS; four pending external gates rejected. Native write-site allow and eligible P9 phase closure; no third full audit.
+ 
+-**Done:** P9.2 closed-green. Independent native Grok/high reviewed 64 P1–P8 IDs; initial incomplete/shifted coverage and false G-1 remain in raw history, corrected registry is coverage.json. G-2 malformed TUF surrogate/signing-byte collision fixed with red/green regression; G-5 CLI/MCP comments updated. Grok delta: material unresolved defects empty. Money untouched; explicit FX balancing contract retained. Fresh complete runbook, affected checks, API and native Task checks PASS. write-site pre_mutation/pre_final allow. No P9.3 execution here.
++**Environment:** Flutter 3.47.3 / bundled Dart 3.13.3 at /home/vostrikov/.cache/erp-sdk/flutter-3.47.3/bin; CLI analyzer 13.3.0, native lint 14.4.0. Actual local fixture is PostgreSQL 16.14 at 127.0.0.1:55452, postgres:16-alpine; same continuously running container since 2026-09-27. P9.2 handoff PG17 was a prose error; CI PG17 is separate and not exercised. H10 critical coverage reused on unchanged passing profiles; two vendor fiscal skips remain external. Generate has zero builders by accepted D78.
+ 
+-**Environment:** prepend /home/vostrikov/.cache/erp-sdk/flutter-3.47.3/bin to PATH; Flutter 3.47.3 / bundled Dart 3.13.3, analyzer CLI 13.3.0, native lint 14.4.0. Local PG 17 fixture localhost:55452 passed afresh; verify availability on resume. Generate has zero builders by D78. No overrides/vendor patches/major upgrade.
++**Workspace:** 3786-file baseline protected. Only P9.3 evidence/report, own navigation delta and native projections/journal/phase closure changed. Historical reports/receipts/canon/specs and journal prefix unchanged. Original dirty Layout, owner source/config and root axioma_utils delta stay unstaged; own navigation edits on dirty carriers saved as a reviewable patch. Scoped commit owns additions only.
+ 
+-**Workspace:** 3529-file baseline protected; only four own source/test/comment paths and P9.2 evidence belong to this run. Original dirty Layout/canon/Task views and root axioma_utils owner delta stay unstaged. Historical reports/journal prefix preserved. Use post-close.json, validation.json, hashes and the checkpoint before P9.3 admission.
+-
+-**Remaining:** P9.3 delta/acceptance reconciliation, not a third full audit. D64/D67/D68/D70/D71 external product/hardware/publisher/production/platform gates and OQ-3 pending. Original P8.2–P8.6 owner command unverified. Synthetic fixtures do not accept vendor hardware; two fiscal vendor skips stay external. H10 critical coverage reused on unchanged inputs/profiles, not measured anew. Current full analyze passed with parallelism 4; prior SIGBUS incident has no proven permanent upstream fix. Remote GitHub and production not exercised.
++**Remaining:** D64 AiResto/hardware, D67 publisher/X5, D68 AiFina/production RC/ETL, D70 product soak/restore/R/F/SP, D71 platform donors and OQ-3 remain pending outside ERP-IMPL SDK scope. Owners/paths are in the final acceptance report and unchanged backlog/contracts. No donor pins/receipts have been accepted, no release/product readiness asserted. Original P8.2–P8.6 owner command unverified. Prior analyzer SIGBUS has no proven permanent upstream fix; current full analyze PASS with parallelism 4. Remote GitHub/production/network/hardware not exercised.
+--- a/plans/ERP-IMPL/execution-sheet.md
++++ b/plans/ERP-IMPL/execution-sheet.md
+@@ -4,20 +4,23 @@
+ не новая независимая приёмка всей реализации. P8.1 attempt 2 завершён по
+ D73–D75; D76 содержит generator/toolchain findings для будущей P9.
+ 
+-P9 добавлена по D77: три items Not started, текущий реестр 9 фаз / 67 items /
+-52 admissions. Аудиты и продуктовые автофиксы сейчас не выполнялись.
+-Whole-plan finish после D77 выполнен 2026-09-28. Старый GREEN stale;
+-следующий шаг — независимый design audit текущего fingerprint.
++P9 исполнена по D77: два самостоятельных аудита P9.1 Sol и P9.2 Grok,
++исправления root Sol и итоговая delta/acceptance P9.3. Реестр: 9 фаз /
++67 items / 52 admissions. Принятый SDK scope GREEN; внешние outcomes pending.
++Действующий design GREEN подтверждён native Task, authored contracts неизменны.
++Итог: [P9-final-sdk-acceptance.md](findings/P9-final-sdk-acceptance.md),
++`artifacts/P9.3/validation.json` и штатные terminal/phase receipts.
++Semantic Next: `план закрыт (принятый SDK scope ERP-IMPL)`.
+ 
+-## Порядок новых сессий
++## Выполненный порядок сессий (история запусков)
+ 
+ | Шаг | Semantic command | Модель / Thinking | Результат |
+ |:--|:--|:--|:--|
+ | Подготовка 1 — выполнена | `task:plan-design ERP-IMPL finish` | GPT-6 Astra/high | свести обновлённый план и новый fingerprint |
+-| Подготовка 2 | `task:plan-audit ERP-IMPL design` | GPT-6 Astra/xhigh | принять текущий design; это не аудит кода |
+-| P9.1 | `task:plan-run ERP-IMPL P9.1` | GPT-6 Sol/high | весь P1–P8 SDK, первичный код/evidence, автофиксы |
+-| P9.2 | `task:plan-run ERP-IMPL P9.2` | GPT-6 Sol/high + reviewer Grok 4.7/high | второй независимый аудит того же scope, автофиксы Sol и Grok recheck |
+-| P9.3 | `task:plan-run ERP-IMPL P9.3` | GPT-6 Sol/high | итоговая дельта, validation/coverage и SDK closure |
++| Подготовка 2 — выполнена | `task:plan-audit ERP-IMPL design` | GPT-6 Astra/xhigh | принять текущий design; это не аудит кода |
++| P9.1 — выполнен | `task:plan-run ERP-IMPL P9.1` | GPT-6 Sol/high | весь P1–P8 SDK, первичный код/evidence, автофиксы |
++| P9.2 — выполнен | `task:plan-run ERP-IMPL P9.2` | GPT-6 Sol/high + reviewer Grok 4.7/high | второй независимый аудит того же scope, автофиксы Sol и Grok recheck |
++| P9.3 — выполнен | `task:plan-run ERP-IMPL P9.3` | GPT-6 Sol/high | итоговая дельта, validation/coverage и SDK closure |
+ 
+ Все native copyable commands — [P9-RUNBOOK.md](P9-RUNBOOK.md).
+ Команды items скопированы из единственного `execution-sheet/v1` в `roadmap.md`.
+--- a/plans/ERP-IMPL/index.md
++++ b/plans/ERP-IMPL/index.md
+@@ -1,4 +1,12 @@
+ ---
++
++## Итог SDK 2026-09-28 — P9
++
++[Итоговая приёмка SDK](findings/P9-final-sdk-acceptance.md),
++[исполнительный лист](execution-sheet.md), [terminal handoff](handoff.md).
++SDK scope GREEN; product/publisher/hardware/production/platform gates pending.
++Первичная owner команда исторических P8.2–P8.6 unverified.
++
+ type: plan-index
+ plan: ERP-IMPL
+ updated: 2026-09-28
+--- a/plans/ERP-IMPL/findings/INDEX.md
++++ b/plans/ERP-IMPL/findings/INDEX.md
+@@ -1,4 +1,12 @@
+ ---
++
++## Итог SDK 2026-09-28 — P9
++
++[P9-final-sdk-acceptance.md](P9-final-sdk-acceptance.md): два независимых
++аудита, все 64 IDs, final fix/coverage/hash reconciliation и ограничения.
++SDK scope GREEN; product/publisher/hardware/production/platform gates pending.
++Первичная owner команда исторических P8.2–P8.6 unverified.
++
+ type: findings-index
+ plan: ERP-IMPL
+ updated: 2026-07-12

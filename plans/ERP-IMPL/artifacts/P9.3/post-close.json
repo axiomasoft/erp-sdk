@@ -1,0 +1,68 @@
+{
+  "schema_version": "p93-post-close-proof/v1",
+  "checked_at": "2026-09-28T19:49:37.647677+00:00",
+  "item_terminal": "closed-green",
+  "phase_terminal": "closed-green",
+  "delivery_verified": true,
+  "phase_delivery_verified": true,
+  "phase_closure_fresh": true,
+  "native_views_fresh": true,
+  "design_gate": {
+    "allowed": true,
+    "code": "PLAN_DESIGN_AUDIT_GREEN",
+    "fingerprint": "f9e8c6bc49497e1862691310c450e7f49396d71f076d293ac9b62cc4f0dfa0a6",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8",
+      "P9"
+    ],
+    "items": 67
+  },
+  "new_lint_errors": [],
+  "historical_D72_errors": [
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.5: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.7: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.8: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)"
+  ],
+  "foreign_mutations": [],
+  "historical_journal_prefix_unchanged": true,
+  "product_inputs_unchanged": true,
+  "next_exact": "план закрыт (принятый SDK scope ERP-IMPL)",
+  "validation_context_transition": {
+    "before": {
+      "schema_version": "validation-context/v1",
+      "spec_sha256": "befadda06ca397a2543ae31e76a056aac89d5d0cae337c41e39910ba1e845b28",
+      "head": "7ec03902188de45ae1633e2a38c8d9ed6f42bb33",
+      "tree": "09f46377b7b47d23abdda9e89f5a7769d081e075169600e970f9a767537812d3",
+      "environment_sha256": "761ea62733b20a81ebf0bfc591a5462012517aaebc79fff6eaa434330ea16af8"
+    },
+    "after": {
+      "schema_version": "validation-context/v1",
+      "spec_sha256": "befadda06ca397a2543ae31e76a056aac89d5d0cae337c41e39910ba1e845b28",
+      "head": "7ec03902188de45ae1633e2a38c8d9ed6f42bb33",
+      "tree": "b1752736cac5ee398a9886ae3690aeb2aebb81a472060d84c157cc1807d55533",
+      "environment_sha256": "761ea62733b20a81ebf0bfc591a5462012517aaebc79fff6eaa434330ea16af8"
+    },
+    "changed_material_member": "plans/ERP-IMPL/handoff.md",
+    "pre_close_tree_reconstructed": "09f46377b7b47d23abdda9e89f5a7769d081e075169600e970f9a767537812d3",
+    "reason": "Declared handoff closure output; native terminal receipts bind its final bytes. HEAD may advance only by scoped bookkeeping commit."
+  },
+  "proof_sha256": {
+    "plans/ERP-IMPL/artifacts/P9.3/validation.json": "895230179a6848262e0ee8708316b6caf4f2871e78c4c6fa57a6d61faddc6913",
+    "plans/ERP-IMPL/artifacts/P9.3/phase-validation.json": "f5c21b6d76c5ff73805e1676147bf34d2f06aaab5db51e965b6c2fd2564a18c2",
+    "plans/ERP-IMPL/artifacts/P9.3/terminal-event.json": "bcc262c76208a6e16c2dd7f34fd2ed263b031a6a284a20361cc737fedfdb445e",
+    "plans/ERP-IMPL/artifacts/P9.3/phase-terminal-event.json": "829276bae3045a0992b23cf7fc323b747bc4d4252d21f6d37dbc72cbdbf2a69e",
+    "plans/ERP-IMPL/artifacts/P9.3/delivery.json": "ee9da9811f49ce636e4b106e1f2c3fb3788ca28a273280b2316efa3c644ebf9a",
+    "plans/ERP-IMPL/artifacts/P9.3/phase-delivery.json": "cafa1ffe107c6b4b32cbebfb28cfde7d4e4b1a250d3b8c4a09263fbdf5a0ebe1",
+    "plans/ERP-IMPL/artifacts/P9.3/preservation-final.json": "1fb56109acda9dc2e30dea89835d608793633fafc09e792867981da078643969",
+    "plans/ERP-IMPL/artifacts/P9.3/navigation-final-delta.patch": "c6f1c52fd342ff54940679277a5f0eccabb37ce17afb0069ed0287b3e5424786"
+  }
+}

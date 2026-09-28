@@ -1,0 +1,61 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P9.3",
+  "status": "🟢 Done",
+  "next_exact": "план закрыт (принятый SDK scope ERP-IMPL)",
+  "recommendation": "**Next:** план закрыт (принятый SDK scope ERP-IMPL)\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | terminal |\n| Суть | Принятый SDK scope завершён; новых items в ERP-IMPL нет. |\n\n```session-continuity-decision/v1\n{\"outcome\":\"terminal\",\"reason\":\"terminal-evidence\",\"evidence\":[\"batch:5c956cf8038734b4ffc320eb230846a2f7179cc8cf8d06ee4d6cfe10cc02f6d5\",\"loaded-inputs:reusable\",\"cold-start-cost:0\"],\"runnable\":false,\"schema_version\":\"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo",
+    "model": "gpt-6-sol",
+    "thinking": "high",
+    "context": "terminal",
+    "command": null,
+    "continuity": {
+      "outcome": "terminal",
+      "reason": "terminal-evidence",
+      "evidence": [
+        "batch:5c956cf8038734b4ffc320eb230846a2f7179cc8cf8d06ee4d6cfe10cc02f6d5",
+        "loaded-inputs:reusable",
+        "cold-start-cost:0"
+      ],
+      "runnable": false,
+      "schema_version": "session-continuity-decision/v1"
+    }
+  },
+  "continuity": {
+    "outcome": "terminal",
+    "reason": "terminal-evidence",
+    "evidence": [
+      "batch:5c956cf8038734b4ffc320eb230846a2f7179cc8cf8d06ee4d6cfe10cc02f6d5",
+      "loaded-inputs:reusable",
+      "cold-start-cost:0"
+    ],
+    "runnable": false,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "D64 AiResto/hardware, D67 publisher/X5, D68 AiFina/production RC/ETL, D70 product soak/restore/R/F/SP, D71 platform donors and OQ-3 remain pending outside ERP-IMPL SDK scope. Owners/paths are in the final acceptance report and unchanged backlog/contracts. No donor pins/receipts have been accepted, no release/product readiness asserted. Original P8.2–P8.6 owner command unverified. Prior analyzer SIGBUS has no proven permanent upstream fix; current full analyze PASS with parallelism 4. Remote GitHub/production/network/hardware not exercised.",
+    "open_risks": null
+  },
+  "commit_sha": "7ec03902188de45ae1633e2a38c8d9ed6f42bb33",
+  "journal": {
+    "line": 199,
+    "sha256": "sha256:8eb9ad5080167562b36af716464f9a216028eeb6dc2e359573f5aba30e10976b",
+    "run_id": "6abcd190535ac594ddb2de29225e13e2ed82a34e031d70b80618fe279fc32249",
+    "result": "closed-green",
+    "command": "plan-run"
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.25.2",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf"
+  },
+  "digests": {
+    "plan": "sha256:b7e133fa47a13f16fd1442569655eba09ffbd744aed5f29b484029df80efc5a5",
+    "handoff": "sha256:2a29054c24d3bfe22e23b79186d509f44801dcc39e15e90975fb089d89090218",
+    "state": "sha256:40ff8ab0413cea12a99d63066ccc98d50f3e79485c057f49d7e20129c0ba52c9",
+    "closure": "sha256:af73c407b56dcb53e752bda8e4feb39092ea030420daf5613d85184da70a0bea"
+  }
+}

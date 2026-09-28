@@ -1,0 +1,65 @@
+--- a/plans/ERP-IMPL/execution-sheet.md
++++ b/plans/ERP-IMPL/execution-sheet.md
+@@ -4,20 +4,23 @@
+ не новая независимая приёмка всей реализации. P8.1 attempt 2 завершён по
+ D73–D75; D76 содержит generator/toolchain findings для будущей P9.
+ 
+-P9 добавлена по D77: три items Not started, текущий реестр 9 фаз / 67 items /
+-52 admissions. Аудиты и продуктовые автофиксы сейчас не выполнялись.
+-Whole-plan finish после D77 выполнен 2026-09-28. Старый GREEN stale;
+-следующий шаг — независимый design audit текущего fingerprint.
++P9 исполнена по D77: два самостоятельных аудита P9.1 Sol и P9.2 Grok,
++исправления root Sol и итоговая delta/acceptance P9.3. Реестр: 9 фаз /
++67 items / 52 admissions. Принятый SDK scope GREEN; внешние outcomes pending.
++Действующий design GREEN подтверждён native Task, authored contracts неизменны.
++Итог: [P9-final-sdk-acceptance.md](findings/P9-final-sdk-acceptance.md),
++`artifacts/P9.3/validation.json` и штатные terminal/phase receipts.
++Semantic Next: `план закрыт (принятый SDK scope ERP-IMPL)`.
+ 
+-## Порядок новых сессий
++## Выполненный порядок сессий (история запусков)
+ 
+ | Шаг | Semantic command | Модель / Thinking | Результат |
+ |:--|:--|:--|:--|
+ | Подготовка 1 — выполнена | `task:plan-design ERP-IMPL finish` | GPT-6 Astra/high | свести обновлённый план и новый fingerprint |
+-| Подготовка 2 | `task:plan-audit ERP-IMPL design` | GPT-6 Astra/xhigh | принять текущий design; это не аудит кода |
+-| P9.1 | `task:plan-run ERP-IMPL P9.1` | GPT-6 Sol/high | весь P1–P8 SDK, первичный код/evidence, автофиксы |
+-| P9.2 | `task:plan-run ERP-IMPL P9.2` | GPT-6 Sol/high + reviewer Grok 4.7/high | второй независимый аудит того же scope, автофиксы Sol и Grok recheck |
+-| P9.3 | `task:plan-run ERP-IMPL P9.3` | GPT-6 Sol/high | итоговая дельта, validation/coverage и SDK closure |
++| Подготовка 2 — выполнена | `task:plan-audit ERP-IMPL design` | GPT-6 Astra/xhigh | принять текущий design; это не аудит кода |
++| P9.1 — выполнен | `task:plan-run ERP-IMPL P9.1` | GPT-6 Sol/high | весь P1–P8 SDK, первичный код/evidence, автофиксы |
++| P9.2 — выполнен | `task:plan-run ERP-IMPL P9.2` | GPT-6 Sol/high + reviewer Grok 4.7/high | второй независимый аудит того же scope, автофиксы Sol и Grok recheck |
++| P9.3 — выполнен | `task:plan-run ERP-IMPL P9.3` | GPT-6 Sol/high | итоговая дельта, validation/coverage и SDK closure |
+ 
+ Все native copyable commands — [P9-RUNBOOK.md](P9-RUNBOOK.md).
+ Команды items скопированы из единственного `execution-sheet/v1` в `roadmap.md`.
+--- a/plans/ERP-IMPL/index.md
++++ b/plans/ERP-IMPL/index.md
+@@ -1,4 +1,12 @@
+ ---
++
++## Итог SDK 2026-09-28 — P9
++
++[Итоговая приёмка SDK](findings/P9-final-sdk-acceptance.md),
++[исполнительный лист](execution-sheet.md), [terminal handoff](handoff.md).
++SDK scope GREEN; product/publisher/hardware/production/platform gates pending.
++Первичная owner команда исторических P8.2–P8.6 unverified.
++
+ type: plan-index
+ plan: ERP-IMPL
+ updated: 2026-09-28
+--- a/plans/ERP-IMPL/findings/INDEX.md
++++ b/plans/ERP-IMPL/findings/INDEX.md
+@@ -1,4 +1,12 @@
+ ---
++
++## Итог SDK 2026-09-28 — P9
++
++[P9-final-sdk-acceptance.md](P9-final-sdk-acceptance.md): два независимых
++аудита, все 64 IDs, final fix/coverage/hash reconciliation и ограничения.
++SDK scope GREEN; product/publisher/hardware/production/platform gates pending.
++Первичная owner команда исторических P8.2–P8.6 unverified.
++
+ type: findings-index
+ plan: ERP-IMPL
+ updated: 2026-07-12
