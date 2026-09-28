@@ -1,0 +1,31 @@
+$ melos exec
+  └> dart test test/integration -r expanded
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_regcontent:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/subscriptions_test.dart
+00:00 +0: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+00:00 +1: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+00:00 +2: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+00:00 +3: test/integration/client_test.dart: SQLite synthetic SDK tamper, expiry, mixed identity, unknown payload, incompatible lane never trusted
+00:01 +4: test/integration/client_test.dart: SQLite synthetic SDK tamper, expiry, mixed identity, unknown payload, incompatible lane never trusted
+00:01 +5: test/integration/security_test.dart: N-1 apply, expiry after verify, repository lock race and pending urgent advisory
+00:01 +6: test/integration/security_test.dart: N-1 apply, expiry after verify, repository lock race and pending urgent advisory
+00:01 +7: test/integration/client_test.dart: SQLite synthetic SDK old AND new root threshold, rotation, newer floor and rollback after restart
+00:01 +8: test/integration/client_test.dart: SQLite synthetic SDK idle scheduling and lapse preserve rules; N-1 and immutable identity
+00:01 +9: test/integration/client_test.dart: SQLite synthetic SDK append-only accepted log rejects mutation
+00:01 +10: test/integration/client_test.dart: PostgreSQL synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+00:04 +11: test/integration/client_test.dart: PostgreSQL synthetic SDK tamper, expiry, mixed identity, unknown payload, incompatible lane never trusted
+00:07 +12: test/integration/client_test.dart: PostgreSQL synthetic SDK golden failure rolls back rules/floors; failed append preserved separately
+00:10 +13: test/integration/client_test.dart: PostgreSQL synthetic SDK old AND new root threshold, rotation, newer floor and rollback after restart
+00:13 +14: test/integration/client_test.dart: PostgreSQL synthetic SDK idle scheduling and lapse preserve rules; N-1 and immutable identity
+00:18 +15: test/integration/client_test.dart: PostgreSQL synthetic SDK append-only accepted log rejects mutation
+00:20 +16: test/integration/client_test.dart: canonical TUF rejects float/control, preserves unicode and sorts keys
+00:20 +17: All tests passed!
+axioma_regcontent: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/integration -r expanded
+     └> SUCCESS

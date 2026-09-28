@@ -1,0 +1,6 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/client_test.dart
+00:00 +0: SQLite synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+00:00 +1: SQLite synthetic SDK golden failure rolls back rules/floors; failed append preserved separately
+00:00 +2: PostgreSQL synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+00:02 +3: PostgreSQL synthetic SDK golden failure rolls back rules/floors; failed append preserved separately
+00:04 +4: All tests passed!

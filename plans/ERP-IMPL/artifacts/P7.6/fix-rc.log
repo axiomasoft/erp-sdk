@@ -1,0 +1,20 @@
+Computing fixes in axioma_regcontent...
+Applying fixes...
+
+lib/axioma_regcontent.dart
+  directives_ordering - 1 fix
+
+lib/src/application/regulatory_client.dart
+  curly_braces_in_flow_control_structures - 9 fixes
+
+lib/src/application/subscriptions.dart
+  curly_braces_in_flow_control_structures - 1 fix
+
+lib/src/verify/tuf.dart
+  avoid_multiple_declarations_per_line - 1 fix
+  curly_braces_in_flow_control_structures - 6 fixes
+
+test/integration/fixtures.dart
+  curly_braces_in_flow_control_structures - 1 fix
+
+19 fixes made in 5 files.

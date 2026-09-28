@@ -1,0 +1,9 @@
+Analyzing axioma_regcontent, lib, etl, regcontent, regcontent_acceptance.dart...
+
+   info - packages/axioma_data/test/etl/mode_migration_test.dart:152:13 - Unnecessary use of double quotes. Try using single quotes unless the string contains single quotes. - prefer_single_quotes
+   info - packages/axioma_data/test/etl/mode_migration_test.dart:153:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_regcontent/lib/src/application/regulatory_client.dart:607:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_regcontent/test/integration/client_test.dart:167:11 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_regcontent/test/integration/fixtures.dart:287:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+
+5 issues found.

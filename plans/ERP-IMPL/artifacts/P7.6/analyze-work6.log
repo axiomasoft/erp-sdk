@@ -1,0 +1,6 @@
+Analyzing axioma_regcontent, lib, etl, regcontent, regcontent_acceptance.dart...
+
+   info - packages/axioma_regcontent/lib/src/format/bounded_zip.dart:11:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_regcontent/lib/src/verify/tuf.dart:80:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+
+2 issues found.

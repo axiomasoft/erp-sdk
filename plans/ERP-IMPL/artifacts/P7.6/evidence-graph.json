@@ -1,0 +1,129 @@
+{
+  "schema_version": "evidence-graph/v1",
+  "item_id": "P7.6",
+  "product_paths": [
+    "docs/contracts/aifina-readiness.md",
+    "packages/axioma_data/lib/axioma_data.dart",
+    "packages/axioma_data/lib/src/db/axioma_database.dart",
+    "packages/axioma_data/lib/src/etl/**",
+    "packages/axioma_data/lib/src/repositories/regcontent.dart",
+    "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+    "packages/axioma_data/test/etl/**",
+    "packages/axioma_data/test/regcontent/**",
+    "packages/axioma_regcontent/**",
+    "pubspec.lock",
+    "tool/regcontent_acceptance.dart"
+  ],
+  "digest_inputs": [
+    "packages/axioma_data/lib/src/schema/schema_module.dart",
+    "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+    "plans/ERP-IMPL/phases/P7/P7.1.md",
+    "plans/ERP-IMPL/phases/P7/P7.3.md",
+    "plans/ERP-IMPL/phases/P7/P7.5.md",
+    "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+    "plans/ERP-IMPL/research/P7-design-rag.md",
+    "plans/ERP-IMPL/research/P7-design.md",
+    "plans/erp/01_Data_Model_and_Tax_Engine.md",
+    "plans/erp/10_Regulatory_Cloud.md",
+    "plans/erp/11_Onboarding_1C_Migration.md",
+    "plans/erp/13_Licensing_Billing.md"
+  ],
+  "collisions": [],
+  "nodes": [
+    {
+      "id": "spec",
+      "kind": "item-spec",
+      "path": "phases/P7/P7.6.md",
+      "sha256": "1d41a910bc10ae80b45d52e7066a32eeaa88a80173f423b53f9047371a8b3f91"
+    },
+    {
+      "id": "bundle",
+      "kind": "bundle",
+      "sha256": "96cf5476ad2250c6ab96e89a9ddf5cd8b2f2960db6b5fae6d2c004a3018976b7",
+      "declaration_sha256": "03870045db50622c870323944dbdf970f381c95f76dd314684376dca6bbe3dc2"
+    },
+    {
+      "id": "product",
+      "kind": "declared-files",
+      "anchor": {
+        "paths": [
+          {
+            "path": "docs/contracts/aifina-readiness.md",
+            "state": "file",
+            "sha256": "4aa74f84ec99ff8906e84487a229297fdb5ead26d8fe9d9c4f18f770be116ea3"
+          },
+          {
+            "path": "packages/axioma_data/lib/axioma_data.dart",
+            "state": "file",
+            "sha256": "236e9cde3b6579ba1def0e4ae0fd484c8d1619a3ff99efed5110482c52576353"
+          },
+          {
+            "path": "packages/axioma_data/lib/src/db/axioma_database.dart",
+            "state": "file",
+            "sha256": "cfa98314dfc3f439a77577207b904ff3fe1605ea4c07cef4aac4eb4aa075163e"
+          },
+          {
+            "path": "packages/axioma_data/lib/src/etl/**",
+            "state": "missing"
+          },
+          {
+            "path": "packages/axioma_data/lib/src/repositories/regcontent.dart",
+            "state": "file",
+            "sha256": "0dda6f6eef479f1ec812ddb1b4afdeabd576341978a1c95884c17fe8cfe26152"
+          },
+          {
+            "path": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+            "state": "file",
+            "sha256": "9574254689b7c894f340d2f3da941f4cedee3374107003a0db90ba3475b3f328"
+          },
+          {
+            "path": "packages/axioma_data/test/etl/**",
+            "state": "missing"
+          },
+          {
+            "path": "packages/axioma_data/test/regcontent/**",
+            "state": "missing"
+          },
+          {
+            "path": "packages/axioma_regcontent/**",
+            "state": "missing"
+          },
+          {
+            "path": "pubspec.lock",
+            "state": "file",
+            "sha256": "fe29099495402550b6ae9512ad65512285ae8c08457e55ae91e70a9ae23a1406"
+          },
+          {
+            "path": "tool/regcontent_acceptance.dart",
+            "state": "file",
+            "sha256": "4158ee390ccad8ce58a392243dfdbf8cffc0c9bf14343853c17ed19b58be81c5"
+          }
+        ],
+        "sha256": "a80568489305ed1a070661af69e65c0e5bc4ecf4d6053d5beaa0baa7074e7aa8"
+      }
+    },
+    {
+      "id": "closure",
+      "kind": "closure-projections",
+      "paths": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "spec",
+      "to": "product",
+      "kind": "precedes"
+    },
+    {
+      "from": "bundle",
+      "to": "product",
+      "kind": "digest-input"
+    },
+    {
+      "from": "product",
+      "to": "closure",
+      "kind": "byte-identity"
+    }
+  ],
+  "sha256": "ee2ebca9b1e16b69aca198946d14f9f8e1fb3a5b091c625e5b744019344b3a36"
+}

@@ -1,0 +1,69 @@
+{
+  "schema_version": "p76-sdk-receipt/v1",
+  "scope": "D68-SDK-only",
+  "sdk_build": "3397e638dfad8a04d8ead3d5a85abe61e8331ae1",
+  "contract_sha256": "4aa74f84ec99ff8906e84487a229297fdb5ead26d8fe9d9c4f18f770be116ea3",
+  "synthetic": true,
+  "sdk_status": "GREEN",
+  "production_status": "pending",
+  "external": {
+    "SP-21": "pending",
+    "X5": "pending",
+    "expert": "pending",
+    "publisher_sqlite": "pending",
+    "publisher_postgres": "pending",
+    "AiFina_M3.1-M3.12": "pending",
+    "SP-24": "pending",
+    "SP-25": "pending",
+    "SP-26": "pending",
+    "SP-30": "pending",
+    "OQ-3": "pending"
+  },
+  "checks": {
+    "rc_sqlite": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "rc_postgres": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "etl_sqlite_sqlite": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "etl_sqlite_postgres": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "etl_postgres_sqlite": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "analysis": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "format": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "dependencies": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    },
+    "diff": {
+      "status": "PASS",
+      "artifact": "validation.json",
+      "sha256": "c359983949299ef2fa87fbca6946eadfb010afbed2f5b0d20492aa79b1ba8bab"
+    }
+  }
+}

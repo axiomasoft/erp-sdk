@@ -1,0 +1,22 @@
+[
+  "packages/axioma_data/lib/axioma_data.dart",
+  "packages/axioma_data/lib/src/db/axioma_database.dart",
+  "packages/axioma_data/lib/src/repositories/regcontent.dart",
+  "packages/axioma_data/lib/src/etl/mode_migration.dart",
+  "packages/axioma_data/test/etl/mode_migration_test.dart",
+  "packages/axioma_data/test/regcontent/storage_test.dart",
+  "packages/axioma_regcontent/pubspec.yaml",
+  "packages/axioma_regcontent/lib/axioma_regcontent.dart",
+  "packages/axioma_regcontent/lib/src/registry/regc_schema.dart",
+  "packages/axioma_regcontent/lib/src/application/regulatory_client.dart",
+  "packages/axioma_regcontent/lib/src/application/subscriptions.dart",
+  "packages/axioma_regcontent/lib/src/format/bounded_zip.dart",
+  "packages/axioma_regcontent/lib/src/verify/tuf.dart",
+  "packages/axioma_regcontent/test/integration/client_test.dart",
+  "packages/axioma_regcontent/test/integration/fixtures.dart",
+  "packages/axioma_regcontent/test/integration/security_test.dart",
+  "packages/axioma_regcontent/test/integration/subscriptions_test.dart",
+  "packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart",
+  "tool/regcontent_acceptance.dart",
+  "docs/contracts/aifina-readiness.md"
+]
