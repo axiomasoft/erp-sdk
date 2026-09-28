@@ -1,7 +1,8 @@
 import 'package:axioma_data/axioma_data.dart';
 
-/// Registry/operational schema only; no production importer or trust root
-/// write.
+/// Registry and per-role trust metadata. Fresh deployment module; existing
+/// populated P7.1 scaffolds require a host migration before adopting this
+/// layout.
 final class RegcSchemaModule extends SchemaModule {
   /// Optional forward deployment position and host bootstrap package
   /// references.
@@ -40,6 +41,11 @@ final class RegcSchemaModule extends SchemaModule {
       'manifest_hash': 't',
     }),
     _table(
+      'regc_coa_template',
+      {'package_id': 't', 'code': 't', 'payload': 't'},
+      refs: [_ref('regc_package', 'package_id')],
+    ),
+    _table(
       'regc_apply_log',
       {
         'package_id': 't',
@@ -48,6 +54,7 @@ final class RegcSchemaModule extends SchemaModule {
         'items_applied': 'i',
         'golden_passed': 'b',
         'status': 't',
+        'accepted_metadata': 't',
         'error': 't?',
         'supersedes_log_id': 't?',
       },
@@ -61,26 +68,28 @@ final class RegcSchemaModule extends SchemaModule {
       {
         'jurisdiction': 't',
         'channel': 't',
-        'root_version': 'i',
-        'targets_version': 'i',
-        'snapshot_version': 'i',
-        'timestamp_version': 'i',
-        'trusted_metadata': 't',
+        'role': 't',
+        'version': 'i',
+        'raw_meta': 't',
         'expires_at': 'i',
+        'verified_at': 'i',
       },
       indexes: [
         SchemaIndex('regc_tuf_identity', [
+          'role',
           'jurisdiction',
           'channel',
         ], unique: true),
       ],
     ),
     _table(
-      'regc_subscription',
+      'regc_channel_subscription',
       {
         'org_id': 't',
         'jurisdiction': 't',
         'channel': 't',
+        'region_scope': 't?',
+        'scope_key': 't',
         'entitlement_until': 'i?',
         'last_package_id': 't?',
       },
@@ -98,6 +107,7 @@ final class RegcSchemaModule extends SchemaModule {
           'org_id',
           'jurisdiction',
           'channel',
+          'scope_key',
         ], unique: true),
       ],
     ),
@@ -119,11 +129,17 @@ SchemaTable _table(
     const SchemaColumn('id', StorageType.text),
     const SchemaColumn('created_at', StorageType.int64),
     for (final e in fields.entries)
-      SchemaColumn(e.key, switch (e.value[0]) {
-        'i' => StorageType.int64,
-        'b' => StorageType.boolean,
-        _ => StorageType.text,
-      }, nullable: e.value.endsWith('?')),
+      SchemaColumn(
+        e.key,
+        switch (e.value[0]) {
+          'i' => StorageType.int64,
+          'b' => StorageType.boolean,
+          _ => StorageType.text,
+        },
+        nullable: e.value.endsWith('?'),
+        // Legacy failed attempts carry no accepted trust state.
+        defaultValue: e.key == 'accepted_metadata' ? '{}' : null,
+      ),
   ],
   references: refs,
   indexes: indexes,

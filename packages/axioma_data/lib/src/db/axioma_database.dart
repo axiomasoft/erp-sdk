@@ -28,6 +28,8 @@ part '../migrations/plugin_migrator.dart';
 part '../projections/projection_builder.dart';
 part '../repositories/repositories.dart';
 part '../repositories/tax_content.dart';
+part '../repositories/regcontent.dart';
+part '../etl/mode_migration.dart';
 part '../repositories/tax_calculations.dart';
 part '../repositories/finance.dart';
 part '../repositories/sync.dart';
@@ -181,6 +183,10 @@ final class AxiomaDatabase {
     // Drift exposes transaction identity only through resolvedEngine.
     // ignore: invalid_use_of_internal_member
     if (!identical(_db.resolvedEngine, _db)) {
+      if (identical(Zone.current[_regcontentSnapshotKey], this)) {
+        // The repository writer lock pins the staged golden content snapshot.
+        return body();
+      }
       throw StateError('Content snapshot requires an outer transaction');
     }
     return _db.transaction(() async {
@@ -188,6 +194,12 @@ final class AxiomaDatabase {
       return body();
     });
   }
+
+  /// Trusted deployment capability for global verified regulatory content.
+  RegcontentStorage get regcontent => RegcontentStorage._(this);
+
+  /// Host migration coordinator; requires a dedicated deployment connection.
+  ModeMigration get modeMigration => ModeMigration._(this);
 
   /// Closes the executor before releasing its instance lock.
   Future<void> close() async {
@@ -232,11 +244,17 @@ final class StorageDatabase extends GeneratedDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) => _dialectAdapter.create(plan),
     onUpgrade: (_, from, to) => _dialectAdapter.upgrade(plan, from, to),
-    beforeOpen: (_) => _dialectAdapter.beforeOpen(
-      _catalog.values,
-      runtimeRole: runtimeRole,
-      manageSchema: manageSchema,
-    ),
+    beforeOpen: (_) async {
+      if (manageSchema) {
+        await RegcontentStorage._protect(this);
+        await ModeMigration._protect(this);
+      }
+      await _dialectAdapter.beforeOpen(
+        _catalog.values,
+        runtimeRole: runtimeRole,
+        manageSchema: manageSchema,
+      );
+    },
   );
   _SchemaTable _table(String name) =>
       _catalog[name] ?? (throw StateError('Unknown table: $name'));
