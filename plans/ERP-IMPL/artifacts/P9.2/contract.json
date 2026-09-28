@@ -1,0 +1,377 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p9-2",
+  "version": {
+    "revision": 1,
+    "content_hash": "c55e361b5154fd3344976a87919fe089466457190500b9f76c79f94a44b68c27",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Получить второй самостоятельный аудит P1–P8 от Grok и исправить подтверждённые находки через root Sol. RAG:— (repo-grounded: D77 и P9 contract).",
+    "non_goals": [
+      "прямой Grok Task execution или закрытие item reviewer",
+      "подмена Grok Sol",
+      "внешняя приёмка/production/релизы, изменение канона/API, новые major upgrades/пакеты/deferrals, чужие репозитории и продуктовые OQ-3 решения",
+      "выполнение P9.3."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "independent Grok review всех P1–P8 и cross-package seams на дереве после P9.1",
+      "source_ref": "phases/P9.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "фиксация настоящих provider/session/model evidence",
+      "source_ref": "phases/P9.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "reconciliation с P9.1 после самостоятельного первого отчёта",
+      "source_ref": "phases/P9.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "reproduce/auto-fix/recheck подтверждённых defects",
+      "source_ref": "phases/P9.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "обновление coverage и итоговых test hashes.",
+      "source_ref": "phases/P9.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "прямой Grok Task execution или закрытие item reviewer",
+      "source_ref": "phases/P9.md:6"
+    },
+    {
+      "id": "N2",
+      "prohibition": "подмена Grok Sol",
+      "source_ref": "phases/P9.md:6"
+    },
+    {
+      "id": "N3",
+      "prohibition": "внешняя приёмка/production/релизы, изменение канона/API, новые major upgrades/пакеты/deferrals, чужие репозитории и продуктовые OQ-3 решения",
+      "source_ref": "phases/P9.md:6"
+    },
+    {
+      "id": "N4",
+      "prohibition": "выполнение P9.3.",
+      "source_ref": "phases/P9.md:6"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "`plans/ERP-IMPL/findings/P9.2-grok-audit.md`; `plans/ERP-IMPL/artifacts/P9.2/coverage.json`, `grok-request.json`, `grok-response.json`, `grok-proof.json`, `grok-recheck.json`, `baseline.json`, `fixes.json`, `validation.json` и hashed logs; исправления Sol, подтверждённые rechecks, handoff P9.3. Внешние gates остаются deferred.",
+        "scope": "public",
+        "check": "Есть настоящий Grok первый отчёт с coverage всех 64 historical IDs, argv/version/provider model/session metadata, input hashes и raw output; reviewer выполнялся read-only независимо от первого root. Нет замены моделью/ответом из памяти. Все подтверждённые SDK Blocker/Major исправлены и прошли Grok delta recheck либо имеют явное принятое owner решение. Блокирующие команды раздела «Acceptance команд» `plans/ERP-IMPL/P9-RUNBOOK.md` и affected acceptance/repro checks PASS на итоговом дереве; неизменённые проверки reuse только с совпавшими input/environment hashes. Baseline/fix manifest сохраняет чужие изменения. Task views/bundle согласованы, нет новых plan-lint ошибок и расширения пяти D72 exceptions; обычный terminal evidence и write-site allow обязательны.",
+        "evidence_ref": "E10"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P9/P9.2.md:P9.2",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "task:plan-run ERP-IMPL P9.2",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "actual": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/ERP-IMPL/plan.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "AGENTS.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "CLAUDE.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/ERP-IMPL/plan.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/ERP-IMPL/phases/P9/P9.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E8",
+      "path": "plans/ERP-IMPL/P9-RUNBOOK.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E9",
+      "path": "pubspec.yaml",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E10",
+      "path": "Есть настоящий Grok первый отчёт с coverage всех 64 historical IDs, argv/version/provider model/session metadata, input hashes и raw output; reviewer выполнялся read-only независимо от первого root. Нет замены моделью/ответом из памяти. Все подтверждённые SDK Blocker/Major исправлены и прошли Grok delta recheck либо имеют явное принятое owner решение. Блокирующие команды раздела «Acceptance команд» `plans/ERP-IMPL/P9-RUNBOOK.md` и affected acceptance/repro checks PASS на итоговом дереве; неизменённые проверки reuse только с совпавшими input/environment hashes. Baseline/fix manifest сохраняет чужие изменения. Task views/bundle согласованы, нет новых plan-lint ошибок и расширения пяти D72 exceptions; обычный terminal evidence и write-site allow обязательны.",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/ERP-IMPL/plan.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/plan.md",
+        "normalized": "plans/ERP-IMPL/plan.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P9/P9.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P9/P9.md",
+        "normalized": "plans/ERP-IMPL/phases/P9/P9.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P9/P9.1.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P9/P9.1.md",
+        "normalized": "plans/ERP-IMPL/phases/P9/P9.1.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+        "normalized": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+        "normalized": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/P9-RUNBOOK.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/P9-RUNBOOK.md",
+        "normalized": "plans/ERP-IMPL/P9-RUNBOOK.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "pubspec.yaml",
+        "kind": "committed",
+        "producer": null,
+        "original": "pubspec.yaml",
+        "normalized": "pubspec.yaml",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "versions.yaml",
+        "kind": "committed",
+        "producer": null,
+        "original": "versions.yaml",
+        "normalized": "versions.yaml",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "AGENTS.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "AGENTS.md",
+        "normalized": "AGENTS.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "CLAUDE.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "CLAUDE.md",
+        "normalized": "CLAUDE.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/plan.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/plan.md",
+        "normalized": "plans/ERP-IMPL/plan.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P9/P9.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P9/P9.md",
+        "normalized": "plans/ERP-IMPL/phases/P9/P9.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+        "normalized": "plans/ERP-IMPL/decisions/D77-final-sdk-audits.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+        "normalized": "plans/ERP-IMPL/decisions/D38-model-allocation-review.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/P9-RUNBOOK.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/P9-RUNBOOK.md",
+        "normalized": "plans/ERP-IMPL/P9-RUNBOOK.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "pubspec.yaml",
+        "kind": "committed",
+        "producer": null,
+        "original": "pubspec.yaml",
+        "normalized": "pubspec.yaml",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P9.2",
+      "codex": "$ task:plan-exec ERP-IMPL P9.2"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P9.2",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6",
+      "E7",
+      "E8",
+      "E9"
+    ],
+    "carrier": "task:plan-run ERP-IMPL P9.2"
+  }
+}

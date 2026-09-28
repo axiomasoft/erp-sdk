@@ -1,0 +1,32 @@
+{
+  "work_estimate": {
+    "route_attested": true,
+    "capabilities_attested": true,
+    "capabilities_sufficient": true,
+    "context_attested": true,
+    "context_health": "sufficient",
+    "batch_receipt_valid": true,
+    "remaining_batch_digest": "f551d6d0d6bac260e47032dc0e08d702a85cc6a68855434af0b762356dcf52a4",
+    "loaded_inputs_reusable": false,
+    "cold_start_cost": 8,
+    "lifecycle": "owner-requested-new-session",
+    "isolated_review": false,
+    "reviewer_task": null,
+    "checkpoint": "plans/ERP-IMPL/artifacts/P9.2/checkpoint.json",
+    "external_pause": null,
+    "schema_version": "session-work-estimate/v1"
+  },
+  "decision": {
+    "outcome": "cold-start-root",
+    "reason": "owner-requested-new-session",
+    "evidence": [
+      "batch:f551d6d0d6bac260e47032dc0e08d702a85cc6a68855434af0b762356dcf52a4",
+      "loaded-inputs:not-reusable",
+      "cold-start-cost:8",
+      "checkpoint:plans/ERP-IMPL/artifacts/P9.2/checkpoint.json"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "owner_source": "D77 and P9-RUNBOOK"
+}

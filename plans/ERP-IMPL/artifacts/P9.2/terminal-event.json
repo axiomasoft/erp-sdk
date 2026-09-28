@@ -1,0 +1,38 @@
+{
+  "ts": "2026-09-28T19:23:38Z",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P9.2",
+  "command": "plan-run",
+  "session_id": "01a0e947-ca16-78e2-884c-121bc525d5e6",
+  "run_id": "3455940016acb73ccd455e2c9093aee60ddcb346df022776cb1a612890c0bc5f",
+  "attempt": 1,
+  "actor": "gpt-6-sol/high",
+  "friction": [],
+  "result": "closed-green",
+  "cost_usd": null,
+  "num_turns": null,
+  "duration_ms": null,
+  "note": "Independent native Grok/high covered 64 IDs; G-2 fixed and Grok rechecked; G-5 comments fixed. Binding runbook PASS. External gates pending.\nwrite-site: pre_mutation: allow · pre_final: allow",
+  "decision": {
+    "signal_class": "acceptance",
+    "scope_class": "item",
+    "action": "close-green",
+    "recovered": true,
+    "terminal": true,
+    "terminal_evidence": {
+      "schema_version": "terminal-evidence/v1",
+      "spec_sha256": "1638d2e1356637ef28966f4a21ab7d3855929bcc96c28851317e85b5ce0e7da0",
+      "validation": [
+        {
+          "carrier": "Есть настоящий Grok первый отчёт с coverage всех 64 historical IDs, argv/version/provider model/session metadata, input hashes и raw output; reviewer выполнялся read-only независимо от первого root. Нет замены моделью/ответом из памяти. Все подтверждённые SDK Blocker/Major исправлены и прошли Grok delta recheck либо имеют явное принятое owner решение. Блокирующие команды раздела «Acceptance команд» `plans/ERP-IMPL/P9-RUNBOOK.md` и affected acceptance/repro checks PASS на итоговом дереве; неизменённые проверки reuse только с совпавшими input/environment hashes. Baseline/fix manifest сохраняет чужие изменения. Task views/bundle согласованы, нет новых plan-lint ошибок и расширения пяти D72 exceptions; обычный terminal evidence и write-site allow обязательны.",
+          "status": "green",
+          "evidence_ids": [
+            "plans/ERP-IMPL/artifacts/P9.2/validation.json",
+            "plans/ERP-IMPL/artifacts/P9.2/verification.stdout.log"
+          ]
+        }
+      ],
+      "repair_exhausted": null
+    }
+  }
+}

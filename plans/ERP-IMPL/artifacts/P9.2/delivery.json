@@ -1,0 +1,63 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P9.2",
+  "status": "🟢 Done",
+  "next_exact": "run-items: task:plan-run ERP-IMPL P9.3",
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P9.3\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | cold-start-root: owner-requested-new-session |\n| Суть | Проверить итоговую дельту двух аудитов и SDK acceptance; закрыть P9. |\n\n**Native Codex command:**\n\n```bash\ncodex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-sol -c 'model_reasoning_effort=\"high\"' -a never -s danger-full-access '$ task:plan-run ERP-IMPL P9.3'\n```\n\n```session-continuity-decision/v1\n{\"outcome\":\"cold-start-root\",\"reason\":\"owner-requested-new-session\",\"evidence\":[\"batch:f551d6d0d6bac260e47032dc0e08d702a85cc6a68855434af0b762356dcf52a4\",\"loaded-inputs:not-reusable\",\"cold-start-cost:8\",\"checkpoint:plans/ERP-IMPL/artifacts/P9.2/checkpoint.json\"],\"runnable\":true,\"schema_version\":\"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo",
+    "model": "gpt-6-sol",
+    "thinking": "high",
+    "context": "cold-start-root: owner-requested-new-session",
+    "command": null,
+    "continuity": {
+      "outcome": "cold-start-root",
+      "reason": "owner-requested-new-session",
+      "evidence": [
+        "batch:f551d6d0d6bac260e47032dc0e08d702a85cc6a68855434af0b762356dcf52a4",
+        "loaded-inputs:not-reusable",
+        "cold-start-cost:8",
+        "checkpoint:plans/ERP-IMPL/artifacts/P9.2/checkpoint.json"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    }
+  },
+  "continuity": {
+    "outcome": "cold-start-root",
+    "reason": "owner-requested-new-session",
+    "evidence": [
+      "batch:f551d6d0d6bac260e47032dc0e08d702a85cc6a68855434af0b762356dcf52a4",
+      "loaded-inputs:not-reusable",
+      "cold-start-cost:8",
+      "checkpoint:plans/ERP-IMPL/artifacts/P9.2/checkpoint.json"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "P9.3 delta/acceptance reconciliation, not a third full audit. D64/D67/D68/D70/D71 external product/hardware/publisher/production/platform gates and OQ-3 pending. Original P8.2–P8.6 owner command unverified. Synthetic fixtures do not accept vendor hardware; two fiscal vendor skips stay external. H10 critical coverage reused on unchanged inputs/profiles, not measured anew. Current full analyze passed with parallelism 4; prior SIGBUS incident has no proven permanent upstream fix. Remote GitHub and production not exercised.",
+    "open_risks": null
+  },
+  "commit_sha": "fa45d7008c3c4edc376dc494f77242b9da03dd31",
+  "journal": {
+    "line": 197,
+    "sha256": "sha256:43699615de369cca714d8ace9e7e9df487a10f0ac380cad68b4fbcc24d6864c0",
+    "run_id": "3455940016acb73ccd455e2c9093aee60ddcb346df022776cb1a612890c0bc5f",
+    "result": "closed-green",
+    "command": "plan-run"
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.25.2",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf"
+  },
+  "digests": {
+    "plan": "sha256:b7e133fa47a13f16fd1442569655eba09ffbd744aed5f29b484029df80efc5a5",
+    "handoff": "sha256:32a72ccf7bce40fb8ab969194687bafb58f073b4ff8f90af190ae0a7893bd9be",
+    "state": "sha256:7b4b9f56d4c9c1dbb283aa3f4309443b1103b2a25dee2cae78038badcc1a143c",
+    "closure": null
+  }
+}
