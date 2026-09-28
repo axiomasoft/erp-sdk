@@ -2,7 +2,7 @@
 
 P7.8 SDK scope разрешён владельцем (ERP-IMPL D71). SDK kit и локальные проверки
 не принимают RegHub или продуктовые outcomes. Все внешние строки в
-`plans/ERP-IMPL/artifacts/P7.8/evidence.json` имеют DEFERRED, receipts отсутствуют.
+`plans/archive/ERP-IMPL/artifacts/P7.8/evidence.json` имеют DEFERRED, receipts отсутствуют.
 Productionization P7.7 также deferred. Никакой публикации этим scope не разрешено.
 
 `dart run tool/platform_acceptance.dart --manifest <evidence.json>` возвращает 1

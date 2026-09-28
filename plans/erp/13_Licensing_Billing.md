@@ -67,8 +67,8 @@ tags: [axioma, licensing, billing, entitlements, reghub, acquiring, unit-economi
 7. **Cloud-подписка = рекуррент карт + 54-ФЗ per operation (D85/ADR-093):** CloudPayments (дефолт —
    иностранные карты + рекуррент), ЮKassa/Т-Банк альт; СБП — дешёвый разовый; чек по каждой операции
    через fiscal-адаптер.
-8. **Unit-economics baseline (D89/ADR-096):** тарифная сетка × COGS (Syncfusion ~$10k/dev/год
-   `[UNVERIFIED-sales]`, content-ops OPEX R-9, эквайринг **без НДС** — банковская операция, ст. 149 НК
+8. **Unit-economics baseline (D89/ADR-096, амендмент D43):** тарифная сетка × COGS (OSS UI без
+   обязательной Syncfusion-строки, content-ops OPEX R-9, эквайринг **без НДС** — банковская операция, ст. 149 НК
    (RV-9, verified LIVE 2026-07-08; «×1,22» снят), LLM-inference). Частично закрывает **UV-1**
    (бюджетный ориентир + путь квоты).
 
@@ -346,7 +346,7 @@ Odoo 30%/Инфостарт 40% = рыночная дыра, которую за
 
 | Строка | Оценка | Источник |
 |:---|:---|:---|
-| **Syncfusion Commercial** | ~$10k/год/разработчик (low-five-figure) `[UNVERIFIED — sales-квота]` | U12 §5; UV-1 |
+| **OSS UI grid/chart** | 0 лицензионных платежей за `trina_grid`/`fl_chart` по MIT; поддержка и реализация PDF/XLSX — отдельные затраты, ещё не оценены | ERP-IMPL D43; SP-14/SP-32 |
 | Content-ops OPEX | LLM min diff-подход + человек-валидатор high-impact (источники НПА бесплатны) | R-9; 10 §9 |
 | Эквайринг (cloud) | 2,5–3,5% карт, **без НДС** (банковская операция, ст. 149 НК — RV-9, verified 2026-07-08; или СБП ~0,7% разовый) | U12 §2/§3 + RV-9 |
 | LLM-inference (AI-фичи) | росс. LLM API (D4), per-tenant usage | R-8 |
@@ -356,11 +356,11 @@ Odoo 30%/Инфостарт 40% = рыночная дыра, которую за
 RV-9: unit-economics §7 **пересчитывается** после снятия «×1,22» с эквайринга + введения матрицы
 vendor-tax-status (§5.2); держатель — строка 00 §12.2 (заводит ревьюер).
 
-**Стоп-правило Syncfusion (05 §2.3):** если цена/условия неприемлемы ИЛИ multi-tenant юр-аудит не
-проходит → переключение DI-биндинга на OSS-адаптер (`trina_grid`+`fl_chart`); PDF/Excel-export
-деградирует до CSV+печать ОС. Решение = амендмент ADR-053, не новый дизайн. Community License (выручка
-<$1M, ≤5 dev, ≤10 emp, ≤$3M капитал; U12 §5) — покрывает solo-стадию бесплатно; порог пробивается на
-SaaS-масштабе → строка COGS активируется.
+**OSS-first (05 §2.3, D43):** дефолтный DI-биндинг — `trina_grid`+`fl_chart`; обязательной
+Syncfusion-лицензии и соответствующей COGS-строки нет. CSV+печать ОС — текущий экспортный
+минимум, PDF/XLSX требуют отдельной OSS-реализации. Коммерческая Syncfusion — только будущий
+условный сценарий с отдельным решением, правовой проверкой и расчётом; Community License не
+считается производственным entitlement по умолчанию.
 
 ---
 
@@ -448,9 +448,9 @@ D60) — Serverpod-сервис, не SDK-пакет. **16 = 16** (сублой 
 - **§8** — M3.6/M3.9 (лицензия) += указатель на 13 §2 (ADR-018 формализован); X7 (Этап X) += указатель
   13 §6; SP-30/31/32 в спайк-список.
 - **§12.2** — закрыть строку «опорное решение по комиссии RegHub» (→ D87/ADR-035-финал, 13 §5.1);
-  обновить «цена Syncfusion» и «цена контент-SKU» → held by SP-32/CD (13 §7/§6).
-- **§12.3** — **UV-1** частично закрыт (бюджетный ориентир ~$10k/dev/год + путь квоты, 13 §7.2; финал —
-  sales); **UV-2** закрыт (ЮKassa Сплитование/Т-Банк, agent scheme — 13 §5.2). Новый `[UNVERIFIED]` —
+  обновить оценку поддержки OSS UI/PDF-XLSX и «цену контент-SKU» → held by SP-32/CD (13 §7/§6).
+- **§12.3** — **UV-1** частично закрыт (OSS-лицензия без платы, но поддержка и PDF/XLSX ещё
+  не оценены, D43/SP-32); **UV-2** закрыт (ЮKassa Сплитование/Т-Банк, agent scheme — 13 §5.2). Новый `[UNVERIFIED]` —
   цена content-SKU (customer discovery, держатель SP-32/CD).
 - **§13** — провенанс-строка D82–D89 (13 + U12).
 
@@ -462,7 +462,7 @@ D60) — Serverpod-сервис, не SDK-пакет. **16 = 16** (сублой 
 |:---|:---|:---|
 | **SP-30** | License-verify + anti-tamper: Ed25519 pure-Dart (`package:cryptography`, Keygen-reference); калибровка дрейф-порога (дефолт K из N — §2.2, RV-9); измерить cost-to-crack базового hardening (multi-layer+integrity+fail-closed); решить глубину обфускации. RV-9: exit-критерий = cost-to-crack ≥ **10× цены лицензии** | Этап 3 (M3.9 standalone) |
 | **SP-31** | Split-acquiring интеграция: ЮKassa «Сплитование» / Т-Банк sandbox — agent payout-flow, 54-ФЗ-чек в агентской схеме, НДС-22% на комиссию платформы, `publisher_settlement`→`payout_batch` end-to-end; закрывает UV-2 операционно. RV-9: **первая проверка = матрица vendor-tax-status** (ОСНО/УСН/НПД, §5.2) | Этап X (X7) / IT-9 |
-| **SP-32** | Unit-economics калибровка: тарифная сетка §7.1 × COGS §7.2 (Syncfusion-квота, content-ops, эквайринг без НДС — RV-9, LLM); break-even по 3 сценариям; закрывает UV-1 бюджетно + цену content-SKU | до первого платящего клиента (M3.11-смежно) |
+| **SP-32** | Unit-economics калибровка: тарифная сетка §7.1 × COGS §7.2 (поддержка OSS UI, путь PDF/XLSX, content-ops, эквайринг без НДС — RV-9, LLM); break-even по 3 сценариям; закрывает UV-1 бюджетно + цену content-SKU | до первого платящего клиента (M3.11-смежно) |
 
 ---
 
@@ -477,11 +477,11 @@ D60) — Serverpod-сервис, не SDK-пакет. **16 = 16** (сублой 
 | **093** | RF Billing & Acquiring Topology | cloud = рекуррент карт (CloudPayments дефолт, иностранные карты) + СБП разовый; 54-ФЗ per operation; провайдер за адаптером `PaymentGateway` | §3 |
 | **094** | RegHub Vendor Payout (Agent Split) | MoR + payout-леджер (append-only), ЮKassa Сплитование/Т-Банк; true multi-merchant deferred (KYC); НДС-22% на комиссию платформы (RV-9: эквайринг НДС не облагается, ст. 149 НК; + vendor-tax-status в settlement) | §5.2 |
 | **095** | Content SKU & Entitlement Pricing | контент в SaaS-тарифах + SKU on-prem; entitlement per (org,jurisdiction,channel[,region_scope]) (RV-9); read-only-этика INV-REGC-9; цена [UNVERIFIED] доля 1С:ИТС | §6 |
-| **096** | Tariff Grid & Unit-Economics Baseline | 4-тарифная сетка × COGS-строки (Syncfusion/content-ops/эквайринг-без-НДС RV-9/LLM); стоп-правило Syncfusion (амендмент ADR-053) | §7 |
+| **096** | Tariff Grid & Unit-Economics Baseline | 4-тарифная сетка × COGS-строки (OSS UI/support+PDF-XLSX follow-up, content-ops, эквайринг-без-НДС RV-9, LLM); платная Syncfusion не baseline (D43) | §7 |
 
 Амендменты: ADR-030 (grace/read-only переиспользован биллинг-лапсом), ADR-010 (money-exclusion → INV-BILL-7),
 ADR-045 (`licenseKind` = плоскость A в deployCaps, `entitlementCaps` = плоскость C), ADR-078 (X7
-тарификация материализована), ADR-053 (стоп-правило Syncfusion = COGS-триггер).
+тарификация материализована), ADR-053 (D43: OSS-first, без Syncfusion COGS в baseline).
 
 ---
 
@@ -501,7 +501,7 @@ licensing/anti-tamper + Dart-crypto-feasibility + ЮKassa/Т-Банк split-acqu
 - [x] Три денежные плоскости + entitlement-мост (D83/D84) — 04 §2.1 стыковка.
 - [x] Content-SKU X7 тарификация + этика (D88) — материализует 10 §8 хвост «→ F-13».
 - [x] RegHub payout (D86) — закрыт UV-2 (ЮKassa Сплитование/Т-Банк, agent scheme).
-- [x] Unit-economics baseline (D89) — UV-1 бюджетно (Syncfusion ~$10k/dev/год + путь квоты).
+- [x] Unit-economics baseline (D89) — UV-1 бюджетно; D43 убрал Syncfusion COGS из baseline.
 - [x] INV-BILL-1..7, SP-30/31/32, Δ01-13/Δ02-11, правки 00 MASTER.
 - [ ] Цена content-SKU — customer discovery (новый [UNVERIFIED], держатель SP-32/CD).
-- [ ] Финальная цена Syncfusion — sales-квота до UI-эпика Этапа 1 (SP-32).
+- [ ] Стоимость поддержки OSS UI и путь PDF/XLSX — оценить в SP-32 до обещания этой функции.

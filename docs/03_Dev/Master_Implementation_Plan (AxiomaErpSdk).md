@@ -1,13 +1,21 @@
 ---
 type: plan
 project: AxiomaErpSdk
-status: active
+status: partially-superseded
 tags: [axioma, implementation, roadmap, stack, dart]
 created: 2026-06-13
-updated: 2026-06-13
+updated: 2026-07-07
 ---
 
 # Master Implementation Plan — AxiomaErpSdk
+
+> [!warning] Superseded by plans/erp v3 в части состава и порядка (2026-07-07)
+> Канон плана работ — [[00_MASTER_PLAN_V3|MASTER PLAN v3]] (`05-Projects/03-Packages/AxiomaErpSdk/plans/erp/00_MASTER_PLAN_V3.md`):
+> **16 пакетов** (+[[axioma_tax]], +[[axioma_regcontent]], +[[axioma_authz]]),
+> критпуть Этапа 1 `utils → events → core → data → tax → finance`, новые эпики TAX/AZ,
+> Фаза 0 — 00 §8 (9 задач, ADR-раунд #1). Действующими остаются: Stack Lockfile (§1,
+> перенесён в 00 §6) и регуляторные вердикты (§2, перенесены в 00 §10). Остальное —
+> исторический слой; при конфликте канон — 00.
 
 > Исполнимая карта работ от канона ТЗ до старта кода. Опирается на спецификации [[modules/_index|модулей]], [[Technical_Roadmap (AxiomaErpSdk)|Technical Roadmap]] и ADR-001..012. Принцип: ядро опережает продукты на этап; продукт собирается как конфигурация SDK, а не пишется с нуля.
 >
@@ -132,7 +140,7 @@ SP-1 mcp_dart PoC · SP-2 drift namespace-изолятор · SP-3 QueryBuilder�
 - **M2.3 [[axioma_fiscal]] ⚠️ критпуть** — АТОЛ libfptr10 FFI-spike (драйвер бесплатен), ФФД 1.2, ОФД, `ShiftManager`; **CI-эмулятор протокола = отдельная задача**
 - M2.4 [[axioma_assistant]] реализации — YandexSpeechKit ASR (gRPC), GigaChat/YandexGPT `LLMProvider`, pipeline
 - M2.5 AiResto app — POS, KDS, столы, меню, оплата (СБП через эквайер), фискализация, склад
-- **Фиксируется контракт очереди оплат** (блокер Этапа 3) + выбор банка-эквайера
+- **Фиксируется [[Payment_Queue_Contract]]** — контракт очереди оплат (блокер Этапа 3) + выбор банка-эквайера
 
 ### Этап 3 — AiFina MVP + cloud
 - M3.1 multi-tenant data (`TenantIsolator`, RLS) · M3.2 Serverpod 3 за адаптером (решение до старта) · M3.3 банк-импорт адаптеры (Сбер/Тинькофф/ВТБ) · M3.4 AiFina app (dashboard, P&L/CashFlow, бюджеты, консолидация, AI-сводки T0/T1) · хостинг 152-ФЗ
@@ -140,22 +148,13 @@ SP-1 mcp_dart PoC · SP-2 drift namespace-изолятор · SP-3 QueryBuilder�
 ### Этап 4 — Platform Expansion
 Маркетплейс модулей · white-label · UI factory · **TTS (голос-ответ)** · AI-оркестратор
 
-**Критпуть экосистемы:** Фаза0 → `finance`(Э1) → `fiscal` FFI-spike(Э2, блокер) → контракт очереди(Э2) → Serverpod-решение → Э3.
+**Критпуть экосистемы:** Фаза0 → `finance`(Э1) → `fiscal` FFI-spike(Э2, блокер) → [[Payment_Queue_Contract|контракт очереди]](Э2) → Serverpod-решение → Э3.
 
 ---
 
 ## 6. Риски
 
-| # | Риск | Вер. | Влияние | Митигация |
-|:---|:---|:---:|:---:|:---|
-| R-1 | АТОЛ FFI под Linux + CI без железа | Сред. | Крит. | Драйвер бесплатен; ранний FFI-spike Э2; свой мини-эмулятор протокола ФФД для CI |
-| R-2 | Serverpod молодой | Сред. | Высок. | За адаптером; fallback Shelf-облако (ADR-003) |
-| R-3 | ~~MCP SDK Dart незрел~~ | — | — | **Снят:** mcp_dart 2.2.0 prod-ready |
-| R-4 | ФФД-даты | Низк. | Сред. | Формат 1.2 стабилен; сверка тегов при кодировании fiscal |
-| R-5 | Offline-конфликты параллельных касс | Сред. | Высок. | Конфликт-тесты Э2; manual policy для спорных |
-| R-6 | Scope creep AiFina (регуляторная отчётность) | Сред. | Сред. | Граница в AGENTS.md: налоги/зарплата вне скоупа |
-| R-7 | **Bus factor = 1** (1 разработчик) | Выс. | Высок. | AI-генерация по шаблону; docs-or-it-didn't-happen; second maintainer — открытый вопрос |
-| R-8 | Российские LLM: качество tool-use | Низк. | Сред. | function-calling подтверждён у GigaChat/YandexGPT; fallback intent-классификатор = точка расширения |
+Реестр рисков (R-1..R-8, вероятность × влияние, митигации) вынесен в отдельный документ — [[Risk_Register (AxiomaErpSdk)]]. Спайки риска Этапа 1 (SP-1..9) — в §3 выше.
 
 ---
 

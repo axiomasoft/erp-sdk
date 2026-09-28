@@ -141,7 +141,7 @@ capabilities/runtime-state (04 §2.1), не `if(deployMode)`:
 
 | Контур | Что | Гейт |
 |:--|:--|:--|
-| **standalone** | полный семантический слой + конструктор + rollup локально; экспорт CSV (OSS) или PDF/XLSX (Syncfusion-entitlement) | `usageAnalytics`/лицензия |
+| **standalone** | полный семантический слой + конструктор + rollup локально; экспорт CSV и печать через ОС; PDF/XLSX — отдельная OSS-реализация по D43 | `usageAnalytics`/лицензия |
 | **local server** | то же + мультиюзер-доступ к общим определениям | `usageAnalytics` |
 | **cloud** | + per-org общие метрики; presentation-currency-консолидация (v2+); опц. warehouse/DuckDB за той же семантической границей | `usageAnalytics` + `hostedBilling` |
 
@@ -484,20 +484,21 @@ mixed-currency** колонке (Δ05-1). Tabular figures в тултипах/к
 
 ## 8. Экспорт (адаптер 05 §2.2)
 
-Экспорт отчёта — через существующий **`AxExportAdapter`** (05 §2.2, `catalog/export/ →
-adapters/export_{syncfusion_pdf_xlsio|own_csv}.dart`). Report-engine отдаёт нормализованный
+Экспорт отчёта — через существующий **`AxExportAdapter`** (05 §2.2,
+`catalog/export/` → `adapters/export_own_csv.dart`; другой адаптер возможен лишь после
+отдельного решения D43). Report-engine отдаёт нормализованный
 табличный результат (`Result.rows` + метаданные колонок с `format_role`/`currency`); адаптер
-рендерит. **Паритет не полный** (05 §2.1c):
+рендерит. **Текущий OSS-контракт** (05 §2.1c, D43):
 
-| Формат | OSS-бэкенд (`own_csv`) | Syncfusion (entitlement) |
+| Формат | Текущий OSS-бэкенд (`own_csv`) | Следующий шаг |
 |:--|:--|:--|
-| CSV | ✅ | ✅ |
-| печать через ОС | ✅ | ✅ |
-| PDF | ✗ (деградация) | ✅ (`export_syncfusion_pdf`) |
-| XLSX | ✗ | ✅ (`XlsIO`) |
+| CSV | ✅ | контрактные тесты |
+| печать через ОС | ✅ | платформенная проверка |
+| PDF | ✗ | отдельная OSS-реализация и приёмка |
+| XLSX | ✗ | отдельная OSS-реализация и приёмка |
 
-- Переключение на OSS = осознанная потеря PDF/Excel до собств. реализации (05 §2.3 stop-rule; для
-  финансового ERP — деградация фичи, RAID-строка). Report-engine это НЕ решает — отдаёт результат;
+- OSS-first = осознанное отсутствие PDF/Excel до собственной реализации (05 §2.3/D43; для
+  финансового ERP — существенный gap, RAID-строка). Report-engine это НЕ решает — отдаёт результат;
   выбор бэкенда = DI-биндинг продуктового SDK (05 §2.2, D-04.7).
 - **Chart** в отчёте — блок `chart` (04 §6.1) через `AxChartAdapter`, палитра `dataviz.*` (05 §4.4):
   различимость серий НЕ только цветом (маркер/паттерн/direct-label), обязательная текст-альтернатива
@@ -506,8 +507,8 @@ adapters/export_{syncfusion_pdf_xlsio|own_csv}.dart`). Report-engine отдаё�
 - **Narrative** (INV-REPORT-1): экспорт отчёта включает narrative-блок (что·почему·проверить) над
   таблицами — иначе AXF-узел отчёта не валиден (04 §7).
 - **Statutory-экспорт**: формат регулятора (напр. КУДиР) — из `rpt_definition` statutory-контента;
-  PDF/печать обязательны для подачи → в standalone без Syncfusion — ограничение (RAID, связано с
-  UV-1 ценой Syncfusion).
+  PDF/печать обязательны для подачи → при OSS-first PDF остаётся релизным ограничением до
+  отдельной реализации и валидации нормативных форм (RAID); Syncfusion не служит обходом D43.
 
 ---
 

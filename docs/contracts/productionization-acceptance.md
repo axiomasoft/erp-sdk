@@ -145,7 +145,7 @@ implementation and never silently exports telemetry into a migration bundle.
 ## Deferred external gates
 
 All R/F/SP-28/SP-29 product/field/hardware gates are unaccepted in
-[the pending manifest](../../plans/ERP-IMPL/artifacts/P7.7/evidence.json).
+[the pending manifest](../../plans/archive/ERP-IMPL/artifacts/P7.7/evidence.json).
 Completed pinned AiResto/AiFina builds, real 16h heat/load/offline soak, real restore,
 measured SLO/RPO/RTO owner decisions and reviewed redaction evidence are absent.
 D16/D64/D68/OQ-3 persist. SDK GREEN does not satisfy external prerequisites for P7.8,

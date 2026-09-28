@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess, json, hashlib, sys
 root=Path(__file__).resolve().parents[2]
 pkg=root/'packages/axioma_authz'
-out=root/'plans/ERP-IMPL/artifacts/P5.5/mutations';out.mkdir(parents=True,exist_ok=True)
+out=root/'build/axioma_authz/mutations';out.mkdir(parents=True,exist_ok=True)
 pdp=pkg/'lib/src/pdp/pdp.dart';decision=pkg/'lib/src/pdp/decision.dart'
 renderer=root/'packages/axioma_data/lib/src/rls/policy_sql.dart'
 cases=[

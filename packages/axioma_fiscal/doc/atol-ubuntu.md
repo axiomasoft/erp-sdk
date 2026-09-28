@@ -85,7 +85,7 @@ bindings сгенерированы и no-device ABI smoke PASS. Hardware smoke 
 
 Извлечены в `/home/vostrikov/soft/atol-sdk-10.10.9.0`. Архив SHA-256:
 `3b4967dcb3e1b9601cabf28db6cbc393d1c7bb5512274ad594baddb6be178c92`.
-Точные hashes header/library — `plans/ERP-IMPL/artifacts/P7.4/atol-sdk.json`.
+Точные hashes header/library — `plans/archive/ERP-IMPL/artifacts/P7.4/atol-sdk.json`.
 
 ### Собрать отдельный native worker
 

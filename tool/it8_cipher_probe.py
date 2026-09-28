@@ -11,7 +11,8 @@ import tempfile
 
 def main():
     root = Path(__file__).resolve().parent.parent
-    evidence = root / 'plans/ERP-IMPL/artifacts/P7.4'
+    evidence = root / 'build/it8-cipher-probe'
+    evidence.mkdir(parents=True, exist_ok=True)
     ignored = shutil.ignore_patterns('.dart_tool', 'build', '*.log', '.git')
     with tempfile.TemporaryDirectory(prefix='erp-p74-cipher-') as temporary:
         probe = Path(temporary)

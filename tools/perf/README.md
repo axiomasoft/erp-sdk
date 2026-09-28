@@ -38,7 +38,7 @@ Q3 traverses entries → lines → accounts → groups; Q4 changes only the date
 to March. Q5 reads the same tenant/branch/day/account grain from the rollup.
 This is an intentionally simplified journal, not the production D-schema.
 
-Volume rationale: [accepted model](../../plans/ERP-IMPL/findings/P2-volume-model.md).
+Volume rationale: [accepted model](../../plans/archive/ERP-IMPL/findings/P2-volume-model.md).
 100k is ~5.2 years of AiFina-small, 6.2 months of AiFina-medium, 7.4 months of
 AiResto-small, 1.9 months of AiResto-medium. The 1M-per-org point probes growth.
 These are estimates, not customer telemetry.

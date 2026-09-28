@@ -38,9 +38,9 @@ tags: [axioma, design-system, tokens, dtcg, material3, syncfusion, typography, d
 
 ## 0. TL;DR
 
-1. **ADR-053 (финал D41):** базовый kit = **Material 3 + DTCG-токен-слой** (тема/формы/навигация);
+1. **ADR-053 (финал D41, амендмент D43):** базовый kit = **Material 3 + DTCG-токен-слой** (тема/формы/навигация);
    тяжёлые виджеты (`catalog/table`, `catalog/chart`, export) — **pluggable за адаптерами
-   каталога**: дефолт **Syncfusion Flutter**, fallback `trina_grid` + `fl_chart`. Forui/shadcn
+   каталога**: дефолт **`trina_grid` + `fl_chart`**, Syncfusion — только будущая опция после отдельного лицензионного решения. Forui/shadcn
    **НЕ включаются** как второй kit — «shadcn-эстетика» достигается значениями токенов поверх
    Material (радиусы, 1px-борта, flat-поверхности). Источник виджета не протекает в плагин-API
    (custom-lint) — выбор обратим.
@@ -97,26 +97,22 @@ AiResto), длинные сессии, данные-плотные экраны.
 | Слой | Выбор | Обоснование |
 |:---|:---|:---|
 | **Тема / формы / навигация** | **Material 3 (Flutter 3.44)** + наш DTCG-токен-слой | прямой маппинг intent-ролей в `ColorScheme` без токен-посредника; родство `reactive_forms` (axf/); Linux first-class; zero-lock-in; first-party longevity (U6 §2) |
-| **Data-layer: `catalog/table`, `catalog/chart`, report-export** | **Pluggable за адаптером каталога. Дефолт: Syncfusion Flutter** (SfDataGrid, charts 30+, PDF/XlsIO). **Fallback: `trina_grid` + `fl_chart`/`graphic`** | единственный all-in-one для ERP-плотности; виртуализация/frozen/keyboard-nav/editing на Linux из коробки (U6 §4); lock-in погашен швом D-04.7 |
+| **Data-layer: `catalog/table`, `catalog/chart`, report-export** | **Pluggable за адаптером каталога. Дефолт: `trina_grid` + `fl_chart`; экспорт CSV + печать через ОС.** Syncfusion не входит в обязательные зависимости (D43). | Коммерческая дистрибуция без лицензионного гейта поставщика; 100k Linux и keyboard-nav проверяются SP-14; шов D-04.7 сохраняет заменяемость. |
 | **Эстетика** | **Токен-скин поверх Material** («жёсткие рамки»: радиусы 6–8, 1px-борта, flat-поверхности, см. §4/§6) | Forui/shadcn как второй kit = токен-посредник + form-риск (U6 §3); та же эстетика достижима значениями. Пересмотр — только если после SP-14 Material-рендер каталога не достигает целевого вида |
 | **ОС-нативность** | вне скоупа; максимум — window-chrome обёртка позже | U6 §6, D-04.7 |
 
 Ужесточения относительно U6:
-- **(a)** Syncfusion-типы (`SfDataGrid*`, `SfCartesianChart*` и т.д.) разрешены **только внутри
+- **(a)** Типы стороннего grid/chart (`Trina*`, `Fl*`; будущий лицензированный бэкенд — отдельно) разрешены **только внутри
   `axioma_ui/catalog/adapters/`**; появление в любом другом пакете — ошибка custom-lint
   (тот же класс гейта, что на `DeployProfile`, 04 §2.3).
 - **(b)** Forui/shadcn/Moon в зависимости не входят вовсе (Moon — красный флаг U6 §3;
   остальные — сознательно не тащим второй токен-движок).
-- **(c)** Адаптерный контракт покрывается **одним contract-test-набором** для обоих бэкендов:
-  переключение = смена DI-биндинга, зелёные те же тесты — **для `grid` и `chart` (полный
-  паритет)**. Для `export` паритет **не полный**: OSS-бэкенд реализует урезанный контракт
-  (CSV + печать через ОС, §2.3), Syncfusion — PDF/XlsIO. Поэтому у `AxExportAdapter` два
-  профиля тестов: общий (CSV-минимум, зелёный на обоих) + расширенный (PDF/XLSX, только
-  Syncfusion). Переключение на OSS = осознанная **потеря PDF/Excel-export до собственной
-  реализации** — для финансового ERP это ближе к деградации фичи, чем к «прозрачной» смене
-  биндинга (риск-строка §2.3/RAID).
-- **(d)** OSS-fallback сужен до `trina_grid` (единственный живой форк, bus-factor 1 — U6 §5) —
-  поэтому fallback **проверяется в CI периодически** (compile-гейт адаптера), а не «когда-нибудь».
+- **(c)** Адаптерный контракт покрывается contract-тестами текущего OSS-бэкенда для `grid` и
+  `chart`; будущий второй бэкенд обязан пройти те же тесты до включения. `AxExportAdapter`
+  сейчас гарантирует CSV + печать через ОС. PDF/XLSX — отдельная OSS-реализация и приёмка,
+  не скрытая возможность текущего продукта (риск-строка §2.3/RAID).
+- **(d)** `trina_grid` (живой форк, bus-factor 1 — U6 §5) проверяется в CI постоянно,
+  а не периодически как прежний fallback. Перформанс-профили и пределы фиксирует SP-14.
 
 ### 2.2 Раскладка швов (уточнение U6 §5 по факту решения)
 
@@ -129,9 +125,9 @@ axioma_ui/
 ├── catalog/
 │   ├── primitives/        ← text/money/quantity/date/ref/enum/badge/… (Material-based)
 │   ├── blocks/            ← словарь ур.2 04 §6.1: kpi-tile/action-bar/dashboard-grid/…
-│   ├── table/             ← фасад → adapters/grid_{syncfusion|trina}.dart
-│   ├── chart/             ← фасад → adapters/chart_{syncfusion|fl}.dart
-│   └── export/            ← фасад → adapters/export_{syncfusion_pdf_xlsio|own_csv}.dart
+│   ├── table/             ← фасад → adapters/grid_trina.dart
+│   ├── chart/             ← фасад → adapters/chart_fl.dart
+│   └── export/            ← фасад → adapters/export_own_csv.dart
 ├── axf/                   ← рендерер: узел → блок каталога + intent-роль (без изменений)
 └── slots/
 ```
@@ -140,25 +136,23 @@ axioma_ui/
 `AxExportAdapter`); выбор — DI-биндинг продуктового SDK. Модуль/AXF не знает, какой бэкенд
 активен (D-04.7 подтверждён финалом).
 
-### 2.3 Лицензия Syncfusion: политика и стоп-правило
+### 2.3 Лицензионная политика OSS-first (D43)
 
-- Community License бесплатна при: выручка <$1M/год, ≤5 разработчиков, ≤10 сотрудников,
-  привлечённый капитал ≤$3M (все пороги подтверждены U6-верификацией). Solo-стадия Axioma
-  проходит; SaaS-масштаб пороги пробьёт → **платная per-developer подписка закладывается в
-  unit-экономику как ожидаемая** (цена — через sales, `[UNVERIFIED — цены]`).
-- **Действие до реализации UI-эпика Этапа 1:** запросить коммерческий прайс, внести в
-  unit-economics; вписано в открытые вопросы 00 §12.2.
-- **Стоп-правило:** если цена/условия неприемлемы ИЛИ юр-аудит multi-tenant не проходит —
-  переключение DI-биндинга на OSS-адаптер (`trina_grid`+`fl_chart`); PDF/Excel-export в этом
-  случае деградирует до CSV+печать через ОС до собственной реализации. Решение о переключении —
-  амендмент ADR-053, не новый дизайн.
-- Runtime license key не нужен (линия пакетов ≥18.3.0.x), юр. лицензия обязательна — фиксируем
-  в `NOTICE`/зависимостях репо SDK.
+- Продаваемый продукт не зависит от получения или поддержания Syncfusion Community/Commercial:
+  пакет не входит в дефолтные зависимости, PoC, CI и релизные артефакты.
+- `trina_grid` и `fl_chart` — MIT в проверенных версиях; до релиза сохранить их уведомления,
+  проверить прямые и транзитивные лицензии и собрать `NOTICE`. «Бесплатно» не означает
+  отсутствие лицензии или отказ от её условий.
+- Контракт экспорта v1: CSV + печать через ОС. PDF/XLSX не обещать до отдельной OSS-реализации
+  с проверкой качества нормативных форм; это принятая функциональная деградация (RAID).
+- Возврат к Syncfusion возможен лишь отдельным решением после проверки права использования
+  и распространения SDK/white-label-продукта, стоимости и contract-тестов. Наличие Community
+  License само по себе не переключает дефолт.
 
 ### 2.4 i18n
 
-Material 3 несёт русскую локализацию из коробки (`GlobalMaterialLocalizations`); Syncfusion —
-локализуемые строки через delegate. Вопрос «i18n RU shadcn-трека» из U6 §8 **закрыт by
+Material 3 несёт русскую локализацию из коробки (`GlobalMaterialLocalizations`); OSS-адаптеры
+передают пользовательские строки через локализацию оболочки. Вопрос «i18n RU shadcn-трека» из U6 §8 **закрыт by
 construction** — shadcn-трек не тащим. Правило каталога: все пользовательские строки виджетов —
 через слой локализации оболочки, в токенах/каталоге строк нет.
 
@@ -334,7 +328,7 @@ Data-viz-палитра — **semantic-роли `dataviz.*` (слой 2), не �
   (план/факт, отклонения).
 - Правила: серия №1 в single-series чартах = `primary`; сетка/оси — `dataviz.grid`/`dataviz.axis`
   (= `divider`/`onSurfaceMuted`); значения в тултипах — tabular figures (§5). Прокидываются в
-  адаптер чартов (`AxChartAdapter.palette`), Syncfusion/fl_chart получают одни и те же значения.
+  адаптер чартов (`AxChartAdapter.palette`); текущий `fl_chart` использует эти значения.
 
 ### 4.5 Контраст-гейт
 
@@ -638,7 +632,7 @@ White-label = **ещё один токен-пакет + ассеты (лого/�
 
 | Спайк | Вопрос | Критерий |
 |:---|:---|:---|
-| **SP-14 Grid & density калибровка** | SfDataGrid на Linux desktop: 100k строк журнала — fps скролла, память, keyboard-nav; визуальная калибровка density-значений (§6.2) и бюджетов (§6.3) на прототипах «журнал проводок» и «POS-сетка»; та же матрица на `trina_grid` (fallback-паритет); **+ dark-палитра data-viz (§4.4) — калибровка categorical/sequential/diverging значений на dark chart-поверхности; + golden при увеличенном `textScaleFactor` (§13.6/SC 1.4.4)** | 60fps скролл на референс-железе; подтверждённые/скорректированные значения → правка токен-JSON; вывод о fallback-паритете; dark data-viz читаем и различим; text-scale не клипует |
+| **SP-14 Grid & density калибровка** | `trina_grid` на Linux desktop: 100k строк журнала — fps скролла, память, keyboard-nav; визуальная калибровка density-значений (§6.2) и бюджетов (§6.3) на прототипах «журнал проводок» и «POS-сетка»; **+ dark-палитра data-viz (§4.4) — калибровка categorical/sequential/diverging значений на dark chart-поверхности; + golden при увеличенном `textScaleFactor` (§13.6/SC 1.4.4)** | ~60fps базового compact-профиля на референс-железе; отклонения других режимов явно записаны; подтверждённые/скорректированные значения → SP-15 token-JSON; dark data-viz читаем и различим; text-scale не клипует |
 | **SP-15 Token codegen pipeline** | PoC: DTCG-JSON + resolver → codegen `AxTokens`/`ColorScheme`; смена mode/density в рантайме без пересборки; contrast-lint по JSON; golden на смену темы; **+ явный «контраст-контракт» — перечисленный реестр пар `(fg, bg, min-ratio)` (§4.5), включая `fin.*` оба mode; + фикс опорной пары `onSurfaceMuted`/`surfaceSunken` (4.34 < AA)** | пайплайн живёт в build_runner; тема меняется рантаймом; contrast-lint падает на подсаженном нарушении **и на реальной паре muted/sunken до фикса** |
 
 Оба — в пакет спайков Этапа 1 (IT-1), до реализации UI-эпика. SP-15 — предусловие эпика UI;
@@ -662,9 +656,10 @@ Inter: variable, tnum, нейтральность, огромная экосис
 «российский» характер, но нет tabular figures в том же качестве вариативности и беднее
 начертания. Golos допустим как white-label-замена (§9.3) с golden-проверкой метрик.
 
-### 13.3 Syncfusion Commercial: цена — ОТКРЫТ `[UNVERIFIED — цены]`
-Не публична. Действие: запрос sales до UI-эпика Этапа 1; внесение в unit-economics; стоп-правило
-§2.3. Держатель вопроса — 00 §12.2.
+### 13.3 Syncfusion Commercial: опциональный путь, не гейт UI-эпика
+По D43 коммерческая цена не входит в базовую unit-экономику и не блокирует UI-эпик.
+Если когда-либо предложено включить Syncfusion, до такого решения нужны письменная
+лицензия для конкретной модели распространения, цена и проверка контракта адаптера.
 
 ### 13.4 Визуальный конструктор для конечного пользователя (перенос 04 §11.2) — РЕШЕНО (сужен)
 Полный конструктор экранов конечному пользователю **не нужен** (композиция — забота host'а;
@@ -692,7 +687,7 @@ scope-out 1.4.4 для табличных экранов с обосновани
 
 | ADR | Решение (одной строкой) | Основание |
 |:---|:---|:---|
-| **ADR-053 Base UI Kit Selection** | Material 3 + DTCG-токен-слой (тема/формы/навигация); data-layer pluggable за адаптерами каталога: дефолт Syncfusion Flutter, fallback trina_grid+fl_chart (CI-паритет contract-тестами); Forui/shadcn/Moon не включаются; kit-типы не покидают `axioma_ui` (custom-lint); стоп-правило по лицензии | §2; U6; финал D41 |
+| **ADR-053 Base UI Kit Selection** | Material 3 + DTCG-токен-слой (тема/формы/навигация); data-layer pluggable за адаптерами каталога: дефолт `trina_grid`+`fl_chart`, CSV+печать; Syncfusion только по отдельному решению; Forui/shadcn/Moon не включаются; kit-типы не покидают `axioma_ui` (custom-lint) | §2; U6; D41; амендмент D43 |
 | **ADR-054 Token Architecture & Pipeline** | 3 слоя (primitive→semantic→component), source of truth DTCG-JSON в `axioma_ui/theme/tokens/`, resolver-оси mode×density; codegen → ColorScheme+ThemeExtension (`generated/` — только codegen, CI-diff); MCP-кит и lint из того же реестра; смена темы без пересборки модулей | §3; ADR-043/047 |
 | **ADR-055 Typography** | Inter variable (единственная UI-гарнитура, бандлится) + JetBrains Mono для кодов; tabular figures обязательны во всех числовых контекстах (зашито в money/quantity-примитивы); типошкала §5; Golos — только white-label-замена | §5 |
 | **ADR-056 Density & Layout** | База 4px; density-режимы comfortable/compact/dense/touch как контекст resolver'а (режим оболочки, per-persona дефолты, dense — desktop-only); числовые бюджеты композиции §6.3 — нормативные значения манифест-linter'а; POS-профиль ≥48px | §6; 04 §5.3/§11.1/§11.3 |
@@ -700,7 +695,7 @@ scope-out 1.4.4 для табличных экранов с обосновани
 
 **Амендменты существующих:** ADR-037/043 (+contrast-lint и golden-матрица как enforcement
 значений, §11); ADR-047 (+MCP-кит читает `tokens/`-реестр, значения агенту не отдаются);
-ADR-018/unit-economics (+строка затрат «Syncfusion Commercial» `[UNVERIFIED]`).
+ADR-018/unit-economics (историческая гипотеза «Syncfusion Commercial» снята с baseline по D43).
 
 ---
 

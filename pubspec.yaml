@@ -15,6 +15,7 @@ dev_dependencies:
   melos: ^8.9.0
   very_good_analysis: ^10.3.0
 
+  axioma_utils: any
 melos:
   ide:
     intellij: false

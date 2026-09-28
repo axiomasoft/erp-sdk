@@ -19,11 +19,11 @@ SDK admission не разрешает изменения чужого репоз
 Запуск из корня SDK:
 
 ```bash
-dart run tool/regcloud_acceptance.dart --receipt plans/ERP-IMPL/artifacts/P7.5/publisher-receipt.json
+dart run tool/regcloud_acceptance.dart --receipt plans/archive/ERP-IMPL/artifacts/P7.5/publisher-receipt.json
 ```
 
 `--policy PATH` позволяет явно указать отдельно проверенные pins. По умолчанию
-это `plans/ERP-IMPL/artifacts/P7.5/acceptance-policy.json`. Receipt не может
+это `docs/contracts/regcloud-acceptance-policy.json`. Receipt не может
 сам назначить доверенного producer, SDK build, экспертное заключение или
 разрешение на sandbox. Эти pins вносит владелец после проверки источника.
 Политика — доверенный review-controlled вход, не самоподписанное утверждение.

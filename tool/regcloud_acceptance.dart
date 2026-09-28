@@ -460,8 +460,7 @@ void main(List<String> args) {
     validateReceipt(
       File(options['--receipt']!),
       File(
-        options['--policy'] ??
-            'plans/ERP-IMPL/artifacts/P7.5/acceptance-policy.json',
+        options['--policy'] ?? 'docs/contracts/regcloud-acceptance-policy.json',
       ),
       File('docs/contracts/regcloud-acceptance.md'),
     );
