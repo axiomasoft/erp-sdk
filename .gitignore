@@ -6,3 +6,21 @@
 build/
 .idea/
 *.iml
+*.bak
+
+# Local agent/provider setup, hooks and session state (keep on this machine).
+.agents/
+.claude/
+.codex/
+.cursor/
+.serena/
+.swissknifeman/
+.swissknife.json
+.plan-cache/
+
+# Python runtime artifacts.
+__pycache__/
+*.py[cod]
+
+# Separate local integration; not an SDK workspace member (ERP-IMPL D35).
+/packages/agentools_bridge/
