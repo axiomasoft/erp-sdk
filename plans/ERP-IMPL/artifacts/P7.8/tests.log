@@ -12,10 +12,10 @@ axioma_cli:
 00:06 +3 -1: test/cli_test.dart: invalid command or manifest fails without echoing untrusted contents [E]
   Expected: <64>
     Actual: <1>
-  
+
   package:matcher          expect
   test/cli_test.dart 68:7  main.<fn>
-  
+
 00:06 +3 -1: test/cli_test.dart: archive is stable ZIP with normalized metadata and per-file hashes
 00:07 +4 -1: test/cli_test.dart: secret/root/binary entries and symlinks are rejected
 00:07 +5 -1: test/cli_test.dart: public boundary covers comment, raw, conditional and relative imports

@@ -1,38 +1,40 @@
-# HANDOFF — 2026-09-28 — after P7.7
+# HANDOFF — 2026-09-28 — after P7.8 SDK scope
 
-**Sources of truth:** findings/P7.7-completion.md, decisions/D70-p77-sdk-first.md,
-artifacts/P7.7/validation.json, artifacts/P7.7/sdk-readiness-receipt.json,
-docs/contracts/productionization-acceptance.md.
+**Sources of truth:** decisions/D71-p78-sdk-scope.md, findings/P7.8-completion.md,
+artifacts/P7.8/validation.json, artifacts/P7.8/sdk-readiness-receipt.json,
+docs/dev/developer-kit.md, docs/contracts/platform-expansion-acceptance.md.
 
-**Next:** gate: актуальный admission и productionization evidence перед P7.8
+**Next:** gate: внешняя приёмка P7.5–P7.8; следующий SDK item не назначен.
 
 | Параметр | Значение |
 |:--|:--|
-| Batch | P7.7 SDK-only complete; P7.8 не запускать |
-| Model | — |
+| Batch | P7.8 SDK-only complete по прямому owner instruction |
+| Model | — (новый provider-attested Task route не заявлен) |
 | Thinking | — |
 | Context | continue-root |
-| Суть | Для P7.8 нужен productionization gate либо отдельное SDK scope decision. |
+| Суть | SDK готов, все product/platform donor outcomes deferred/unaccepted. |
 
-**Done:** SDK P7.7 GREEN по прямому уточнению владельца D70. Safe support export/
-standard tar.gz, failed consent/purge/storage recovery, offline evidence checker
-и soak/restore collectors. 32 tests PASS; analyze всех 24 packages + tooling,
-format/diff PASS. Pending production manifest отклонён exit 1 ожидаемо.
-Implementation commit 6e4baf1; SDK-only receipt не подтверждает внешнюю приёмку.
+**Done:** developer kit и offline CLI, normative lifecycle/optional registration
+contract, headless fake/contract suite, exact SDK pins/exports, example plugin,
+activation refresh/cleanup retry, pinned API baselines и semantic module API checks.
+48 tests PASS; analyze 24 workspace packages и изменённых после review областей,
+16 core/5 contracts dependency graph, format/diff PASS. Implementation dd96925.
+CLI fixture resolves offline, tests and compiles to a runnable executable. Pending
+external manifest rejected exit 1 ожидаемо. Raw RED logs доступны как gzip copies
+с digest index; text views нормализованы для diff checks.
 
-**Remaining:** P7.8 отдельно, не стартовал. R1–R5/F1–F5/SP-28/SP-29 product/field/
-hardware acceptance deferred/unaccepted. Нет законченного 16h product/hardware
-soak, реального product restore или SLO/RPO/RTO/burn-rate calibration. По D70
-сначала разработан SDK; прежние внешние условия сохраняются в contract/evidence.json.
-После D70 прежний whole-plan GREEN исторический: перед следующим execution нужен
-штатный current-fingerprint admission. P7.8 spec пока требует productionization gate.
+**Remaining:** P7.7 productionization builds/hardware/soak/restore и P7.8 marketplace,
+white-label, TTS/orchestration, salary/inventory/EDO, FNS/ENS, vertical №3, publisher
+agent-split billing — deferred, не приняты. Headless fake не заменяет Flutter host/
+AXF renderer/real DB; artifacts с AXF/migrations требуют actual owning-layer hooks.
+Product N-1/approved bundle/security-worker shutdown и RegHub moderation/CVE/signing
+остаются внешними интеграциями. SDK 0.1.0 не объявляется product host 2.3.
 
-**Open risks:** D16/D64/D68/OQ-3 и прежние external gates сохраняются; SQLCipher
-integration test skipped (backend не менялся). Canonical/hash consistency не
-доказывает authenticity/corpus/subject coverage — donor reviewer обязателен.
-Payload/row quotas не включают SQLite/filesystem overhead; host владеет disk reserve.
+**Admission:** D71 разрешает текущее SDK scope прямым owner instruction. Отдельный
+Task plan-run P7.8 не вызывался; fresh whole-plan admission/route receipt не
+изобретался. Для следующего явного Task исполнения — штатный current-fingerprint
+admission. D16/D64/D68/D70/OQ-3 и external acceptance obligations сохраняются.
 
-**Workspace:** чужие изменения и shared Layout migration сохранены; commits
-ограничены P7.7. Локальные tests/fixtures не помечены field acceptance. Donor repos,
-production keys/payments/hardware/deploy/push/upload/outbound messages не выполнялись.
-Raw RED logs сохранены; старый handoff — artifacts/P7.7/handoff-before.md.
+**Workspace:** чужие изменения/shared Layout migration сохранены. Коммиты только
+по P7.8; donor repos/production keys/payments/hardware/deploy/push/upload не менялись.
+Старый handoff — artifacts/P7.8/handoff-before.md.

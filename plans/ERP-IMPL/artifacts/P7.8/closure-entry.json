@@ -1,0 +1,39 @@
+{
+  "ts": "2026-09-28T12:03:30Z",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P7.8",
+  "command": "plan-close",
+  "session_id": null,
+  "run_id": null,
+  "attempt": 1,
+  "actor": "codex",
+  "friction": [],
+  "result": "closed-green",
+  "cost_usd": null,
+  "num_turns": null,
+  "duration_ms": null,
+  "note": "SDK-only GREEN D71 по прямому owner instruction: 48 tests; analyze/deps/format PASS. External acceptance DEFERRED. Новый Task invocation/route/admission не заявлен. findings/P7.8-completion.md",
+  "decision": {
+    "signal_class": "acceptance",
+    "scope_class": "item",
+    "action": "close-green",
+    "recovered": true,
+    "terminal": true,
+    "terminal_evidence": {
+      "schema_version": "terminal-evidence/v1",
+      "spec_sha256": "d8525b2d0a149852957bfc4ff06be159299f9467392d8aa4cf29b378b4dcbbf6",
+      "validation": [
+        {
+          "carrier": "`dart run melos exec -c 1 --scope=axioma_cli -- dart test`; аналогично axioma_dev_runtime/axioma_dev_sdk; `dart run melos exec -c 1 --scope=axioma_plugins -- dart test`; `dart run melos exec -c 1 --scope=example_plugin -- dart test`; `dart run melos run analyze --no-select`; `dart run melos run deps:check --no-select`; `dart run tool/platform_acceptance.dart --manifest plans/ERP-IMPL/artifacts/P7.8/evidence.json`. CLI integration test создаёт module во временном sandbox, validates/builds/tests, corrupts manifest/API and expects nonzero. Проверить public import isolation, reproducible artifact hash, denied/revoked plugin, teardown; pending внешние receipts должны отклоняться verifier с exit 1; это не внешняя приёмка. Недоставленная вертикаль/публикатор не закрывается одним SDK kit.",
+          "status": "green",
+          "evidence_ids": [
+            "artifacts/P7.8/validation.json",
+            "artifacts/P7.8/sdk-readiness-receipt.json",
+            "findings/P7.8-completion.md"
+          ]
+        }
+      ],
+      "repair_exhausted": null
+    }
+  }
+}
