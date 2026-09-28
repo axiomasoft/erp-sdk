@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en-us"><head><script src="https://www.googletagmanager.com/gtm.js?id=GTM-MX6DBN9" async="async"></script><script src="/static/hash-2cao2n4h/js/gtm.js" async="async"></script><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="ie=edge"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="twitter:card" content="summary"/><meta name="twitter:site" content="@dart_lang"/><meta name="twitter:description" content="Drift is a reactive library to store relational data in Dart and Flutter applications."/><meta name="twitter:image" content="https://pub.dev/static/hash-2cao2n4h/img/pub-dev-icon-cover-image.png"/><meta property="og:type" content="website"/><meta property="og:site_name" content="Dart packages"/><meta property="og:title" content="drift changelog | Dart package"/><meta property="og:description" content="Drift is a reactive library to store relational data in Dart and Flutter applications."/><meta property="og:image" content="https://pub.dev/static/hash-2cao2n4h/img/pub-dev-icon-cover-image.png"/><meta property="og:url" content="https://pub.dev/packages/drift/changelog"/><title>drift changelog | Dart package</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;family=Google+Sans+Display:wght@400&amp;family=Google+Sans+Text:wght@400;500;700&amp;family=Google+Sans+Mono:wght@400;700&amp;display=swap"/><link rel="shortcut icon" href="/favicon.ico?hash=nk4nss8c7444fg0chird9erqef2vkhb8"/><meta rel="apple-touch-icon" href="/static/hash-2cao2n4h/img/apple-touch-icon.png"/><meta rel="apple-touch-icon-precomposed" href="/static/hash-2cao2n4h/img/apple-touch-icon.png"/><link rel="stylesheet" href="https://www.gstatic.com/glue/v25_0/ccb.min.css"/><link rel="search" type="application/opensearchdescription+xml" title="Dart packages" href="/osd.xml"/><link rel="canonical" href="https://pub.dev/packages/drift/changelog"/><meta name="description" content="Drift is a reactive library to store relational data in Dart and Flutter applications."/><link rel="alternate" type="application/atom+xml" title="Recently published packages on pub.dev" href="/feed.atom"/><link rel="alternate" type="application/atom+xml" title="Recently published versions of package drift on pub.dev" href="/api/packages/drift/feed.atom"/><link rel="stylesheet" type="text/css" href="/static/hash-2cao2n4h/css/style.css"/><script src="/static/hash-2cao2n4h/js/script.dart.js" defer="defer"></script><script src="https://www.gstatic.com/brandstudio/kato/cookie_choice_component/cookie_consent_bar.v3.js" defer="defer" data-autoload-cookie-consent-bar="true"></script><meta name="pub-page-data" content="eyJwa2dEYXRhIjp7InBhY2thZ2UiOiJkcmlmdCIsInZlcnNpb24iOiIyLjM1LjAiLCJwdWJsaXNoZXJJZCI6InNpbW9uYmluZGVyLmV1IiwiaXNEaXNjb250aW51ZWQiOmZhbHNlLCJpc0xhdGVzdCI6dHJ1ZX0sInNlc3Npb25Bd2FyZSI6ZmFsc2V9"/><link rel="preload" href="/static/hash-2cao2n4h/highlight/highlight-with-init.js" as="script"/></head><body class="light-theme"><script src="/static/hash-2cao2n4h/js/dark-init.js"></script><noscript><iframe class="-gtm-iframe" src="https://www.googletagmanager.com/ns.html?id=GTM-MX6DBN9" height="0" width="0"></iframe></noscript><div class="site-header pub-dark-bg"><button class="hamburger" aria-label="menu toggle"></button><a class="logo" href="/" aria-label="Go to the landing page of pub.dev"><img class="site-logo" src="/static/hash-2cao2n4h/img/pub-dev-logo.svg" alt="" width="140" height="30" role="presentation"/></a><div class="site-header-space"></div><div class="site-header-mask"></div><div class="site-header-search"><form action="/packages" method="GET"><input class="site-header-search-input" name="q" placeholder="New search..." autocomplete="on" title="Search"/></form></div><nav class="site-header-nav scroll-container"><div class="nav-login-container"><button id="-account-login" class="nav-main-button link">Sign in</button></div><div class="nav-container nav-help-container hoverable"><button class="nav-main-button">Help</button><div class="nav-hover-popup"><div class="nav-table-columns"><div class="nav-table-column"><h3>pub.dev</h3><a class="nav-link" href="/help/search" rel="noopener" target="_blank">Searching for packages</a><a class="nav-link" href="/help/scoring" rel="noopener" target="_blank">Package scoring and pub points</a></div><div class="nav-table-column"><h3>Flutter</h3><a class="nav-link" href="https://flutter.dev/using-packages/" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://flutter.dev/developing-packages/" rel="noopener" target="_blank">Developing packages and plugins</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div><div class="nav-table-column"><h3>Dart</h3><a class="nav-link" href="https://dart.dev/guides/packages" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">pub.dev <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="/help/search" rel="noopener" target="_blank">Searching for packages</a><a class="nav-link" href="/help/scoring" rel="noopener" target="_blank">Package scoring and pub points</a></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">Flutter <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="https://flutter.dev/using-packages/" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://flutter.dev/developing-packages/" rel="noopener" target="_blank">Developing packages and plugins</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">Dart <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="https://dart.dev/guides/packages" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div></nav><button class="-pub-theme-toggle" aria-label="light/dark theme toggle"></button></div><div id="banner-container"></div><main class="container"><div class="detail-wrapper -active -has-info-box"><div class="detail-banners"><a href="https://flutter.dev/docs/development/packages-and-plugins/favorites" rel="noopener" target="_blank" title="Package is a Flutter Favorite"><img class="ff-banner ff-banner-desktop displayed-in-light-theme" src="/static/hash-2cao2n4h/img/ff-banner-desktop-2x.png" alt="" width="150" height="218" role="presentation"/><img class="ff-banner ff-banner-desktop displayed-in-dark-theme" src="/static/hash-2cao2n4h/img/ff-banner-desktop-dark-2x.png" alt="" width="150" height="218" role="presentation"/><img class="ff-banner ff-banner-mobile displayed-in-light-theme" src="/static/hash-2cao2n4h/img/ff-banner-mobile-2x.png" alt="" width="94" height="116" role="presentation"/><img class="ff-banner ff-banner-mobile displayed-in-dark-theme" src="/static/hash-2cao2n4h/img/ff-banner-mobile-dark-2x.png" alt="" width="94" height="116" role="presentation"/></a></div><div class="detail-header -is-loose"><div class="detail-container"><div class="detail-header-outer-block"><div class="detail-header-content-block"><h1 class="title pub-monochrome-icon-hoverable">drift 2.35.0 <span class="pkg-page-title-copy"><img class="pub-monochrome-icon pkg-page-title-copy-icon filter-invert-on-dark" src="/static/hash-2cao2n4h/img/content-copy-icon.svg" alt="copy &quot;drift: ^2.35.0&quot; to clipboard" width="18" height="18" title="Copy &quot;drift: ^2.35.0&quot; to clipboard" data-copy-content="drift: ^2.35.0" data-ga-click-event="copy-package-version"/><div class="pkg-page-title-copy-feedback"><span class="code">drift: ^2.35.0</span> copied to clipboard</div></span></h1><div class="metadata">Published <span><a class="-x-ago" href="" title="Sep 9, 2026" role="button" data-timestamp="1788984901193">18 days ago</a></span> • <a class="-pub-publisher" href="/publishers/simonbinder.eu"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>simonbinder.eu</a></div><div class="detail-tags-and-like"><div class="detail-tags"><div class="-pub-tag-badge"><span class="tag-badge-main">SDK</span><a class="tag-badge-sub" href="/packages?q=sdk%3Adart" rel="nofollow" title="Packages compatible with Dart SDK">Dart</a><a class="tag-badge-sub" href="/packages?q=sdk%3Aflutter" rel="nofollow" title="Packages compatible with Flutter SDK">Flutter</a></div><div class="-pub-tag-badge"><span class="tag-badge-main">Platform</span><a class="tag-badge-sub" href="/packages?q=platform%3Aandroid" rel="nofollow" title="Packages compatible with Android platform">Android</a><a class="tag-badge-sub" href="/packages?q=platform%3Aios" rel="nofollow" title="Packages compatible with iOS platform">iOS</a><a class="tag-badge-sub" href="/packages?q=platform%3Alinux" rel="nofollow" title="Packages compatible with Linux platform">Linux</a><a class="tag-badge-sub" href="/packages?q=platform%3Amacos" rel="nofollow" title="Packages compatible with macOS platform">macOS</a><a class="tag-badge-sub" href="/packages?q=platform%3Aweb" rel="nofollow" title="Packages compatible with Web platform">web</a><a class="tag-badge-sub" href="/packages?q=platform%3Awindows" rel="nofollow" title="Packages compatible with Windows platform">Windows</a></div></div><div class="like-button-and-label"><button class="like-button-and-label--button -pub-icon-button" data-ga-click-event="toggle-like" aria-pressed="false" data-package="drift" data-value="2478" title="Like this package"><img class="-pub-icon-button-icon--on" src="/static/hash-2cao2n4h/img/like-active.svg" alt="liked status: active" width="18" height="18"/><img class="-pub-icon-button-icon--off" src="/static/hash-2cao2n4h/img/like-inactive.svg" alt="liked status: inactive" width="18" height="18"/></button><span class="like-button-and-label--count-wrapper"><span class="like-button-and-label--count">2.4k</span></span></div></div></div></div></div></div><div class="detail-container"><div class="detail-lead"><div class="detail-metadata-toggle"><div class="detail-metadata-toggle-icon">→</div><h3 class="detail-lead-title">Metadata</h3></div><p class="detail-lead-text">Drift is a reactive library to store relational data in Dart and Flutter applications.</p><p class="detail-lead-more"><a class="detail-metadata-toggle">More...</a></p></div></div><div class="detail-body"><div class="detail-tabs"><div class="detail-tabs-wide-header"><div class="detail-container"><ul class="detail-tabs-header"><li class="detail-tab tab-link detail-tab-readme-title"><a href="/packages/drift" role="button">Readme</a></li><li class="detail-tab tab-button detail-tab-changelog-title -active">Changelog</li><li class="detail-tab tab-link detail-tab-example-title"><a href="/packages/drift/example" role="button">Example</a></li><li class="detail-tab tab-link detail-tab-installing-title"><a href="/packages/drift/install" role="button">Installing</a></li><li class="detail-tab tab-link detail-tab-versions-title"><a href="/packages/drift/versions" role="button">Versions</a></li><li class="detail-tab tab-link detail-tab-analysis-title"><a href="/packages/drift/score" role="button">Scores</a></li></ul></div></div><div class="detail-container detail-body-main"><div class="detail-tabs-content"><section class="tab-content detail-tab-changelog-content -active markdown-body"><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2350">2.35.0 <a href="#2350" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for FTS5 queries in the Dart API: <code>match</code>, <code>matchExp</code>, <code>highlight</code>, <code>snippet</code>, <code>bm25</code> and <code>rank</code> are now available as extension methods on FTS5 tables from <code>package:drift/extensions/fts5.dart</code> (#3843).</li>
+<li>Breaking change (web): Remove <code>PortToChannel</code> extension on <code>dart:html</code> types. Use <code>WebPortToChannel</code> extension on <code>MessagePort</code> from <code>package:web</code> instead.</li>
+<li>Web: Fix race to OPFS file handle in compatiblity check.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2344">2.34.4 <a href="#2344" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow using <code>rowid</code> extension on virtual tables, as they usually provide rowids as well.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2343">2.34.3 <a href="#2343" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Use navigator locks around OPFS access to avoid file locking issues.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2342">2.34.2 <a href="#2342" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Flush IndexedDB writes after statements, making writes more reliable.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2341">2.34.1 <a href="#2341" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix reads queued in a <code>MultiExecutor</code> connection pool being resumed in the
+wrong zone once an executor became available. Because Drift's cancellation
+tokens are zone-scoped, this could cause queries to be cancelled or observed
+in the wrong zone (#3824).</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2340">2.34.0 <a href="#2340" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Use <code>BEGIN IMMEDIATE</code> to start transactions.</li>
+<li>Make <code>TableInfo</code>'s <code>==</code> and <code>hashCode</code> take into account the database its attached to.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2330">2.33.0 <a href="#2330" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>length</code> extension for blob expressions.</li>
+<li>Add <code>SqlDialect.duckdb</code> for use with the <code>drift_duckdb</code> package.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2321">2.32.1 <a href="#2321" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>DevTools extension: Make error messages selectable.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2320">2.32.0 <a href="#2320" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><strong>Potentially breaking change</strong> Migrate to version 3.x of the <code>sqlite3</code> package.
+To upgrade:
+<ul>
+<li>For the web, update <code>sqlite3.wasm</code> from a <a href="https://github.com/simolus3/sqlite3.dart/releases" rel="ugc">3.x release</a>.</li>
+<li>If you've previously used <code>sqlcipher_flutter_libs</code>, see <a href="https://pub.dev/documentation/sqlite3/latest/topics/hook-topic.html">this</a> for encryption support and note that SQLite3MultipleCiphers requires <a href="https://github.com/simolus3/sqlite3.dart/issues/302#issuecomment-3765247078" rel="ugc">additional pragmas</a> to be compatible with SQLCipher databases.</li>
+</ul>
+</li>
+<li><code>serializableConnection()</code>, <code>json1</code> and <code>TableMigration</code> are no longer marked
+as experimental.</li>
+<li>Improve performance of mapping large result sets through joined select statements.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2310">2.31.0 <a href="#2310" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>In step-by-step migrations, automatically throw an error if a database
+downgrade is attempted. This has always been unsupported, but could lead to
+the database silently having a wrong <code>user_version</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2301">2.30.1 <a href="#2301" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Fix databases being moved from IndexedDB to OPFS even if
+<code>moveExistingIndexedDbToOpfs</code> is disabled.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2300">2.30.0 <a href="#2300" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>rightOuterJoin</code> and <code>fullOuterJoin</code>.</li>
+<li>Wasm: Add the <code>WasmProbeResult.moveFromIndexedDBToOpfs()</code> method and the
+<code>moveExistingIndexedDbToOpfs</code> parameter on <code>WasmDatabase.open</code>. They can be
+used to move an existing database stored in IndexedDB to OPFS.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2290">2.29.0 <a href="#2290" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow specifying ordering for columns in <code>@TableIndex</code> annotation.</li>
+<li>Add <code>DelegatedDatabase.externalExecutor</code>, allowing transactions started
+externally to be used with drift.</li>
+<li>Add <code>Batch.insertFromSelect</code> to insert rows from a select statement in a batch.</li>
+<li>Devtools extension: Support exporting databases.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2282">2.28.2 <a href="#2282" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Legacy wasm database: Fix cast issue when compiling with <code>dart2wasm</code>.</li>
+<li><code>NativeDatabase.createBackground</code>: Allow enabling <code>isolateDebugLog</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2281">2.28.1 <a href="#2281" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>escapeChar</code> argument to <code>like()</code> to generate an <code>ESCAPE</code> clause.</li>
+<li>Native database: Cache prepared statements by default.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2280">2.28.0 <a href="#2280" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Query delegates: Support nested transactions in <code>SupportedTransactionDelegate</code>.</li>
+<li>Add <code>WasmProbeResult.exportDatabase</code> to export an existing web database as a <code>Uint8List</code>.</li>
+<li>Fix drift server isolates leaking when their only client isolate exits without closing the database.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2270">2.27.0 <a href="#2270" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow passing <code>sqlite3</code> callback to <code>NativeDatabase</code> to customize how SQLite
+bindings are obtained.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2261">2.26.1 <a href="#2261" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>isNotNull()</code> column filter for the manager APIs.</li>
+<li>Add optional <code>orderBy</code> parameter to more aggregate function extension.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2260">2.26.0 <a href="#2260" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for window functions with <code>WindowFunctionExpression</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2251">2.25.1 <a href="#2251" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix shared worker feature detection when the main app is compiled with
+<code>dart2wasm</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2250">2.25.0 <a href="#2250" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Report <code>SqliteException</code>s occurring on workers as <code>SqliteException</code>
+instances. Previously, they were sent as strings only.</li>
+<li>Fix <code>LazyDatabase</code> being closed without ever being used potentially leaking
+resources.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2240">2.24.0 <a href="#2240" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>TypeConverter.jsonb</code> to directly store values in the JSONB format used
+by SQLite.</li>
+<li>Deprecate <code>TypeConverter.json</code> utility in favor of <code>TypeConverter.json2</code>. The
+new method avoids encoding values twice when mapping drift row classes to
+JSON.</li>
+<li>Add <code>runWithInterceptor</code> method to databases to only apply interceptors in
+a restricted block.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2231">2.23.1 <a href="#2231" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>TableStatements.insertAll</code> to only apply a database-specific pragma for
+SQLite databases.</li>
+<li>Don't attempt to roll-back transactions that failed to begin.</li>
+<li>Fix unhandled exception when cancelling transactions.</li>
+<li>Fix deadlock when drift databases are used in a <code>fake_async</code> Zone and then
+closed outside that zone.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2230">2.23.0 <a href="#2230" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow building compound select statements in Dart.</li>
+<li>Support <code>NULLS FIRST</code> and <code>NULLS LAST</code> in manager API.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2221">2.22.1 <a href="#2221" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix generated SQL for <code>insertFromSelect</code> statements with upserts.</li>
+<li>Fix <code>alterTable</code> for databases where <code>legacy_alter_table</code> is not writable.</li>
+<li>Allow <code>package:drift/web.dart</code> to be imported into Dart apps compiled with
+dart2wasm.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2220">2.22.0 <a href="#2220" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>sqliteAny()</code> method to tables to declare <code>ANY</code> columns.</li>
+<li>Add missing parentheses around adjacent expressions of the same precedence.</li>
+<li>Fix creating tables that are both <code>STRICT</code> and <code>WITHOUT ROWID</code>.</li>
+<li>WASM: Report worker failures to make them easier to diagnose.</li>
+<li>Allow closing stream queries synchronously, making drift easier to use in
+widget tests.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2210">2.21.0 <a href="#2210" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>To infer whether serialization is required for inter-isolate communication,
+drift now sends a test message instead serializing by default.</li>
+<li>The manager API now ignores references whose target column is a foreign key itself.</li>
+<li>The DevTools extension can now clear drift databases.</li>
+<li><code>View.from</code> is now declared to return a <code>JoinedSelectStatement</code>, the type it
+returns at runtime.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2202">2.20.2 <a href="#2202" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix upcoming <code>unreachable_switch_default</code> lint.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2201">2.20.1 <a href="#2201" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Migrate legacy <code>package:drift/web.dart</code> to the new JS interop SDK libraries.
+For backwards compatibility, the <code>channel()</code> extension on the <code>MessagePort</code>
+class in <code>dart:html</code> has been kept.
+Once <code>dart:html</code> is removed from the Dart SDK, that extension will have to
+be removed from drift as well.</li>
+<li>Fix cast errors in the protocol for remote workers when compiling with
+<code>dart2wasm</code>.</li>
+<li>Introduce a faster protocol for communicating with workers. This protocol is
+enabled automatically after upgrading <code>drift_worker.js</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2200">2.20.0 <a href="#2200" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Improve manager API to be able to resolve references when running queries.</li>
+<li>Add <code>readPool</code> parameter to <code>NativeDatabase</code>. It will spawn an additional
+pool of isolates used to serve multiple reads in parallel, which can improve
+performance in some specific workloads.</li>
+<li>Add <code>TableIndex.sql</code>, allowing database indexes to be defined in SQL without
+using drift files.</li>
+<li>Add <code>DataClassName.implementing</code>, which can be used to make drift-generated
+row classes implement existing interfaces.</li>
+<li>Mark legacy <code>package:drift/web.dart</code> as deprecated. Users should migrate to
+<code>package:drift/wasm.dart</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2192">2.19.2 <a href="#2192" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Support version <code>1.x</code> of <code>package:web</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="21911">2.19.1+1 <a href="#21911" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>exclusively</code> breaking the database connection on the web. Please note
+that this requires an updated <code>drift_worker.js</code> to fix.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2190">2.19.0 <a href="#2190" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>exclusively</code> method to database classes, allowing a block to temporarily
+take exclusive control over a database connection without starting a
+transaction.</li>
+<li>Add the <code>enableMigrations</code> parameter to <code>WasmDatabase</code> to control whether drift
+migrations are enabled on that database.</li>
+<li>Add <code>initiallyDeferred</code> option to <code>references()</code> column builder for foreign
+key constraints.</li>
+<li>Add <code>dropColumn</code> method to <code>Migrator</code>.</li>
+<li>Add <code>selectExpressions</code> method to build select statements without a <code>FROM</code>
+clause.</li>
+<li>Fix encoding <code>BigInt</code> arguments in batched statements sent to web workers.
+Note that the fix also requires the latest <code>drift_worker.js</code> to be effective.</li>
+<li>Both <code>transaction</code> and <code>exclusively</code> will wait for the transaction or the
+exclusive lock to be set up before invoking their callback now.</li>
+<li>Fix stream queries possibly cancelling a migration if they are the first method
+on the database.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2180">2.18.0 <a href="#2180" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Adds a new interface for writing most simple statements without manually creating
+select statements and expressions.
+For a detailed description, see the <a href="https://drift.simonbinder.eu/docs/manager/" rel="ugc">documentation website</a>.
+This feature requires additional code to be generated - if you prefer using the existing APIs
+exclusively, you can use the <a href="https://drift.simonbinder.eu/docs/advanced-features/builder_options/" rel="ugc"><code>generate_manager: false</code> builder option</a></li>
+<li>Add <code>AggregateFunctionExpression</code> to write custom <a href="https://www.sqlite.org/lang_aggfunc.html" rel="ugc">aggregate function</a>
+invocations in the Dart query builder.</li>
+<li>The <code>json_group_array</code> and <code>jsonb_group_array</code> functions now contain an <code>orderBy</code>
+and <code>filter</code> parameter.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2170">2.17.0 <a href="#2170" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Adds <code>companion</code> entry to <code>DataClassName</code> to override the name of the
+generated companion class.</li>
+<li>Add the <code>TypeConverter.extensionType</code> factory to create type converters for
+extension types.</li>
+<li>Fix invalid SQL syntax being generated for <code>BLOB</code> literals on postgres.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2160">2.16.0 <a href="#2160" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>When a migration throws, the database will now block subsequent operations
+instead of potentially allowing them to operate on a database in an
+inconsistent state.</li>
+<li>Statements built through the Dart query builder will now run in the context
+active while they are running, instead of the context active at the time they
+were created. For instance, creating an <code>UpdateStatement</code> with
+<code>database.update</code> outside of a transaction and then calling
+<code>UpdateStatement.write</code> inside of a transaction will now perform the update
+inside of the transaction, instead of causing a deadlock.</li>
+<li>Improve stack traces for errors happening on drift isolates (which includes
+usages of <code>NativeDatabase.createInBackground</code>).</li>
+<li>Don't cache <code>EXPLAIN</code> statements, avoiding schema locks.</li>
+<li>Deprecate <code>Value.ofNullable</code> in favor of <code>Value.absentIfNull</code>, which is more
+explicit about its behavior and allows nullable types too.</li>
+<li>Migrate <code>WasmDatabase</code> to <code>dart:js_interop</code> and <code>package:web</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2150">2.15.0 <a href="#2150" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Methods in the query builder API now respect custom types.</li>
+<li>Support <code>DialectAwareSqlType</code>, custom types that depend on the dialect of the
+active database connection. This can be used to use native types not
+supported by drift (like UUIDs) on databases that support it while falling
+back to a text type on sqlite3.</li>
+<li>Close wasm databases hosted in workers after the last client disconnects.</li>
+<li>Add <code>enableMigrations</code> parameter to <code>NativeDatabase</code> which can be used to
+optionally disable database migrations when opening databases.</li>
+<li>Support <code>jsonb</code> functions in the Dart query builder.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2141">2.14.1 <a href="#2141" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>WasmProbeResult.open</code> ignoring the <code>ìnitializeDatabase</code> callback.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2140">2.14.0 <a href="#2140" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>QueryInterceptor</code> API to easily monitor or transform all database
+calls made by drift.</li>
+<li>Add the <code>count()</code> extension on tables to easily count rows in tables or views.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2132">2.13.2 <a href="#2132" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix a race condition causing query streams to not emit new data around some
+transaction setups.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2131">2.13.1 <a href="#2131" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix a bug when running batches over serialized communication channels.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2130">2.13.0 <a href="#2130" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add APIs to setup Wasm databases with custom drift workers.</li>
+<li>Add support for <a href="https://drift.simonbinder.eu/docs/sql-api/types/" rel="ugc">custom types</a>,
+which are useful when extending drift to support other database engines.</li>
+<li>Drift now provides a DevTools extension embedding the drift inspector written by
+<a href="https://github.com/vanlooverenkoen/" rel="ugc">Koen Van Looveren</a>.</li>
+<li>Add <code>Expression.and</code> and <code>Expression.or</code> to create disjunctions and conjunctions
+of sub-predicates.</li>
+<li>Step-by-step migrations now save the intermediate schema version after each step.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2121">2.12.1 <a href="#2121" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>readWithConverter</code> throwing an exception for null values in non-
+nullable columns.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2120">2.12.0 <a href="#2120" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for table-valued functions in the Dart query builder.</li>
+<li>Add the <code>@TableIndex</code> annotation for table classes to add an index to the
+table.</li>
+<li>Support <code>json_each</code> and <code>json_tree</code>.</li>
+<li>Add the <code>TypeConverter.json</code> method to define type converters storing JSON
+values more easily.</li>
+<li>Add <code>TypedResult.readWithConverter</code> to read a column with a type converter
+from a join result row.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2111">2.11.1 <a href="#2111" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow using <code>.read()</code> for a column added to a join from the table, fixing a
+regression in drift 2.11.0.</li>
+<li>Make step-by-step migrations easier to customize with <code>Migrator.runMigrationSteps</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2110">2.11.0 <a href="#2110" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for subqueries in the Dart query builder.</li>
+<li>Add <code>isInExp</code> and <code>isNotInExp</code> to construct <code>IS IN</code> expressions with arbitrary
+expressions.</li>
+<li>Add the <code>substr</code> extension on <code>Expression&lt;String&gt;</code> to call the sqlite3 function from
+the Dart API.</li>
+<li>Add <code>isolateSetup</code> to <code>NativeDatabase.createInBackground()</code> to override native libraries
+or perform other database-unrelated setup work.</li>
+<li>Add <code>WasmDatabase.probe()</code>, a method probing for available implementations and existing
+databases on the web without opening one directly.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2100">2.10.0 <a href="#2100" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Adds the <code>schema steps</code> command to <code>drift_dev</code>. It generates an API making it
+easier to write safe schema migrations (<a href="https://drift.simonbinder.eu/docs/advanced-features/migrations/#step-by-step" rel="ugc">docs</a>).</li>
+<li>Fix drift WASM not being unusable after a previous database implementation becomes
+unavailable in the browser.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="290">2.9.0 <a href="#290" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Forbid <code>schemaVersion</code> returning <code>0</code>, as this causes issues in the migrator.</li>
+<li>Drift web support is now stable! By using a <code>WasmDatabase.open</code> factory as
+described in <a href="https://drift.simonbinder.eu/web/" rel="ugc">https://drift.simonbinder.eu/web/</a>, you can run a drift database
+in modern browsers!</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="282">2.8.2 <a href="#282" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix prepared statements leaking when the statement cache is disabled.</li>
+<li>Disable prepared statement caching by default.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="281">2.8.1 <a href="#281" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Performance improvement: Cache and re-use prepared statements - thanks to <a href="https://github.com/davidmartos96/" rel="ugc">@davidmartos96</a></li>
+<li>Fix a deadlock after rolling back a transaction in a remote isolate.</li>
+<li>Remove unintended log messages when using <code>connectToDriftWorker</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="280">2.8.0 <a href="#280" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Don't keep databases in an unusable state if the <code>setup</code> callback throws an
+exception. Instead, drift will retry the next time the database is used.</li>
+<li>Allow targeting partial indices in <code>DoUpdate</code> (<a href="https://github.com/simolus3/drift/issues/2394" rel="ugc">#2394</a>)</li>
+<li>Fix deadlocks when <code>computeWithDatabase</code> is called inside a <code>transaction()</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="270">2.7.0 <a href="#270" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for <code>CASE</code> expressions without a base in the Dart API with the
+<code>CaseWhenExpression</code> class.</li>
+<li>Add the new <code>package:drift/web/workers.dart</code> library which makes it easier to
+create web workers for drift.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="260">2.6.0 <a href="#260" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>insertReturningOrNull</code> for potentially empty inserts.</li>
+<li>Add <code>insertFromSelect</code> to <code>InsertStatement</code> to run <code>INSERT INTO SELECT</code>
+statements.</li>
+<li>Add <code>rowid</code> parameter to companions for tables with rowids that don't have a
+visible alias for the rowid.</li>
+<li>After opening a database with a higher schema version than the current one set
+in the database class, the schema version in the database will now be downgraded.</li>
+<li>When using a drift isolate in the same engine group, errors on the remote end are
+reported directly instead of wrapping them in a <code>DriftRemoteException</code>.</li>
+<li>Added support for <code>DO NOTHING</code> during upsert operations with constraint violations</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="250">2.5.0 <a href="#250" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>isExp</code>, <code>isValue</code>, <code>isNotExp</code> and <code>isNotValue</code> methods to <code>Expression</code>
+to generate the <code>IS</code> operator in SQL.</li>
+<li>Add <code>all()</code> extension on tables and views to quickly query all rows.</li>
+<li>Add <code>serializableConnection()</code> and <code>computeWithDatabase()</code> as extensions on
+databases. The methods allow sharing any drift database between isolates,
+regardless of how the database has been set up.</li>
+<li>The <code>DatabaseConnection</code> class now implements <code>QueryExecutor</code>, meaning that
+you no longer need a special <code>.connect()</code> constructor to use it.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="242">2.4.2 <a href="#242" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix an exception when a client disconnects from a drift remote server while
+processing a pending table update.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="241">2.4.1 <a href="#241" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>DriftIsolate</code> leaking resources for closed connections.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="240">2.4.0 <a href="#240" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>textEnum</code> column builder and <code>EnumNameConverter</code> to be able to store enum
+values as string.</li>
+<li>Add <code>updates</code> parameter to <code>Batch.customStatement</code> - it can be used to specify
+which tables are affected by the custom statement.</li>
+<li>For <code>STRICT</code> tables in drift files declaring a <code>ANY</code> column, drift will now
+generate a mapping to the new <code>DriftAny</code> type.</li>
+<li>Add <code>likeExp</code> to generate <code>LIKE</code> expression with any comparison expression.</li>
+<li>Fix <code>UNIQUE</code> keys declared in drift files being written twice.</li>
+<li>Fix <code>customConstraints</code> not appearing in dumped database schema files.</li>
+<li>Lazily load columns in <code>TypedResult.read</code>, increasing performance for joins
+with lots of tables or columns.</li>
+<li>Work-around an issue causing complex migrations via <code>Migrator.alterTable</code> not to
+work if a view referenced the altered table.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="230">2.3.0 <a href="#230" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>JsonTypeConverter2</code> mixin. It behaves similar to the existing json
+type converters, but can use a different SQL and JSON type.</li>
+<li>Add <code>isInValues</code> and <code>isNotInValues</code> methods to columns with type converters.
+They can be used to compare the column against a list of Dart expressions that
+will be mapped through a type converter.</li>
+<li>Add <code>TableStatements.insertAll</code> to atomically insert multiple rows.</li>
+<li>Add <code>singleClientMode</code> to <code>remote()</code> and <code>DriftIsolate</code> connections to make
+the common case with one client more efficient.</li>
+<li>Fix a concurrency issue around transactions.</li>
+<li>Add <code>NativeDatabase.createInBackground</code> as a drop-in replacement for
+<code>NativeDatabase</code>. It creates a drift isolate behind the scenes, avoiding all
+of the boilerplate usually involved with drift isolates.</li>
+<li><strong>Experimental</strong>: Add a <a href="https://drift.simonbinder.eu/docs/advanced-features/builder_options/#enabling-modular-code-generation" rel="ugc">modular generation mode</a>
+in which drift will generate multiple smaller files instead of one very large
+one with all tables and generated queries.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="220">2.2.0 <a href="#220" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Always escape column names, avoiding the costs of using a regular expression
+to check whether they need to be escaped.</li>
+<li>Add extensions for binary methods on integer expressions: <code>operator ~</code>,
+<code>bitwiseAnd</code> and <code>bitwiseOr</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="210">2.1.0 <a href="#210" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Improve stack traces when using <code>watchSingle()</code> with a stream emitting a non-
+singleton list at some point.</li>
+<li>Add <code>OrderingTerm.nulls</code> to control the <code>NULLS FIRST</code> or <code>NULLS LAST</code> clause
+in Dart.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2021">2.0.2+1 <a href="#2021" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Revert the breaking change around <code>QueryRow.read</code> only returning non-nullable
+values now - it was causing issues with type inference in some cases.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="201">2.0.1 <a href="#201" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix an error when inserting a null value into a nullable column defined with
+additional checks in Dart.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200">2.0.0 <a href="#200" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>💡: More information on how to migrate is available in the <a href="https://drift.simonbinder.eu/docs/upgrading/" rel="ugc">documentation</a>.</p>
+<ul>
+<li><strong>Breaking</strong>: Type converters now return the types that they were defined to return
+(instead of the nullable variant of those types like before).
+It is an error to use a non-nullable type converter on a column that is nullable in
+SQL and vice-versa.</li>
+<li><strong>Breaking</strong>: Mapping methods on type converters are now called <code>toSql</code> and <code>fromSql</code>.</li>
+<li><strong>Breaking</strong>: Removed <code>SqlTypeSystem</code> and subtypes of <code>SqlType</code>:
+<ul>
+<li>To describe the type a column has, use the <code>DriftSqlType</code> enum</li>
+<li>To map a value from Dart to SQL and vice-versa, use an instance of <code>SqlTypes</code>,
+reachable via <code>database.options.types</code>.</li>
+</ul>
+</li>
+<li><strong>Breaking</strong>: <code>Expression</code>s (including <code>Column</code>s) always have a non-nullable type
+parameter now. They are implicitly nullable, so <code>TypedResult.read</code> now returns a
+nullable value.</li>
+<li><strong>Breaking</strong>: <code>QueryRow.read</code> can only read non-nullable values now. To read nullable
+values, use <code>readNullable</code>.</li>
+<li><strong>Breaking</strong>: Remove the <code>includeJoinedTableColumns</code> parameter on <code>selectOnly()</code>.
+The method now behaves as if that parameter was turned off. To use columns from a
+joined table, add them with <code>addColumns</code>.</li>
+<li><strong>Breaking</strong>: Remove the <code>fromData</code> factory on generated data classes. Use the
+<code>map</code> method on tables instead.</li>
+<li>Add support for storing date times as (ISO-8601) strings. For details on how
+to use this, see <a href="https://drift.simonbinder.eu/docs/getting-started/advanced_dart_tables/#supported-column-types" rel="ugc">the documentation</a>.</li>
+<li>Consistently handle transaction errors like a failing <code>BEGIN</code> or <code>COMMIT</code>
+across database implementations.</li>
+<li>Add <code>writeReturning</code> to update statements; <code>deleteReturning</code> and <code>goAndReturn</code>
+to delete statatements.</li>
+<li>Support nested transactions.</li>
+<li>Support custom collations in the query builder API.</li>
+<li><a href="https://drift.simonbinder.eu/docs/advanced-features/custom_row_classes/" rel="ugc">Custom row classes</a>
+can now be constructed with static methods too.
+These static factories can also be asynchronous.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="171">1.7.1 <a href="#171" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix the <code>NativeDatabase</code> not disposing statements if running them threw an
+exception <a href="https://github.com/simolus3/drift/issues/1917" rel="ugc">#1917</a>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="170">1.7.0 <a href="#170" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>int64()</code> column builder to store large integers. These integers are
+still stored as 64-bit ints in the database, but represented as a <code>BigInt</code> in
+Dart. This enables better web support for integers larger than 2^52.
+More details are in <a href="https://drift.simonbinder.eu/docs/getting-started/advanced_dart_tables/#bigint-support" rel="ugc">the documentation</a>.</li>
+<li>Add <code>filter</code> and <code>distinct</code> support to <code>groupConcat</code>.</li>
+<li>Fix a deadlock with the <code>sqflite</code>-based implementation if the first operation
+in a <code>transaction</code> is a future backed by a query stream.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="160">1.6.0 <a href="#160" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>unique()</code> method to columns and the <code>uniqueKeys</code> override for tables
+to define unique constraints in Dart tables.</li>
+<li>Add the <code>check()</code> method to the Dart column builder to generate <code>CHECK</code> column
+constraints.</li>
+<li>Also apply type converters for json serialization and deserialization if they
+mix in <code>JsonTypeConverter</code>.</li>
+<li>Add the very experimental <code>package:drift/wasm.dart</code> library. It uses WebAssembly
+to access sqlite3 without any external JavaScript libraries, but requires you to
+add a <a href="https://github.com/simolus3/sqlite3.dart/tree/main/sqlite3#wasm-web-support" rel="ugc">WebAssembly module</a>
+to the <code>web/</code> folder.
+Please note that this specific library is not subject to semantic versioning
+until it leaves its experimental state. It also isn't suitable for production
+use at the moment.</li>
+<li>Internally use <code>package:js</code> to wrap sql.js.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="150">1.5.0 <a href="#150" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>DataClassName.extending</code> to control the superclass of generated row
+classes.</li>
+<li>Add <code>setup</code> parameter to the constructors of <code>WebDatabase</code> too.</li>
+<li>Don't write variables for expressions in <code>CREATE VIEW</code> statements.</li>
+<li>Improve stack traces for errors on a remote isolate.</li>
+<li>Add <code>MultiExecutor.withReadPool</code> constructor to load-balance between multiple
+reading executors. This can be used in a multi-isolate approach if some
+queries are expensive.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="140">1.4.0 <a href="#140" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Most methods to compose statements are now available as an extension on
+tables. As an alternative to <code>update(todos).replace(newEntry)</code>, you can
+now write <code>todos.replaceOne(newEntry)</code>.</li>
+<li>Deprecate the <code>from(table)</code> API introduced in 1.3.0. Having the methods on
+the table instances turned out to be even easier!</li>
+<li>In drift files, you can now use <code>LIST(SELECT ...)</code> as a result column to
+get all results of the inner select as a <code>List</code> in the result set.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="130">1.3.0 <a href="#130" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>from(table)</code> method to generated databases. It can be used to write
+common queries more concisely.</li>
+<li>Make <code>groupConcat</code> nullable in the Dart API.</li>
+<li>Throw an exception in a <code>NativeDatabase</code> when multiple statements are run in
+a single call. In previous versions, parts of the SQL string would otherwise
+be ignored.</li>
+<li>Close the underlying database when a drift isolate is shut down.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="120">1.2.0 <a href="#120" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Properly support stream update queries on views.</li>
+<li>Reading blobs from the database is more lenient now.</li>
+<li>Provide a stack trace when <code>getSingle()</code> or <code>watchSingle()</code> is used on a
+query emitting more than one row.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="111">1.1.1 <a href="#111" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Rollback transactions when a commit fails.</li>
+<li>Revert a change from 1.1.0 to stop serializing messages over isolates.
+Instead, please set the <code>serialize</code> parameter to <code>false</code> on the <code>DriftIsolate</code> methods.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="110">1.1.0 <a href="#110" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>references</code> method to <code>BuildColumn</code> to reference a column declared
+in another Dart table.</li>
+<li>Add the <code>generateInsertable</code> option to <code>@UseRowClass</code>. When enabled, the generator
+will emit an extension to use the row class as an <code>Insertable</code>.
+Thanks to <a href="https://github.com/westito" rel="ugc">@westito</a>.</li>
+<li>Allow the generator to emit correct SQL code when using arrays with the
+<code>new_sql_code_generation</code> option in specific scenarios.</li>
+<li>Add support for <a href="https://sqlite.org/stricttables.html" rel="ugc">strict tables</a> in <code>.drift</code> files.</li>
+<li>Add the <code>generatedAs</code> method to declare generated columns for Dart tables.</li>
+<li>Add <code>OrderingTerm.random</code> to fetch rows in a random order.</li>
+<li>Improved support for pausing query stream subscriptions. Instead of buffering events,
+query streams will suspend fetching data if all listeners are paused.</li>
+<li>Drift isolates no longer serialize messages into a primitive format. This will reduce
+the overhead of using isolates with Drift.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="101">1.0.1 <a href="#101" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>DoUpdate.withExcluded</code> to refer to the excluded row in an upsert clause.</li>
+<li>Add optional <code>where</code> clause to <code>DoUpdate</code> constructors</li>
+</ul>
+<p>This is the initial release of the <code>drift</code> package (formally known as <code>moor</code>).
+For an overview of old <code>moor</code> releases, see its <a href="https://pub.dev/packages/moor/changelog">changelog</a>.</p></div></div>
+</section></div></div></div><aside class="detail-info-box"><a class="packages-scores" href="/packages/drift/score"><div class="packages-score packages-score-like" data-package="drift"><div class="packages-score-value -has-value"><span class="packages-score-value-number">2.48k</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">likes</div></div><div class="packages-score packages-score-health"><div class="packages-score-value -has-value"><span class="packages-score-value-number">160</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">points</div></div><div class="packages-score packages-score-downloads" title="Number of downloads of this package during the past 30 days"><div class="packages-score-value -has-value"><span class="packages-score-value-number">1.35M</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">downloads</div></div></a><h3 class="title">Documentation</h3><p><a class="link" href="/documentation/drift/latest/">API reference</a><br/></p><h3 class="title">Publisher</h3><p><a href="/publishers/simonbinder.eu"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>simonbinder.eu</a></p><h3 class="title">Weekly Downloads</h3><div id="-weekly-downloads-sparkline" class="weekly-downloads-sparkline" data-widget="weekly-sparkline" data-weekly-sparkline-points="AAu3atP+BADr0wQAGfoEAD+qBADhSQQA1hQEAAMYBAAD+gMAuAMEAH7wAwCPzgMALaYDAOlwAwAWkQMA0TsDAEp1AwChOwMAlrACAJr9AgC00gIAoqICAEBTAgBHnQIA3V0CADtoAgB9GgIAKVQCAPGGAgCDZgIA3EECAL0mAgDB+QEAogcCABcRAgDJ+gEAk+ABAEnTAQDjmQEAlOQAAEkKAQBhzAEAVc8BAN6mAQCbvgEALM4BAE3PAQDaxAEAEMIBAKzWAQA+tQEASLEBAJ2NAQA="></div><h3 class="title pkg-infobox-metadata">Metadata</h3><p>Drift is a reactive library to store relational data in Dart and Flutter applications.</p><p><a class="link" href="https://drift.simonbinder.eu/" rel="ugc">Homepage</a><br/><a class="link" href="https://github.com/simolus3/drift" rel="ugc">Repository (GitHub)</a><br/><a class="link" href="https://github.com/simolus3/drift/issues" rel="ugc">View&#47;report issues</a><br/><a class="link" href="https://github.com/simolus3/drift/blob/develop/CONTRIBUTING.md" rel="ugc">Contributing</a><br/></p><h3 class="title">Topics</h3><p><a class="topics-tag" href="/packages?q=topic%3Adrift" rel="nofollow">#drift</a> <a class="topics-tag" href="/packages?q=topic%3Adatabase" rel="nofollow">#database</a></p><h3 class="title">Funding</h3><p>Consider supporting this project:<br/><br/><a class="link" href="https://github.com/sponsors/simolus3" rel="ugc">github.com</a><br/></p><h3 class="title">License</h3><p><img class="inline-icon-img filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-balance.svg" alt="" width="14" height="14" role="presentation"/>MIT (<a href="/packages/drift/license">license</a>)</p><h3 class="title">Dependencies</h3><p><a href="/packages/async" title="^2.10.0">async</a>, <a href="/packages/collection" title="^1.15.0">collection</a>, <a href="/packages/convert" title="^3.1.1">convert</a>, <a href="/packages/meta" title="^1.3.0">meta</a>, <a href="/packages/path" title="^1.9.0">path</a>, <a href="/packages/sqlite3" title="^3.4.0">sqlite3</a>, <a href="/packages/stack_trace" title="^1.11.1">stack_trace</a>, <a href="/packages/stream_channel" title="^2.1.0">stream_channel</a>, <a href="/packages/web" title="^1.0.0">web</a></p><h3 class="title">More</h3><p><a href="/packages?q=dependency%3Adrift" rel="nofollow">Packages that depend on drift</a></p></aside></div><script type="application/ld+json">{"@context":"http\u003a\u002f\u002fschema.org","@type":"SoftwareSourceCode","name":"drift","version":"2.35.0","description":"drift - Drift is a reactive library to store relational data in Dart and Flutter applications.","url":"https\u003a\u002f\u002fpub.dev\u002fpackages\u002fdrift","dateCreated":"2021-10-11T14\u003a30\u003a03.007760Z","dateModified":"2026-09-09T20\u003a15\u003a01.193120Z","programmingLanguage":"Dart","image":"https\u003a\u002f\u002fpub.dev\u002fstatic\u002fimg\u002fpub-dev-icon-cover-image.png","license":"https\u003a\u002f\u002fpub.dev\u002fpackages\u002fdrift\u002flicense"}</script></div><div class="detail-metadata"><h3 class="detail-metadata-title"><span class="detail-metadata-toggle">←</span> Metadata</h3><div class="detail-info-box"><a class="packages-scores" href="/packages/drift/score"><div class="packages-score packages-score-like" data-package="drift"><div class="packages-score-value -has-value"><span class="packages-score-value-number">2.48k</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">likes</div></div><div class="packages-score packages-score-health"><div class="packages-score-value -has-value"><span class="packages-score-value-number">160</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">points</div></div><div class="packages-score packages-score-downloads" title="Number of downloads of this package during the past 30 days"><div class="packages-score-value -has-value"><span class="packages-score-value-number">1.35M</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">downloads</div></div></a><h3 class="title">Documentation</h3><p><a class="link" href="/documentation/drift/latest/">API reference</a><br/></p><h3 class="title">Publisher</h3><p><a href="/publishers/simonbinder.eu"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>simonbinder.eu</a></p><h3 class="title">Weekly Downloads</h3><div id="-weekly-downloads-sparkline" class="weekly-downloads-sparkline" data-widget="weekly-sparkline" data-weekly-sparkline-points="AAu3atP+BADr0wQAGfoEAD+qBADhSQQA1hQEAAMYBAAD+gMAuAMEAH7wAwCPzgMALaYDAOlwAwAWkQMA0TsDAEp1AwChOwMAlrACAJr9AgC00gIAoqICAEBTAgBHnQIA3V0CADtoAgB9GgIAKVQCAPGGAgCDZgIA3EECAL0mAgDB+QEAogcCABcRAgDJ+gEAk+ABAEnTAQDjmQEAlOQAAEkKAQBhzAEAVc8BAN6mAQCbvgEALM4BAE3PAQDaxAEAEMIBAKzWAQA+tQEASLEBAJ2NAQA="></div><h3 class="title pkg-infobox-metadata">Metadata</h3><p>Drift is a reactive library to store relational data in Dart and Flutter applications.</p><p><a class="link" href="https://drift.simonbinder.eu/" rel="ugc">Homepage</a><br/><a class="link" href="https://github.com/simolus3/drift" rel="ugc">Repository (GitHub)</a><br/><a class="link" href="https://github.com/simolus3/drift/issues" rel="ugc">View&#47;report issues</a><br/><a class="link" href="https://github.com/simolus3/drift/blob/develop/CONTRIBUTING.md" rel="ugc">Contributing</a><br/></p><h3 class="title">Topics</h3><p><a class="topics-tag" href="/packages?q=topic%3Adrift" rel="nofollow">#drift</a> <a class="topics-tag" href="/packages?q=topic%3Adatabase" rel="nofollow">#database</a></p><h3 class="title">Funding</h3><p>Consider supporting this project:<br/><br/><a class="link" href="https://github.com/sponsors/simolus3" rel="ugc">github.com</a><br/></p><h3 class="title">License</h3><p><img class="inline-icon-img filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-balance.svg" alt="" width="14" height="14" role="presentation"/>MIT (<a href="/packages/drift/license">license</a>)</p><h3 class="title">Dependencies</h3><p><a href="/packages/async" title="^2.10.0">async</a>, <a href="/packages/collection" title="^1.15.0">collection</a>, <a href="/packages/convert" title="^3.1.1">convert</a>, <a href="/packages/meta" title="^1.3.0">meta</a>, <a href="/packages/path" title="^1.9.0">path</a>, <a href="/packages/sqlite3" title="^3.4.0">sqlite3</a>, <a href="/packages/stack_trace" title="^1.11.1">stack_trace</a>, <a href="/packages/stream_channel" title="^2.1.0">stream_channel</a>, <a href="/packages/web" title="^1.0.0">web</a></p><h3 class="title">More</h3><p><a href="/packages?q=dependency%3Adrift" rel="nofollow">Packages that depend on drift</a></p></div><p class="detail-lead-back"><a class="detail-metadata-toggle">Back</a></p></div><div id="-screenshot-carousel" class="carousel"><button id="-carousel-prev" class="pub-fab carousel-prev carousel-nav" title="Previous" data-ga-click-event="screenshot-carousel-prev-click" tabindex="0"><img class="pub-fab-icon" src="/static/hash-2cao2n4h/img/keyboard_arrow_left.svg" alt="previous" width="24" height="24" aria-hidden="true"/></button><div id="-image-container" class="image-container"></div><button id="-carousel-next" class="pub-fab carousel-next carousel-nav" title="Next" data-ga-click-event="screenshot-carousel-next-click" tabindex="0"><img class="pub-fab-icon" src="/static/hash-2cao2n4h/img/keyboard_arrow_right.svg" alt="next" width="24" height="24" aria-hidden="true"/></button><p id="-screenshot-description" class="screenshot-description"></p></div></main><footer class="site-footer pub-dark-bg"><a class="link" href="https://dart.dev/">Dart language</a><a class="link sep" href="/report?subject=package%3Adrift&amp;url=https%3A%2F%2Fpub.dev%2Fpackages%2Fdrift%2Fchangelog">Report package</a><a class="link sep" href="/policy">Policy</a><a class="link sep" href="https://www.google.com/intl/en/policies/terms/">Terms</a><a class="link sep" href="https://developers.google.com/terms/">API Terms</a><a class="link sep" href="/security">Security</a><a class="link sep" href="https://www.google.com/intl/en/policies/privacy/">Privacy</a><a class="link sep" href="/help">Help</a><a class="link icon sep" href="/feed.atom"><img class="inline-icon" src="/static/hash-2cao2n4h/img/rss-feed-icon.svg" alt="RSS" width="20" height="20" title="RSS/atom feed"/></a><a class="link icon github_issue" href="https://github.com/dart-lang/pub-dev/issues/new"><img class="inline-icon" src="/static/hash-2cao2n4h/img/bug-report-white-96px.png" alt="bug report" width="20" height="20" title="Report an issue with this site"/></a></footer><script src="/static/hash-2cao2n4h/highlight/highlight-with-init.js" defer="defer"></script></body></html>

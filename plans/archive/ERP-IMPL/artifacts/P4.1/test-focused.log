@@ -1,0 +1,50 @@
+$ melos exec
+  └> dart test --reporter=expanded
+     └> RUNNING (in 2 packages)
+
+--------------------------------------------------------------------------------
+[axioma_contracts]: 00:00 +0: loading test/values/values_test.dart
+[axioma_utils]: 00:00 +0: loading test/property/money_arithmetic_test.dart
+[axioma_contracts]: 00:00 +0: test/values/values_test.dart: Money equality/hash and diagnostics; boundary preserves currency case
+[axioma_contracts]: 00:00 +1: test/values/values_test.dart: BusinessDate strict parse, leap day and UTC day arithmetic
+[axioma_contracts]: 00:00 +2: test/values/values_test.dart: DateRange half-open boundaries, adjacency and unbounded intersection
+[axioma_contracts]: 00:00 +3: test/values/values_test.dart: Quantity guards unit arithmetic and ordering
+[axioma_contracts]: 00:00 +4: All tests passed!
+[axioma_utils]: 00:00 +0: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +1: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +2: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +3: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +4: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +5: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +6: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +7: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +8: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +9: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +10: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +11: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +12: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +13: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +14: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +15: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +16: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +17: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +18: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+[axioma_utils]: 00:00 +19: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+[axioma_utils]: 00:00 +20: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+[axioma_utils]: 00:00 +21: test/property/money_arithmetic_test.dart: M5: line/document rounding and determinism (2000 cases)
+[axioma_utils]: 00:00 +22: test/property/money_arithmetic_test.dart: M5: line/document rounding and determinism (2000 cases)
+[axioma_utils]: 00:00 +23: test/property/money_arithmetic_test.dart: M5: line/document rounding and determinism (2000 cases)
+[axioma_utils]: 00:00 +24: test/property/money_arithmetic_test.dart: M5: line/document rounding and determinism (2000 cases)
+[axioma_utils]: 00:00 +25: test/property/money_allocation_test.dart: A6: sign antisymmetry (2000 cases)
+[axioma_utils]: 00:00 +26: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+[axioma_utils]: 00:00 +27: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+[axioma_utils]: 00:00 +28: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+[axioma_utils]: 00:00 +29: test/property/money_arithmetic_test.dart: M7: int64 overflow preserves exact diagnostics
+[axioma_utils]: 00:00 +30: test/property/money_arithmetic_test.dart: M8: all six modes on the normative signed golden table
+[axioma_utils]: 00:00 +31: test/property/money_arithmetic_test.dart: M9: rate roundtrip, precision rejection and overflow (2000 cases)
+[axioma_utils]: 00:00 +32: All tests passed!
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test --reporter=expanded
+     └> SUCCESS

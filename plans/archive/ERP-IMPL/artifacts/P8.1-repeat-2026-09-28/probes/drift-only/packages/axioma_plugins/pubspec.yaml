@@ -1,0 +1,24 @@
+name: axioma_plugins
+description: "загрузка и изоляция плагинов"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  axioma_contracts: ^0.1.0
+  axioma_core: ^0.1.0
+  axioma_module_api: ^0.1.0
+  pub_semver: ^2.2.0
+  yaml: ^3.1.3
+
+dev_dependencies:
+  test: any
+  very_good_analysis: ^10.3.0
+
+# custom_lint + axioma_lints — НЕ подключать здесь: P1.3 Scope Excluded оставляет
+# "custom-lint реализация" P1.6 целиком; преждевременное подключение здесь ломает
+# резолюцию workspace (custom_lint 0.8.1 -> cli_util ^0.4.2 конфликтует с
+# melos ^7.8.2 -> cli_util ^0.5.0 в едином workspace-lockfile). Подключает P1.6.

@@ -1,0 +1,18 @@
+$ melos exec
+  └> dart test
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_module_api:
+00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/unit/manifest_test.dart: normative schema has a closed structural contribution catalog
+00:00 +2: test/unit/manifest_test.dart: typed JSON/YAML roundtrip and deeply immutable data
+00:00 +3: test/unit/manifest_test.dart: unknown fields, unsafe namespace and missing tool tier are rejected
+00:00 +4: All tests passed!
+axioma_module_api: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test
+     └> SUCCESS

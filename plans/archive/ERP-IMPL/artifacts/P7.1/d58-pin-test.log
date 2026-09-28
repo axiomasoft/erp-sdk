@@ -1,0 +1,4 @@
+00:00 +0: loading packages/axioma_data/test/finance/finance_storage_test.dart
+00:00 +0: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage D58 pin survives publication and facts include a concurrent new prefix
+00:00 +1: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage D58 pin survives publication and facts include a concurrent new prefix
+00:01 +2: All tests passed!

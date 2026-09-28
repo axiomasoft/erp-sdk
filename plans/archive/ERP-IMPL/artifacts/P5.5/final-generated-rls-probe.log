@@ -1,0 +1,47 @@
+BEGIN
+CREATE ROLE
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+psql:plans/ERP-IMPL/artifacts/P5.5/final-generated-rls-probe.sql:7: NOTICE:  policy "bootstrap_scope_all" for relation "p55_validation.doc_document" does not exist, skipping
+DROP POLICY
+psql:plans/ERP-IMPL/artifacts/P5.5/final-generated-rls-probe.sql:8: NOTICE:  policy "tenant_scope" for relation "p55_validation.doc_document" does not exist, skipping
+DROP POLICY
+ALTER TABLE
+ALTER TABLE
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+psql:plans/ERP-IMPL/artifacts/P5.5/final-generated-rls-probe.sql:16: NOTICE:  policy "bootstrap_scope_all" for relation "p55_validation.fin_entry" does not exist, skipping
+DROP POLICY
+psql:plans/ERP-IMPL/artifacts/P5.5/final-generated-rls-probe.sql:17: NOTICE:  policy "tenant_scope" for relation "p55_validation.fin_entry" does not exist, skipping
+DROP POLICY
+ALTER TABLE
+ALTER TABLE
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+psql:plans/ERP-IMPL/artifacts/P5.5/final-generated-rls-probe.sql:25: NOTICE:  policy "bootstrap_scope_all" for relation "p55_validation.party_party" does not exist, skipping
+DROP POLICY
+psql:plans/ERP-IMPL/artifacts/P5.5/final-generated-rls-probe.sql:26: NOTICE:  policy "tenant_scope" for relation "p55_validation.party_party" does not exist, skipping
+DROP POLICY
+ALTER TABLE
+ALTER TABLE
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+   relname    | relrowsecurity | relforcerowsecurity |  polname   | restrictive |                       with_check                        
+--------------+----------------+---------------------+------------+-------------+---------------------------------------------------------
+ doc_document | t              | t                   | axg_tenant | t           | (org_id = current_setting('axioma.org_id'::text, true))
+ fin_entry    | t              | t                   | axg_tenant | t           | (org_id = current_setting('axioma.org_id'::text, true))
+ party_party  | t              | t                   | axg_tenant | t           | (org_id = current_setting('axioma.org_id'::text, true))
+(3 rows)
+
+ROLLBACK

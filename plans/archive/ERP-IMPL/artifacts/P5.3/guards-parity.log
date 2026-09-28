@@ -1,0 +1,10 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/temporal/parity_dump_test.dart
+00:00 +0: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +1: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +2: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +3: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +4: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:01 +5: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:01 +6: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+temporal parity sha256=1bf739344ba18ad99d0c41b0758163275bed17ddd358134c4ba82d7c1ca5908e chars=66754
+00:02 +7: All tests passed!

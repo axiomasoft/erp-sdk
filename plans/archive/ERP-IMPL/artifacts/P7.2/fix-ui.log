@@ -1,0 +1,19 @@
+Computing fixes in axioma_ui...
+Applying fixes...
+
+lib/theme/generated/color_scheme.dart
+  directives_ordering - 1 fix
+
+test/unit/axf_test.dart
+  prefer_single_quotes - 1 fix
+
+test/unit/theme_shell_test.dart
+  directives_ordering - 1 fix
+
+tool/generate_tokens.dart
+  unnecessary_ignore - 1 fix
+
+tool/token_compiler.dart
+  unnecessary_ignore - 1 fix
+
+5 fixes made in 5 files.

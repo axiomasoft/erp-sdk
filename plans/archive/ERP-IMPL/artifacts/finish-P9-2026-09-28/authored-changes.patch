@@ -1,0 +1,214 @@
+--- before/index.md
++++ after/index.md
+@@ -20,8 +20,10 @@
+ **Текущий новый scope:** `phases/P9/P9.md`, `P9.1.md`, `P9.2.md`, `P9.3.md` —
+ два независимых аудита реализации P1–P8 с автофиксами и финальная проверка дельты.
+ Авторизация/границы — `decisions/D77-final-sdk-audits.md`; новые session commands,
+-Grok protocol и acceptance — `P9-RUNBOOK.md`. P9 сейчас Not started; finish и
+-design GREEN нового fingerprint ещё впереди. Audit outputs появятся при исполнении,
++Grok protocol и acceptance — `P9-RUNBOOK.md` (digest привязан в P9 phase).
++P9 сейчас Not started; finish выполнен 2026-09-28, независимый design GREEN
++нового fingerprint впереди. Evidence finish — `artifacts/finish-P9-2026-09-28/`.
++Audit outputs появятся при исполнении,
+ не являются уже существующими доказательствами приёмки.
+ 
+ ## 2. Слои знаний (§16)
+--- before/handoff.md
++++ after/handoff.md
+@@ -1,21 +1,21 @@
+ # HANDOFF — 2026-09-28 — after P9
+ 
+-**Sources of truth:** plans/ERP-IMPL/decisions/D77-final-sdk-audits.md, plans/ERP-IMPL/phases/P9/P9.md, plans/ERP-IMPL/phases/P9/P9.1.md, plans/ERP-IMPL/phases/P9/P9.2.md, plans/ERP-IMPL/phases/P9/P9.3.md, plans/ERP-IMPL/P9-RUNBOOK.md, plans/ERP-IMPL/roadmap.md.
++**Sources of truth:** plans/ERP-IMPL/plan.md, plans/ERP-IMPL/roadmap.md, plans/ERP-IMPL/decisions/D77-final-sdk-audits.md, plans/ERP-IMPL/phases/P9/P9.md, plans/ERP-IMPL/P9-RUNBOOK.md, plans/ERP-IMPL/artifacts/finish-P9-2026-09-28/.
+ 
+-**Next:** design-finish: task:plan-design ERP-IMPL finish
++**Next:** audit-design: task:plan-audit ERP-IMPL design
+ 
+ | Параметр | Значение |
+ |:--|:--|
+ | Batch | solo |
+ | Model | gpt-6-astra |
+-| Thinking | high |
++| Thinking | xhigh |
+ | Context | cold-start-root: owner-requested-new-session |
+-| Суть | Свести новую P9 и реестр 9/67/52; затем независимый design audit нового fingerprint. P9 исполнить только после GREEN. |
++| Суть | Независимый design audit текущего fingerprint после whole-plan finish P9; явно проверить пять D72 exceptions и привязку acceptance runbook. |
+ 
+ **Native Codex command:**
+ 
+ ```bash
+-codex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-astra -c 'model_reasoning_effort="high"' -a never -s danger-full-access '$ task:plan-design ERP-IMPL finish'
++codex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-astra -c 'model_reasoning_effort="xhigh"' -a never -s danger-full-access '$ task:plan-audit ERP-IMPL design'
+ ```
+ 
+ ```session-continuity-decision/v1
+@@ -24,17 +24,17 @@
+   "reason": "owner-requested-new-session",
+   "evidence": [
+     "owner-request:D77",
+-    "checkpoint:plans/ERP-IMPL/.plan-cache/P9-authoring-checkpoint.json"
++    "checkpoint:plans/ERP-IMPL/artifacts/finish-P9-2026-09-28/checkpoint.json"
+   ],
+   "runnable": true,
+   "schema_version": "session-continuity-decision/v1"
+ }
+ ```
+ 
+-**Done:** Подготовлена P9 по прямому запросу владельца: P9.1 — Sol весь SDK + автофиксы; P9.2 — независимый Grok весь SDK с Task root Sol/fixes/recheck; P9.3 — итоговая дельта и closure. Исторические P1–P8 terminal, P8 closure и отчёт 2026-07-27 сохранены. P8.1 attempt 2 от 2026-09-28 завершён ранее по D73–D75, evidence остаётся в findings/RAG-P8-stack-recheck-2026-09-28.md.
++**Done:** Whole-plan finish после D77: сведение 9 фаз / 67 items / 52 admissions, текущих plan/roadmap/execution sheet и P9 acceptance. Исторические P1–P8 terminal, P8.1 attempt 2 и SDK/external scope сохранены. P9 runbook привязан SHA-256 в phase contract; все P9 items Not started. Evidence проверки и финализации — artifacts/finish-P9-2026-09-28/.
+ 
+-**Remaining:** Новый whole-plan finish → design audit GREEN текущего fingerprint → P9.1 → P9.2 → P9.3, в новых сессиях владельца. Все P9 items Not started. Старый GREEN stale, не переносить. Аудиты, Grok вызов, продуктовые автофиксы и runtime tests сейчас не выполнялись. Все exact launch commands и acceptance — plans/ERP-IMPL/P9-RUNBOOK.md.
++**Remaining:** Независимый design GREEN текущего fingerprint → отдельные P9.1 → P9.2 → P9.3 в новых сессиях по D77. Старый GREEN stale. Аудит SDK, Grok вызов, продуктовые автофиксы и runtime tests этим finish не выполнялись.
+ 
+ **Open risks:** D76 generator graph/Freezed/Flutter baseline требует реальной проверки и разрешённых SDK автофиксов P9.1. Grok 4.7/high CLI selector есть; authentication/response model proof проверит P9.2, прямой Task route D38 не используется. Первичная owner команда исторических P8.2–P8.6 не найдена; reconstructed запись не считать доказательством. OQ-3 и внешние P7 product/publisher/hardware/platform outcomes D64/D67/D68/D70/D71 deferred/unaccepted, P9 их не принимает. Пять D72 historical lint exceptions не расширять.
+ 
+-**Workspace:** Сохранить staged/unstaged/untracked изменения; никаких reset/clean/stash всего дерева и коммитов чужого staged диффа. ERP продукт при подготовке не менялся. Необходимая owning Task repeat projection починка — commit 93db9148, Task 0.25.2 доставлен штатно, 1242 tests PASS (один skipped); новые admission gates не ослаблены.
++**Workspace:** Существующие staged/unstaged/untracked изменения и Layout v2 migration сохранены. Изменения finish ограничены планом и evidence; общий dirty diff не коммитить. Baseline, отдельный authored patch и результаты проверки — artifacts/finish-P9-2026-09-28/.
+--- before/plan.md
++++ after/plan.md
+@@ -8,7 +8,7 @@
+ | Title | Кодовая волна Axioma ERP: bootstrap монорепо `axioma_erp_sdk` → спайки риска → критпуть SDK Core → tax → finance → продукты (исполнение дизайн-программы `plans/erp/` от IT-0) |
+ | Document Type | Executable Master Plan |
+ | Authoring Model | opus (прогон 1) · opus/high (прогон 2 — code-level P4–P6, последовательно) · claude-fable-5 (прогон 3 — доводка несущего, фаза P8) · opus/high (`finish` 2026-07-27 — закрытие находок аудита захода 1; второй свип `finish` 2026-07-28 — находки захода 2) |
+-| Design Passes | Текущий реестр: 9 фаз / 67 items (P9 добавлена D77; её finish/design admission впереди). История: 3/3 — 8 фаз / 64 items после добавления P1.0 и P1.11 (первоначально 62), ядро экосистемы + cross-repo: прогон 1 = план + P1/P2/P3 детально, P4–P7 скелеты (2026-07-12); прогон 2 = code-level детализация P4/P5/P6 (2026-07-27); прогон 3 = фаза P8: RAG-пересверка (P8.1), frontier-доводка несущего research/10·22·24·31 (P8.2–P8.5), reconcile контрактов + Batch-ids + `roadmap.md` (P8.6, закрыт 2026-07-27, D17). Исторический дизайн-бюджет тех прогонов исчерпан; `finish` (2026-07-27) — не четвёртый прогон, а канонический финальный свип §5 (закрытие находок `plan-audit design`, D20–D26; второй короткий свип 2026-07-28 — находки захода 2, D27) |
++| Design Passes | Текущий реестр: 9 фаз / 67 items (P9 добавлена D77; finish сведён 2026-09-28, независимый design GREEN впереди). История: 3/3 — 8 фаз / 64 items после добавления P1.0 и P1.11 (первоначально 62), ядро экосистемы + cross-repo: прогон 1 = план + P1/P2/P3 детально, P4–P7 скелеты (2026-07-12); прогон 2 = code-level детализация P4/P5/P6 (2026-07-27); прогон 3 = фаза P8: RAG-пересверка (P8.1), frontier-доводка несущего research/10·22·24·31 (P8.2–P8.5), reconcile контрактов + Batch-ids + `roadmap.md` (P8.6, закрыт 2026-07-27, D17). Исторический дизайн-бюджет тех прогонов исчерпан; `finish` (2026-07-27) — не четвёртый прогон, а канонический финальный свип §5 (закрытие находок `plan-audit design`, D20–D26; второй короткий свип 2026-07-28 — находки захода 2, D27) |
+ | Repository | `~/projects/packages/erp-sdk` (приватное монорепо, СУЩЕСТВУЕТ — `axiomasoft/erp-sdk`, D13; каркас монорепо внутри него закладывает P1.1). Publisher-контур (RegCloud/RegHub/billing-backend) — вне 16 модулей, отдельные репо (Этап X/4) |
+ | Related Packages | 16 ядро `axioma_{utils,events,core,plugins,data,sync,authz,tax,regcontent,finance,router,ui,mcp,assistant,fiscal,receipt}` + 5 contracts `axioma_{contracts,module_api,dev_runtime,cli,dev_sdk}` |
+ | Execution Mode | phase-first |
+@@ -28,13 +28,17 @@
+ Refresh 2026-09-28, D72: сведение SDK scope D70/D71, согласование всех live
+ носителей и проверенная совместимость пяти historical write-site labels.
+ Новый finish не заменяет независимый design audit.
++Refresh 2026-09-28 после D77: 9 фаз / 67 items / 52 admissions сведены;
++P9.1 → P9.2 → P9.3 — три solo implementation/high/full.
++Evidence: `artifacts/finish-P9-2026-09-28/`; следующий шаг — независимый
++`task:plan-audit ERP-IMPL design` текущего fingerprint.
+ 
+ P7 detail pass: 2026-09-27, явный запрос `task:plan-design ERP-IMPL P7`, D56; отдельное уточнение прежних скелетов, не пересмотр D1–D89.
+ 
+ P9: 2026-09-28, D77 — подготовлены два независимых аудита реализации с
+ автофиксами и финальная проверка их дельты. Исполнение только будущими командами
+ в новых сессиях; сейчас P9.1–P9.3 Not started. Добавление фазы меняет fingerprint:
+-нужны новый finish и GREEN design audit; прежний GREEN не переносится.
++finish сведён, нужен GREEN независимого design audit; прежний GREEN не переносится.
+ 
+ ## 1. Context
+ 
+--- before/execution-sheet.md
++++ after/execution-sheet.md
+@@ -6,13 +6,14 @@
+ 
+ P9 добавлена по D77: три items Not started, текущий реестр 9 фаз / 67 items /
+ 52 admissions. Аудиты и продуктовые автофиксы сейчас не выполнялись.
+-Старый GREEN после добавления P9 stale; новый finish и design GREEN обязательны.
++Whole-plan finish после D77 выполнен 2026-09-28. Старый GREEN stale;
++следующий шаг — независимый design audit текущего fingerprint.
+ 
+ ## Порядок новых сессий
+ 
+ | Шаг | Semantic command | Модель / Thinking | Результат |
+ |:--|:--|:--|:--|
+-| Подготовка 1 | `task:plan-design ERP-IMPL finish` | GPT-6 Astra/high | свести обновлённый план и новый fingerprint |
++| Подготовка 1 — выполнена | `task:plan-design ERP-IMPL finish` | GPT-6 Astra/high | свести обновлённый план и новый fingerprint |
+ | Подготовка 2 | `task:plan-audit ERP-IMPL design` | GPT-6 Astra/xhigh | принять текущий design; это не аудит кода |
+ | P9.1 | `task:plan-run ERP-IMPL P9.1` | GPT-6 Sol/high | весь P1–P8 SDK, первичный код/evidence, автофиксы |
+ | P9.2 | `task:plan-run ERP-IMPL P9.2` | GPT-6 Sol/high + reviewer Grok 4.7/high | второй независимый аудит того же scope, автофиксы Sol и Grok recheck |
+--- before/P9-RUNBOOK.md
++++ after/P9-RUNBOOK.md
+@@ -2,7 +2,9 @@
+ 
+ P9 подготовлена, её аудиты и автофиксы ещё не выполнялись. Исторические P1–P8
+ terminal сохранены; это не новая независимая приёмка реализации.
+-Порядок: обновить design admission → P9.1 → P9.2 → P9.3.
++Whole-plan finish после D77 выполнен 2026-09-28. Следующий шаг — независимый
++design audit текущего fingerprint → P9.1 → P9.2 → P9.3.
++Evidence finish: `artifacts/finish-P9-2026-09-28/`.
+ Следующий пункт запускать после успешного предыдущего; RED/unknown binding check
+ не разрешает перескочить дальше. В каждой сессии начать с AGENTS/CLAUDE/handoff.
+ 
+@@ -35,7 +37,7 @@
+ | P9.2 | независимый Grok аудит всего SDK; Sol делает автофиксы | GPT-6 Sol + Grok 4.7 | high |
+ | P9.3 | проверить дельту и закрыть SDK scope | GPT-6 Sol | high |
+ 
+-**Native Codex command — design finish:**
++**Native Codex command — design finish (выполнен; справочная команда):**
+ 
+ ```bash
+ codex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-astra -c 'model_reasoning_effort="high"' -a never -s danger-full-access '$ task:plan-design ERP-IMPL finish'
+--- before/roadmap.md
++++ after/roadmap.md
+@@ -11,8 +11,8 @@
+ 
+ ## Текущий хвост — P9
+ 
+-Перед P9: новый `task:plan-design ERP-IMPL finish` и
+-`task:plan-audit ERP-IMPL design` GREEN текущего fingerprint.
++Whole-plan finish после D77 выполнен 2026-09-28: 9 фаз / 67 items / 52 admissions.
++Следующий шаг — `task:plan-audit ERP-IMPL design`; до P9 нужен GREEN текущего fingerprint.
+ Затем строго три solo launches в новых сессиях: P9.1 Sol весь SDK + fixes →
+ P9.2 Grok весь SDK с root Sol/fixes/recheck → P9.3 Sol итоговая дельта/acceptance.
+ Это два аудита реализации и короткая финальная проверка, не деление scope пополам.
+@@ -24,9 +24,9 @@
+ P1–P6 и P8 терминально закрыты (P1 — с принятыми deviations); пункты ниже
+ сохраняют историю. P7 также терминален в принятом SDK scope, внешняя приёмка
+ отложена. Перед новым Task execution нужен GREEN независимого design audit
+-для fingerprint finish D72; прежние GREEN исторические. Повтор закрытого item
+-не запускается автоматически: запрос владельца на P8.1 сохраняется для отдельного
+-admission после audit и не означает повтор всей P8.
++для текущего fingerprint после добавления P9; прежние GREEN исторические.
++Повтор P8.1 attempt 2 завершён по D73–D75; новый повтор закрытых items
++не запускается автоматически.
+ 
+ 1. **Историческая приёмка до P7-design.** Заход 1 (2026-07-27) — `RED`, находки закрыты
+    `finish`'ем 2026-07-27 (D20–D26). Заход 2 (2026-07-27) — **`ATTENTION`** (8 Minor + 3 Nit,
+@@ -116,10 +116,10 @@
+ | P7.8 | solo | plan-run (manual) | implementation/high | входные gates P7 | Developer kit/public compatibility и внешние platform gates. |
+ 
+ **Актуальная граница:** P7.1/P7.2/P7.3 GREEN; P7.4 closed-deviations по D64.
+-P7.5 закрывается SDK-only по D67; P7.6–P7.8 не исполнены; product/hardware gates сохранены в `phases/P7/P7.md`.
+-Исторические launch-примеры ниже не являются Next. Refresh D65/D66 сводит дизайн
+-с явными исключениями проверки из D66. Следующий шаг — `task:plan-audit ERP-IMPL design`; GREEN должен совпасть
+-с текущим fingerprint до нового execution. P7.5 SDK-only закрыт по D67; новый audit GREEN для изменённого fingerprint не заявляется.
++P7.5–P7.8 terminal в SDK scope по D67/D68/D70/D71; внешние outcomes
++остаются deferred/unaccepted. P9 Not started. Исторические launch-примеры
++ниже не являются Next. Следующий шаг — независимый
++`task:plan-audit ERP-IMPL design` текущего fingerprint после finish D77.
+ 
+ ## Исторические launch-block'и закрытых групп
+ 
+@@ -255,18 +255,18 @@
+ | в любой момент | **OQ-6** — приоритет «скорость до первого кода vs полнота дизайна» | ничего не блокирует; ответ меняет объём остатка дизайна |
+ | после волны | OQ-4: судьба legacy-модуль-доков (вариант б дёшев) | ничего (не на критпути) |
+ 
+-## Точный реестр admissions (D57/D65/D72/D77; новый whole-plan finish впереди)
++## Точный реестр admissions (D57/D65/D72/D77; whole-plan finish 2026-09-28)
+ 
+ Группы всех закрытых фаз сохранены для истории и проверки Routing: P1–P8,
+ 64 items / 49 admissions. Добавлены три solo P9: текущий реестр 67 items /
+-52 admissions; execution admission P9 ждёт нового finish/design GREEN.
++52 admissions; execution admission P9 ждёт независимого design GREEN.
+ P7.5–P7.8 остаются solo с разными outcomes и acceptance.
+ D67/D68/D70/D71 разрешили локальную SDK разработку; реальные SP-21/X5/AiFina,
+ product/hardware R/F/SP и platform donor receipts остаются deferred/unaccepted
+ в backlog и acceptance contracts. Эти внешние зависимости не образуют блокирующий
+ цикл SDK разработки. D64 не подтверждает product build readiness.
+-Текущий следующий шаг — новый `task:plan-design ERP-IMPL finish` для P9,
+-затем независимый `task:plan-audit ERP-IMPL design`.
++Whole-plan finish для P9 сведён; текущий следующий шаг — независимый
++`task:plan-audit ERP-IMPL design`.
+ 
+ <!-- execution-sheet/v1 -->
+ 
+--- before/phases/P9/P9.md
++++ after/phases/P9/P9.md
+@@ -91,3 +91,10 @@
+ принятого SDK scope с отдельным списком deferred внешних outcomes.
+ Generated phase closure создаёт штатное terminal завершение последнего item;
+ преждевременная отметка всей фазы Done запрещена.
++
++## Привязка acceptance runbook
++
++Нормативный `plans/ERP-IMPL/P9-RUNBOOK.md` содержит точные acceptance команды
++и reviewer protocol. Его SHA-256: `9229d01f74502f03ca3e56669e407bebd239c3acc1992355755fd354841039d4`.
++Перед admission P9 сверить digest; изменение runbook требует обновления этой
++привязки, finish и независимого design GREEN нового fingerprint.

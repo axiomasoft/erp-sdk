@@ -1,0 +1,6 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/pending_actions_test.dart
+00:00 +0: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +1: assistant SQLite another initiator, revoked PDP and scope expansion never dispatch effects
+00:00 +2: assistant PG offline proposal survives facade restart, reconnect requires new inspection
+00:02 +3: assistant PG another initiator, revoked PDP and scope expansion never dispatch effects
+00:05 +4: All tests passed!

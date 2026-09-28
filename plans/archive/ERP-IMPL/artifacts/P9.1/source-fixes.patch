@@ -1,0 +1,2424 @@
+diff --git a/.github/workflows/api_diff.yaml b/.github/workflows/api_diff.yaml
+index 523924a..a038bc9 100644
+--- a/.github/workflows/api_diff.yaml
++++ b/.github/workflows/api_diff.yaml
+@@ -14,9 +14,15 @@ jobs:
+     name: "api:diff"
+     runs-on: ubuntu-latest
+     steps:
+-      - name: no-op заглушка (честная)
+-        run: |
+-          echo "TODO: dart_apitool против tools/api_baselines (канон §6.1 лейн 6):"
+-          echo "contracts/* — строгий diff (любой breaking = fail); packages/* — с --ignore-requiredness."
+-          echo "Наполняется после первого экспорта baselines (первый релиз contracts, §6.2)."
+-          exit 0
++      - uses: actions/checkout@v4
++      - uses: subosito/flutter-action@v2
++        with:
++          channel: stable
++          flutter-version: 3.47.3
++          cache: true
++      - name: Resolve workspace
++        run: flutter pub get --enforce-lockfile
++      - name: Install pinned API extractor (separate tool graph)
++        run: dart pub global activate dart_apitool 0.23.2
++      - name: Check reviewed public SDK API and compiled example
++        run: dart run tool/api_diff.dart
+diff --git a/.github/workflows/ci.yaml b/.github/workflows/ci.yaml
+index a33ac52..6130a6e 100644
+--- a/.github/workflows/ci.yaml
++++ b/.github/workflows/ci.yaml
+@@ -24,7 +24,7 @@ jobs:
+       - uses: subosito/flutter-action@v2
+         with:
+           channel: stable
+-          flutter-version: 3.47.0
++          flutter-version: 3.47.3
+           cache: true
+       - name: Resolve workspace (единый pubspec.lock)
+         run: flutter pub get --enforce-lockfile
+@@ -59,7 +59,7 @@ jobs:
+       - uses: subosito/flutter-action@v2
+         with:
+           channel: stable
+-          flutter-version: 3.47.0
++          flutter-version: 3.47.3
+           cache: true
+       - name: Resolve workspace (единый pubspec.lock)
+         run: flutter pub get --enforce-lockfile
+@@ -74,6 +74,8 @@ jobs:
+           fi
+       - name: Start data parity PostgreSQL
+         run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
++      - name: Install pinned API extractor for CLI integration tests
++        run: dart pub global activate dart_apitool 0.23.2
+       - name: unit (dart-пакеты)
+         run: >-
+           dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --no-flutter --
+@@ -83,7 +85,7 @@ jobs:
+           dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --flutter --
+           flutter test --exclude-tags="sqlite,pg,property,golden"
+       - name: property (glados, тег property)
+-        run: dart run melos exec $MELOS_DIFF -c 2 --dir-exists=test --no-flutter -- dart test -t property
++        run: dart run melos run test:property --no-select
+ 
+       - name: Events/contracts coverage >=80% (H10)
+         run: bash packages/axioma_events/tool/check_coverage.sh
+@@ -98,7 +100,7 @@ jobs:
+       - uses: subosito/flutter-action@v2
+         with:
+           channel: stable
+-          flutter-version: 3.47.0
++          flutter-version: 3.47.3
+           cache: true
+       - name: Resolve workspace (единый pubspec.lock)
+         run: flutter pub get --enforce-lockfile
+@@ -112,7 +114,7 @@ jobs:
+             echo "MELOS_DIFF=" >> "$GITHUB_ENV"
+           fi
+       - name: интеграционные SQLite (тег sqlite, -c 1)
+-        run: dart run melos exec $MELOS_DIFF -c 1 --dir-exists=test -- dart test -t sqlite
++        run: dart run melos run test:sqlite --no-select
+ 
+   test_pg:
+     name: "test:pg"
+@@ -121,19 +123,19 @@ jobs:
+       postgres:
+         image: postgres:17-alpine
+         env:
+-          POSTGRES_USER: postgres
+-          POSTGRES_PASSWORD: postgres
+-          POSTGRES_DB: axioma_test
++          POSTGRES_USER: axioma_test
++          POSTGRES_PASSWORD: axioma_local_test
++          POSTGRES_DB: axioma_data_test
+         ports:
+-          - 5432:5432
++          - 55452:5432
+         options: >-
+-          --health-cmd "pg_isready -U postgres -d axioma_test"
++          --health-cmd "pg_isready -U axioma_test -d axioma_data_test"
+           --health-interval 5s
+           --health-timeout 5s
+           --health-retries 10
+     env:
+-      AXIOMA_PG_URL: postgres://postgres:postgres@localhost:5432/axioma_test
+-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/axioma_test
++      AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
++      DATABASE_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -141,7 +143,7 @@ jobs:
+       - uses: subosito/flutter-action@v2
+         with:
+           channel: stable
+-          flutter-version: 3.47.0
++          flutter-version: 3.47.3
+           cache: true
+       - name: Resolve workspace (единый pubspec.lock)
+         run: flutter pub get --enforce-lockfile
+@@ -155,16 +157,24 @@ jobs:
+             echo "MELOS_DIFF=" >> "$GITHUB_ENV"
+           fi
+       - name: интеграционные PostgreSQL (тег pg, -c 1 — общая БД)
+-        run: dart run melos exec $MELOS_DIFF -c 1 --dir-exists=test -- dart test -t pg
++        run: dart run melos run test:pg --no-select
+ 
+   contract_plugin:
+     name: "contract:plugin"
+     runs-on: ubuntu-latest
+     steps:
+-      - name: no-op заглушка (честная)
+-        run: |
+-          echo "TODO: наполняется вместе с examples/example_plugin + PluginContractTests на dev_runtime (канон §6.1 лейн 7, блокирующий)"
+-          exit 0
++      - uses: actions/checkout@v4
++      - uses: subosito/flutter-action@v2
++        with:
++          channel: stable
++          flutter-version: 3.47.3
++          cache: true
++      - name: Resolve workspace
++        run: flutter pub get --enforce-lockfile
++      - name: SDK plugin lifecycle and contract suite
++        run: >-
++          dart run melos exec -c 1 --scope=axioma_dev_runtime
++          --scope=axioma_plugins --scope=example_plugin -- dart test
+ 
+   schema_export:
+     name: "schema:export"
+@@ -183,7 +193,7 @@ jobs:
+       - uses: subosito/flutter-action@v2
+         with:
+           channel: stable
+-          flutter-version: 3.47.0
++          flutter-version: 3.47.3
+           cache: true
+       - uses: actions/setup-node@v4
+         with:
+diff --git a/.github/workflows/golden_tax.yaml b/.github/workflows/golden_tax.yaml
+index 0632a1e..92f696e 100644
+--- a/.github/workflows/golden_tax.yaml
++++ b/.github/workflows/golden_tax.yaml
+@@ -34,7 +34,7 @@ jobs:
+       - uses: subosito/flutter-action@v2
+         with:
+           channel: stable
+-          flutter-version: 3.47.0
++          flutter-version: 3.47.3
+           cache: true
+       - run: flutter pub get --enforce-lockfile
+       - name: Property coverage and demo isolation
+diff --git a/contracts/axioma_cli/pubspec.yaml b/contracts/axioma_cli/pubspec.yaml
+index f4a6410..6e022ac 100644
+--- a/contracts/axioma_cli/pubspec.yaml
++++ b/contracts/axioma_cli/pubspec.yaml
+@@ -11,7 +11,7 @@ environment:
+   sdk: ^3.12.0
+ 
+ dependencies:
+-  analyzer: 12.1.0
++  analyzer: 13.3.0
+   archive: 4.3.0
+   args: any
+   axioma_contracts: ^0.1.0
+diff --git a/contracts/axioma_cli/test/cli_test.dart b/contracts/axioma_cli/test/cli_test.dart
+index cb2810b..cce7033 100644
+--- a/contracts/axioma_cli/test/cli_test.dart
++++ b/contracts/axioma_cli/test/cli_test.dart
+@@ -1,12 +1,17 @@
+ import 'dart:convert';
+ import 'dart:io';
++import 'dart:isolate';
+ 
+ import 'package:archive/archive.dart';
+ import 'package:axioma_cli/axioma_cli.dart';
+ import 'package:crypto/crypto.dart';
+ import 'package:test/test.dart';
+ 
+-void main() {
++Future<void> main() async {
++  final library = await Isolate.resolvePackageUri(
++    Uri.parse('package:axioma_cli/axioma_cli.dart'),
++  );
++  final repo = File.fromUri(library!).parent.parent.parent.parent;
+   late Directory temp;
+   late Directory module;
+   late StringBuffer output;
+@@ -15,7 +20,7 @@ void main() {
+   setUp(() {
+     temp = Directory.systemTemp.createTempSync('axioma-cli-test-');
+     module = Directory('${temp.path}/plg_demo');
+-    createModule(module, 'plg_demo', sdkPath: Directory('..').absolute.path);
++    createModule(module, 'plg_demo', sdkPath: '${repo.path}/contracts');
+     output = StringBuffer();
+     error = StringBuffer();
+     cli = AxiomaCli(workingDirectory: module, output: output, error: error);
+@@ -172,7 +177,6 @@ void main() {
+   test(
+     'known baseline passes, unknown host and corrupted API baseline fail',
+     () async {
+-      final repo = Directory('../..').absolute;
+       final baseline = Directory('${repo.path}/tools/api_baselines');
+       final arguments = [
+         'api-check',
+diff --git a/contracts/axioma_contracts/pubspec.yaml b/contracts/axioma_contracts/pubspec.yaml
+index 284d72a..526166f 100644
+--- a/contracts/axioma_contracts/pubspec.yaml
++++ b/contracts/axioma_contracts/pubspec.yaml
+@@ -9,12 +9,9 @@ environment:
+ 
+ dependencies:
+   decimal: ^3.2.4
+-  freezed_annotation: ^3.1.0
+   meta: any
+ 
+ dev_dependencies:
+-  build_runner: any
+-  freezed: ^3.2.5
+   test: any
+   very_good_analysis: ^10.3.0
+ 
+diff --git a/packages/axioma_authz/test/builtin_bootstrap_test.dart b/packages/axioma_authz/test/builtin_bootstrap_test.dart
+new file mode 100644
+index 0000000..4fb9f86
+--- /dev/null
++++ b/packages/axioma_authz/test/builtin_bootstrap_test.dart
+@@ -0,0 +1,104 @@
++import 'package:axioma_authz/axioma_authz.dart';
++import 'package:axioma_utils/axioma_utils.dart';
++import 'package:test/test.dart';
++
++void main() {
++  test(
++    'builtin installation seeds retain exact rights and global ownership',
++    () {
++      const catalog = [
++        Ability('doc.document.read', 'doc.document'),
++        Ability('doc.document.create', 'doc.document'),
++        Ability('doc.document.update', 'doc.document'),
++        Ability('fin.entry.post', 'fin.entry'),
++        Ability('tax.rule.read', 'tax.rule'),
++        Ability('rpt.pos.read', 'rpt.pos'),
++        Ability('sale.return', 'sale'),
++        Ability('shift.open', 'shift'),
++        Ability('shift.close', 'shift'),
++        Ability('core.org.manage', 'core.org'),
++        Ability('sys.instance.manage', 'sys.instance'),
++        Ability('doc.old.read', 'doc.old', orphaned: true),
++      ];
++      final roles = builtinRoleTemplates(catalog, standalone: true);
++      expect(
++        roles.singleWhere((r) => r.id == 'builtin.owner').abilities,
++        isNot(contains('sys.instance.manage')),
++      );
++      expect(
++        roles
++            .singleWhere((r) => r.id == 'builtin.instance_admin')
++            .abilities
++            .keys,
++        ['sys.instance.manage'],
++      );
++      expect(
++        roles.every((r) => !r.abilities.containsKey('doc.old.read')),
++        isTrue,
++      );
++      final identities = {
++        for (final (index, a) in catalog.indexed)
++          a.key: (index + 100).toString().padLeft(26, '0'),
++      };
++      FixedUlidGenerator ids() => FixedUlidGenerator(
++        Iterable.generate(
++          1000,
++          (i) => Ulid.parse((i + 1000).toString().padLeft(26, '0')),
++        ),
++      );
++      final first = builtinRoleSeeds(
++        catalog: catalog,
++        abilityIds: identities,
++        orgId: 'org-a',
++        ids: ids(),
++        standalone: true,
++      );
++      expect(first.where((s) => s.table == 'authz_role'), hasLength(9));
++      expect(
++        first
++            .where((s) => s.table == 'authz_role')
++            .every((s) => s.values['org_id'] == null),
++        isTrue,
++      );
++      expect(
++        first
++            .where((s) => s.table == 'authz_role_ability')
++            .every((s) => s.values['org_id'] == 'org-a'),
++        isTrue,
++      );
++      expect(
++        first.where(
++          (s) =>
++              s.table == 'authz_policy' &&
++              (s.values['obligations'] as String? ?? '').contains(
++                'dualControl',
++              ),
++        ),
++        isNotEmpty,
++      );
++      final second = builtinRoleSeeds(
++        catalog: catalog,
++        abilityIds: identities,
++        orgId: 'org-b',
++        ids: ids(),
++        includeGlobals: false,
++      );
++      expect(
++        second.every(
++          (s) =>
++              s.table == 'authz_role_ability' && s.values['org_id'] == 'org-b',
++        ),
++        isTrue,
++      );
++      expect(
++        () => builtinRoleSeeds(
++          catalog: catalog,
++          abilityIds: const {},
++          orgId: 'org-a',
++          ids: ids(),
++        ),
++        throwsArgumentError,
++      );
++    },
++  );
++}
+diff --git a/packages/axioma_authz/test/pdp_test.dart b/packages/axioma_authz/test/pdp_test.dart
+index 6d132b5..c1239e5 100644
+--- a/packages/axioma_authz/test/pdp_test.dart
++++ b/packages/axioma_authz/test/pdp_test.dart
+@@ -2,6 +2,7 @@
+ // ignore_for_file: cascade_invocations
+ import 'dart:convert';
+ import 'dart:io';
++import 'dart:isolate';
+ import 'dart:math';
+ 
+ import 'package:axioma_authz/axioma_authz.dart';
+@@ -10,9 +11,17 @@ import 'package:test/test.dart';
+ import 'support/fixtures.dart';
+ import 'support/refs.dart';
+ 
+-void main() {
++Future<void> main() async {
++  final library = await Isolate.resolvePackageUri(
++    Uri.parse('package:axioma_authz/axioma_authz.dart'),
++  );
+   final vectors =
+-      jsonDecode(File('golden_vectors.json').readAsStringSync()) as List;
++      jsonDecode(
++            File(
++              '${File.fromUri(library!).parent.parent.path}/golden_vectors.json',
++            ).readAsStringSync(),
++          )
++          as List;
+   for (final raw in vectors) {
+     final v = raw as Map<String, dynamic>;
+     test('${v['id']} golden ${v['action']}', () {
+diff --git a/packages/axioma_authz/test/storage_test.dart b/packages/axioma_authz/test/storage_test.dart
+index 4a9d871..752103d 100644
+--- a/packages/axioma_authz/test/storage_test.dart
++++ b/packages/axioma_authz/test/storage_test.dart
+@@ -58,6 +58,245 @@ void main() {
+         );
+       });
+       tearDown(() async => fixture.close());
++      test(
++        'durable delegated rights revoke immediately and cannot be reissued',
++        () async {
++          await repo.storage.transaction(() async {
++            final ability = (await repo.storage.rows('authz_ability')).single;
++            await repo.storage.save('authz_ability', {
++              ...ability,
++              'id': id(22).toString(),
++              'key': 'doc.document.read.delegate',
++              'action': 'delegate',
++            });
++          });
++          final role = Role(id(31).toString(), {
++            'doc.document.read': [],
++          }, orgId: subject.orgId);
++          final manager = Role(id(32).toString(), {
++            'doc.document.read.delegate': [],
++          }, orgId: subject.orgId);
++          for (final value in [role, manager]) {
++            await repo.saveRole(value, title: 'Test role', actor: subject.id);
++            await repo.assign(
++              subject.id,
++              value.id,
++              actor: subject.id,
++              reason: 'Test',
++            );
++          }
++          await repo.prepare(subject);
++          final recipient = Subject(id(33).toString(), subject.orgId, const []);
++          final target = ResourceRef('doc.document', 'r', subject.orgId);
++          final edge = Delegation(
++            id(34).toString(),
++            keyOf(subject),
++            keyOf(recipient),
++            200,
++            action: 'doc.document.read',
++            resourceId: 'r',
++          );
++          await repo.delegate(
++            edge,
++            issuer: subject,
++            context: AuthzContext(),
++            target: target,
++            reason: 'Temporary read',
++          );
++          await repo.prepare(recipient);
++          expect(
++            pdp
++                .can(recipient, 'doc.document.read', target, AuthzContext())
++                .effect,
++            Effect.allow,
++          );
++          expect(
++            pdp
++                .can(
++                  recipient,
++                  'doc.document.read',
++                  ResourceRef('doc.document', 'other', subject.orgId),
++                  AuthzContext(),
++                )
++                .effect,
++            Effect.deny,
++          );
++          await repo.changeSubject(subject.id, () async {});
++          await repo.revokeDelegation(edge.id, actor: subject.id);
++          expect(
++            pdp
++                .can(recipient, 'doc.document.read', target, AuthzContext())
++                .effect,
++            Effect.deny,
++          );
++          await expectLater(
++            repo.delegate(
++              edge,
++              issuer: subject,
++              context: AuthzContext(),
++              target: target,
++              reason: 'Reuse',
++            ),
++            throwsStateError,
++          );
++          await expectLater(
++            repo.delegate(
++              Delegation(
++                id(35).toString(),
++                keyOf(subject),
++                keyOf(recipient),
++                100,
++                action: 'doc.document.read',
++              ),
++              issuer: subject,
++              context: AuthzContext(),
++              target: target,
++              reason: 'Expired',
++            ),
++            throwsArgumentError,
++          );
++          final roleEdge = Delegation(
++            id(36).toString(),
++            keyOf(subject),
++            keyOf(recipient),
++            200,
++            roleId: role.id,
++          );
++          await repo.delegate(
++            roleEdge,
++            issuer: subject,
++            context: AuthzContext(),
++            target: target,
++            reason: 'Temporary role',
++          );
++          await repo.prepare(recipient);
++          expect(
++            pdp
++                .can(recipient, 'doc.document.read', target, AuthzContext())
++                .effect,
++            Effect.allow,
++          );
++          await repo.archiveRole(role.id);
++          expect(
++            pdp
++                .can(recipient, 'doc.document.read', target, AuthzContext())
++                .effect,
++            Effect.deny,
++          );
++        },
++      );
++
++      test(
++        'resource grants, policy obligations and SoD edits persist atomically',
++        () async {
++          final target = ResourceRef('doc.document', 'r', subject.orgId);
++          final grant = ResourceGrant(
++            id(31).toString(),
++            keyOf(subject),
++            'doc.document.read',
++            'r',
++            expiresAt: 200,
++          );
++          await repo.grant(
++            grant,
++            resourceType: 'doc.document',
++            actor: subject.id,
++            reason: 'Read one document',
++          );
++          await repo.prepare(subject);
++          expect(
++            pdp
++                .can(subject, 'doc.document.read', target, AuthzContext())
++                .effect,
++            Effect.allow,
++          );
++          await repo.savePolicy(
++            Policy(
++              id(32).toString(),
++              'ability',
++              'doc.document.read',
++              const Lit(true),
++              obligation: 'auditRead',
++              orgId: subject.orgId,
++            ),
++          );
++          expect(
++            pdp
++                .can(subject, 'doc.document.read', target, AuthzContext())
++                .obligations,
++            hasLength(1),
++          );
++          await repo.revokeGrant(grant.id);
++          expect(
++            pdp
++                .can(subject, 'doc.document.read', target, AuthzContext())
++                .effect,
++            Effect.deny,
++          );
++          await expectLater(
++            repo.grant(
++              ResourceGrant(
++                id(33).toString(),
++                (orgB.value.toString(), subject.id),
++                'doc.document.read',
++                'r',
++              ),
++              resourceType: 'doc.document',
++              actor: subject.id,
++              reason: 'Foreign',
++            ),
++            throwsArgumentError,
++          );
++          await expectLater(
++            repo.grant(
++              ResourceGrant(
++                id(34).toString(),
++                keyOf(subject),
++                'unknown.read',
++                'r',
++              ),
++              resourceType: 'doc.document',
++              actor: subject.id,
++              reason: 'Unknown',
++            ),
++            throwsArgumentError,
++          );
++          await repo.storage.transaction(() async {
++            final ability = (await repo.storage.rows('authz_ability')).single;
++            await repo.storage.save('authz_ability', {
++              ...ability,
++              'id': id(22).toString(),
++              'key': 'doc.document.update',
++              'action': 'update',
++            });
++          });
++          await repo.saveSodRule(
++            id: id(35).toString(),
++            abilityA: 'doc.document.read',
++            abilityB: 'doc.document.update',
++            severity: 'block',
++            scope: 'same-user',
++            rationale: 'Four eyes',
++          );
++          await repo.saveSodRule(
++            id: id(35).toString(),
++            abilityA: 'doc.document.read',
++            abilityB: 'doc.document.update',
++            severity: 'warn',
++            scope: 'same-user',
++            rationale: 'Review required',
++          );
++          final rules = await repo.storage.transaction(
++            () => repo.storage.rows('authz_sod_rule'),
++          );
++          expect(rules.single['version'], 2);
++          expect(rules.single['severity'], 'warn');
++          await expectLater(
++            repo.prepare(Subject(subject.id, orgB.value.toString(), const [])),
++            throwsArgumentError,
++          );
++        },
++      );
+       test(
+         'schema, assignment/revocation, org-policy bump and immutable scope',
+         () async {
+diff --git a/packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart b/packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart
+index c882abc..d8d9030 100644
+--- a/packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart
++++ b/packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart
+@@ -1,3 +1,5 @@
++import 'dart:async';
++
+ import 'package:axioma_contracts/axioma_contracts.dart';
+ 
+ import 'package:axioma_core/src/commands/middleware/command_middleware.dart';
+@@ -38,6 +40,9 @@ final class IdempotencyMiddleware extends CommandMiddleware {
+   const IdempotencyMiddleware(this._store);
+ 
+   final IdempotencyStore _store;
++  // Buses sharing a store also share the per-key lock. Durable cross-process
++  // serialization remains the responsibility of the host storage transaction.
++  static final _tails = Expando<Map<(OrgId, String, String), Future<void>>>();
+ 
+   @override
+   Future<Result<R>> invoke<R>(
+@@ -47,17 +52,30 @@ final class IdempotencyMiddleware extends CommandMiddleware {
+     final envelope = context.envelope;
+     final key = envelope.idempotencyKey;
+     if (key == null) return next();
+-    final hit = await _store.find(key, context.spec.key, envelope.orgId);
+-    if (hit != null) return hit.asResult<R>();
+-    final result = await next();
+-    if (result.isOk) {
+-      await _store.put(
+-        key,
+-        context.spec.key,
+-        envelope.orgId,
+-        StoredResult.of(result),
+-      );
++    final identity = (envelope.orgId, context.spec.key, key);
++    final tails = _tails[_store] ??= {};
++    final previous = tails[identity];
++    final finished = Completer<void>();
++    tails[identity] = finished.future;
++    try {
++      if (previous != null) await previous;
++      final hit = await _store.find(key, context.spec.key, envelope.orgId);
++      if (hit != null) return hit.asResult<R>();
++      final result = await next();
++      if (result.isOk) {
++        await _store.put(
++          key,
++          context.spec.key,
++          envelope.orgId,
++          StoredResult.of(result),
++        );
++      }
++      return result;
++    } finally {
++      finished.complete();
++      if (identical(tails[identity], finished.future)) {
++        unawaited(tails.remove(identity));
++      }
+     }
+-    return result;
+   }
+ }
+diff --git a/packages/axioma_core/lib/src/di/providers.dart b/packages/axioma_core/lib/src/di/providers.dart
+index 158265e..4461c01 100644
+--- a/packages/axioma_core/lib/src/di/providers.dart
++++ b/packages/axioma_core/lib/src/di/providers.dart
+@@ -156,38 +156,49 @@ final schedulerProvider = Provider<Scheduler>((ref) {
+ });
+ 
+ /// Command bus with the normative correlation→authz→idempotency→audit order.
+-final Provider<CommandBus> commandBusProvider = Provider<CommandBus>((ref) {
+-  return CommandBusImpl(
+-    registry: ref.watch(commandRegistryProvider),
+-    chain: [
+-      const CorrelationMiddleware(),
+-      AuthzMiddleware(
+-        ref.watch(authzDenySinkProvider),
+-        resolve: ref.watch(commandAuthzResolverProvider),
+-        recordDecision: ref.watch(commandDecisionRecorderProvider),
+-        executeObligation: ref.watch(commandObligationExecutorProvider),
+-      ),
+-      IdempotencyMiddleware(ref.watch(idempotencyStoreProvider)),
+-      AuditMiddleware(ref.watch(auditSinkProvider), ref.watch(clockProvider)),
+-    ],
+-    context: () => ref.read(axiomaContextProvider),
+-    readiness: ref.watch(kernelReadinessProvider),
+-  );
+-});
++final Provider<CommandBus> commandBusProvider = Provider<CommandBus>(
++  (ref) => ref.watch(_commandRuntimeProvider).commands,
++);
+ 
+ /// Fully assembled module context.
+-final Provider<AxiomaContext> axiomaContextProvider = Provider<AxiomaContext>((
+-  ref,
+-) {
+-  return AxiomaContextImpl(
+-    data: ref.watch(dataAccessProvider),
+-    events: ref.watch(eventBusProvider),
+-    router: ref.watch(routerRegistryProvider),
+-    ui: ref.watch(uiRegistryProvider),
+-    mcp: ref.watch(mcpRegistryProvider),
+-    commands: ref.watch(commandBusProvider),
+-    session: ref.watch(sessionProvider),
+-    scheduler: ref.watch(schedulerProvider),
+-    authz: ref.watch(authzProvider),
+-  );
+-});
++final Provider<AxiomaContext> axiomaContextProvider = Provider<AxiomaContext>(
++  (ref) => ref.watch(_commandRuntimeProvider).context,
++);
++
++// Build the mutually referential objects in one composition step. Neither
++// public provider depends back on the other through a dispatch callback.
++final _commandRuntimeProvider =
++    Provider<({CommandBus commands, AxiomaContext context})>((ref) {
++      late final AxiomaContext context;
++      final commands = CommandBusImpl(
++        registry: ref.watch(commandRegistryProvider),
++        chain: [
++          const CorrelationMiddleware(),
++          AuthzMiddleware(
++            ref.watch(authzDenySinkProvider),
++            resolve: ref.watch(commandAuthzResolverProvider),
++            recordDecision: ref.watch(commandDecisionRecorderProvider),
++            executeObligation: ref.watch(commandObligationExecutorProvider),
++          ),
++          IdempotencyMiddleware(ref.watch(idempotencyStoreProvider)),
++          AuditMiddleware(
++            ref.watch(auditSinkProvider),
++            ref.watch(clockProvider),
++          ),
++        ],
++        context: () => context,
++        readiness: ref.watch(kernelReadinessProvider),
++      );
++      context = AxiomaContextImpl(
++        data: ref.watch(dataAccessProvider),
++        events: ref.watch(eventBusProvider),
++        router: ref.watch(routerRegistryProvider),
++        ui: ref.watch(uiRegistryProvider),
++        mcp: ref.watch(mcpRegistryProvider),
++        commands: commands,
++        session: ref.watch(sessionProvider),
++        scheduler: ref.watch(schedulerProvider),
++        authz: ref.watch(authzProvider),
++      );
++      return (commands: commands, context: context);
++    });
+diff --git a/packages/axioma_core/test/unit/composition_root_test.dart b/packages/axioma_core/test/unit/composition_root_test.dart
+new file mode 100644
+index 0000000..17d825d
+--- /dev/null
++++ b/packages/axioma_core/test/unit/composition_root_test.dart
+@@ -0,0 +1,238 @@
++import 'package:axioma_contracts/axioma_contracts.dart';
++import 'package:axioma_core/axioma_core.dart';
++import 'package:riverpod/misc.dart' show ProviderListenable;
++import 'package:riverpod/riverpod.dart';
++import 'package:test/test.dart';
++
++import 'fixtures.dart';
++
++void main() {
++  test('composition root requires every security and product adapter', () {
++    final root = ProviderContainer();
++    addTearDown(root.dispose);
++    final ports = <String, ProviderListenable<Object?>>{
++      'deployProfileProvider': deployProfileProvider,
++      'authzProvider': authzProvider,
++      'commandAuthzResolverProvider': commandAuthzResolverProvider,
++      'commandDecisionRecorderProvider': commandDecisionRecorderProvider,
++      'commandObligationExecutorProvider': commandObligationExecutorProvider,
++      'authzDenySinkProvider': authzDenySinkProvider,
++      'idempotencyStoreProvider': idempotencyStoreProvider,
++      'auditSinkProvider': auditSinkProvider,
++      'sessionProvider': sessionProvider,
++      'dataAccessProvider': dataAccessProvider,
++      'routerRegistryProvider': routerRegistryProvider,
++      'uiRegistryProvider': uiRegistryProvider,
++      'mcpRegistryProvider': mcpRegistryProvider,
++    };
++    for (final port in ports.entries) {
++      expect(
++        () => root.read(port.value),
++        throwsA(
++          predicate<Object>(
++            (error) =>
++                error.toString().contains('${port.key} override missing'),
++          ),
++        ),
++        reason: port.key,
++      );
++    }
++    final server = createBootstrapContainer(profile: DeployProfile.cloud);
++    addTearDown(server.dispose);
++    expect(
++      () => server.read(schedulerProvider),
++      throwsA(
++        predicate<Object>(
++          (error) =>
++              error.toString().contains('schedulerProvider override missing'),
++        ),
++      ),
++    );
++  });
++
++  test(
++    'assembled command path gates readiness, retries and fresh denial',
++    () async {
++      final authz = FakeAuthz();
++      final deny = RecordingDenySink();
++      final audit = RecordingAuditSink();
++      final decisions = <Decision>[];
++      final session = SessionImpl(
++        isAuthenticated: true,
++        orgId: tenant,
++        initiator: actor,
++        locale: locale,
++      );
++      final root = createBootstrapContainer(
++        profile: DeployProfile.standalone,
++        productOverrides: [
++          authzProvider.overrideWithValue(authz),
++          authzDenySinkProvider.overrideWithValue(deny),
++          commandAuthzResolverProvider.overrideWithValue(
++            (context) async => CommandAuthorization(
++              Subject(
++                actor.userId.toString(),
++                tenant.value.toString(),
++                const [],
++              ),
++              ResourceRef('test', null, tenant.value.toString()),
++              AuthzContext(),
++            ),
++          ),
++          commandDecisionRecorderProvider.overrideWithValue((
++            _,
++            decision,
++          ) async {
++            decisions.add(decision);
++          }),
++          commandObligationExecutorProvider.overrideWithValue(
++            (_, _, _) async => false,
++          ),
++          idempotencyStoreProvider.overrideWithValue(MemoryIdempotencyStore()),
++          auditSinkProvider.overrideWithValue(audit),
++          sessionProvider.overrideWithValue(session),
++          dataAccessProvider.overrideWithValue(const UnusedDataAccess()),
++          routerRegistryProvider.overrideWithValue(
++            const UnusedRouterRegistry(),
++          ),
++          uiRegistryProvider.overrideWithValue(const UnusedUiRegistry()),
++          mcpRegistryProvider.overrideWithValue(const UnusedMcpRegistry()),
++        ],
++      );
++      addTearDown(root.dispose);
++      final context = root.read(axiomaContextProvider);
++      expect(context.session, same(session));
++      expect(context.scheduler, isA<InProcessScheduler>());
++      expect(context.events, same(root.read(eventBusProvider)));
++      expect(
++        root.read(commandEnvelopeFactoryProvider),
++        isA<CommandEnvelopeFactory>(),
++      );
++      var handled = 0;
++      root
++          .read(commandRegistryProvider)
++          .register<Object?, int>(
++            CommandSpec(
++              key: 'test.run',
++              requiredAbility: 'test.run',
++              payloadJsonSchema: const {},
++              handler: (command, payload) async {
++                expect(command.context, same(context));
++                expect(command.envelope.correlationId, isNotNull);
++                handled++;
++                return const Result.ok(42);
++              },
++            ),
++          );
++      final command = envelope(
++        idempotencyKey: 'composition',
++        correlationId: CorrelationId.fromUlid(id(9)),
++      );
++      expect(
++        () => context.commands.dispatch<Object?, int>(command),
++        throwsStateError,
++      );
++      expect(handled, 0);
++      final gate = root.read(kernelReadinessProvider)..markReady();
++      expect(
++        (await context.commands.dispatch<Object?, int>(command)).valueOrNull,
++        42,
++      );
++      expect(
++        (await context.commands.dispatch<Object?, int>(command)).valueOrNull,
++        42,
++      );
++      expect(handled, 1);
++      expect(audit.records, hasLength(1));
++      expect(decisions, hasLength(2));
++      authz.decision = testDecision(allowed: false);
++      expect(
++        (await context.commands.dispatch<Object?, int>(command)).isErr,
++        isTrue,
++      );
++      expect(deny.records, hasLength(1));
++      expect(handled, 1);
++      gate.markNotReady();
++      expect(
++        () => context.commands.dispatch<Object?, int>(command),
++        throwsStateError,
++      );
++    },
++  );
++
++  test('module unload removes its MCP and AXF projections only', () {
++    final registry = CommandRegistry();
++    final owner = Object();
++    CommandSpec<Object?, int> spec(String key, {bool projected = false}) =>
++        CommandSpec(
++          key: key,
++          requiredAbility: 'test.run',
++          payloadJsonSchema: const {},
++          handler: (_, _) async => const Result.ok(1),
++          mcpTool: projected
++              ? const McpToolBinding(toolName: 'test', description: 'test')
++              : null,
++          axfAction: projected
++              ? const AxfActionBinding(actionId: 'test')
++              : null,
++        );
++    registry
++      ..register(spec('test.run', projected: true), owner: owner)
++      ..register(spec('other.run'));
++    expect(registry.mcpTools.map((entry) => entry.key), ['test.run']);
++    expect(registry.axfActions.map((entry) => entry.key), ['test.run']);
++    expect(() => registry.register(spec('test.run')), throwsStateError);
++    expect(() => registry.register(spec('')), throwsArgumentError);
++    final snapshot = registry.all.toList();
++    registry.unregisterOwner(owner);
++    expect(registry.spec('test.run'), isNull);
++    expect(registry.mcpTools, isEmpty);
++    expect(registry.axfActions, isEmpty);
++    expect(registry.all.map((entry) => entry.key), ['other.run']);
++    expect(snapshot, hasLength(2));
++  });
++
++  test('manifest permissions reject malformed and repeated declarations', () {
++    final source = ['invoice.read'];
++    final permissions = ManifestPermissions.fromAbilities(source);
++    source.add('invoice.write');
++    expect(permissions.allows('invoice.read'), isTrue);
++    expect(permissions.allows('invoice.write'), isFalse);
++    expect(
++      () => permissions.abilities.add('invoice.write'),
++      throwsUnsupportedError,
++    );
++    expect(
++      () => ManifestPermissions.fromAbilities(['Invoice.read']),
++      throwsFormatException,
++    );
++    expect(
++      () => ManifestPermissions.fromAbilities(['invoice.read', 'invoice.read']),
++      throwsFormatException,
++    );
++  });
++
++  test(
++    'infrastructure boundary maps exceptions and preserves programming errors',
++    () async {
++      expect(
++        (await guardInfra(() async => 42, retryable: true)).valueOrNull,
++        42,
++      );
++      final exception = Exception('private transport detail');
++      final result = await guardInfra<int>(
++        () async => throw exception,
++        retryable: false,
++      );
++      final failure = result.failureOrNull! as InfraFailure;
++      expect(failure.retryable, isFalse);
++      expect(failure.cause, same(exception));
++      expect(failure.message, isNot(contains('private transport detail')));
++      final error = StateError('programming defect');
++      await expectLater(
++        guardInfra<int>(() async => throw error, retryable: true),
++        throwsA(same(error)),
++      );
++    },
++  );
++}
+diff --git a/packages/axioma_core/test/unit/middleware_chain_test.dart b/packages/axioma_core/test/unit/middleware_chain_test.dart
+index 595374c..10537ce 100644
+--- a/packages/axioma_core/test/unit/middleware_chain_test.dart
++++ b/packages/axioma_core/test/unit/middleware_chain_test.dart
+@@ -1,3 +1,5 @@
++import 'dart:async';
++
+ import 'package:axioma_contracts/axioma_contracts.dart';
+ import 'package:axioma_core/axioma_core.dart';
+ import 'package:axioma_utils/axioma_utils.dart';
+@@ -124,6 +126,125 @@ void main() {
+       expect(audit.records.single.correlationId, command.correlationId);
+     });
+ 
++    test('concurrent retries across buses execute and audit once', () async {
++      var calls = 0;
++      final store = MemoryIdempotencyStore();
++      final audit = RecordingAuditSink();
++      CommandBusImpl bus() => _bus(
++        chain: [
++          const CorrelationMiddleware(),
++          testAuthzMiddleware(RecordingDenySink()),
++          IdempotencyMiddleware(store),
++          AuditMiddleware(audit, FixedClock(DateTime.utc(2026, 9, 26))),
++        ],
++        handler: (_, _) async {
++          calls++;
++          return const Result.ok(11);
++        },
++      );
++      final command = envelope(
++        correlationId: CorrelationId.fromUlid(id(4)),
++        idempotencyKey: 'concurrent-retry',
++      );
++
++      final results = await Future.wait([
++        bus().dispatch<Object?, int>(command),
++        bus().dispatch<Object?, int>(command),
++      ]);
++
++      expect(results.map((r) => r.valueOrNull), [11, 11]);
++      expect(calls, 1);
++      expect(audit.records, hasLength(1));
++    });
++
++    test('failed idempotent commands remain retryable', () async {
++      var calls = 0;
++      final bus = _bus(
++        chain: [IdempotencyMiddleware(MemoryIdempotencyStore())],
++        handler: (_, _) async {
++          calls++;
++          return calls == 1
++              ? Result.failure(
++                  InfraFailure(message: 'temporary', retryable: true),
++                )
++              : const Result.ok(11);
++        },
++      );
++      final command = envelope(idempotencyKey: 'failed-retry');
++
++      final results = await Future.wait([
++        bus.dispatch<Object?, int>(command),
++        bus.dispatch<Object?, int>(command),
++      ]);
++      expect(results.first.isErr, isTrue);
++      expect(results.last.valueOrNull, 11);
++      expect(calls, 2);
++      expect((await bus.dispatch<Object?, int>(command)).valueOrNull, 11);
++      expect(calls, 2);
++    });
++
++    test('throwing idempotent handler releases queued retry', () async {
++      var calls = 0;
++      final bus = _bus(
++        chain: [IdempotencyMiddleware(MemoryIdempotencyStore())],
++        handler: (_, _) async {
++          if (++calls == 1) throw StateError('handler defect');
++          return const Result.ok(11);
++        },
++      );
++      final command = envelope(idempotencyKey: 'throwing-retry');
++      final first = expectLater(
++        bus.dispatch<Object?, int>(command),
++        throwsStateError,
++      );
++      final retry = bus.dispatch<Object?, int>(command);
++      await first;
++      expect((await retry).valueOrNull, 11);
++      expect(calls, 2);
++    });
++
++    test('same retry key in another tenant progresses independently', () async {
++      final entered = Completer<void>();
++      final release = Completer<void>();
++      final bus = _bus(
++        chain: [IdempotencyMiddleware(MemoryIdempotencyStore())],
++        handler: (context, _) async {
++          if (context.envelope.orgId == tenant) {
++            entered.complete();
++            await release.future;
++            return const Result.ok(1);
++          }
++          return const Result.ok(2);
++        },
++      );
++      final first = bus.dispatch<Object?, int>(
++        envelope(idempotencyKey: 'shared-key'),
++      );
++      await entered.future;
++      final second = CommandEnvelope<Object?>(
++        commandId: id(5),
++        commandKey: 'test.run',
++        payload: null,
++        orgId: OrgId(id(7)),
++        initiator: actor,
++        idempotencyKey: 'shared-key',
++      );
++      try {
++        expect(
++          (await bus
++                  .dispatch<Object?, int>(second)
++                  .timeout(
++                    const Duration(seconds: 2),
++                  ))
++              .valueOrNull,
++          2,
++        );
++      } finally {
++        release.complete();
++      }
++      expect((await first).valueOrNull, 1);
++    });
++
+     test('property: no executed command lacks correlation_id', () async {
+       var calls = 0;
+       final audit = RecordingAuditSink();
+diff --git a/packages/axioma_events/tool/check_coverage.sh b/packages/axioma_events/tool/check_coverage.sh
+index 47ef8f3..c56a5bc 100644
+--- a/packages/axioma_events/tool/check_coverage.sh
++++ b/packages/axioma_events/tool/check_coverage.sh
+@@ -2,8 +2,9 @@
+ set -euo pipefail
+ # Run from the workspace root. H10 requires >=80% per affected package.
+ TASK_EVENTS_COVERAGE_DIR=build/axioma_events_coverage
++# Include real core/PDP/sync/developer consumers of the expanded contracts.
+ mkdir -p "$TASK_EVENTS_COVERAGE_DIR"
+-dart test packages/axioma_events/test packages/axioma_utils/test contracts/axioma_contracts/test --coverage="$TASK_EVENTS_COVERAGE_DIR" --reporter=expanded
++dart test packages/axioma_events/test packages/axioma_utils/test contracts/axioma_contracts/test packages/axioma_core/test/unit packages/axioma_authz/test/pdp_test.dart packages/axioma_authz/test/query_authorization_test.dart packages/axioma_authz/test/security_edges_test.dart packages/axioma_sync/test/unit contracts/axioma_dev_runtime/test --coverage="$TASK_EVENTS_COVERAGE_DIR" --reporter=expanded
+ for TASK_EVENTS_PACKAGE_DIR in packages/axioma_events packages/axioma_utils contracts/axioma_contracts; do
+   TASK_EVENTS_PACKAGE_NAME=${TASK_EVENTS_PACKAGE_DIR##*/}
+   dart run coverage:format_coverage --lcov --in "$TASK_EVENTS_COVERAGE_DIR" --out "build/$TASK_EVENTS_PACKAGE_NAME.events.lcov" --report-on "$PWD/$TASK_EVENTS_PACKAGE_DIR/lib" --ignore-files='**/*.g.dart'
+diff --git a/packages/axioma_finance/test/fx_policy_test.dart b/packages/axioma_finance/test/fx_policy_test.dart
+new file mode 100644
+index 0000000..78b49e0
+--- /dev/null
++++ b/packages/axioma_finance/test/fx_policy_test.dart
+@@ -0,0 +1,109 @@
++@Tags(['sqlite'])
++library;
++
++import 'package:axioma_contracts/axioma_contracts.dart';
++import 'package:axioma_data/axioma_data.dart';
++import 'package:axioma_utils/axioma_utils.dart';
++import 'package:test/test.dart';
++
++import '../../axioma_data/test/tax_content/support.dart' show insertSeed;
++import 'support/fixture.dart';
++
++void main() {
++  test(
++    'FX uses exact-date source and exponents, refuses missing policy/reference',
++    () async {
++      final fixture = await FinanceFixture.open(postgres: false);
++      addTearDown(fixture.close);
++      const date = BusinessDate(2026, 1, 5);
++      const policy = FxPolicy(
++        rateType: 'reference',
++        source: 'test',
++        rounding: RoundingMode.halfEven,
++      );
++      Future<FxConversion> convert(
++        Money amount,
++        String to, {
++        FxPolicy? selected = policy,
++        BusinessDate at = date,
++      }) => fixture.storage.transaction(
++        () => FxConverter(fixture.storage, selected).convert(amount, to, at),
++      );
++      expect(
++        (await convert(
++          const Money(100, 'RUB'),
++          'RUB',
++          selected: null,
++        )).baseAmountMinor,
++        100,
++      );
++      await expectLater(
++        convert(const Money(0, 'RUB'), 'RUB'),
++        throwsArgumentError,
++      );
++      await expectLater(
++        convert(const Money(100, 'JPY'), 'RUB', selected: null),
++        throwsArgumentError,
++      );
++      await expectLater(
++        convert(const Money(100, 'JPY'), 'RUB'),
++        throwsArgumentError,
++      );
++      await insertSeed(
++        fixture.raw,
++        SchemaSeed('ref_currency', {
++          'id': fixture.ids.next().toString(),
++          'created_at': 0,
++          'code': 'JPY',
++          'numeric_code': '392',
++          'minor_exponent': 0,
++          'rounding_mode_amount': 'halfEven',
++          'rounding_mode_price': 'halfEven',
++          'override_source': null,
++        }),
++      );
++      final rateId = fixture.ids.next().toString();
++      await insertSeed(
++        fixture.raw,
++        SchemaSeed('ref_exchange_rate', {
++          'id': rateId,
++          'created_at': 0,
++          'currency_from': 'JPY',
++          'currency_to': 'RUB',
++          'rate_type': 'reference',
++          'rate_date': DateTime.utc(2026, 1, 5).millisecondsSinceEpoch,
++          'source': 'test',
++          'rate_nano': 500000000,
++          'method': 'direct',
++        }),
++      );
++      final result = await convert(const Money(3, 'JPY'), 'RUB');
++      expect(result.baseAmountMinor, 150);
++      expect(result.rateId, rateId);
++      await expectLater(
++        convert(
++          const Money(3, 'JPY'),
++          'RUB',
++          at: const BusinessDate(2026, 1, 6),
++        ),
++        throwsArgumentError,
++      );
++      await expectLater(
++        convert(
++          const Money(3, 'JPY'),
++          'RUB',
++          selected: const FxPolicy(
++            rateType: '',
++            source: 'test',
++            rounding: RoundingMode.halfEven,
++          ),
++        ),
++        throwsArgumentError,
++      );
++      expect(
++        (await const FxRevaluation().revalue()).failureOrNull?.code,
++        'unsupported.fx_revaluation',
++      );
++    },
++  );
++}
+diff --git a/packages/axioma_fiscal/test/fixtures/synthetic_atol.c b/packages/axioma_fiscal/test/fixtures/synthetic_atol.c
+new file mode 100644
+index 0000000..06d023f
+--- /dev/null
++++ b/packages/axioma_fiscal/test/fixtures/synthetic_atol.c
+@@ -0,0 +1,62 @@
++/* Synthetic ABI fault fixture. This is not the vendor library or hardware. */
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++#include <wchar.h>
++
++typedef struct { int opened; wchar_t settings[512]; wchar_t request[1024]; } handle;
++const char *libfptr_get_version_string(void) {
++#ifdef WRONG_VERSION
++  return "unsupported";
++#else
++  return "10.10.9.0";
++#endif
++}
++int libfptr_create(void **slot) { *slot = calloc(1, sizeof(handle)); return 0; }
++void libfptr_destroy(void **slot) { free(*slot); *slot = NULL; }
++int libfptr_set_settings(handle *h, const wchar_t *s) {
++  wcsncpy(h->settings, s, 511);
++  return wcsstr(s, L"badSettings") ? -1 : 0;
++}
++int libfptr_open(handle *h) {
++  if (wcsstr(h->settings, L"openFails")) return -1;
++  h->opened = 1; return 0;
++}
++int libfptr_close(handle *h) {
++  if (wcsstr(h->settings, L"closeFails")) return -1;
++  h->opened = 0; return 0;
++}
++int libfptr_is_opened(handle *h) { return h->opened; }
++void libfptr_set_param_str(handle *h, int param, const wchar_t *s) {
++  (void)param; wcsncpy(h->request, s, 1023);
++}
++int libfptr_process_json(handle *h) {
++  if (wcsstr(h->request, L"delay")) usleep(250000);
++  return wcsstr(h->request, L"uncertain") ? -1 : 0;
++}
++int libfptr_get_param_str(handle *h, int param, wchar_t *buffer, int capacity) {
++  (void)param;
++  if (wcsstr(h->request, L"zeroSize")) return 0;
++  if (wcsstr(h->request, L"hugeSize")) return 262145;
++  if (wcsstr(h->request, L"badRune")) { buffer[0] = 0xd800; return 2; }
++  if (wcsstr(h->request, L"unterminated")) {
++    for (int i = 0; i < capacity; i++) buffer[i] = L'a';
++    return capacity;
++  }
++  if (wcsstr(h->request, L"growing")) return capacity + 1;
++  if (wcsstr(h->request, L"large")) {
++    const int required = 5013;
++    if (capacity < required) return required;
++    wcscpy(buffer, L"{\"value\":\"");
++    for (int i = 10; i < 5010; i++) buffer[i] = L'x';
++    wcscpy(buffer + 5010, L"\"}");
++    return required;
++  }
++  const wchar_t *result = wcsstr(h->request, L"validateMarks") ? L"[]"
++      : wcsstr(h->request, L"scalar") ? L"1"
++      : wcsstr(h->request, L"malformed") ? L"invalid"
++      : L"{\"value\":\"Касса 🌍\"}";
++  int required = (int)wcslen(result) + 1;
++  if (capacity >= required) wcscpy(buffer, result);
++  return required;
++}
+diff --git a/packages/axioma_fiscal/test/integration/atol_marking_test.dart b/packages/axioma_fiscal/test/integration/atol_marking_test.dart
+index b4d0262..c22a847 100644
+--- a/packages/axioma_fiscal/test/integration/atol_marking_test.dart
++++ b/packages/axioma_fiscal/test/integration/atol_marking_test.dart
+@@ -31,12 +31,14 @@ for line in sys.stdin:
+         if kind == 'getDeviceInfo':
+             result = {'deviceInfo': {'serial': 'fixture-kkt', 'ffdVersion': '1.2', 'fnFfdVersion': '1.2'}}
+         elif kind == 'getDeviceStatus':
+-            result = {'deviceStatus': {'shift': 'opened', 'blocked': False, 'fiscal': True, 'fnFiscal': True, 'fnPresent': True}}
++            result = {'deviceStatus': {'currentDateTime': '2026-09-27T12:00:00Z', 'shift': 'opened', 'blocked': False, 'fiscal': True, 'fnFiscal': True, 'fnPresent': True}}
+         elif kind == 'validateMarks':
+             proof = {'imcCheckFlag': True, 'imcCheckResult': mode != 'deny', 'imcStatusInfo': True, 'imcEstimatedStatusCorrect': True}
+             result = {'items': [{'driverError': {'code': 0}, 'itemInfoCheckResult': proof}] if mode != 'missing' else []}
++        elif kind == 'reportX':
++            result = {'fixture': True}
+         else:
+-            result = {'fiscalParams': {'total': data['total'], 'fiscalDocumentNumber': 1, 'fiscalDocumentSign': 'fixture-sign', 'fiscalDocumentDateTime': '2026-09-27T12:00:00Z'}}
++            result = {'fiscalParams': {'total': data.get('total', 0), 'fiscalDocumentNumber': 1, 'fiscalDocumentSign': 'fixture-sign', 'fiscalDocumentDateTime': '2026-09-27T12:00:00Z'}}
+     else:
+         result = None
+     print(json.dumps([seq, True, result]), flush=True)
+@@ -98,6 +100,27 @@ for line in sys.stdin:
+           mode == 'allow' ? 1 : 0,
+         );
+         expect(commands.indexOf('validateMarks'), greaterThanOrEqualTo(0));
++        await driver.connect();
++        final status = await driver.status();
++        expect(status.connected, true);
++        expect(status.blocked, false);
++        expect(status.observedAt, DateTime.utc(2026, 9, 27, 12));
++        expect(await driver.xReport(), {'fixture': true});
++        for (final kind in FiscalShiftKind.values) {
++          final command = FiscalShiftCommand(
++            operationKey: 'fixture-shift-${kind.name}',
++            kind: kind,
++            operatorName: 'Fixture',
++            operatorTaxId: '7700000000',
++          );
++          final shift = await driver.shift(command);
++          expect(shift, isA<FiscalShiftConfirmed>());
++          final confirmed = shift as FiscalShiftConfirmed;
++          expect(confirmed.operationKey, command.operationKey);
++          expect(confirmed.commandHash, command.hash);
++          expect(confirmed.documentNumber, '1');
++        }
++        await driver.disconnect();
+         if (mode == 'allow') {
+           expect(
+             commands.indexOf('validateMarks'),
+diff --git a/packages/axioma_fiscal/test/integration/atol_synthetic_abi_test.dart b/packages/axioma_fiscal/test/integration/atol_synthetic_abi_test.dart
+new file mode 100644
+index 0000000..e6ca067
+--- /dev/null
++++ b/packages/axioma_fiscal/test/integration/atol_synthetic_abi_test.dart
+@@ -0,0 +1,183 @@
++import 'dart:io';
++import 'dart:isolate';
++
++import 'package:axioma_fiscal/src/adapters/ru_ffd/drivers/atol/native_session.dart';
++import 'package:test/test.dart';
++
++// Exercise the native trust boundary with a compiled synthetic ABI, without
++// replacing the separate official-library or hardware acceptance tests.
++void main() {
++  late Directory directory;
++  late String library;
++  late String wrongVersion;
++  Matcher failure(String code) => throwsA(
++    isA<AtolNativeFailure>().having((error) => error.code, 'code', code),
++  );
++
++  setUpAll(() async {
++    directory = await Directory.systemTemp.createTemp('atol-synthetic-abi-');
++    library = '${directory.path}/fixture.so';
++    wrongVersion = '${directory.path}/wrong-version.so';
++    final package = await Isolate.resolvePackageUri(
++      Uri.parse('package:axioma_fiscal/axioma_fiscal.dart'),
++    );
++    final source = package!.resolve('../test/fixtures/synthetic_atol.c');
++    for (final output in [library, wrongVersion]) {
++      final result = await Process.run('cc', [
++        '-shared',
++        '-fPIC',
++        '-Wall',
++        '-Wextra',
++        '-Werror',
++        if (output == wrongVersion) '-DWRONG_VERSION',
++        source.toFilePath(),
++        '-o',
++        output,
++      ]);
++      expect(result.exitCode, 0, reason: '${result.stderr}');
++    }
++  });
++  tearDownAll(() => directory.delete(recursive: true));
++
++  Future<AtolNativeSession> session({
++    Map<String, Object?> settings = const {'fixture': true},
++    Duration deadline = const Duration(seconds: 5),
++  }) => AtolNativeSession.create(
++    libraryPath: library,
++    settings: settings,
++    deadline: deadline,
++  );
++
++  test('configuration and startup errors remain finite', () async {
++    await expectLater(
++      AtolNativeSession.create(libraryPath: 'relative', settings: {}),
++      throwsArgumentError,
++    );
++    await expectLater(
++      AtolNativeSession.create(
++        libraryPath: library,
++        settings: {},
++        deadline: Duration.zero,
++      ),
++      throwsArgumentError,
++    );
++    await expectLater(
++      session(settings: {'large': 'x' * 65536}),
++      throwsArgumentError,
++    );
++    await expectLater(
++      AtolNativeSession.create(libraryPath: wrongVersion, settings: {}),
++      failure('native_build_mismatch'),
++    );
++    await expectLater(
++      session(settings: {'badSettings': true}),
++      failure('native_settings_invalid'),
++    );
++    final unconfigured = await session(settings: {});
++    addTearDown(unconfigured.dispose);
++    expect(await unconfigured.version(), '10.10.9.0');
++    await expectLater(
++      unconfigured.connect(),
++      failure('native_settings_unconfigured'),
++    );
++    expect(
++      const AtolNativeFailure('safe').toString(),
++      'AtolNativeFailure(safe)',
++    );
++  });
++
++  test(
++    'connection, UTF-32, resize, marking, disposal and error isolation',
++    () async {
++      final native = await session();
++      addTearDown(native.dispose);
++      await expectLater(
++        native.execute({'type': 'read'}),
++        failure('native_not_connected'),
++      );
++      await native.connect();
++      expect(await native.execute({'type': 'read', 'operator': 'Кассир 🌍'}), {
++        'value': 'Касса 🌍',
++      });
++      expect(await native.execute({'type': 'large'}), {'value': 'x' * 5000});
++      expect(await native.execute({'type': 'validateMarks'}), {
++        'items': <Object?>[],
++      });
++      await expectLater(
++        native.execute({'type': 'scalar'}),
++        failure('native_response_invalid'),
++      );
++      await expectLater(
++        native.execute({'type': 'malformed'}),
++        throwsFormatException,
++      );
++      await expectLater(
++        native.execute({'type': 'uncertain'}),
++        failure('native_command_uncertain'),
++      );
++      for (final type in [
++        'zeroSize',
++        'hugeSize',
++        'badRune',
++        'unterminated',
++        'growing',
++      ]) {
++        await expectLater(
++          native.execute({'type': type}),
++          failure('native_response_invalid'),
++        );
++      }
++      await expectLater(
++        native.execute({'type': 'large', 'value': 'x' * 262144}),
++        throwsArgumentError,
++      );
++      // A rejected response must leave the established session usable.
++      expect(await native.version(), '10.10.9.0');
++      await native.disconnect();
++      await expectLater(
++        native.execute({'type': 'read'}),
++        failure('native_not_connected'),
++      );
++      await native.dispose();
++      await native.dispose();
++      await expectLater(
++        native.version(),
++        failure('native_session_unavailable'),
++      );
++    },
++  );
++
++  test('open and close failures never expose vendor details', () async {
++    final open = await session(settings: {'openFails': true});
++    addTearDown(open.dispose);
++    await expectLater(open.connect(), failure('native_connect_failed'));
++    final close = await session(settings: {'closeFails': true});
++    addTearDown(close.dispose);
++    await close.connect();
++    await expectLater(close.disconnect(), failure('native_disconnect_failed'));
++  });
++
++  test(
++    'bounded queue and deadline fail all pending calls without retry',
++    () async {
++      final native = await session(deadline: const Duration(milliseconds: 100));
++      addTearDown(native.dispose);
++      await native.connect();
++      final futures = <Future<void>>[];
++      for (var i = 0; i < 32; i++) {
++        futures.add(
++          expectLater(
++            native.execute({'type': 'delay'}),
++            failure(i == 0 ? 'native_deadline' : 'native_session_lost'),
++          ),
++        );
++      }
++      await expectLater(native.version(), failure('native_queue_full'));
++      await Future.wait(futures);
++      await expectLater(
++        native.connect(),
++        failure('native_session_unavailable'),
++      );
++    },
++  );
++}
+diff --git a/packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart b/packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart
+index c7a6b73..b1337c9 100644
+--- a/packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart
++++ b/packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart
+@@ -1,10 +1,15 @@
+ import 'dart:convert';
+ import 'dart:io';
++import 'dart:isolate';
+ import 'package:axioma_utils/axioma_utils.dart';
+ import 'package:test/test.dart';
+ import '../../../../tool/regcontent_acceptance.dart' as cli;
+ 
+-void main() {
++Future<void> main() async {
++  final library = await Isolate.resolvePackageUri(
++    Uri.parse('package:axioma_regcontent/axioma_regcontent.dart'),
++  );
++  final repository = File.fromUri(library!).parent.parent.parent.parent;
+   test(
+     'SDK receipt accepts hash-bound checks, rejects '
+     'missing/tampered and production promotion',
+@@ -14,7 +19,7 @@ void main() {
+       final log = File('${temp.path}/fixture.log')
+         ..writeAsStringSync('synthetic evidence PASS');
+       final contract = File(
+-        File('../../docs/contracts/aifina-readiness.md').absolute.path,
++        '${repository.path}/docs/contracts/aifina-readiness.md',
+       );
+       final receipt = {
+         'schema_version': 'p76-sdk-receipt/v1',
+diff --git a/packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart b/packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart
+index f326803..fd98bd1 100644
+--- a/packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart
++++ b/packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart
+@@ -1,5 +1,6 @@
+ import 'dart:convert';
+ import 'dart:io';
++import 'dart:isolate';
+ 
+ import 'package:axioma_utils/axioma_utils.dart';
+ import 'package:test/test.dart';
+@@ -8,35 +9,39 @@ import '../../../../tool/regcloud_acceptance.dart' as acceptance;
+ 
+ // Synthetic bytes and private test pins exercise only the validator.
+ // They never assert real publisher acceptance.
+-void main() {
+-  final repository = Directory.current.path.endsWith('axioma_regcontent')
+-      ? Directory('../..').absolute
+-      : Directory.current;
++Future<void> main() async {
++  final library = await Isolate.resolvePackageUri(
++    Uri.parse('package:axioma_regcontent/axioma_regcontent.dart'),
++  );
++  final repository = File.fromUri(library!).parent.parent.parent.parent;
+   late _Specimen fixture;
+-  late Directory previous;
++  var resultExitCode = 0;
+   setUp(() {
+-    previous = Directory.current;
+-    Directory.current = repository;
+     fixture = _Specimen(repository);
+   });
+   tearDown(() {
+-    exitCode = 0;
+-    Directory.current = previous;
++    resultExitCode = 0;
+     fixture.base.deleteSync(recursive: true);
+   });
+ 
+-  void run() => acceptance.main([
+-    '--receipt',
+-    fixture.receiptFile.path,
+-    '--policy',
+-    fixture.policyFile.path,
+-  ]);
++  void run() {
++    final process = Process.runSync(Platform.resolvedExecutable, [
++      'run',
++      'tool/regcloud_acceptance.dart',
++      '--receipt',
++      fixture.receiptFile.path,
++      '--policy',
++      fixture.policyFile.path,
++    ], workingDirectory: repository.path);
++    resultExitCode = process.exitCode;
++  }
++
+   test(
+     'complete specimen passes structural checks, not production acceptance',
+     () {
+       fixture.save();
+       run();
+-      expect(exitCode, 0);
++      expect(resultExitCode, 0);
+     },
+   );
+   final negatives = <String, void Function(_Specimen)>{
+@@ -95,14 +100,14 @@ void main() {
+       entry.value(fixture);
+       fixture.save();
+       run();
+-      expect(exitCode, 1);
++      expect(resultExitCode, 1);
+     });
+   }
+   test('changed raw bytes invalidate evidence even with untouched reports', () {
+     fixture.save();
+     File('${fixture.base.path}/raw.log').writeAsStringSync('tampered');
+     run();
+-    expect(exitCode, 1);
++    expect(resultExitCode, 1);
+   });
+   test('symlink escaping evidence directory rejected', () {
+     Link(
+@@ -111,23 +116,23 @@ void main() {
+     fixture.package['path'] = 'escape.atcp';
+     fixture.save();
+     run();
+-    expect(exitCode, 1);
++    expect(resultExitCode, 1);
+   });
+   test('low recall is permitted only with all-human approval', () {
+     fixture.eval['auto_approve'] = false;
+     fixture.eval['high_impact_recall'] = 0.8;
+     fixture.save();
+     run();
+-    expect(exitCode, 0);
++    expect(resultExitCode, 0);
+   });
+   test('missing receipt and malformed JSON fail closed', () {
+     fixture.save();
+     fixture.receiptFile.deleteSync();
+     run();
+-    expect(exitCode, 1);
++    expect(resultExitCode, 1);
+     fixture.receiptFile.writeAsStringSync('{');
+     run();
+-    expect(exitCode, 1);
++    expect(resultExitCode, 1);
+   });
+ }
+ 
+diff --git a/packages/axioma_utils/tool/check_coverage.sh b/packages/axioma_utils/tool/check_coverage.sh
+index 2cfc8b2..614d17d 100755
+--- a/packages/axioma_utils/tool/check_coverage.sh
++++ b/packages/axioma_utils/tool/check_coverage.sh
+@@ -2,8 +2,9 @@
+ set -euo pipefail
+ # Coverage policy H10: at least 80% per affected package, generated files excluded.
+ TASK_UTILS_COVERAGE_DIR=build/axioma_utils_coverage
++# Include real core/PDP/sync/developer consumers of the expanded contracts.
+ mkdir -p "$TASK_UTILS_COVERAGE_DIR"
+-dart test packages/axioma_utils/test contracts/axioma_contracts/test --coverage="$TASK_UTILS_COVERAGE_DIR" --reporter=expanded
++dart test packages/axioma_utils/test contracts/axioma_contracts/test packages/axioma_core/test/unit packages/axioma_authz/test/pdp_test.dart packages/axioma_authz/test/query_authorization_test.dart packages/axioma_authz/test/security_edges_test.dart packages/axioma_sync/test/unit contracts/axioma_dev_runtime/test --coverage="$TASK_UTILS_COVERAGE_DIR" --reporter=expanded
+ for TASK_UTILS_PACKAGE_DIR in packages/axioma_utils contracts/axioma_contracts; do
+   TASK_UTILS_PACKAGE_NAME=${TASK_UTILS_PACKAGE_DIR##*/}
+   dart run coverage:format_coverage --lcov --in "$TASK_UTILS_COVERAGE_DIR" --out "build/$TASK_UTILS_PACKAGE_NAME.lcov" --report-on "$PWD/$TASK_UTILS_PACKAGE_DIR/lib" --ignore-files='**/*.g.dart'
+diff --git a/plans/ERP-IMPL/brief/01-refinements.md b/plans/ERP-IMPL/brief/01-refinements.md
+index 8520b09..806e5a0 100644
+--- a/plans/ERP-IMPL/brief/01-refinements.md
++++ b/plans/ERP-IMPL/brief/01-refinements.md
+@@ -123,3 +123,12 @@ created: 2026-07-27
+ 
+ *Провенанс блока: настоящая сессия (`task:plan-design ERP-IMPL P1.1`, 2026-07-28); blockquote
+ эскалации в `phases/P1.md` предыдущей редакции; `handoff.md` редакции «after P1.1 (escalated)».*
++
++
++## P9.1 toolchain — 2026-09-28
++
++Первичный ответ владельца в текущем run P9.1 на воспроизведённый solver conflict:
++
++> Слушай, ну пакет разрабатывается с нуля, его ещё никто не использует. То есть мы вольны выбирать свой стек сами. Делай под последние версии, как угодно, лишь бы без костылей и без вот этих вот лишних телодвижений. Ну, согласуй и всё. Это не обязательно спрашивать. Делай, чтобы всё самое лучшее, самое надёжное, всё проверяй, без костылей.
++
++Выбор в разрешённом scope: D78. Повторное согласование routine toolchain choices не требуется.
+diff --git a/plans/ERP-IMPL/decisions/D78-p91-compatible-stable-toolchain.md b/plans/ERP-IMPL/decisions/D78-p91-compatible-stable-toolchain.md
+new file mode 100644
+index 0000000..847bd31
+--- /dev/null
++++ b/plans/ERP-IMPL/decisions/D78-p91-compatible-stable-toolchain.md
+@@ -0,0 +1,70 @@
++---
++id: D78
++status: accepted
++date: 2026-09-28
++item: P9.1
++items: [P9.1]
++supersedes: []
++superseded_by: null
++---
++
++# D78 — согласованный stable toolchain без неиспользуемых генераторов
++
++## Вход владельца
++
++В текущем P9.1 владелец разрешил самостоятельно согласовать актуальный стек:
++«пакет разрабатывается с нуля, его ещё никто не использует», «Делай под последние
++версии, как угодно, лишь бы без костылей», «Это не обязательно спрашивать».
++Первичный текст сохранён в brief/01-refinements.md, раздел P9.1 toolchain.
++Решение адресно уточняет generator/Flutter часть D39 и D60; native lint, отсутствие
++overrides и остальные требования D39 сохраняются. Старые решения не переписаны и не целиком superseded: их native lint и прочие ограничения сохраняются.
++
++## Почему
++
++Настоящий workspace на локальном Flutter 3.47.0 разрешается с Freezed
++3.2.6-dev.1/analyzer 12.1.0. После применения принятого ^4.0.2 solver падает:
++Freezed требует analyzer >=14 <15; Flutter 3.47.0 и актуальный stable 3.47.3
++фиксируют test_api 0.7.12/matcher 0.12.20, совместимые только с test 1.31.1,
++который требует analyzer <14. Logs: artifacts/P9.1/baseline-resolve.json,
++aligned-resolve.json, flutter-3.47.3-test-pubspec.log, package registry captures.
++
++Первичный поиск по packages/contracts/examples не нашёл @freezed, part *.freezed.dart,
++build_runner builders или генерируемых Drift-моделей. Генерация исходного workspace
++обработала 34 inputs, создала **0 outputs**. Contracts уже содержат собственные
++immutable/sealed Dart-типы; data использует принятый runtime SchemaModule/Drift API.
++
++## Решение
++
++| Вариант | Совместимость / цена |
++|:--|:--|
++| Freezed 4 + текущий единый Flutter workspace | Solver FAIL; не выбирается. |
++| Отдельный codegen package | Дополнительный graph и orchestration ради нуля моделей; не выбирается. |
++| Прежний prerelease Freezed | Сохраняет неиспользуемую зависимость и старый analyzer; не выбирается. |
++| Existing native immutable/sealed types, без неиспользуемого codegen | Выбран: публичные типы и wire/storage форматы сохраняются, нет нового пакета. |
++
++Удалить неиспользуемые freezed_annotation/freezed/build_runner из contracts.
++Переход на Freezed не требуется для уже реализованной семантики. Future codegen
++принимается с конкретной моделью/потребителем и реальным генерационным тестом.
++Generic generate lane сохраняется для пакетов с build_runner; ноль выбранных
++пакетов здесь означает подтверждённое отсутствие generators, не приёмку outputs.
++
++Выбрать актуальный stable Flutter 3.47.3 с его штатным bundled Dart; не изменять
++vendor SDK/test pins. CLI analyzer — последняя стабильная совместимая линия 13.3.0;
++автономный native lint graph сохраняет собственный analyzer 14.4.0. Обновить melos
++до stable 8.9.0; остальные runtime dependencies обновлять только при доказанной
++необходимости, без blanket upgrades и dependency_overrides.
++
++## Проверка и границы
++
++API extraction на новом SDK сравнен с пятью reviewed моделями: сигнатуры,
++декларации и exports идентичны. Только packageDependencies изменились у
++axioma_contracts (удалён freezed_annotation) и axioma_cli (analyzer 13.3.0).
++Обновляются эти две metadata-модели и их SHA в index.json; diff сохранён
++в artifacts/P9.1/*-api.diff. API gate не ослабляется.
++
++Acceptance — настоящий flutter pub get, все binding lanes runbook, native lint
++fixtures, API baseline, affected CLI/plugin tests и unchanged public/storage
++contracts. PASS отмечается только после фактического выполнения. При несовместимости
++чинить конкретную причину, не ослаблять gates. Это owner-authorized реализационное
++решение P9.1: исторические P1–P8 specs/receipts/canon сохраняются. Authored Task
++contracts не меняются; оценка fingerprint записывается в artifacts/P9.1.
+diff --git a/plans/ERP-IMPL/findings/P9.1-sol-audit.md b/plans/ERP-IMPL/findings/P9.1-sol-audit.md
+new file mode 100644
+index 0000000..b8f6cee
+--- /dev/null
++++ b/plans/ERP-IMPL/findings/P9.1-sol-audit.md
+@@ -0,0 +1,204 @@
++# P9.1 — независимый Sol-аудит текущего SDK P1–P8
++
++Дата: 2026-09-28. Root: provider-attested `gpt-6-sol/high`, thread
++`01a0e8dc-867c-7911-a9a6-f62b21374582`, durable run
++`bbe8c1e85f09c8404b2b78e6104e0fa8911e482495d604d0b3d20c1f6600c3e5`, attempt 1.
++Task source 0.25.2; старт до продуктовых правок. Sources: artifacts/P9.1/{route,start-event,environment,baseline}.json.
++Это первый полный аудит текущей реализации; P9.2 и P9.3 этим отчётом не закрываются.
++
++Проверены принятые claims всех **64 P1–P8 IDs**, первичные implementation/test seams
++и обязательные runtime lanes. Historical Done не использован как доказательство
++корректности или первичной команды владельца. В coverage.json сохранены spec SHA,
++пути и SHA первичных источников, claim, checks, confidence и ограничения каждого ID.
++История не переисполнена. Внешние D64/D67/D68/D70/D71 gates и OQ-3 сохраняются pending.
++
++## Findings и исправления
++
++| ID / severity | Воспроизведение, нарушенный claim | Исправление и recheck |
++|:--|:--|:--|
++| F001 Major | D76/D39: Freezed 4 не разрешается в настоящем Flutter workspace; старый graph выбирал prerelease Freezed/analyzer 12.1. `aligned-resolve` exit 1. Генераторов/outputs нет. | Прямое делегирование владельца записано в brief и accepted D78. Flutter **3.47.3 / Dart 3.13.3**, CLI analyzer **13.3.0**, melos **8.9.0**; unused freezed_annotation/freezed/build_runner удалены. Native lint остаётся автономным с analyzer **14.4.0**. Никаких overrides, нового package или vendor patches. `workspace-green`, `lint-tests`, API extraction PASS. |
++| F002 Major | P1/P7 acceptance: `test:unit` запускает Flutter код через Dart (`dart:ui` missing); sqlite/pg выбирают untagged suites и Flutter (`exit 79`, load errors), а CI использует несогласованные PG credentials. | Dart и Flutter runners разделены; sqlite/pg/property selectors выбирают реальные tagged пакеты; CI и локальный PG fixture согласованы. Все девять melos lanes + locked resolve PASS. `actionlint` PASS. Ноль генерационных пакетов честно относится к D78, а не к test coverage. |
++| F003 Major | P4.3 / retry-safe write: одновременные повторы одного ключа на двух bus с общим store исполняют handler/audit дважды. `idempotency-red-clean` exit 1: expected 1, actual 2. | Синхронное резервирование очереди по (store identity, org, command, key), освобождение в finally. Regression: concurrent retry, failed business result, thrown Error, независимый другой tenant, обычный retry и null-key пути. `core-boundaries-final` PASS, 27 tests; middleware/PEP/audit порядок сохранён. Межпроцессная транзакция остаётся host boundary, не обещание этого in-process lock. |
++| F004 Major | P7.5/P7.8/tests: publisher suite меняет process-global cwd/exitCode; CLI и PDP vectors зависят от cwd. Это ломает полный unit/coverage runner (`unit-stable`, `coverage-events-fixed`). | Package URI → абсолютные пути; CLI verifier выполняется в отдельном subprocess с собственным cwd и проверенным exit code; глобальное состояние тестов не мутируется. `workspace-green`, `coverage-final`, `core-coverage-final` PASS. |
++| F005 Major | P7.8 / честный API gate: после legitimate dependency reconciliation CLI API-check отвергает stale metadata, а workflow api_diff остаётся no-op. `cli-red-clean` exit 1. | Извлечены и сопоставлены все пять моделей. Public signatures/exports/declarations идентичны; меняются только dependencies у contracts и cli. D78 принимает эти две metadata-модели и SHA index. `tool/api_diff.dart` и CI запускают реальный существующий SDK checker/example consumer. `api-final`, API extraction и CLI integration PASS; gate не ослаблен. |
++| F006 Major | P4.3 / рабочая DI assembly: первый dispatch собранного axiomaContext падает с `CircularDependencyError` (context→commandBus→context), хотя isolated bus tests зелёные. `core-composition-final` exit 1. | Оба взаимосвязанных объекта собираются одной private provider composition; public providers проектируют bus/context без обратного dependency edge. Public API не расширен. Regression через настоящий ProviderContainer: mandatory ports fail closed, readiness, command/audit retry и fresh denial. `core-composition-green`, `core-boundaries-final` PASS. |
++| F007 Major | H10: прежний coverage script не включает существующих потребителей расширенного contracts (329/529 = 62.19%); core DI почти не проверен (3/84 provider lines). | Coverage включает реальные существующие consumer suites; новые meaningful DI/permission/error-boundary tests проверяют продуктовые исходы. Пороги не снижены, файлы не исключены из denominator. Events 100%, utils 92.97%, contracts 82.99%, core ≥90%. `core-coverage-final` PASS; critical-package измерения записаны отдельно. |
++| F008 Major | P9 preservation / P5.6 reproducibility: performance runner hardcodes `artifacts/P5.6/perf` и при текущем recheck переписывает исторические runs. Обнаружено статически до запуска этого write. | Default output `build/semantic_reporting_perf`, явный `--out=DIR`. Пять настоящих 100k-row/1000-sample runs пишут в P9.1, P95 median **16.621 мс** < **200 мс**. `reporting-perf-fixed` PASS; baseline подтверждает неизменность P5.6 artifacts. |
++| F009 Minor, fixed | P1.2: placeholder `compat` ссылается на отсутствующий tool/compat_check.dart. | Согласован с честным pending workflow D30: явное сообщение о требуемых product SDK releases; не выдаётся за compatibility acceptance. Product compatibility вне SDK scope; настоящий локальный API gate проверен отдельно. |
++
++| F010 Major | H10: исходное полное измерение critical suites дало data 86.31%, authz 77.64%, finance 83.30%, fiscal 76.63%; meaningful consumer merge довёл data до 90%, но остальные три оставались ниже 90%. | Добавлены настоящие SQLite/PG delegation/revoke/resource/SoD и built-in-role checks, exact-date FX/exponent/refusal checks, compiled synthetic ATOL ABI для Unicode/resize/errors/deadline/queue плюс device status/shift/report lifecycle. Только прошедшие test runs участвуют в итоговом merge; denominator и пороги сохранены. Все шесть critical packages ≥90%; `critical-coverage-passing`, `late-tests-final`, `late-analysis-final` PASS. Это не приёмка vendor SDK/кассы. |
++
++Все доказанные SDK Major исправлены и перепроверены. Fix manifest `artifacts/P9.1/fixes.json`
++связывает каждый собственный изменённый файл с finding, hashes и checks. Не добавлена
++новая публичная функциональность, не изменены wire/storage контракты, authored specs,
++canon, старые receipts или historical terminal outcomes.
++
++## Метод и межпакетные стыки
++
++Money/Decimal: checked int64 guards, explicit six-mode signed division, exact nano-rate,
++largest-remainder tie order, UTF-8 canonical JSON и surrogate/float reject; fresh native/Wasm
++1000-case byte parity, dart2js rejection. Изменённые idempotency outcomes проверены
++по явному перечню success/hit/error/throw/tenant boundary; процент строк их не заменяет.
++
++Data/temporal: SQL находится в data; tenant repositories, WAL/instance-lock/network-FS
++и PG adapters; lock до reread, atomic supersede, microsecond monotonic knowledge,
++half-open validity и partial non-unique current index/EXCLUDE. Fresh SQLite и PG
++500 seeded stateful trajectories; отрицательные overlap/foreign-org/rollback paths.
++
++PDP/RLS: snapshot versions и адресная invalidation, direct delegation/revoke/clock anchor,
++fail-closed attributes/obligations, exact query permits до и после async I/O. Real-PG corpus
++120000 comparisons и compiler/force/tenant/check/GUC mutation gates. По D51 SQL может
++консервативно расширять subset; окончательный residual PDP обязателен. AOT benchmark
++использует текущий SDK Pdp, не код PoC: 50 roles, 500 policies, 100 subjects, 10000 balanced
++allow/deny samples, 200-pair batches; p99 **11 мкс**, batch p99 **869 мкс**. Незатронутые
++субъекты не перекомпилируются при role mutation.
++
++Tax/finance/reporting: validated immutable ruleset, incremental F(y+a)−F(y), exact raw-ytd,
++explicit rounding and deterministic closed facts/trace; replay/rebuild и reversal neutrality.
++Все 17 canon properties и deliberate value/command shrinking исполнены; corrupted amount/trace
++goldens отклоняются на обоих диалектах; canonical amounts/trace hashes SQLite/PG побайтно равны.
++Ledger PT14/PT15 используют настоящий финансовый движок. Human/MCP используют один
++SemanticQuery с governed authorization/masks/obligations; синтетический reporting benchmark
++и warm 5000-rule resolver (p99 1.502–2.256 мс <10 мс) не являются production SLO.
++
++Consumers: owned plugin contribution cleanup и compiled registry/activation; AXF shared
++whitelisted evaluator, deterministic typed slots/persona budgets и fresh session command routing;
++MCP closed schemas/tenant/tier/opaque confirmation/recheck; grounded explanation, bounded agent
++loop/consent/transport limits; durable sync inbox/outbox/CAS/fencing/park/replay и print/fiscal
++uncertain-result isolation. IT8 использует два эмулированных station host на SQLite/PG.
++TUF verifies подписанные synthetic fixtures, durable rollback floors/atomic golden apply;
++ETL snapshot/FK/hash/rebuild/atomic cutover сохраняет history и не повторяет Ledger.post.
++Support bundle consent/redaction выполняются при записи и экспорте; quotas/recovery/fault paths
++проверены локально. CLI создаёт, validates/builds/tests временный module, отвергает испорченный
++manifest/API и выдаёт reproducible archive; network submit не выполнялся.
++
++## Проверки и environment
++
++Полная actual argv/UTC/exit/stdout/stderr/source hashes — `artifacts/P9.1/*.json` и hashed logs.
++`workspace-green`: locked resolve + generate/format/analyze/deps/unit/sqlite/pg/property/golden,
++exit **0**. Native analyze — 24 пакета, Dart unit — 21 пакет, Flutter unit — 3 пакета;
++SQLite/PG — по 5 реальных tagged пакетов, property — 4, golden — tax на обоих диалектах.
++Два поздних Error/tenant regression tests добавлены после старта общей команды и отдельно
++перепроверены в `core-boundaries-final`/`core-coverage-final`; это явный affected rerun.
++Поздние critical regression suites отдельно проверены: authz 21 tests на SQLite/PG,
++fiscal 57 tests + 2 сохранённых official-SDK skips, FX 1 scenario с positive/negative исходами.
++`late-analysis-final` проверяет все три затронутых пакета с `--fatal-infos` без diagnostics.
++`late-tests-final` повторно проверяет минимальные format/import-only изменения.
++H10 critical line coverage на неизменных lib denominators: data **4539/5027 =90.29%**,
++authz **1248/1346 =92.72%**, tax **1808/1892 =95.56%**, finance **906/976 =92.83%**,
++fiscal **1142/1254 =91.07%**, receipt **153/165 =92.73%**. LCOV и hashes raw passing profiles
++сохранены; synthetic ABI не заменяет два отдельных пропущенных vendor smoke tests.
++Selector zero/test exit79 не принят как coverage. Generate имеет 0 выбранных пакетов только
++потому, что unused builders удалены по accepted D78; исходный build создал 0 outputs.
++`lint-tests` даёт реальные native diagnostics; unchanged canary guard краснеет при отключении
++plugin в изолированной копии (`canary-negative-final`, expected test exit 1).
++`actionlint` **1.7.12**, workflow syntax PASS; shellcheck не установлен и отключён в actionlint,
++это не claim shellcheck validation. Remote GitHub execution не выполнялось.
++
++Четыре реальных offline verifier возвращают **exit 1**, как и должны для pending внешних
++receipts. Внешняя приёмка не состоялась. Глобальный API extractor закреплён **dart_apitool 0.23.2**;
++autonomous lint resolve и perf resolve выполнены по собственным lockfiles. SDK vendor не патчен.
++Дефолтный старый PATH не использован как финальная acceptance среда.
++
++## Сохранение и ограничения
++
++Baseline фиксирует HEAD `313e2a728dcf754512c410e9ea6f6b1c8bb58492`, пустой index,
++весь staged/unstaged/untracked inventory и **3205** file hashes до product edits.
++Чужие authored изменения, plan/canon migration, package agentools_bridge, исторические
++artifacts и journal prefix защищены и проверены. Собственный commit выделяется по manifest;
++owner delta корневой dev dependency axioma_utils сохраняется отдельно в рабочем дереве. Generated Task
++views обновляются только их native владельцами. Автоматически дописываемый provider-owned
++`.codex/state/<current-thread>.tools.jsonl` — runtime log, не product edit.
++
++Сохранены конкретные ограничения: оригинальная owner команда P8.2–P8.6 unverified;
++исторические SP14 ~55.96fps и прочие device/PoC измерения не стали новой приёмкой;
++remote LLM/network/hardware/product/publisher/production outcomes не подтверждены;
++OQ-3, реальные keys/eligibility, production 16h soak/restore/calibration требуют своих owners.
++Повторный текущий SDK аудит не является доказательством provenance старых поисковых/PoC сессий.
++
++Native analyzer дважды давал SIGBUS при первых старых/cold cache запусках. Сохранены actual
++exit logs, strace и primary Dart SDK plugin-manager source. Shared-cache compilation race
++рассматривалась как гипотеза; доказанного causal SDK defect нет. Полные final 24-package
++runs и controlled warm/cold four-package reproductions прошли с прежним parallelism 4,
++без отключения plugin, анализа, pins или vendor patches. Это явно описанный environment
++incident, не выдуманный permanent upstream fix.
++
++Task native validation: current design GREEN fingerprint не изменён, runbook digest неизменён;
++plan-lint сохраняет ровно пять D72 historical exceptions и прежнее P9.3 prose-path warning,
++новых ошибок нет. Штатные pre_mutation/pre_final receipts, terminal/finalize, свежие views,
++ready P9.2 dry bundle и post-close checkpoint находятся в validation.json/post-close.json.
++P9.2 требует отдельной новой owner session по D77; Grok ещё не вызывался.
++
++## Coverage всех 64 IDs
++
++Ниже — принятый текущий surface и independently checked consumer. Полные primary paths,
++SHA, confidence/limitations и отдельные historical boundaries находятся в coverage.json.
++Документальные items означают review/reconcile; PoC rows означают перенос принятых вердиктов
++в текущий SDK, без повторного исполнения старых spikes или исторической внешней приёмки.
++
++| ID | Проверенный claim | Current evidence |
++|:--|:--|:--|
++| P1.0 | Repo home; preserved imported Task history | task-verify |
++| P1.1 | Private mono-repo skeleton | workspace-green |
++| P1.2 | One compatible workspace, lint graph, version lanes | workspace-green, lint-tests |
++| P1.3 | 16 core + 5 contracts; dependency/import boundaries | workspace-green |
++| P1.4 | Agent entry and I1–I12 canon links | task-verify |
++| P1.5 | Blocking dialect jobs, native canary, honest external placeholders | actionlint, workspace-green, canary-negative-final |
++| P1.6 | Real native diagnostic and dependency graph | lint-tests, canary-negative-final, workspace-green |
++| P1.7 | SemVer, precommit and version lanes | workspace-green, task-verify |
++| P1.8 | PR and branching review contracts | task-verify |
++| P1.9 | ADR statuses and canonical schema/layer boundaries | workspace-green, task-verify |
++| P1.10 | Evaluator placement, kill-switch/signing amendments, package count | workspace-green |
++| P1.11 | Example module and Flutter playground in real workspace | workspace-green, api-diff |
++| P2.1 | mcp_dart Tier/schema transport | workspace-green |
++| P2.2 | Namespace/tenant confinement | workspace-green |
++| P2.3 | Typed query compilation on both dialects | workspace-green |
++| P2.4 | VAT rounding/idempotent increment | workspace-green, golden-byte-parity |
++| P2.5 | Version-granule reversal neutrality | workspace-green |
++| P2.6 | Event delivery/error isolation/unload | workspace-green, coverage-final |
++| P2.7 | Long-lived org metadata scopes and actual root dispatch | workspace-green, core-composition-green |
++| P2.8 | Normalized LLM provider adapters and consent/transport limits | workspace-green |
++| P2.9 | All native lint diagnostics and dependency matrix | lint-tests, canary-negative-final, workspace-green |
++| P2.10 | Temporal atomicity/non-overlap/parity | workspace-green |
++| P2.11 | Warm tax resolver percentile | resolver-bench, workspace-green |
++| P2.12 | Generated tenant RLS and mutation/diff enforcement | workspace-green |
++| P2.13 | PDP warm/AOT percentile and selective invalidation | pdp-final-aot, workspace-green |
++| P2.14 | Grid/density/dark/text-scale and volume model | workspace-green |
++| P2.15 | Token codegen, mode/density and contrast invariants | tokens, workspace-green |
++| P2.16 | Locale-map fallback/search and generated indexes | workspace-green |
++| P2.17 | Reusable reporting perf runner and guarded SQL | reporting-perf-fixed, workspace-green |
++| P2.18 | Human/MCP authorization predicate parity | workspace-green |
++| P2.19 | Bounded orchestration, no duplicate write, degradation | workspace-green |
++| P2.20 | Trace-grounded numeric explanation and injection confinement | workspace-green |
++| P2.21 | AXF whitelist/shared evaluator and fallback rendering | workspace-green |
++| P2.22 | Bounded observability and command correlation | workspace-green, coverage-final |
++| P3.1 | Frozen sync envelope, strict version/tenant/idempotency consumers | workspace-green |
++| P3.2 | H10 thresholds, real dialects, volume/perf boundaries | coverage-final, reporting-perf-fixed |
++| P3.3 | Application update/signing ports separated from content TUF | task-verify |
++| P4.1 | Checked int64/Decimal, six rounding modes, allocation, UTF-8 canonical JSON | workspace-green, coverage-final, backends |
++| P4.2 | Priority EventBus, subscriber isolation, unload and correlation | workspace-green, coverage-final |
++| P4.3 | Kernel FSM, real DI dispatch, PEP/retry/audit, scheduler/lease | workspace-green, coverage-final, core-composition-green |
++| P5.1 | Authoritative manifests, per-org activation, owned contributions/unload | workspace-green |
++| P5.2 | SQL confinement, scoped repositories, WAL/instance lock and PG | workspace-green |
++| P5.3 | Atomic supersede, half-open asOf, monotonic knowledge and overlap/lock guards | workspace-green |
++| P5.4 | Typed ext/settings, generated index and disposable projections | workspace-green |
++| P5.5 | PDP totality, selective invalidation, query leases, tenant RLS and obligations | workspace-green, core-coverage-final, authz-control-plane, critical-coverage-passing, pdp-final-aot |
++| P5.6 | Human/MCP single SemanticQuery, mandatory authorization and safe rollups | workspace-green, reporting-perf-fixed |
++| P6.1 | Validated formula/schedule/jurisdiction/activity rules; deterministic resolver | workspace-green, resolver-bench |
++| P6.2 | Pure calculation, incremental schedule fold, full facts/trace hashing | workspace-green, golden-byte-parity |
++| P6.3 | Explicit rounding and payer-period replay/rebuild neutrality | workspace-green |
++| P6.4 | All 17 canon properties, value/command shrinking and corrupt-golden rejection | workspace-green, tax-lane-contract, shrinking, golden-byte-parity, golden-negative |
++| P7.1 | Ledger posting/reversal/close/FX, PT14/PT15 and strict content parser | workspace-green, late-tests-final, critical-coverage-passing |
++| P7.2 | AXF/evaluator, persona composition, UI/MCP command bus and grounded assistant | workspace-green, tokens |
++| P7.3 | Deployment/recovery/lifecycle contracts and actual SDK consumers | workspace-green, pending-gates-final |
++| P7.4 | Durable sync, fiscal uncertain state, print isolation and bounded assistant | workspace-green, it8-emulator, fiscal-native-boundary-green, critical-coverage-passing |
++| P7.5 | Strict offline publisher acceptance and negative corpus | workspace-green, pending-gates-final |
++| P7.6 | Signed synthetic TUF apply/floors/rollback and atomic mode ETL | workspace-green, pending-gates-final |
++| P7.7 | Consent/redaction/quota, support bundles, collectors and strict verifier | workspace-green, pending-gates-final |
++| P7.8 | CLI scaffold/build/tests, API gate, package determinism and developer lifecycle | workspace-green, api-diff, pending-gates-final |
++| P8.1 | Toolchain freshness reconciled in the real current workspace | workspace-green, api-extraction, lint-tests |
++| P8.2 | Money research deltas match checked arithmetic/canonical JSON | workspace-green, backends |
++| P8.3 | Temporal traps/SQL placeholders and concurrency match implemented repositories | workspace-green |
++| P8.4 | PDP/RLS research deltas and fail-closed query enforcement | workspace-green, pdp-final-aot |
++| P8.5 | Tax research, D54 full snapshot and exact rebuild/trace | workspace-green, tax-lane-contract, golden-byte-parity |
++| P8.6 | Current Layout v2 reconcile, dependency/order/gate and OQ owners | task-verify |
+diff --git a/pubspec.lock b/pubspec.lock
+index cc94491..2fe1309 100644
+--- a/pubspec.lock
++++ b/pubspec.lock
+@@ -5,18 +5,18 @@ packages:
+     dependency: transitive
+     description:
+       name: _fe_analyzer_shared
+-      sha256: a49d6cf99e8d8e7a8e93668d09ced0bbdb954d0b4fccc2f5f9241c6b87fad95c
++      sha256: "1b0e6a07425a3e460666e88bf1c949ccc7bb0116ad562ce94a1eca60fe820725"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "99.0.0"
++    version: "103.0.0"
+   analyzer:
+     dependency: transitive
+     description:
+       name: analyzer
+-      sha256: "663efa951fb8a45e06f491223a604c93820598f20e6a99c25617a1576065e8b7"
++      sha256: "61c04d0c1bfed555c681ea079519933f071a5a026578ff73c4ff0df2d3462e5e"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "12.1.0"
++    version: "13.3.0"
+   ansi_styles:
+     dependency: transitive
+     description:
+@@ -89,54 +89,6 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "1.2.3"
+-  build:
+-    dependency: transitive
+-    description:
+-      name: build
+-      sha256: "45d14a0fb23e018d8287c32fc98d726ce466b231928ed9b9200f29bd3ccd39ae"
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "4.0.7"
+-  build_config:
+-    dependency: transitive
+-    description:
+-      name: build_config
+-      sha256: d466ed2dc9c6cd1d169948879b84ee061eb5e22c64a7c6089879c6296d272a8d
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "1.3.3"
+-  build_daemon:
+-    dependency: transitive
+-    description:
+-      name: build_daemon
+-      sha256: e1d40ef3f7934986d5da2271b1ba07794921ce263e44d622fb6c406d76589e33
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "4.1.6"
+-  build_runner:
+-    dependency: transitive
+-    description:
+-      name: build_runner
+-      sha256: "5367e521935b102bdf1e735d2aab461e36b2edca6517662d088dd04cc39f8d16"
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "2.15.1"
+-  built_collection:
+-    dependency: transitive
+-    description:
+-      name: built_collection
+-      sha256: "376e3dd27b51ea877c28d525560790aee2e6fbb5f20e2f85d5081027d94e2100"
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "5.1.1"
+-  built_value:
+-    dependency: transitive
+-    description:
+-      name: built_value
+-      sha256: f87ea98192116f7093cb214551ce1929caae0681fdba282b3d8b4462adee7bb7
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "8.13.0"
+   characters:
+     dependency: transitive
+     description:
+@@ -173,10 +125,10 @@ packages:
+     dependency: transitive
+     description:
+       name: cli_launcher
+-      sha256: "96883f87648524292e24e2cc6a369fbdf64883473fe3e3ddadd3d857bf16a484"
++      sha256: d2dd1baf7ae4ff1550e731dcb8fe669a5c652903e833f75359c178222c44214e
+       url: "https://pub.dev"
+     source: hosted
+-    version: "0.3.3+2"
++    version: "0.3.4"
+   cli_util:
+     dependency: transitive
+     description:
+@@ -253,10 +205,10 @@ packages:
+     dependency: transitive
+     description:
+       name: dart_style
+-      sha256: a4c1ccfee44c7e75ed80484071a5c142a385345e658fd8bd7c4b5c97e7198f98
++      sha256: "82ade9fc4273f29ed673e33166944465225b4f7fc5d4aaef48605cc751c18fc1"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "3.1.8"
++    version: "3.1.13"
+   date_kit:
+     dependency: transitive
+     description:
+@@ -400,22 +352,6 @@ packages:
+     description: flutter
+     source: sdk
+     version: "0.0.0"
+-  freezed:
+-    dependency: transitive
+-    description:
+-      name: freezed
+-      sha256: "8599ba37236328ff6f97269ecce875d251a367eb2929c9bbf9b811b2ce56c74e"
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "3.2.6-dev.1"
+-  freezed_annotation:
+-    dependency: transitive
+-    description:
+-      name: freezed_annotation
+-      sha256: "7294967ff0a6d98638e7acb774aac3af2550777accd8149c90af5b014e6d44d8"
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "3.1.0"
+   frontend_server_client:
+     dependency: transitive
+     description:
+@@ -620,10 +556,10 @@ packages:
+     dependency: "direct dev"
+     description:
+       name: melos
+-      sha256: "5fc1a858e3d90fdc42f2f423b95f901214bbc3d9e80c99125d9352f12453721d"
++      sha256: "140e51d7990b5134663e64b39e19d3b64ead16382e69127c205942c91e752b16"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "7.8.2"
++    version: "8.9.0"
+   meta:
+     dependency: transitive
+     description:
+@@ -764,10 +700,10 @@ packages:
+     dependency: transitive
+     description:
+       name: platform
+-      sha256: a36d119c13416516a7b5913fbe8af8531e11633d784c550b2125f76c758524ec
++      sha256: "5d6b1b0036a5f331ebc77c850ebc8506cbc1e9416c27e59b439f917a902a4984"
+       url: "https://pub.dev"
+     source: hosted
+-    version: "3.2.0"
++    version: "3.1.6"
+   plugin_platform_interface:
+     dependency: transitive
+     description:
+@@ -941,14 +877,6 @@ packages:
+     description: flutter
+     source: sdk
+     version: "0.0.0"
+-  source_gen:
+-    dependency: transitive
+-    description:
+-      name: source_gen
+-      sha256: a603f1fb984a7391ae5978d1b92bfaaa08b350dca5c825256f925818f7943bf5
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "4.2.4"
+   source_map_stack_trace:
+     dependency: transitive
+     description:
+@@ -1005,14 +933,6 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "2.1.4"
+-  stream_transform:
+-    dependency: transitive
+-    description:
+-      name: stream_transform
+-      sha256: a00e5f18bffc764f923e7dec1038527f7fe7a1791361a7117f0358193f13d53a
+-      url: "https://pub.dev"
+-    source: hosted
+-    version: "2.1.2"
+   string_scanner:
+     dependency: transitive
+     description:
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 197d073..7b497d9 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -12,7 +12,7 @@ workspace:
+   - examples/playground_app
+ 
+ dev_dependencies:
+-  melos: ^7.8.2
++  melos: ^8.9.0
+   very_good_analysis: ^10.3.0
+ 
+ melos:
+@@ -24,7 +24,7 @@ melos:
+         post: dart run melos run generate --no-select
+   scripts:
+     generate:
+-      description: build_runner во всех пакетах, где он есть
++      description: build_runner в пакетах с генераторами (сейчас отсутствуют, D78)
+       run: dart run melos exec -c 1 --depends-on=build_runner -- dart run build_runner build
+     analyze:
+       description: dart analyze, fatal-infos (паритет с melos 8 default)
+@@ -34,29 +34,32 @@ melos:
+       run: dart run melos exec -c 4 -- dart format --output=none --set-exit-if-changed .
+     test:
+       description: юнит-тесты; compatibility alias для item Validation
+-      run: dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
++      run: dart run melos run test:unit --no-select
+     "test:unit":
+       description: юнит-тесты всех пакетов с test/
+-      run: dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
++      run: |
++        set -e
++        dart run melos exec -c 4 --dir-exists=test --no-flutter -- dart test --exclude-tags="sqlite,pg,property,golden"
++        dart run melos exec -c 1 --dir-exists=test --flutter -- flutter test --exclude-tags="sqlite,pg,property,golden"
+     "test:sqlite":
+       description: интеграционные на SQLite (тег sqlite)
+-      run: dart run melos exec -c 1 --dir-exists=test -- dart test -t sqlite
++      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t sqlite
+     "test:pg":
+       description: интеграционные на PostgreSQL (тег pg; требует поднятый PG)
+-      run: dart run melos exec -c 1 --dir-exists=test -- dart test -t pg
++      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t pg
+       env:
+-        AXIOMA_PG_URL: postgres://postgres:postgres@localhost:5432/axioma_test
++        AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
+     "test:property":
+       description: property-тесты glados (тег property)
+-      run: dart run melos exec -c 2 --dir-exists=test -- dart test -t property
++      run: dart run melos exec -c 2 --scope=axioma_data --scope=axioma_finance --scope=axioma_tax --scope=axioma_utils -- dart test -t property
+     "golden:tax":
+-      description: golden-suite налогового движка (тег golden; красный до P6 — тестов нет)
++      description: golden-suite налогового движка (тег golden)
+       run: dart run melos exec -c 1 --scope="axioma_tax*" -- dart test -t golden
+     compat:
+-      description: матрица совместимости SDK-продукты (заглушка → наполняет P1.5)
+-      run: dart run tool/compat_check.dart
++      description: pending матрица SDK-продукты (D30, как workflows/compat.yaml)
++      run: echo "PENDING D30 — product SDK releases required; no compatibility acceptance performed"
+     "api:diff":
+-      description: диф публичного API против последнего тега (заглушка → P1.5)
++      description: проверка SDK API baseline и example compatibility
+       run: dart run tool/api_diff.dart
+     "deps:check":
+       description: pubspec-зависимости ⊆ матрицы §3.1
+diff --git a/tool/api_diff.dart b/tool/api_diff.dart
+new file mode 100644
+index 0000000..154e866
+--- /dev/null
++++ b/tool/api_diff.dart
+@@ -0,0 +1,21 @@
++import 'dart:io';
++
++// Workspace validation consumes the public SDK developer tool.
++// ignore: depend_on_referenced_packages
++import 'package:axioma_cli/axioma_cli.dart';
++
++/// Checks the reviewed SDK API against the compiled example module.
++Future<void> main() async {
++  try {
++    await checkModuleApi(
++      Directory('examples/example_plugin'),
++      host: '0.1.0',
++      sdkRoot: Directory('contracts'),
++      baselines: Directory('tools/api_baselines'),
++    );
++    stdout.writeln('PASS: public SDK API baseline and example compatibility');
++  } on Object {
++    stderr.writeln('REJECTED: public SDK API or example compatibility changed');
++    exitCode = 1;
++  }
++}
+diff --git a/tools/api_baselines/axioma_cli-0.1.0.json b/tools/api_baselines/axioma_cli-0.1.0.json
+index 4cd5aaf..060c56d 100644
+--- a/tools/api_baselines/axioma_cli-0.1.0.json
++++ b/tools/api_baselines/axioma_cli-0.1.0.json
+@@ -421,7 +421,7 @@
+     "packageDependencies": [
+       {
+         "packageName": "analyzer",
+-        "packageVersion": "12.1.0"
++        "packageVersion": "13.3.0"
+       },
+       {
+         "packageName": "archive",
+diff --git a/tools/api_baselines/axioma_contracts-0.1.0.json b/tools/api_baselines/axioma_contracts-0.1.0.json
+index e64e4e0..7f88f77 100644
+--- a/tools/api_baselines/axioma_contracts-0.1.0.json
++++ b/tools/api_baselines/axioma_contracts-0.1.0.json
+@@ -8509,10 +8509,6 @@
+         "packageName": "decimal",
+         "packageVersion": "^3.2.4"
+       },
+-      {
+-        "packageName": "freezed_annotation",
+-        "packageVersion": "^3.1.0"
+-      },
+       {
+         "packageName": "meta",
+         "packageVersion": "any"
+diff --git a/tools/api_baselines/index.json b/tools/api_baselines/index.json
+index cdb1363..cd8fc15 100644
+--- a/tools/api_baselines/index.json
++++ b/tools/api_baselines/index.json
+@@ -5,7 +5,7 @@
+   "packages": {
+     "axioma_contracts": {
+       "path": "axioma_contracts-0.1.0.json",
+-      "sha256": "824002cc2f8713e44d707ad8d8bfa81fcc8e11603174199af1af19d40f033059"
++      "sha256": "4a78624c2e1ef9dd9fa6fb2b78389ecc367f452c191a278762566f1517d060b3"
+     },
+     "axioma_module_api": {
+       "path": "axioma_module_api-0.1.0.json",
+@@ -17,7 +17,7 @@
+     },
+     "axioma_cli": {
+       "path": "axioma_cli-0.1.0.json",
+-      "sha256": "6d53564ea0b5297a58c196e095e62981c54163595e5e08fc3ef8e70452f6c1b8"
++      "sha256": "ad74770a15e07a65e10ba3e1109c9e7308fa7042c9bc346d2c47fe807091443e"
+     },
+     "axioma_dev_sdk": {
+       "path": "axioma_dev_sdk-0.1.0.json",
+diff --git a/tools/perf/bin/run.dart b/tools/perf/bin/run.dart
+index 9424188..d8f267b 100644
+--- a/tools/perf/bin/run.dart
++++ b/tools/perf/bin/run.dart
+@@ -6,7 +6,7 @@ Future<void> main(List<String> args) async {
+   if (!args.contains('--suite=reporting')) {
+     stderr.writeln(
+       'Usage: dart run tools/perf/bin/run.dart --suite=reporting '
+-      '[--runs=5] [--rows=100000] [--seed=42] [--iterations=1000]',
++      '[--runs=5] [--rows=100000] [--seed=42] [--iterations=1000] [--out=DIR]',
+     );
+     exitCode = 64;
+     return;
+@@ -17,14 +17,19 @@ Future<void> main(List<String> args) async {
+   );
+   if (runs < 1) throw ArgumentError('runs must be positive');
+   final reports = <Map<String, Object?>>[];
+-  final output = Directory('plans/ERP-IMPL/artifacts/P5.6/perf')
+-    ..createSync(recursive: true);
++  final output = Directory(
++    args.where((a) => a.startsWith('--out=')).firstOrNull?.substring(6) ??
++        'build/semantic_reporting_perf',
++  )..createSync(recursive: true);
+   for (var run = 0; run < runs; run++) {
+     final process = await Process.run(Platform.resolvedExecutable, [
+       'run',
+       'packages/axioma_data/test/reporting/perf_runner.dart',
+       ...args.where(
+-        (a) => !a.startsWith('--suite=') && !a.startsWith('--runs='),
++        (a) =>
++            !a.startsWith('--suite=') &&
++            !a.startsWith('--runs=') &&
++            !a.startsWith('--out='),
+       ),
+     ]);
+     if (process.exitCode != 0) {

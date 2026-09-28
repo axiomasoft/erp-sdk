@@ -1,0 +1,26 @@
+$ melos exec
+  └> dart test test/sync test/telemetry
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_data:
+Running build hooks...Running build hooks...00:00 +0: loading test/sync/durable_job_test.dart
+00:00 +0: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +0: test/telemetry/cipher_test.dart: SQLCipher persists encrypted telemetry; wrong key never erases data
+  Skip: Run tool/it8_cipher_probe.py with the isolated SQLCipher backend
+00:00 +0 ~1: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +1 ~1: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +2 ~1: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +3 ~1: test/telemetry/ring_buffer_test.dart: second pass rejects tampered library rows and foreign tenants
+00:00 +4 ~1: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +5 ~1: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:01 +6 ~1: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:01 +7 ~1: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:01 +8 ~1: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:04 +9 ~1: All tests passed!
+axioma_data: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/sync test/telemetry
+     └> SUCCESS

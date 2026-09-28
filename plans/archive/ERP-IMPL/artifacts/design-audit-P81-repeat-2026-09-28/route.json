@@ -1,0 +1,11 @@
+{
+  "model_class": "frontier",
+  "effort": "xhigh",
+  "source": "provider-thread-state",
+  "ts": "2026-09-28T13:25:26Z",
+  "model": "gpt-6-astra",
+  "thread_id": "01a0e82b-b039-7f43-8373-49f5506641da",
+  "source_version": "codex-turn-context-v1",
+  "cwd": "/home/vostrikov/projects/packages/erp-sdk",
+  "invocation": "$ task:plan-audit ERP-IMPL design"
+}

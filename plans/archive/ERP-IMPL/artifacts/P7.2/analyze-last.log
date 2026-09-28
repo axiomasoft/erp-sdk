@@ -1,0 +1,85 @@
+melos run analyze
+  └> dart run melos exec -c 4 -- dart analyze --fatal-infos .
+     └> RUNNING
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> RUNNING (in 24 packages)
+
+--------------------------------------------------------------------------------
+[axioma_assistant]: Analyzing ....
+[axioma_cli]: Analyzing ....
+[axioma_contracts]: Analyzing ....
+[axioma_authz]: Analyzing ....
+[axioma_contracts]: No issues found!
+[axioma_cli]: No issues found!
+[axioma_core]: Analyzing ....
+[axioma_data]: Analyzing ....
+[axioma_authz]: No issues found!
+[axioma_dev_runtime]: Analyzing ....
+[axioma_core]: No issues found!
+[axioma_dev_sdk]: Analyzing ....
+[axioma_dev_runtime]: No issues found!
+[axioma_events]: Analyzing ....
+[axioma_dev_sdk]: No issues found!
+[axioma_finance]: Analyzing ....
+[axioma_events]: No issues found!
+[axioma_fiscal]: Analyzing ....
+[axioma_data]: No issues found!
+[axioma_mcp]: Analyzing ....
+[axioma_fiscal]: No issues found!
+[axioma_module_api]: Analyzing ....
+[axioma_finance]: No issues found!
+[axioma_module_api]: No issues found!
+[axioma_plugins]: Analyzing ....
+[axioma_receipt]: Analyzing ....
+[axioma_receipt]: No issues found!
+[axioma_plugins]: No issues found!
+[axioma_regcontent]: Analyzing ....
+[axioma_router]: Analyzing ....
+[axioma_regcontent]: No issues found!
+[axioma_sync]: Analyzing ....
+[axioma_sync]: No issues found!
+[axioma_tax]: Analyzing ....
+[axioma_router]: No issues found!
+[axioma_ui]: Analyzing ....
+[axioma_tax]: No issues found!
+[axioma_utils]: Analyzing ....
+[axioma_utils]: No issues found!
+[dep_graph_check]: Analyzing ....
+[axioma_assistant]: No issues found!
+[example_plugin]: Analyzing ....
+[axioma_ui]: 
+[axioma_ui]:    info - lib/axf/compiler.dart:411:9 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - lib/axf/view.dart:81:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/catalog/adapters/export_csv.dart:19:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/axf_test.dart:76:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/token_compiler.dart:216:11 - Missing whitespace between adjacent strings. Try adding whitespace between the strings. - missing_whitespace_between_adjacent_strings
+[axioma_ui]: 
+[axioma_ui]: 5 issues found.
+[playground_app]: Analyzing ....
+[axioma_mcp]: 
+[axioma_mcp]:    info - lib/src/semantic_tools.dart:50:3 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_mcp]:    info - test/unit/host_registry_test.dart:40:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - test/unit/host_registry_test.dart:344:33 - Use 'const' literals as arguments to constructors of '@immutable' classes. Try adding 'const' before the literal. - prefer_const_literals_to_create_immutables
+[axioma_mcp]: 
+[axioma_mcp]: 3 issues found.
+[dep_graph_check]: No issues found!
+[example_plugin]: No issues found!
+[playground_app]: 
+[playground_app]:    info - test/host_semantic_test.dart:103:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/support/semantic_fixture.dart:131:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[playground_app]: 
+[playground_app]: 2 issues found.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> FAILED (in 3 packages)
+        └> axioma_ui (with exit code 1)
+        └> axioma_mcp (with exit code 1)
+        └> playground_app (with exit code 1)
+
+analyze
+  └> FAILED
+ScriptException: The script analyze failed to execute.

@@ -1,0 +1,323 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p5-3",
+  "version": {
+    "revision": 1,
+    "content_hash": "02db29609f7961bdd43dfe05fd56aac1eaf6facf9de88ef2a98d1f291c788f89",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Поднять в `packages/axioma_data/lib/src/temporal/` результат SP-10: `TemporalRow`-контракт, mixin темпоральных колонок (`id` ULID, `valid_from`/`valid_to` как ISO-строки `[from,to)`, `recorded_at` в µs UTC, `superseded_by_id`, `superseded_at`), аннотацию `@Temporal` (контракт для линта `no_temporal_update`), интерфейс `TemporalRepository` из `01 §3.8` ДОСЛОВНО (`supersede(newVersion, {supersedes})`, `asOf(validAt, {knowledgeAt})`) и его Drift-реализацию на обоих диалектах, sealed-ошибки записи, индексы (`*_key_valid`, частичный `*_current` — НЕ UNIQUE) и PG-страховку неперекрытия (`btree_gist` + generated `daterange` + частичный `EXCLUDE`). RAG:— (repo-grounded: `01 §3.2, §3.8, §9.1 I3/I4`; `plans/ERP-IMPL/findings/BP-P2-temporal.md §0–§5`)",
+    "non_goals": [
+      "сами доменные темпоральные таблицы (`tax_rule` и прочие) — P6/P7",
+      "линт `no_temporal_update` как код — P1.6/SP-9 (здесь только аннотация-контракт)",
+      "`WITHOUT OVERLAPS` как базовый механизм (PG18-only и не бывает частичным — вердикт `BP §0 Р-8`)",
+      "ретро-пересчёт накопителей — P6.3."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "`temporal/{temporal_row,temporal_columns,temporal_repository,drift_temporal_repository,temporal_errors}.dart` + аннотация `@Temporal`",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "клиентский FNV-1a hash для advisory-lock-ключа на PG",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "миграции-страховки: SQLite — индексы",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "PG — `btree_gist` + generated `daterange` + частичный `EXCLUDE`",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "тесты, поднятые из SP-10: property non-overlap, конкурентный supersede, as-of-свойства (валидность/знание), инварианты цепочки (монотонность `recorded_at`, ацикличность `superseded_by_id`), паритет-дамп sha256 SQLite↔PG, EXPLAIN-проверка использования индексов.",
+      "source_ref": "phases/P5.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "сами доменные темпоральные таблицы (`tax_rule` и прочие) — P6/P7",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N2",
+      "prohibition": "линт `no_temporal_update` как код — P1.6/SP-9 (здесь только аннотация-контракт)",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N3",
+      "prohibition": "`WITHOUT OVERLAPS` как базовый механизм (PG18-only и не бывает частичным — вердикт `BP §0 Р-8`)",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N4",
+      "prohibition": "ретро-пересчёт накопителей — P6.3.",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N5",
+      "prohibition": "item НЕ `🟢`, пока не зелены property non-overlap (О-1) и конкурентный supersede (О-2) на ОБОИХ диалектах и пока паритет-дамп sha256 не совпал бит-в-бит; расхождение дампов — находка, а не повод «нормализовать вывод под тест».",
+      "source_ref": "phases/P5.md:11"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "темпоральный слой `axioma_data` (контракт, mixin, репозиторий на двух диалектах, ошибки, индексы и PG-страховка) + поднятые из SP-10 тесты; запись в Completion Notes о результате смоука О-2 (подтверждает ли пин уже вынесенный P8.3 вердикт «конвертации `?`→`$n` нет, PG-ветка пишет `$1,$2` нормативно» — расхождение со смоуком = находка, не повод переписать вердикт) и о состоянии линта `no_temporal_update` (обе ветви M-3: UPDATE на `@Temporal` **и** темпоральная таблица без аннотации).",
+        "scope": "public",
+        "check": "`dart run melos run test --scope=axioma_data --dart-define=TEMPORAL=1` (либо путь к тестам темпоральности) → зелено на SQLite и PG; property-тест non-overlap гоняет ≥500 последовательностей с фиксированным seed; `dart test packages/axioma_data/test/temporal/parity_dump_test.dart` → sha256 SQLite == sha256 PG; `psql -c \"\\d+ <темпоральная таблица>\"` показывает частичный `EXCLUDE` и НЕ показывает UNIQUE на «текущие»; `grep -rn \"BEGIN IMMEDIATE\" packages/axioma_data/lib` → пусто; `grep -rn \"9999-12-31\" packages/axioma_data/lib` → пусто.",
+        "evidence_ref": "E8"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P5/P5.3.md:P5.3",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "task:plan-run ERP-IMPL P5.3",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "frontier",
+      "effort": "high"
+    },
+    "actual": {
+      "model_class": "frontier",
+      "effort": "high"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/ERP-IMPL/research/22-P5-temporal-deep.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/erp/briefs/SP-10-temporal.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E8",
+      "path": "`dart run melos run test --scope=axioma_data --dart-define=TEMPORAL=1` (либо путь к тестам темпоральности) → зелено на SQLite и PG; property-тест non-overlap гоняет ≥500 последовательностей с фиксированным seed; `dart test packages/axioma_data/test/temporal/parity_dump_test.dart` → sha256 SQLite == sha256 PG; `psql -c \"\\d+ <темпоральная таблица>\"` показывает частичный `EXCLUDE` и НЕ показывает UNIQUE на «текущие»; `grep -rn \"BEGIN IMMEDIATE\" packages/axioma_data/lib` → пусто; `grep -rn \"9999-12-31\" packages/axioma_data/lib` → пусто.",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/briefs/SP-10-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/briefs/SP-10-temporal.md",
+        "normalized": "plans/erp/briefs/SP-10-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+        "normalized": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/research/22-P5-temporal-deep.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/22-P5-temporal-deep.md",
+        "normalized": "plans/ERP-IMPL/research/22-P5-temporal-deep.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P2-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/briefs/SP-10-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/briefs/SP-10-temporal.md",
+        "normalized": "plans/erp/briefs/SP-10-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+        "normalized": "plans/ERP-IMPL/phases/P2/P2.10.state.md",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P5.3",
+      "codex": "$ task:plan-exec ERP-IMPL P5.3"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P5.3",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6",
+      "E7"
+    ],
+    "carrier": "task:plan-run ERP-IMPL P5.3"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "adapter_attestation": {
+    "canonical_command_sha256": "sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8",
+    "command_id": "task:plan-exec",
+    "package": "task",
+    "version": "0.24.3"
+  },
+  "commit_sha": "0fa4c9d6b1430fdafc3493a930dded1a8228e1db",
+  "continuity": {
+    "evidence": [
+      "batch:301b620ab85a38f9e068f04db7c9ed6d54af206bdba8bcfda7e920904b9a1c62",
+      "loaded-inputs:reusable",
+      "cold-start-cost:1",
+      "lifecycle:scope-complete",
+      "checkpoint:plans/ERP-IMPL/artifacts/P5.4/validation.json"
+    ],
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:428b8c6580c5742b271772d3a56d0e90990eb48d8e4c44b1256a35822c5c188d",
+    "plan": "sha256:96cf64d4fbbbb167791ec2f91af42f4f16d8a7e35356ae1688dbd375a6e8ddb0",
+    "state": "sha256:aaaf4cc79d6ec2fcf69a0b2907c54016acaafaf1fd98fa95d448eb5f7f70c700"
+  },
+  "journal": {
+    "command": "plan-exec",
+    "line": 125,
+    "result": "closed-green",
+    "run_id": "c660f698731e9dd2a82187bb58858e2687debafb8fc43da45e34bdadd11f5088",
+    "sha256": "sha256:f95cbc0d0e56b06154b668bd9db82f34ca862011cc0051899340a8d1863a9940"
+  },
+  "next_exact": "run-items: task:plan-run ERP-IMPL P5.5",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "D50: setting value migration policy is unspecified; incompatible versions fail closed. Populated legacy ext registry needs explicit temporal backfill; empty scaffold upgrade is tested. Hosts declare forward migrations and call extension validation from domain write paths, wire ensureReady into projectionsReady and provide a replayable org journal. D47 remains proposed. P5.2/P5.3 host/profile risks remain. Foreign plan baseline: P5.3 missing write-site wording and stale P5.5/P5.6 read carriers.",
+    "remaining": "P5.5–P5.6 and subsequent critical path. P5.5 is not started; its manual route requires Astra/high. Owner did not authorize P5.5 in this invocation."
+  },
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P5.5\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P5.5 |\n| Model | gpt-6-astra |\n| Thinking | high |\n| Context | continue-root |\n| Суть | PDP и RLS-компилятор по готовому ТЗ; отдельный вызов на frontier/high. |\n\n```session-continuity-decision/v1\n{\"evidence\": [\"batch:301b620ab85a38f9e068f04db7c9ed6d54af206bdba8bcfda7e920904b9a1c62\", \"loaded-inputs:reusable\", \"cold-start-cost:1\", \"lifecycle:scope-complete\", \"checkpoint:plans/ERP-IMPL/artifacts/P5.4/validation.json\"], \"outcome\": \"continue-root\", \"reason\": \"authorized-scope-complete\", \"runnable\": true, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo: P5.5",
+    "command": null,
+    "context": "continue-root",
+    "continuity": {
+      "evidence": [
+        "batch:301b620ab85a38f9e068f04db7c9ed6d54af206bdba8bcfda7e920904b9a1c62",
+        "loaded-inputs:reusable",
+        "cold-start-cost:1",
+        "lifecycle:scope-complete",
+        "checkpoint:plans/ERP-IMPL/artifacts/P5.4/validation.json"
+      ],
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-astra",
+    "thinking": "high"
+  },
+  "schema_version": "terminal-delivery-receipt/v1",
+  "status": "🟢 Done",
+  "subject": "P5.4"
+}

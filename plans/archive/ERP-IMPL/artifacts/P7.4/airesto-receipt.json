@@ -1,0 +1,22 @@
+{
+  "item": "P7.4",
+  "status": "pending-external",
+  "donorRepository": "/home/vostrikov/projects/airesto",
+  "observedDonorHead": "e03fedd212a204453bc5ae8a5d27afb7c86d3136",
+  "pinnedAcceptedBuild": null,
+  "donorAcceptanceEvidence": null,
+  "hardwareEvidence": null,
+  "atol": {
+    "requiredSdkVersion": "10.10.9.0",
+    "officialHeader": "/home/vostrikov/soft/atol-sdk-10.10.9.0/10.10.9.0/include/libfptr10.h",
+    "nativeLibrary": "/home/vostrikov/soft/atol-sdk-10.10.9.0/10.10.9.0/linux-x64/libfptr10.so",
+    "generatedBindings": true,
+    "nativeAbiVerified": "version/create/destroy and worker startup/disposal only",
+    "hardwareVerified": false
+  },
+  "gateCarrier": "plans/AIRESTO/10_decisions/ERP-GATE-01_dependency_gate.md",
+  "emulatorDoesNotReplaceHardware": true,
+  "sdkCheckpointCommit": "be190f7551ae578f2b96664e6e4c53cc2b9be155",
+  "sdkStatus": "closed-deviations-per-D64",
+  "sdkProductCommit": "d69bc80c7089023da9a50f56d5b54f689f83b47f"
+}

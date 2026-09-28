@@ -1,0 +1,16 @@
+Computing fixes in axioma_assistant...
+Applying fixes...
+
+lib/axioma_assistant.dart
+  directives_ordering - 1 fix
+
+lib/src/application/explanation.dart
+  cast_nullable_to_non_nullable - 3 fixes
+  curly_braces_in_flow_control_structures - 2 fixes
+  sort_constructors_first - 1 fix
+  sort_unnamed_constructors_first - 1 fix
+
+lib/src/application/orchestration.dart
+  curly_braces_in_flow_control_structures - 11 fixes
+
+19 fixes made in 3 files.

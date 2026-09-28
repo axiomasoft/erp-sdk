@@ -1,0 +1,11 @@
+{
+  "umbrella_version": "0.24.9",
+  "task_version": "0.24.3",
+  "task_command_matches_source": true,
+  "codex_rebuilt": 6,
+  "codex_evicted": 46,
+  "claude_updates": 184,
+  "claude_failures": 0,
+  "claude_evicted": 35,
+  "recovery_directory": "/tmp/swissknifeman-cache-refresh-8ixy66ip"
+}

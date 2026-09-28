@@ -1,0 +1,60 @@
+{
+  "before_candidate": {
+    "fingerprint": "127beb1e7fa8d5ab4f4d1dff7b8d43097053082e987829937841a0735b735b11",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  },
+  "after_candidate": {
+    "fingerprint": "127beb1e7fa8d5ab4f4d1dff7b8d43097053082e987829937841a0735b735b11",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  },
+  "product_files_checked": 1288,
+  "product_changes": [],
+  "head_before": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+  "head_after": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+  "historical_journal_prefix_unchanged": true,
+  "audit_event_added": 1,
+  "receipt_verified": true,
+  "raw_lint_errors": [
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.5: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.7: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.8: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)"
+  ],
+  "unexpected_lint_errors": [],
+  "bookkeeping_repair": "One audit-owned handoff title normalized to required after Pn form; no new audit or product repair.",
+  "phase_close_gate": {
+    "applicable": false,
+    "reason": "design target; phase candidate API requires Pn; no phase closure claimed"
+  },
+  "evidence_sha256": {
+    "audit-event.json": "1c6d45e9a49dccfe116e4a7b161a5548c05dcd296ad0659be8636816a1878ece",
+    "p81-readiness.json": "a9a88b53dd73e42bc324dcfbf0cfcabf838c15857cdd69e99d321174d37be3b8",
+    "checks.json": "563fbacf5b44432d8ac5b0ed5f2f326ed9d81796c3e135e6b564de4e9c0fa719",
+    "candidate.json": "8d90cc98c113db915aa823d53d0032112cbf023a8aaec32e42c2f875df2ca329",
+    "route.json": "eabb2c3ba345505aff3a3c88dc2d78430c4586795d48395250bb82f27451e172",
+    "baseline.json": "1790cd06146d1097706423c39475e8e18fa5e44062de5e5957dff538b14600ff",
+    "delivery.json": "96eaa600ba46b28dcc49580e9e3ffc9a6af01f1811c36add6337137d813c71f5",
+    "design-gate.json": "66076719b009475756283a1c4fdcd7c79be79e68b2b728e12ab8761e792f9009"
+  }
+}

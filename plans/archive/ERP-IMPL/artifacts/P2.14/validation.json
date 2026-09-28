@@ -1,0 +1,41 @@
+{
+  "item": "P2.14",
+  "decision": "D43 OSS-first amendment to ADR-053 and SP-14",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "5780d907ac88f20ae419cc4bdb88387ab9e3f15cfd2c0af9e3e5a4f0fd0db1b7",
+    "head": "188d2c64203e9eae394bea067a737656f5adba7e",
+    "tree": "fdcbee658071c0a4e4a36d2974c95bad38be184b89de40500d0cdd68fe866700",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E10",
+      "command": "`trina_grid` 100k @ ~60fps в базовом compact-профиле на Linux замерен; keyboard-nav и адаптерный контракт проходят тесты; остальные density-профили честно отражены в mini-report; volume-model-файл создан; text-scale golden при textScaleFactor; dark chart с нецветовыми признаками и таблицей-альтернативой; mini-report.",
+      "contract_sha256": "ceef7bafe903631a3b92a02a51f43d1bb0dae2e3b0f31eb5560d9fce191dee1c",
+      "spec_sha256": "5780d907ac88f20ae419cc4bdb88387ab9e3f15cfd2c0af9e3e5a4f0fd0db1b7",
+      "head": "188d2c64203e9eae394bea067a737656f5adba7e",
+      "tree": "fdcbee658071c0a4e4a36d2974c95bad38be184b89de40500d0cdd68fe866700",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T13:39:09Z"
+    }
+  ],
+  "pre_mutation": "allow (plan-work prepare resume)",
+  "pre_final": "allow",
+  "commands": [
+    "flutter pub get --enforce-lockfile",
+    "flutter analyze",
+    "flutter test --reporter expanded",
+    "dart format --output=none --set-exit-if-changed lib test",
+    "plan-lint.py plans/ERP-IMPL --baseline HEAD --gate new"
+  ],
+  "tests_passed": 8,
+  "product_commits": ["bce9c4e", "188d2c6"],
+  "report": "spikes/sp14_grid/README.md",
+  "benchmark": "spikes/sp14_grid/artifacts/benchmarks.json",
+  "compact_fps_repeats": [59.98, 60.87],
+  "dense_240px_fps": 55.96,
+  "scope_limit": "Flutter 3.35.7 on one Linux host; GPU attribution and full virtualized-grid text-scale not certified"
+}

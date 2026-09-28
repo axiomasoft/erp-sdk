@@ -1,0 +1,19 @@
+{
+  "purpose": "P7.1 prerequisite diagnostic; not acceptance GREEN",
+  "checks": [
+    {
+      "dialect": "sqlite",
+      "outsideTransaction": "PASS",
+      "insideWriteTransaction": "REJECT",
+      "message": "Content snapshot requires an outer transaction",
+      "proposedPinnedCandidateResolveInsideTransaction": "PASS"
+    },
+    {
+      "dialect": "postgres",
+      "outsideTransaction": "PASS",
+      "insideWriteTransaction": "REJECT",
+      "message": "Content snapshot requires an outer transaction",
+      "proposedPinnedCandidateResolveInsideTransaction": "PASS"
+    }
+  ]
+}

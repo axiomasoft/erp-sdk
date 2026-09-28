@@ -1,0 +1,9 @@
+{
+  "command": "dart run melos run deps:check --no-select",
+  "exit_code": 0,
+  "head": "33865871b7e097c24f4d2bea04e7ddf1c14d47d7",
+  "started_at": "2026-09-27T10:56:15.376929+00:00",
+  "finished_at": "2026-09-27T10:56:17.701939+00:00",
+  "artifact": "plans/ERP-IMPL/artifacts/P7.1/deps-check.log",
+  "sha256": "5e29ab8445169606c0933185822b4203bd3fcb50859fd75bae30bcf633cc66bb"
+}

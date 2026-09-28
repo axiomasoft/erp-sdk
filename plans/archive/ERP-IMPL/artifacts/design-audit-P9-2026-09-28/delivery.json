@@ -1,0 +1,52 @@
+{
+  "adapter_attestation": null,
+  "commit_sha": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+  "continuity": {
+    "evidence": [
+      "batch:14653119ea77b030f58f79dfcfb199b067c1bd1d28811f81c5c21dec2e03de56",
+      "loaded-inputs:not-reusable",
+      "cold-start-cost:22706",
+      "checkpoint:plans/ERP-IMPL/artifacts/design-audit-P9-2026-09-28/checkpoint.json"
+    ],
+    "outcome": "cold-start-root",
+    "reason": "owner-requested-new-session",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:c0c290d430830321c85b32c57e81a23e6e53a0436e7458e0bfa769f6e553643a",
+    "plan": "sha256:b7e133fa47a13f16fd1442569655eba09ffbd744aed5f29b484029df80efc5a5",
+    "state": null
+  },
+  "journal": null,
+  "next_exact": "run-items: task:plan-run ERP-IMPL P9.1",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "D76 generator/Freezed/Flutter baseline требует реального workspace resolve/codegen/test в P9.1. Grok authentication/model/effort proof проверяется в P9.2. Историческая owner команда P8.2–P8.6 не подтверждена первичным вводом. OQ-3 и внешние D64/D67/D68/D70/D71 outcomes deferred/unaccepted. Raw lint: пять D72 errors и одно prose-path warning P9.3, оценённое в отчёте; исключения не расширены. Design GREEN не означает SDK runtime/product/release acceptance.",
+    "remaining": "P9.1 → P9.2 → P9.3 отдельными owner командами в новых сессиях по D77. P9 Not started. P9.1 проверяет весь принятый SDK и исправляет доказанные defects; затем независимый Grok review внутри P9.2 и итоговая дельта P9.3."
+  },
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P9.1\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | cold-start-root: owner-requested-new-session |\n| Суть | P9.1: аудит всего SDK P1–P8 и автофиксы по D77. |\n\n**Native Codex command:**\n\n```bash\ncodex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-sol -c 'model_reasoning_effort=\"high\"' -a never -s danger-full-access '$ task:plan-run ERP-IMPL P9.1'\n```\n\n```session-continuity-decision/v1\n{\"outcome\": \"cold-start-root\", \"reason\": \"owner-requested-new-session\", \"evidence\": [\"batch:14653119ea77b030f58f79dfcfb199b067c1bd1d28811f81c5c21dec2e03de56\", \"loaded-inputs:not-reusable\", \"cold-start-cost:22706\", \"checkpoint:plans/ERP-IMPL/artifacts/design-audit-P9-2026-09-28/checkpoint.json\"], \"runnable\": true, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo",
+    "command": null,
+    "context": "cold-start-root: owner-requested-new-session",
+    "continuity": {
+      "evidence": [
+        "batch:14653119ea77b030f58f79dfcfb199b067c1bd1d28811f81c5c21dec2e03de56",
+        "loaded-inputs:not-reusable",
+        "cold-start-cost:22706",
+        "checkpoint:plans/ERP-IMPL/artifacts/design-audit-P9-2026-09-28/checkpoint.json"
+      ],
+      "outcome": "cold-start-root",
+      "reason": "owner-requested-new-session",
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-sol",
+    "thinking": "high"
+  },
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "status": "handoff-persisted",
+  "subject": "design"
+}

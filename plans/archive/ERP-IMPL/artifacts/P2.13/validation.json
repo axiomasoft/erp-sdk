@@ -1,0 +1,58 @@
+{
+  "item": "P2.13",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "9e8f23556f80bf0d8840127c4484c52b04d24ed268d94ea81ce9c2a42c519231",
+    "head": "5481eda607dfea2286c217bff7463cc6af1cb222",
+    "tree": "ab8391e46ad31394ad1d1791858f49900293ad90965ec7f02ad26cfbbb829521",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E9",
+      "command": "p99<1мс can() замерен; canBatch 200 пар <10мс; вердикт по гранулярности инвалидации; mini-report.",
+      "contract_sha256": "830aaf7dc9e5d465ff2136244bb4be802728b82c387189574898a5e4a6bcc5de",
+      "spec_sha256": "9e8f23556f80bf0d8840127c4484c52b04d24ed268d94ea81ce9c2a42c519231",
+      "head": "5481eda607dfea2286c217bff7463cc6af1cb222",
+      "tree": "ab8391e46ad31394ad1d1791858f49900293ad90965ec7f02ad26cfbbb829521",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T12:41:20Z"
+    }
+  ],
+  "pre_mutation": "allow (plan-work prepare)",
+  "pre_final": "allow",
+  "commands": [
+    "dart pub get --enforce-lockfile",
+    "dart analyze --fatal-infos .",
+    "dart test --reporter expanded",
+    "dart format --output=none --set-exit-if-changed lib bin test",
+    "dart run bin/bench.dart jit",
+    "dart compile exe bin/bench.dart -o /tmp/erp_sp13_bench",
+    "/tmp/erp_sp13_bench aot"
+  ],
+  "tests_passed": 25,
+  "fixed_seeds": [
+    41488,
+    240924
+  ],
+  "random_seed": 236191124,
+  "product_commit": "5481eda",
+  "report": "spikes/sp13_pdp_latency/REPORT.md",
+  "benchmark": "spikes/sp13_pdp_latency/results.json",
+  "aot_p99_us": {
+    "can": 2,
+    "canBatch200": 299,
+    "snapshot_compile": 10384
+  },
+  "role_mutation_recompiled": 5,
+  "unrelated_recompiled": 0,
+  "org_policy_recompiled": 100,
+  "unaffected_p99_us_before_after": [
+    2,
+    2
+  ],
+  "workspace_validation_reused": "P2.12 workspace analyze/test:unit PASS; P2.13 is isolated, workspace files unchanged",
+  "summary": "SP-13: 25 tests PASS; AOT p99 can=2us, batch200=299us, compile=10384us. Role17 rebuilds 5 holders; others p99=2us. Commit 5481eda; artifacts/P2.13/validation.json; REPORT.md records PoC limits."
+}

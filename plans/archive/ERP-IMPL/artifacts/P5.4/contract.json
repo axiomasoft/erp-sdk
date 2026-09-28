@@ -1,0 +1,298 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p5-4",
+  "version": {
+    "revision": 1,
+    "content_hash": "ae7f9a750b5aec0c69cd47cb3007b7c94ce15f00158e820e31bcb2a73225fa39",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Реализовать расширяемость схемы и параметры: `ext/ext_field_registry.dart` (реестр деклараций `ext_field_def`; изменение реестра → пересборка `aiToolSchemaVersion`), `ext/index_generator.dart` (`indexed: true` → STORED generated column + индекс на SQLite и PG (D49 / ADR-100)), таблицы и репозитории `sys_setting`/`org_setting` (D10) с типизацией и валидацией значений, `projections/projection_builder.dart` (каркас disposable-проекций: watermark, rebuild, инвалидация). RAG:— (repo-grounded: `02 §2.4.5`; `01 §5.1, §8`)",
+    "non_goals": [
+      "пользовательский UI настроек — `axioma_ui` (IT-6)",
+      "резолв `subject.org.*` в политиках — P5.5 (здесь только хранилище и чтение)",
+      "конкретные проекции доменов — P6/P7",
+      "миграции значений настроек при эволюции модуля сверх базового механизма версий — фиксируется в Pending Work, если канон не даёт правила."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "`ext/{ext_field_registry,index_generator}.dart`",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "SchemaModule `ext_` в части `field_def` (сами таблицы `ext_plugin*` заведены P5.2)",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "`sys_setting`/`org_setting` (таблицы, репозитории, типизация значения, дефолты, валидация)",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "`projections/projection_builder.dart` (watermark, rebuild, инвалидация)",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "тесты: декларация ext-поля → колонка/индекс на обоих диалектах, запись/чтение значения ext-поля, приоритет `org_setting` над `sys_setting`, rebuild проекции даёт тот же результат, что инкрементальное построение.",
+      "source_ref": "phases/P5.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "пользовательский UI настроек — `axioma_ui` (IT-6)",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N2",
+      "prohibition": "резолв `subject.org.*` в политиках — P5.5 (здесь только хранилище и чтение)",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N3",
+      "prohibition": "конкретные проекции доменов — P6/P7",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N4",
+      "prohibition": "миграции значений настроек при эволюции модуля сверх базового механизма версий — фиксируется в Pending Work, если канон не даёт правила.",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N5",
+      "prohibition": "item НЕ `🟢`, пока тест «rebuild == инкрементальное построение» зелёный на обоих диалектах и пока индекс по ext-полю реально используется планировщиком (проверка EXPLAIN — как в P5.3). If-then: канон не описывает миграцию значений настроек при смене декларации → положить механизм версии декларации + строка в `open-questions.md`, не изобретать политику миграции значений.",
+      "source_ref": "phases/P5.md:11"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "`ext/`-подсистема с генерацией индексов, слой настроек `sys_setting`/`org_setting`, каркас проекций с watermark/rebuild; тесты на обоих диалектах.",
+        "scope": "public",
+        "check": "`dart run melos run test --scope=axioma_data` → зелено (группы `ext`, `settings`, `projections`) на обоих диалектах; EXPLAIN-тест по ext-индексу показывает использование индекса на обоих диалектах; `grep -rn \"ALTER TABLE\" packages/axioma_data/lib` → пусто (кроме миграций); тест приоритета `org_setting` > `sys_setting` зелёный.",
+        "evidence_ref": "E7"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P5/P5.4.md:P5.4",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "task:plan-exec ERP-IMPL P5.4",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "implementation",
+      "effort": "medium"
+    },
+    "actual": {
+      "model_class": "implementation",
+      "effort": "medium"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/erp/02_Codebase_Architecture.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/erp/06_Roles_and_Access.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "plans/ERP-IMPL/phases/P5/P5.2.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "`dart run melos run test --scope=axioma_data` → зелено (группы `ext`, `settings`, `projections`) на обоих диалектах; EXPLAIN-тест по ext-индексу показывает использование индекса на обоих диалектах; `grep -rn \"ALTER TABLE\" packages/axioma_data/lib` → пусто (кроме миграций); тест приоритета `org_setting` > `sys_setting` зелёный.",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/02_Codebase_Architecture.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/02_Codebase_Architecture.md",
+        "normalized": "plans/erp/02_Codebase_Architecture.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/06_Roles_and_Access.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/06_Roles_and_Access.md",
+        "normalized": "plans/erp/06_Roles_and_Access.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/02_Codebase_Architecture.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/02_Codebase_Architecture.md",
+        "normalized": "plans/erp/02_Codebase_Architecture.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/06_Roles_and_Access.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/06_Roles_and_Access.md",
+        "normalized": "plans/erp/06_Roles_and_Access.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P5/P5.2.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P5/P5.2.md",
+        "normalized": "plans/ERP-IMPL/phases/P5/P5.2.md",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P5.4",
+      "codex": "$ task:plan-exec ERP-IMPL P5.4"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P5.4",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6"
+    ],
+    "carrier": "task:plan-exec ERP-IMPL P5.4"
+  }
+}

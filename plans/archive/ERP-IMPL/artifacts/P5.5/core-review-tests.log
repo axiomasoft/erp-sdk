@@ -1,0 +1,9 @@
+00:00 +0: loading test/unit/middleware_chain_test.dart
+00:00 +0: command middleware chain order is correlation → authz → idempotency → audit → handler
+00:00 +1: command middleware chain envelope without correlation returns OBS_CORRELATION_MISSING and skips handler
+00:00 +2: command middleware chain authz deny records correlation and skips handler
+00:00 +3: command middleware chain idempotency retry invokes handler and audit exactly once
+00:00 +4: command middleware chain property: no executed command lacks correlation_id
+00:00 +5: command middleware chain obligations and durable recorder fail closed before handler
+00:00 +6: command middleware chain dispatch before ready throws StateError
+00:00 +7: All tests passed!

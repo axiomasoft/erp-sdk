@@ -1,0 +1,56 @@
+Computing fixes in axioma_ui...
+Applying fixes...
+
+lib/axf/compiler.dart
+  avoid_redundant_argument_values - 1 fix
+  curly_braces_in_flow_control_structures - 7 fixes
+  directives_ordering - 1 fix
+  unnecessary_parenthesis - 2 fixes
+
+lib/axf/view.dart
+  always_put_required_named_parameters_first - 1 fix
+  always_use_package_imports - 1 fix
+  directives_ordering - 1 fix
+
+lib/axioma_ui.dart
+  directives_ordering - 1 fix
+
+lib/catalog/adapters/chart_fl.dart
+  always_use_package_imports - 2 fixes
+  directives_ordering - 1 fix
+
+lib/catalog/adapters/export_csv.dart
+  always_use_package_imports - 1 fix
+  prefer_interpolation_to_compose_strings - 1 fix
+
+lib/catalog/adapters/grid_trina.dart
+  always_use_package_imports - 2 fixes
+  directives_ordering - 1 fix
+
+lib/catalog/data_catalog.dart
+  curly_braces_in_flow_control_structures - 1 fix
+  directives_ordering - 1 fix
+  unnecessary_lambdas - 1 fix
+
+lib/shell/shell_view.dart
+  always_put_required_named_parameters_first - 1 fix
+  always_use_package_imports - 1 fix
+  avoid_multiple_declarations_per_line - 2 fixes
+  directives_ordering - 1 fix
+  use_null_aware_elements - 1 fix
+
+lib/slots/composition.dart
+  curly_braces_in_flow_control_structures - 2 fixes
+
+lib/theme/generated/color_scheme.dart
+  always_use_package_imports - 1 fix
+  directives_ordering - 1 fix
+
+test/unit/composition_test.dart
+  prefer_const_literals_to_create_immutables - 1 fix
+
+tool/token_compiler.dart
+  leading_newlines_in_multiline_strings - 2 fixes
+  use_raw_strings - 4 fixes
+
+43 fixes made in 12 files.

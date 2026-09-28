@@ -1,0 +1,16 @@
+00:00 +0: loading packages/axioma_data/test/ext/migration_test.dart
+00:00 +0: packages/axioma_data/test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +1: packages/axioma_data/test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values SQLite
+00:00 +2: packages/axioma_data/test/ext/ext_test.dart: ext SQLite version fingerprint, global/user visibility and historical replay
+00:00 +3: packages/axioma_data/test/ext/migration_test.dart: ext migration SQLite legacy backfill requires policy; upgrade rolls back
+00:00 +4: packages/axioma_data/test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +5: packages/axioma_data/test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +6: packages/axioma_data/test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +7: packages/axioma_data/test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +8: packages/axioma_data/test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+00:00 +9: packages/axioma_data/test/ext/ext_test.dart: ext PG version fingerprint, global/user visibility and historical replay
+00:00 +10: packages/axioma_data/test/ext/migration_test.dart: ext migration PG legacy backfill requires policy; upgrade rolls back
+00:01 +11: packages/axioma_data/test/ext/migration_test.dart: ext migration PG legacy backfill requires policy; upgrade rolls back
+00:01 +12: packages/axioma_data/test/ext/ext_test.dart: ext PG typed value writes, indexed query and tenant isolation
+00:02 +13: packages/axioma_data/test/ext/ext_test.dart: ext PG EXPLAIN uses the deployed ext index over 6000 rows
+00:03 +14: All tests passed!

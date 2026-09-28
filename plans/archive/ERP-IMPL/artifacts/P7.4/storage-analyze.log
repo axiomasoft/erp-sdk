@@ -1,0 +1,33 @@
+Analyzing lib, lib...
+
+   info - packages/axioma_data/lib/axioma_data.dart:7:5 - Sort combinator names alphabetically. Try sorting the combinator names alphabetically. - combinators_ordering
+   info - packages/axioma_data/lib/src/repositories/sync.dart:27:13 - Missing whitespace between adjacent strings. Try adding whitespace between the strings. - missing_whitespace_between_adjacent_strings
+   info - packages/axioma_data/lib/src/repositories/sync.dart:50:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/lib/src/repositories/sync.dart:132:13 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:162:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:197:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:227:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:247:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:284:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:316:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:583:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:597:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:603:9 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:717:59 - Missing an 'await' for the 'Future' computed by this expression. Try adding an 'await' or wrapping the expression with 'unawaited'. - unawaited_futures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:729:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:735:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/tenancy/org_data_access.dart:89:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/tenancy/org_data_access.dart:101:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/axioma_sync.dart:11:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - packages/axioma_sync/lib/axioma_sync.dart:12:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - packages/axioma_sync/lib/src/engine.dart:44:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/engine.dart:99:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_sync/lib/src/engine.dart:175:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/engine.dart:185:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/engine.dart:217:9 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_sync/lib/src/engine.dart:288:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/engine.dart:354:9 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_sync/lib/src/protocol.dart:92:12 - Unnecessary type annotation on a function expression parameter. Try removing the type annotation. - avoid_types_on_closure_parameters
+   info - packages/axioma_sync/lib/src/protocol.dart:134:9 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+
+29 issues found.

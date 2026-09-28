@@ -1,0 +1,16 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/pdp_test.dart
+00:00 +0: P9 address invalidation, org separation and one lookup in canBatch
+00:00 +0 -1: P9 address invalidation, org separation and one lookup in canBatch [E]
+  Expected: true
+    Actual: <false>
+  
+  package:matcher           expect
+  test/pdp_test.dart 207:7  main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/pdp_test.dart: P9 address invalidation, org separation and one lookup in canBatch
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

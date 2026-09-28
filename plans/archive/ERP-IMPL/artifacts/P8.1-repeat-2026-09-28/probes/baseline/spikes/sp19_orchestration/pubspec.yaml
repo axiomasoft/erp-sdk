@@ -1,0 +1,10 @@
+name: sp19_orchestration
+description: Bounded mock orchestration and durable command deduplication PoC.
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  crypto: ^3.0.6
+  sqlite3: ^3.3.0
+dev_dependencies:
+  test: ^1.25.0

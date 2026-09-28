@@ -1,0 +1,48 @@
+{
+  "adapter_attestation": null,
+  "commit_sha": "8756b253af6ca2e734e96f4130fb8103317e52a4",
+  "continuity": {
+    "evidence": [
+      "lifecycle:scope-complete",
+      "checkpoint:plans/ERP-IMPL/artifacts/design-audit-2026-09-27/delivery.json"
+    ],
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:d8e7a0fce58f4ec3aec72be0858ea0d27d5b577a68c6759139b98a15c330f056",
+    "plan": "sha256:6f267d0240bd08de58bd2e5076c94093b2e21846b3d7fc0337fcc88b0d9cc36e",
+    "state": null
+  },
+  "journal": null,
+  "next_exact": "run-items: task:plan-run ERP-IMPL P7.1",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "Actual Ledger PT-14/PT-15 ещё предстоят P7.1. Tax exact emission",
+    "remaining": "Отдельный запуск P7.1 из execution sheet; текущая audit-команда"
+  },
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P7.1\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo P7.1 |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | continue-root |\n| Суть | Ledger/finance→tax и RC1–RC3; атомарность SQLite/PG, exact emissions и actual PT-14/PT-15. |\n\n```session-continuity-decision/v1\n{\n  \"outcome\": \"continue-root\",\n  \"reason\": \"authorized-scope-complete\",\n  \"evidence\": [\n    \"lifecycle:scope-complete\",\n    \"checkpoint:plans/ERP-IMPL/artifacts/design-audit-2026-09-27/delivery.json\"\n  ],\n  \"runnable\": true,\n  \"schema_version\": \"session-continuity-decision/v1\"\n}\n```",
+  "route": {
+    "batch": "solo P7.1",
+    "command": null,
+    "context": "continue-root",
+    "continuity": {
+      "evidence": [
+        "lifecycle:scope-complete",
+        "checkpoint:plans/ERP-IMPL/artifacts/design-audit-2026-09-27/delivery.json"
+      ],
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-sol",
+    "thinking": "high"
+  },
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "status": "handoff-persisted",
+  "subject": "design"
+}

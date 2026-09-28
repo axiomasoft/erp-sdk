@@ -1,0 +1,18 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/rls/rls_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: R5 M1 actual owner requires FORCE
+00:00 +0 -1: R5 M1 actual owner requires FORCE [E]
+  Expected: true
+    Actual: <false>
+  
+  package:matcher               expect
+  test/rls/rls_test.dart 123:5  main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/rls/rls_test.dart: R5 M1 actual owner requires FORCE
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

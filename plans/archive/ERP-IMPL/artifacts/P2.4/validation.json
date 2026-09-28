@@ -1,0 +1,48 @@
+{
+  "item": "P2.4",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "710f76867064bc6af7fc7dd27afc7d7c98c326a01a381ae4b7a06db17c2906b3",
+    "head": "46540c814c24f73ce6725abbf850e13562394d65",
+    "tree": "4d680e3934e9f8ac94135c870f7dc5d68068af835fcad42f4a1b70afc94987dc",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E5",
+      "command": "property-тест «Округление» зелён; идемпотентность держится; расхождение per-line/per-doc ≤ decl. scope; mini-report.",
+      "contract_sha256": "91f11e1a143f7372cc73211eb6888116bf8e38bcb59402bf18389b8e45dd47e3",
+      "spec_sha256": "710f76867064bc6af7fc7dd27afc7d7c98c326a01a381ae4b7a06db17c2906b3",
+      "head": "46540c814c24f73ce6725abbf850e13562394d65",
+      "tree": "4d680e3934e9f8ac94135c870f7dc5d68068af835fcad42f4a1b70afc94987dc",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T10:02:24Z"
+    }
+  ],
+  "write_sites": {
+    "pre_mutation": "allow",
+    "pre_final": "allow",
+    "reason_codes": {
+      "pre_mutation": null,
+      "pre_final": null
+    },
+    "content_hash": "91f11e1a143f7372cc73211eb6888116bf8e38bcb59402bf18389b8e45dd47e3"
+  },
+  "commands": [
+    "dart pub get --directory=spikes/sp4_rounding --enforce-lockfile",
+    "dart analyze --fatal-infos .",
+    "dart format --output=none --set-exit-if-changed .",
+    "dart test --reporter expanded"
+  ],
+  "tests_passed": 8,
+  "property_seeds": [
+    240924,
+    240925,
+    240926,
+    240927
+  ],
+  "product_commit": "46540c814c24f73ce6725abbf850e13562394d65",
+  "shrink_probe": "deliberate false property value <= 10 shrank to 11; temporary test removed"
+}

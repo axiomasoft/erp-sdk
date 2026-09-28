@@ -1,0 +1,11 @@
+name: dep_graph_check
+description: Checks the ERP package count and dependency matrix.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.12.0
+dependencies:
+  yaml: ^3.1.0
+dev_dependencies:
+  test: any

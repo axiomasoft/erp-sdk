@@ -1,0 +1,325 @@
+$ melos exec
+  └> dart test
+     └> RUNNING (in 7 packages)
+
+--------------------------------------------------------------------------------
+axioma_assistant:
+00:00 +0: loading test/unit/orchestration_test.dart
+00:00 +0: test/unit/orchestration_test.dart: offline ladder never invokes cloud and exposes capability banner
+00:00 +1: test/unit/orchestration_test.dart: offline ladder never invokes cloud and exposes capability banner
+00:00 +2: test/unit/explanation_test.dart: three trace sources become answer, drill evidence and breakdown
+00:00 +3: test/unit/orchestration_test.dart: injected data cannot introduce an unplanned write tool
+00:00 +4: test/unit/explanation_test.dart: property: every numeric span binds exact trace value and visible source; fixed seed
+00:00 +5: test/unit/explanation_test.dart: property: every numeric span binds exact trace value and visible source; fixed seed
+00:00 +6: test/unit/explanation_test.dart: property: every numeric span binds exact trace value and visible source; fixed seed
+00:00 +7: test/unit/explanation_test.dart: property: every numeric span binds exact trace value and visible source; fixed seed
+00:00 +8: test/unit/explanation_test.dart: missing, invented and cross-org sources fail before rendering
+00:00 +9: test/unit/explanation_test.dart: masked values and denied trace never become a fabricated zero
+00:00 +10: test/unit/explanation_test.dart: contract rejects bare and Unicode numerals and qualitative quantity claims
+00:00 +11: test/unit/explanation_test.dart: valid typed JSON roundtrip cannot override trace values
+00:00 +12: test/unit/explanation_test.dart: immutable trace sources and escaped drill identifiers prevent output injection
+00:00 +13: test/unit/explanation_test.dart: mixed tenant traces reject at assembly boundary
+00:00 +14: All tests passed!
+axioma_assistant: SUCCESS
+--------------------------------------------------------------------------------
+axioma_authz:
+Running build hooks...Running build hooks...00:00 +0: loading test/security_edges_test.dart
+00:00 +0: test/security_edges_test.dart: P7 M11 missing obligation attribute attaches dualControl
+00:00 +1: test/security_edges_test.dart: P5 delegation chain never forwards delegated-only rights
+00:00 +2: test/security_edges_test.dart: P9 separate version counters and immutable decision inputs
+00:00 +3: test/security_edges_test.dart: P9 high org version cannot hide a subject revocation
+00:00 +4: test/security_edges_test.dart: declared extension attributes bind and unknown paths reject on save
+00:00 +5: test/security_edges_test.dart: builtin accountant numeric, unlimited and missing limits
+00:00 +6: test/security_edges_test.dart: shared AXF JSON roundtrip, strict schema and missing NOT
+00:00 +7: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +8: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +8 -1: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +8 -1: test/rls/rls_test.dart: (setUpAll) [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48170
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/rls/fixture.dart 36:76                     Fixture.open.connect
+  test/rls/fixture.dart 46:25                     Fixture.open
+  test/rls/rls_test.dart 19:29                    main.<fn>
+  
+00:00 +8 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +8 -2: test/rls/rls_test.dart: (tearDownAll) [E]
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/rls/rls_test.dart  main.<fn>
+  
+00:00 +9 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +10 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +11 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +12 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +13 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +14 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +15 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +16 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +17 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +18 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +19 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +20 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +21 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +22 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +23 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +24 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +25 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +26 -2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+seed=41488
+00:00 +27 -2: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+00:00 +28 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+00:00 +29 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+00:00 +30 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+00:00 +31 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+00:00 +32 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+seed=240924
+00:00 +33 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+seed=382775617
+00:00 +34 -2: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+00:00 +35 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +36 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +37 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +38 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +39 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +40 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +41 -2: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +42 -2: test/storage_test.dart: sqlite authz storage repository PEP audits before release and refuses audit failure
+00:00 +43 -2: test/storage_test.dart: sqlite authz storage dual control requires distinct authorized approvers and consumes once
+00:00 +44 -2: test/storage_test.dart: sqlite authz storage data and version rollback together; no nested publication
+00:00 +45 -2: test/storage_test.dart: postgres authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +45 -3: test/storage_test.dart: postgres authz storage schema, assignment/revocation, org-policy bump and immutable scope [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48186
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -3: test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together
+00:00 +45 -4: test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48192
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -4: test/storage_test.dart: postgres authz storage org attributes refresh atomically; failed settings roll back
+00:00 +45 -5: test/storage_test.dart: postgres authz storage org attributes refresh atomically; failed settings roll back [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48198
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -5: test/storage_test.dart: postgres authz storage durable anchor survives rollback of the wall clock
+00:00 +45 -6: test/storage_test.dart: postgres authz storage durable anchor survives rollback of the wall clock [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48204
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -6: test/storage_test.dart: postgres authz storage write trace survives restart; read audit is append-only
+00:00 +45 -7: test/storage_test.dart: postgres authz storage write trace survives restart; read audit is append-only [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48214
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -7: test/storage_test.dart: postgres authz storage repository PEP audits before release and refuses audit failure
+00:00 +45 -8: test/storage_test.dart: postgres authz storage repository PEP audits before release and refuses audit failure [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48218
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -8: test/storage_test.dart: postgres authz storage dual control requires distinct authorized approvers and consumes once
+00:00 +45 -9: test/storage_test.dart: postgres authz storage dual control requires distinct authorized approvers and consumes once [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48230
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -9: test/storage_test.dart: postgres authz storage data and version rollback together; no nested publication
+00:00 +45 -10: test/storage_test.dart: postgres authz storage data and version rollback together; no nested publication [E]
+  SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 127.0.0.1, port = 48246
+  dart:io                                         Socket.connect
+  package:postgres/src/v3/connection.dart 324:31  PgConnectionImplementation._connect
+  package:postgres/src/v3/connection.dart 253:35  PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39           Connection.open
+  test/support/storage_fixture.dart 125:39        Fixture.postgres
+  test/storage_test.dart 17:39                    main.<fn>.<fn>
+  
+  LateInitializationError: Local 'fixture' has not been initialized.
+  dart:_internal          LateError._throwLocalNotInitialized
+  test/storage_test.dart  main.<fn>.<fn>
+  
+00:00 +45 -10: Some tests failed.
+
+Failing tests:
+  test/rls/rls_test.dart: (setUpAll)
+  test/rls/rls_test.dart: (tearDownAll)
+  test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together
+  test/storage_test.dart: postgres authz storage data and version rollback together; no nested publication
+  ... and 6 more
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.
+--------------------------------------------------------------------------------
+axioma_contracts:
+00:00 +0: loading test/values/values_test.dart
+00:00 +0: test/values/values_test.dart: Money equality/hash and diagnostics; boundary preserves currency case
+00:00 +1: test/values/values_test.dart: BusinessDate strict parse, leap day and UTC day arithmetic
+00:00 +2: test/authz_contract_test.dart: authz construction rejects ambiguous scopes and actor tiers
+00:00 +3: test/authz_contract_test.dart: authz construction rejects ambiguous scopes and actor tiers
+00:00 +4: test/values/values_test.dart: DateRange half-open boundaries, adjacency and unbounded intersection
+00:00 +5: test/values/values_test.dart: DateRange half-open boundaries, adjacency and unbounded intersection
+00:00 +6: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:00 +7: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:00 +8: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:00 +9: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:00 +10: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:00 +11: test/events_test.dart: EventType matches dot boundaries and only a trailing wildcard
+00:00 +12: test/events_test.dart: Initiator retains authenticated provenance
+00:00 +13: All tests passed!
+axioma_contracts: SUCCESS
+--------------------------------------------------------------------------------
+axioma_mcp:
+00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/unit/host_registry_test.dart: missing schema/permission/tier execution and duplicates fail registration
+00:00 +2: test/unit/host_registry_test.dart: read audit precedes data release; deny and tenant changes cannot call owner
+00:00 +3: test/unit/host_registry_test.dart: schema rejects nested unknowns, trusted-actor injection and wrong types
+00:00 +4: test/unit/host_registry_test.dart: untrusted tool text cannot change permissions, tier or write scope
+00:00 +5: test/unit/host_registry_test.dart: read obligation failure and revocation during audit withhold data
+00:00 +6: test/unit/host_registry_test.dart: Tier1 is draft-only and dispatches exclusively through command bus
+00:00 +7: test/unit/host_registry_test.dart: ToolTier.operational binds signoff to principal/org/action/args/revision/expiry/policy
+00:00 +8: test/unit/host_registry_test.dart: ToolTier.standingPreAuth binds signoff to principal/org/action/args/revision/expiry/policy
+00:00 +9: test/unit/host_registry_test.dart: money execution is excluded at every tier
+00:00 +10: test/unit/host_registry_test.dart: cancellation during async audit cannot dispatch a later write
+00:00 +11: test/unit/host_registry_test.dart: revocation while a read is pending withholds returned rows
+00:00 +12: All tests passed!
+axioma_mcp: SUCCESS
+--------------------------------------------------------------------------------
+axioma_module_api:
+00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/unit/manifest_test.dart: normative schema has a closed structural contribution catalog
+00:00 +2: test/unit/manifest_test.dart: typed JSON/YAML roundtrip and deeply immutable data
+00:00 +3: test/unit/manifest_test.dart: unknown fields, unsafe namespace and missing tool tier are rejected
+00:00 +4: All tests passed!
+axioma_module_api: SUCCESS
+--------------------------------------------------------------------------------
+axioma_plugins:
+00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+00:00 +2: test/unit/plugins_test.dart: strict schema rejects root and nested unknowns and freezes input
+00:00 +3: test/unit/plugins_test.dart: deny-by-default on every capability; abilities derive from declarations
+00:00 +4: test/unit/plugins_test.dart: compiled startup continues after incompatible lane, before schema parsing
+00:00 +5: test/unit/plugins_test.dart: host uses only current product range; profile and flags disable
+00:00 +6: test/unit/plugins_test.dart: concurrent duplicate load and unload serialize across durable read
+00:00 +7: test/unit/plugins_test.dart: missing and undeclared handlers fail before any registration
+00:00 +8: test/unit/plugins_test.dart: unload removes commands, subscriptions, routes and tools; reload succeeds
+00:00 +9: test/unit/plugins_test.dart: partial registration failure rolls back and permits retry
+00:00 +10: test/unit/plugins_test.dart: contribution collision preserves existing owner and unload isolation
+00:00 +11: test/unit/plugins_test.dart: MCP alias cannot bypass the declared tool namespace
+00:00 +12: test/unit/plugins_test.dart: failed rollback keeps owner, cleans other targets and retries unload
+00:00 +13: test/unit/plugins_test.dart: canonical YAML transport and field values are validated
+00:00 +14: test/unit/plugins_test.dart: undeclared MCP tool and mismatched command permission reject activation
+00:00 +15: All tests passed!
+axioma_plugins: SUCCESS
+--------------------------------------------------------------------------------
+axioma_utils:
+00:00 +0: loading test/property/money_arithmetic_test.dart
+00:00 +0: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +1: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +2: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +3: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +4: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +5: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +6: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +7: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +8: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +9: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +10: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +11: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +12: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +13: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +14: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +15: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +16: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +17: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +18: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +19: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +20: test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +21: test/property/ulid_roundtrip_test.dart: U1–U2: byte/string roundtrip and lowercase (2000 cases)
+00:00 +22: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +23: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +24: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +25: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +26: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +27: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +28: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +29: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+00:00 +30: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+00:00 +31: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+00:00 +32: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+00:00 +33: test/property/money_arithmetic_test.dart: M7: int64 overflow preserves exact diagnostics
+00:00 +34: test/property/money_arithmetic_test.dart: M8: all six modes on the normative signed golden table
+00:00 +35: test/property/money_arithmetic_test.dart: M9: rate roundtrip, precision rejection and overflow (2000 cases)
+00:00 +36: All tests passed!
+axioma_utils: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test
+     └> FAILED (in 1 packages)
+        └> axioma_authz (with exit code 1)

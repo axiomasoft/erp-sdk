@@ -1,0 +1,48 @@
+{
+  "adapter_attestation": null,
+  "commit_sha": "8756b253af6ca2e734e96f4130fb8103317e52a4",
+  "continuity": {
+    "evidence": [
+      "decision:plans/ERP-IMPL/decisions/D58-finance-content-snapshot-boundary.md",
+      "checkpoint:plans/ERP-IMPL/findings/P7.1-decision-pending.md"
+    ],
+    "outcome": "waiting-owner",
+    "reason": "owner-wait",
+    "runnable": false,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:76dc99f66f5af367d12b597a18b923e7bc3449cfcbf2283d298e0ba36ea90023",
+    "plan": "sha256:6f267d0240bd08de58bd2e5076c94093b2e21846b3d7fc0337fcc88b0d9cc36e",
+    "state": null
+  },
+  "journal": null,
+  "next_exact": "wait-owner: принять D58 и продолжить P7.1 в том же durable run.",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "D58: existing tax content reader requires outermost read-only snapshot;",
+    "remaining": "Решение D58; затем продолжить run `29fff06dbff0428b5e45eb04c25f3912396e35f2cb72a7770941578b327e3035`."
+  },
+  "recommendation": "**Next:** wait-owner: принять D58 и продолжить P7.1 в том же durable run.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo P7.1 |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | waiting-owner |\n| Суть | Решить границу content snapshot → Ledger write transaction; D58 proposed. |\n\n```session-continuity-decision/v1\n{\n  \"schema_version\": \"session-continuity-decision/v1\",\n  \"outcome\": \"waiting-owner\",\n  \"reason\": \"owner-wait\",\n  \"evidence\": [\"decision:plans/ERP-IMPL/decisions/D58-finance-content-snapshot-boundary.md\", \"checkpoint:plans/ERP-IMPL/findings/P7.1-decision-pending.md\"],\n  \"runnable\": false\n}\n```",
+  "route": {
+    "batch": "solo P7.1",
+    "command": null,
+    "context": "waiting-owner",
+    "continuity": {
+      "evidence": [
+        "decision:plans/ERP-IMPL/decisions/D58-finance-content-snapshot-boundary.md",
+        "checkpoint:plans/ERP-IMPL/findings/P7.1-decision-pending.md"
+      ],
+      "outcome": "waiting-owner",
+      "reason": "owner-wait",
+      "runnable": false,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-sol",
+    "thinking": "high"
+  },
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "status": "handoff-persisted",
+  "subject": "P7.1"
+}

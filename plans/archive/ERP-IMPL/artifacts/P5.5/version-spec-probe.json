@@ -1,0 +1,12 @@
+{
+  "before": {
+    "org": 10,
+    "subject": 1
+  },
+  "after": {
+    "org": 10,
+    "subject": 2
+  },
+  "max_cache_hit_after_revoke": true,
+  "pair_cache_hit_after_revoke": false
+}

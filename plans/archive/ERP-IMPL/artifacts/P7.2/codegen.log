@@ -1,0 +1,30 @@
+$ melos exec
+  └> dart run build_runner build
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_contracts:
+  1s compiling builders/aot
+  2s compiling builders/aot
+  3s compiling builders/aot
+  4s compiling builders/aot
+  5s compiling builders/aot
+  6s compiling builders/aot
+  7s compiling builders/aot
+  8s compiling builders/aot
+  9s compiling builders/aot
+  10s compiling builders/aot
+  11s compiling builders/aot
+  12s compiling builders/aot
+  13s compiling builders/aot
+  14s compiling builders/aot
+  0s freezed on 33 inputs; lib/axioma_contracts.dart
+W SDK language version 3.13.0 is newer than `analyzer` language version 3.12.0. Run `flutter packages upgrade`.
+  0s freezed on 33 inputs: 33 no-op
+  Built with build_runner/aot in 14s; wrote 0 outputs.
+axioma_contracts: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart run build_runner build
+     └> SUCCESS

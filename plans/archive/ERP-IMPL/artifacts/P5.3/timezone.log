@@ -1,0 +1,4 @@
+00:00 +0: loading packages/axioma_data/test/temporal/temporal_test.dart
+00:00 +0: sqlite frozen/backward clock; asOf ordering and calendar components
+00:00 +1: pg frozen/backward clock; asOf ordering and calendar components
+00:00 +2: All tests passed!

@@ -1,0 +1,27 @@
+diff --git a/packages/axioma_assistant/lib/axioma_assistant.dart b/packages/axioma_assistant/lib/axioma_assistant.dart
+index 21204eb..e3a007e 100644
+--- a/packages/axioma_assistant/lib/axioma_assistant.dart
++++ b/packages/axioma_assistant/lib/axioma_assistant.dart
+@@ -1,5 +1,4 @@
+ /// axioma_assistant — AI-ассистент (text/voice, провайдер-агностично).
+-///
+-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
+-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
+ library;
++
++export 'src/llm_provider.dart';
+diff --git a/packages/axioma_mcp/lib/axioma_mcp.dart b/packages/axioma_mcp/lib/axioma_mcp.dart
+index 69f60da..d8991b7 100644
+--- a/packages/axioma_mcp/lib/axioma_mcp.dart
++++ b/packages/axioma_mcp/lib/axioma_mcp.dart
+@@ -1,5 +1,7 @@
+ /// axioma_mcp — MCP tool-calling слой.
+-///
+-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
+-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
+ library;
++
++export 'src/axioma_mcp_server.dart';
++export 'src/axioma_tool.dart';
++export 'src/human_initiator.dart';
++export 'src/tool_tier.dart';

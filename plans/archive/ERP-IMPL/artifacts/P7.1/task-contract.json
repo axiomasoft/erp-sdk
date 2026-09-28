@@ -1,0 +1,396 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p7-1",
+  "version": {
+    "revision": 1,
+    "content_hash": "6ff8c04acd0dc70766788001b76d1ea65669bb75c5a0c1c9e1d48c0500705dec",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Реализовать финансовый критпуть F1–F8 и контракты/парсер regcontent; связать настоящий Ledger с tax P6 и закрыть отложенные PT-14/PT-15. RAG:— (код и замороженный канон; источники в dossier).",
+    "non_goals": [
+      "UI, sync transport, производственный .atcp, TUF verification/apply implementation (P7.6), FX revaluation v1.1, продуктовые счета/биллинг, правка AiFina Database_Schema. Нет изменения налоговых формул, factsSnapshot v1 или десятипольного trace hash."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "immutable multi-leg journal, temporal accounts, post/postSimple/full reversal, FX conversion и unsupported FxRevaluation, period close/reopen, audit, balance projection",
+      "source_ref": "phases/P7.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "facts assembler/VatCalculator",
+      "source_ref": "phases/P7.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "classified journal source для D55",
+      "source_ref": "phases/P7.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "additive exact emissions в tax",
+      "source_ref": "phases/P7.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "fixed-shape finance storage в data",
+      "source_ref": "phases/P7.md:5"
+    },
+    {
+      "id": "M6",
+      "requirement": "RC1–RC3 parser/validation/service contracts/schema",
+      "source_ref": "phases/P7.md:5"
+    },
+    {
+      "id": "M7",
+      "requirement": "SQLite/PG и property integration.",
+      "source_ref": "phases/P7.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "UI, sync transport, производственный .atcp, TUF verification/apply implementation (P7.6), FX revaluation v1.1, продуктовые счета/биллинг, правка AiFina Database_Schema. Нет изменения налоговых формул, factsSnapshot v1 или десятипольного trace hash.",
+      "source_ref": "phases/P7.md:6"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "работающие finance и RC1–RC3, ADR-106, finance-ledger contract, tests; `plans/ERP-IMPL/artifacts/P7.1/validation.json` с проверками обоих диалектов и PT-14/PT-15, finding со статусом AiFina schema «требует обновления». Ни один GREEN не обозначает готовность regulatory production content.",
+        "scope": "public",
+        "check": "Из корня репозитория выполнить команды ниже; все должны завершиться exit 0. PG обязателен, skip не GREEN.\n\n```bash\ndart run melos exec -c 1 --scope=axioma_finance -- dart test\ndart run melos exec -c 1 --scope=axioma_regcontent -- dart test\ndart run melos exec -c 1 --scope=axioma_data -- dart test test/finance\ndart run melos exec -c 1 --scope=axioma_tax -- dart test\ndart run melos run analyze --no-select\ndart run melos run deps:check --no-select\ndart format --output=none --set-exit-if-changed packages/axioma_finance packages/axioma_regcontent packages/axioma_data packages/axioma_tax\n```\n\nНовые тесты finance/data: fresh schema + forward migration; rollback после каждой\nграницы post; foreign-org references/read; denied trusted port; duplicate same/different\npayload и конкурентный post; crash before/after commit; delayed commit order;\npost против concurrent close; soft override/no reason/denied/hard reopen;\naccount boundaries/supersede; multi-currency base balance; exact reversal;\nsource: полнота, пустой вклад и неизвестная версия; mixed effective dates/годовые buckets;\ncatch-up/rebuild/restart; stale facts при ретро-вставке; replay из сохранённого\nsnapshot после изменения контента. PT-14/PT-15 — настоящие Ledger/reversal на\nSQLite и PG, >=500 воспроизводимых cases с shrinking, seed=710017.\nRC: good fixture и каждый reject-класс §3, отсутствие writes/verify claim.\nПорча суммы/пропуск source group должны делать соответствующий тест красным.",
+        "evidence_ref": "E10"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P7/P7.1.md:P7.1",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "task:plan-run ERP-IMPL P7.1",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "actual": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/ERP-IMPL/research/P7-design.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/ERP-IMPL/research/P7-design.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/erp/02_Codebase_Architecture.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "docs/adr/ADR-104.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E8",
+      "path": "packages/axioma_tax/lib/src/domain/calculate.dart",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E9",
+      "path": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E10",
+      "path": "Из корня репозитория выполнить команды ниже; все должны завершиться exit 0. PG обязателен, skip не GREEN.\n\n```bash\ndart run melos exec -c 1 --scope=axioma_finance -- dart test\ndart run melos exec -c 1 --scope=axioma_regcontent -- dart test\ndart run melos exec -c 1 --scope=axioma_data -- dart test test/finance\ndart run melos exec -c 1 --scope=axioma_tax -- dart test\ndart run melos run analyze --no-select\ndart run melos run deps:check --no-select\ndart format --output=none --set-exit-if-changed packages/axioma_finance packages/axioma_regcontent packages/axioma_data packages/axioma_tax\n```\n\nНовые тесты finance/data: fresh schema + forward migration; rollback после каждой\nграницы post; foreign-org references/read; denied trusted port; duplicate same/different\npayload и конкурентный post; crash before/after commit; delayed commit order;\npost против concurrent close; soft override/no reason/denied/hard reopen;\naccount boundaries/supersede; multi-currency base balance; exact reversal;\nsource: полнота, пустой вклад и неизвестная версия; mixed effective dates/годовые buckets;\ncatch-up/rebuild/restart; stale facts при ретро-вставке; replay из сохранённого\nsnapshot после изменения контента. PT-14/PT-15 — настоящие Ledger/reversal на\nSQLite и PG, >=500 воспроизводимых cases с shrinking, seed=710017.\nRC: good fixture и каждый reject-класс §3, отсутствие writes/verify claim.\nПорча суммы/пропуск source group должны делать соответствующий тест красным.",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/ERP-IMPL/research/P7-design.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/P7-design.md",
+        "normalized": "plans/ERP-IMPL/research/P7-design.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/research/P7-design-rag.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/P7-design-rag.md",
+        "normalized": "plans/ERP-IMPL/research/P7-design-rag.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+        "normalized": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "normalized": "plans/ERP-IMPL/decisions/D54-tax-calculation-prerequisites.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D55-payer-state-storage-port.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D55-payer-state-storage-port.md",
+        "normalized": "plans/ERP-IMPL/decisions/D55-payer-state-storage-port.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "normalized": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/P6.4-completion.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/P6.4-completion.md",
+        "normalized": "plans/ERP-IMPL/findings/P6.4-completion.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/phases/P2/P2.5.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/phases/P2/P2.5.md",
+        "normalized": "plans/ERP-IMPL/phases/P2/P2.5.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/research/P7-design.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/P7-design.md",
+        "normalized": "plans/ERP-IMPL/research/P7-design.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+        "normalized": "plans/ERP-IMPL/artifacts/P7-design/examples.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "normalized": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/02_Codebase_Architecture.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/02_Codebase_Architecture.md",
+        "normalized": "plans/erp/02_Codebase_Architecture.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "docs/adr/ADR-104.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "docs/adr/ADR-104.md",
+        "normalized": "docs/adr/ADR-104.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "docs/adr/ADR-105.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "docs/adr/ADR-105.md",
+        "normalized": "docs/adr/ADR-105.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+        "kind": "committed",
+        "producer": null,
+        "original": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+        "normalized": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "packages/axioma_data/lib/src/projections/projection_builder.dart",
+        "kind": "committed",
+        "producer": null,
+        "original": "packages/axioma_data/lib/src/projections/projection_builder.dart",
+        "normalized": "packages/axioma_data/lib/src/projections/projection_builder.dart",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "packages/axioma_tax/lib/src/domain/calculate.dart",
+        "kind": "committed",
+        "producer": null,
+        "original": "packages/axioma_tax/lib/src/domain/calculate.dart",
+        "normalized": "packages/axioma_tax/lib/src/domain/calculate.dart",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart",
+        "kind": "committed",
+        "producer": null,
+        "original": "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart",
+        "normalized": "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "normalized": "plans/ERP-IMPL/research/31-P6-tax-deep.md",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P7.1",
+      "codex": "$ task:plan-exec ERP-IMPL P7.1"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P7.1",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6",
+      "E7",
+      "E8",
+      "E9"
+    ],
+    "carrier": "task:plan-run ERP-IMPL P7.1"
+  }
+}

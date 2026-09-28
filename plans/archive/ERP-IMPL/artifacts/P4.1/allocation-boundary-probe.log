@@ -1,0 +1,5 @@
+min.amount.abs() = -9223372036854775808
+BigInt.from(min.abs()) = -9223372036854775808
+BigInt.from(min).abs() = 9223372036854775808
+sum([max,max]) in int = -2
+sum([max,max]) in BigInt = 18446744073709551614

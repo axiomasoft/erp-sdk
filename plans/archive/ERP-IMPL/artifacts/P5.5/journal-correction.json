@@ -1,0 +1,9 @@
+{
+  "kind": "own-duplicate-status-correction",
+  "line": 128,
+  "original_sha256": "f24551465d433ee1cd352e200811384d036a7a21364afdb2cd83f14acbe979d6",
+  "original_carrier": "duplicate-resume-original.jsonl",
+  "old_result": "in-progress",
+  "new_result": "no-op",
+  "reason": "Only the provider-attested route-bound event starts this run. The subsequent owner-acceptance acknowledgement was accidentally labeled as a start. Official recovery resumed the same run; no history or route guard was disabled. Foreign journal entries are byte-identical."
+}

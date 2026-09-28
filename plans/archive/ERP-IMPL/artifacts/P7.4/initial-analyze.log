@@ -1,0 +1,36 @@
+Analyzing sync, lib, lib...
+
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:8:23 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:8:35 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:8:50 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:30:18 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:92:11 - Constructor declarations should be before non-constructor declarations. Try moving the constructor declaration before all other members. - sort_constructors_first
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:94:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:95:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - contracts/axioma_contracts/lib/src/sync/sync.dart:133:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/axioma_data.dart:7:5 - Sort combinator names alphabetically. Try sorting the combinator names alphabetically. - combinators_ordering
+   info - packages/axioma_data/lib/src/repositories/sync.dart:24:13 - Missing whitespace between adjacent strings. Try adding whitespace between the strings. - missing_whitespace_between_adjacent_strings
+   info - packages/axioma_data/lib/src/repositories/sync.dart:40:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/lib/src/repositories/sync.dart:44:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:101:68 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:103:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:111:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:125:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:146:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:150:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:156:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:171:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:172:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:182:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:185:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:194:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:207:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:220:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:231:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/schema.dart:17:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/schema.dart:20:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/schema.dart:22:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/schema.dart:27:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_sync/lib/src/schema.dart:34:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+
+32 issues found.

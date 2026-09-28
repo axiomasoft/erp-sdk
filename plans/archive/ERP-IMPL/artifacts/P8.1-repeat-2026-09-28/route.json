@@ -1,0 +1,11 @@
+{
+  "model_class": "implementation",
+  "effort": "high",
+  "source": "provider-thread-state",
+  "ts": "2026-09-28T13:52:12Z",
+  "model": "gpt-6-sol",
+  "thread_id": "01a0e821-0d22-7a61-936e-154ad1e9ae5b",
+  "source_version": "codex-turn-context-v1",
+  "cwd": "/home/vostrikov/projects/packages/erp-sdk",
+  "invocation": "$ task:plan-run ERP-IMPL P8.1"
+}

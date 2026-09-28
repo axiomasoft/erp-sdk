@@ -1,0 +1,28 @@
+{
+  "item": "P3.2",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "d00cadc016f9f2fcb1668414ebb47809ce54b8fb00c9867eb1068f99a1204c89",
+    "head": "68c178dd3e6a25f81b5abe0f66746c946999cf67",
+    "tree": "966a0e78892872cc505f5b191aaa9910effd9a37e896e83a7d8dad4c41e6c119",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E6",
+      "command": "`docs/contracts/test-perf-strategy.md` существует; покрывает 6 секций (уровни×модуль / coverage-policy / mock-vs-real / нагрузочная методика / volume-model / паритет-ловушки); матрица включает все 21 пакет; `test -f plans/ERP-IMPL/findings/P2-volume-model.md` → файл существует (иначе предусловие не выполнено — item не закрывается), и volume-model документа с ним согласована; нагрузочная дисциплина ссылается на harness SP-17; в секции паритет-ловушек — ровно 13 строк, каждая с назначенным уровнем теста и владельцем-пакетом.",
+      "contract_sha256": "75b5fea527062ae225ab024a8dc150d34a721615b9cfeb20b47f61da626a3a00",
+      "spec_sha256": "d00cadc016f9f2fcb1668414ebb47809ce54b8fb00c9867eb1068f99a1204c89",
+      "head": "68c178dd3e6a25f81b5abe0f66746c946999cf67",
+      "tree": "966a0e78892872cc505f5b191aaa9910effd9a37e896e83a7d8dad4c41e6c119",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-25T03:28:29Z"
+    }
+  ],
+  "pre_mutation": "allow",
+  "pre_final": "allow",
+  "product_commit": "68c178d",
+  "manual_review": "Шесть секций и 21 пакет; 13 ловушек с уровнем и владельцем; таблица объёмов сверена с P2-volume-model; методика и CLI SP-17 связаны. plan-lint: 0 ошибок, 0 предупреждений."
+}

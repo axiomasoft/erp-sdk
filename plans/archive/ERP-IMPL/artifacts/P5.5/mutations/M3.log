@@ -1,0 +1,18 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/rls/rls_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:02 +0 -1: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata [E]
+  Expected: <0>
+    Actual: <1>
+  
+  package:matcher              expect
+  test/rls/rls_test.dart 74:7  main.<fn>
+  
+00:02 +0 -1: (tearDownAll)
+00:03 +0 -1: Some tests failed.
+
+Failing tests:
+  test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

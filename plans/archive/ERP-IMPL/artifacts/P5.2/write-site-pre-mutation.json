@@ -1,0 +1,53 @@
+{
+  "pre_mutation": null,
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/erp/02_Codebase_Architecture.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/erp/02_Codebase_Architecture.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/erp/01_Data_Model_and_Tax_Engine.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/ERP-IMPL/findings/RAG-P2-pg-parity.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/ERP-IMPL/findings/RAG-P2-sp16-i18n.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "plans/ERP-IMPL/phases/P2/P2.2.state.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "plans/ERP-IMPL/open-questions.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E8",
+      "path": "`dart run melos run analyze` → 0 issues; `docker compose -f packages/axioma_data/test/docker-compose.yaml up -d` затем `dart run melos run test --scope=axioma_data` → зелено на обоих диалектах (в выводе видны обе ветки харнесса); `grep -rn \"if (dialect\\|dialect ==\" packages/axioma_data/lib --include=*.dart | grep -v \"/dialect/\"` → пусто; `grep -rn \"dateTime()\" packages/axioma_data/lib/src/schema` → пусто либо обосновано в Completion Notes (SQLite-only таблицы); `grep -rn \"package:drift\" packages/*/lib --include=*.dart | grep -v axioma_data` → пусто (Drift не течёт наружу).",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ]
+}

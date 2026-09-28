@@ -1,0 +1,16 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/temporal/property_non_overlap_test.dart
+00:00 +0: sqlite S1-S8 500 sequences seed 260953
+sqlite sequences=100 seed=260953
+sqlite sequences=200 seed=260953
+sqlite sequences=300 seed=260953
+sqlite sequences=400 seed=260953
+sqlite sequences=500 seed=260953
+
+01:52 +1: pg S1-S8 500 sequences seed 260953
+pg sequences=100 seed=260953
+pg sequences=200 seed=260953
+pg sequences=300 seed=260953
+pg sequences=400 seed=260953
+pg sequences=500 seed=260953
+
+05:00 +2: All tests passed!

@@ -1,0 +1,17 @@
+{
+  "method": "codex plugin add task@swissknifeman",
+  "version": "0.25.1",
+  "root": "/home/vostrikov/.codex/plugins/cache/swissknifeman/task/0.25.1",
+  "commit": "aa7aea5eca3974779f8b4d72b11346016567e5de",
+  "source_matches": {
+    "lib/task/plan_repeat.py": "c2bccb7a93fff418aea3ae8dd39dcddc8bcd9d56184fd934356ca1821d8d97f9",
+    "lib/task/plan_work.py": "8441839106a7473121e01a16d315a2a83e054c9428e653c3f73df577220b4dc6",
+    "lib/task/plan_recovery.py": "4d7bca8c23b456701c5013950ecb297b2da1cd131946c851e99c50760a23d8e0",
+    "lib/task/plan_delivery.py": "d48e74d5a2e6318febdd405e09ce260e5f1106e36b32044628ba36bdbac4cfdb",
+    "lib/task/task_contract.py": "38d38481fb02dcc9559aa7f698f9b89a22084769a1e200b9b4abe8703fe95332",
+    "lib/task/plan_lint_checks/engine.py": "b7880eac209e1ac289310cfa52623a63379ac5ea35b6d5c5abd098c91ab5540c",
+    "lib/task/plan_status.py": "9143197c6822c56dd104528166ef8e0c9d7aad0372c2b7858fd57dd3b52b9993"
+  },
+  "tests": "1236 PASS, 1 skipped; conflicts 0; projections no-op",
+  "foreign_file_preserved": "roadmap/2026.09.26-memory-retention-and-write-policy.md"
+}

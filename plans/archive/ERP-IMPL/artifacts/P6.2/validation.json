@@ -1,0 +1,80 @@
+{
+  "item": "P6.2",
+  "commit": "a6aefbec4f971c3a8a3d35394f36944f85a89d41",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "136bb131924a4842923ed913e77cea7b38370da40f4659d6d4c8994ae4e2f478",
+    "head": "a6aefbec4f971c3a8a3d35394f36944f85a89d41",
+    "tree": "59d75df7ae055c67b6600abfe8ccce4979fd3396a965ca8a60c95a3b465882fd",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E7",
+      "command": "`dart run melos run test --scope=axioma_tax` → зелено (группы `calculate`, `schedule_eval`, `trace`); `grep -rnE \"DateTime\\.now\\(\\)|Random\\(|package:drift\" packages/axioma_tax/lib/src/domain` → пусто; тест детерминизма `traceHash` гоняет ≥200 наборов с фиксированным seed и сравнивает хэши двух вызовов; `dart test packages/axioma_tax/test/unit/trace_test.dart` дважды подряд → идентичный вывод.",
+      "contract_sha256": "3ebaae714d8edb318d5de88d149f5755e6ad9eb88a00028c599113d5f116fcc7",
+      "spec_sha256": "136bb131924a4842923ed913e77cea7b38370da40f4659d6d4c8994ae4e2f478",
+      "head": "a6aefbec4f971c3a8a3d35394f36944f85a89d41",
+      "tree": "59d75df7ae055c67b6600abfe8ccce4979fd3396a965ca8a60c95a3b465882fd",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-27T06:48:10Z"
+    }
+  ],
+  "gates": {
+    "pre_mutation": "allow",
+    "pre_final": "allow",
+    "reason_codes": {
+      "pre_mutation": null,
+      "pre_final": null
+    },
+    "content_hash": "3ebaae714d8edb318d5de88d149f5755e6ad9eb88a00028c599113d5f116fcc7"
+  },
+  "checks": {
+    "tax_unit": "56 PASS",
+    "tax_full": "71 PASS including 15 SQLite/PG integration cases",
+    "data_full": "101 PASS including 500 temporal sequences per dialect",
+    "workspace_analyze": "PASS; native axioma_lints enabled; no issues",
+    "format": "PASS",
+    "trace_stdout_twice": "byte-identical",
+    "determinism": "500 generated pairs",
+    "schedule_properties": "500 generated sets across 3 schedule kinds",
+    "boundaries": {
+      "domain_external": [],
+      "numeric_double": [],
+      "unauthorized_rounding": []
+    },
+    "review": "review.md"
+  },
+  "product_sha256": {
+    "docs/adr/ADR-104.md": "4fb04e0cc28b722c2d7d14fefb49f64fa46f5a82e1de47acb1a21b48b3e30b86",
+    "packages/axioma_data/lib/axioma_data.dart": "c60e8fdb53b8e576bbb96a10c3c266ee294b6d6ca29a3c8c69d59f65350d95e2",
+    "packages/axioma_data/lib/src/db/axioma_database.dart": "0c061e163910c8173dd338d0adbdfdcd75a37d218e183b8712a511d817b395f4",
+    "packages/axioma_data/lib/src/repositories/tax_calculations.dart": "2a3272a9293a75513e00185be6c6d3a1b85409203ff082f0dec3cffe72bb9789",
+    "packages/axioma_data/lib/src/tenancy/org_data_access.dart": "79573e8220a6793833f18850238910109014b3710842998558584e982f11758f",
+    "packages/axioma_tax/lib/axioma_tax.dart": "5258fbf51d63b4e60bf7cc87fa6694d41528b123bea2d253fd1dc7284c610c89",
+    "packages/axioma_tax/lib/src/application/tax_rule_resolver.dart": "e77996508f94ecb7b7cdecea1d8909bb330ca74abbd5055fb416c9317f608e43",
+    "packages/axioma_tax/lib/src/domain/calculate.dart": "2ec45233235561b57538446c0da5b9d194e36f99d02a35d104cb606f51b8229c",
+    "packages/axioma_tax/lib/src/domain/facts.dart": "e1a8662931fd094e5818c4f70c4cd00e1daecff37ba136033dff6c64917bf07f",
+    "packages/axioma_tax/lib/src/domain/model/ruleset.dart": "ddce999d19c3d4c40e385ff9fc343b5a83344897089f86df4b2447487c478733",
+    "packages/axioma_tax/lib/src/domain/rounding.dart": "b52d0065dc0090ea7a3594405f296a719fa9477be644c1147d597f13bf95ff04",
+    "packages/axioma_tax/lib/src/domain/schedule_eval.dart": "bbde28f3c5981ec7179cc30d396ef834bb66350f6e0545d121032cb9ee75a55c",
+    "packages/axioma_tax/lib/src/domain/trace.dart": "f44564f76556221b185d133c456dedb901c12b4a9643e2420fe5e28640baff8a",
+    "packages/axioma_tax/lib/src/infrastructure/repositories/tax_calculation_repository.dart": "2ad264cfeafd61f3efd29c3dd08c4619ed1a3aec24ffcd70a3d6bdaa9778a0e0",
+    "packages/axioma_tax/pubspec.yaml": "853d8c24fb4c4cbd149619657573f0a3cad8001dd61b34b55e4818d39e765edb",
+    "packages/axioma_tax/test/support/calculation.dart": "cc846bc8626048dc1518d89405b07e151194a90afc79bd8da55cfb0a4c347167",
+    "packages/axioma_tax/test/support/domain.dart": "5c2141fba34d4fa5b6fa44d6b1945b9cdab6c3c29eb89f6b784cf659d862f469",
+    "packages/axioma_tax/test/support/storage.dart": "23497441b9623161857f0964ddea8f95a256a0ec8f7bad1717b85edaac994944",
+    "packages/axioma_tax/test/unit/calculate_test.dart": "9737a42f0c6a6e842b4a0ad6c920c74ab18d2b414b9246eb3f5122052e18985e",
+    "packages/axioma_tax/test/unit/calculation_storage_test.dart": "52ba3da1df455606f0e41cf100f440520bd38e906957fcb935a65b715440d5fa",
+    "packages/axioma_tax/test/unit/rounding_test.dart": "491e975cb073502f59fe2e532daa7e6b775d36eafa75e84d0c33cc85b26e59c6",
+    "packages/axioma_tax/test/unit/schedule_eval_test.dart": "6cbdf4d07675af41e69278d07714341e2d8c9798d25d9165300a7c19876300e9",
+    "packages/axioma_tax/test/unit/trace_test.dart": "d31aca2c8367cbf14c92c5401819702c4f58f62765ec5aaa7c6723d9745f3e50"
+  },
+  "limits": [
+    "Exact raw accumulator projection/storage and rebuild are P6.3.",
+    "Full golden lane and production tax content are outside P6.2.",
+    "Compound and empty-document semantics are explicitly fixed by D54/ADR-104."
+  ]
+}

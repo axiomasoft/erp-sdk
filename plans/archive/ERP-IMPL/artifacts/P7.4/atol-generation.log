@@ -1,0 +1,12 @@
+Resolving dependencies...
+Downloading packages...
+  cli_util 0.4.2 (0.6.0 available)
+  ffigen 20.1.1 (22.0.0 available)
+  package_config 2.2.0 (3.0.0 available)
+Got dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `dart pub outdated` for more information.
+[INFO]   : Running in Directory: '/home/vostrikov/projects/packages/erp-sdk/packages/axioma_fiscal/tool/bindings_generator'
+[INFO]   : Input Headers: [file:///home/vostrikov/soft/atol-sdk-10.10.9.0/10.10.9.0/include/libfptr10.h]
+[INFO]   : Finished, Bindings generated in /tmp/axioma-atol-hf4mhhxq/bindings.g.dart
+Generated /home/vostrikov/projects/packages/erp-sdk/packages/axioma_fiscal/lib/src/adapters/ru_ffd/drivers/atol/bindings.g.dart; native ABI and hardware checks remain pending.

@@ -1,0 +1,25 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/reporting/reporting_test.dart
+00:00 +0: reporting SQLite mask in SELECT; audit and revocation gates
+00:00 +0 -1: reporting SQLite mask in SELECT; audit and revocation gates [E]
+  Expected: not contains '"amount"'
+    Actual: 'SELECT COALESCE(SUM(t0."amount"), 0) AS v0'
+  
+  package:matcher                            expect
+  test/reporting/reporting_test.dart 165:11  main.<fn>.<fn>
+  
+00:00 +0 -1: reporting PG mask in SELECT; audit and revocation gates
+00:01 +0 -2: reporting PG mask in SELECT; audit and revocation gates [E]
+  Expected: not contains '"amount"'
+    Actual: 'SELECT COALESCE(SUM(t0."amount"), 0) AS v0'
+  
+  package:matcher                            expect
+  test/reporting/reporting_test.dart 165:11  main.<fn>.<fn>
+  
+00:01 +0 -2: Some tests failed.
+
+Failing tests:
+  test/reporting/reporting_test.dart: reporting PG mask in SELECT; audit and revocation gates
+  test/reporting/reporting_test.dart: reporting SQLite mask in SELECT; audit and revocation gates
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

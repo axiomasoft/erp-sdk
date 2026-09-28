@@ -1,0 +1,7 @@
+Resolving dependencies...
+Because drift_dev >=2.34.6 depends on analyzer >=13.0.0 <15.0.0 and custom_lint >=0.8.1 depends on analyzer ^8.0.0, drift_dev >=2.34.6 is incompatible with custom_lint >=0.8.1.
+So, because p81_custom_drift depends on both custom_lint 0.8.1 and drift_dev 2.35.0, version solving failed.
+
+
+You can try the following suggestion to make the pubspec resolve:
+* Consider downgrading your constraint on drift_dev: dart pub add dev:drift_dev:^2.31.0

@@ -1,0 +1,25 @@
+Analyzing lib, sync.dart...
+
+  error - packages/axioma_assistant/lib/axioma_assistant.dart:1:1 - Pubspec dependency is outside the approved SDK graph. - axioma_dep_matrix
+   info - packages/axioma_assistant/lib/src/providers/async_provider.dart:199:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_assistant/lib/src/providers/async_provider.dart:205:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_assistant/lib/src/queue/pending_actions.dart:4:8 - The import of 'package:axioma_contracts/axioma_contracts.dart' is unnecessary because all of the used elements are also provided by the import of 'package:axioma_utils/axioma_utils.dart'. Try removing the import directive. - unnecessary_import
+   info - packages/axioma_assistant/lib/src/queue/pending_actions.dart:45:40 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_assistant/lib/src/queue/pending_actions.dart:119:52 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:27:13 - Missing whitespace between adjacent strings. Try adding whitespace between the strings. - missing_whitespace_between_adjacent_strings
+   info - packages/axioma_data/lib/src/repositories/sync.dart:50:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/lib/src/repositories/sync.dart:126:11 - Unnecessary escape of '''. Try changing the outer quotes to '"'. - avoid_escaping_inner_quotes
+   info - packages/axioma_data/lib/src/repositories/sync.dart:164:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:199:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:229:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:249:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:286:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:318:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:597:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/lib/src/repositories/sync.dart:611:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:617:9 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:731:59 - Missing an 'await' for the 'Future' computed by this expression. Try adding an 'await' or wrapping the expression with 'unawaited'. - unawaited_futures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:743:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/lib/src/repositories/sync.dart:749:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+
+21 issues found.

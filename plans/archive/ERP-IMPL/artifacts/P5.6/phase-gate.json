@@ -1,0 +1,77 @@
+{
+  "policy": {
+    "action": "direct-close",
+    "audit_required": false,
+    "close_allowed": true,
+    "code": "PHASE_DIRECT_CLOSE_ASSURED",
+    "reasons": [
+      "green-acceptance-no-approved-audit"
+    ],
+    "assurance": {
+      "schema_version": "phase-assurance/implicit-v1",
+      "impact": "isolated",
+      "integration_seams": [],
+      "live_or_irreversible": false,
+      "audit_intent": "direct-close-eligible",
+      "rationale": "implicit isolated/reversible default"
+    },
+    "impact": null,
+    "audit_admission": {
+      "allowed": false,
+      "code": "AUDIT_CONSENT_MISSING",
+      "record": null
+    },
+    "diagnostics": [],
+    "next_kind": "close",
+    "next_exact": "close: task:plan-close ERP-IMPL P5",
+    "effective_review": "full",
+    "routing_reviews": {
+      "P5.1": "light",
+      "P5.2": "full",
+      "P5.3": "full",
+      "P5.4": "light",
+      "P5.5": "full",
+      "P5.6": "full"
+    }
+  },
+  "gate": {
+    "allow": true,
+    "code": "allow",
+    "journal_line": null,
+    "audit_policy": {
+      "action": "direct-close",
+      "audit_required": false,
+      "close_allowed": true,
+      "code": "PHASE_DIRECT_CLOSE_ASSURED",
+      "reasons": [
+        "green-acceptance-no-approved-audit"
+      ],
+      "assurance": {
+        "schema_version": "phase-assurance/implicit-v1",
+        "impact": "isolated",
+        "integration_seams": [],
+        "live_or_irreversible": false,
+        "audit_intent": "direct-close-eligible",
+        "rationale": "implicit isolated/reversible default"
+      },
+      "impact": null,
+      "audit_admission": {
+        "allowed": false,
+        "code": "AUDIT_CONSENT_MISSING",
+        "record": null
+      },
+      "diagnostics": [],
+      "next_kind": "close",
+      "next_exact": "close: task:plan-close ERP-IMPL P5",
+      "effective_review": "full",
+      "routing_reviews": {
+        "P5.1": "light",
+        "P5.2": "full",
+        "P5.3": "full",
+        "P5.4": "light",
+        "P5.5": "full",
+        "P5.6": "full"
+      }
+    }
+  }
+}

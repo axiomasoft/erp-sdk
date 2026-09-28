@@ -1,0 +1,16 @@
+Raw SELECT outside axioma_data (all packages):
+packages/agentools_bridge/lib/src/persistence/drift_event_log.dart:22: 'SELECT 1 FROM at_action_events WHERE action_id = ? AND event_id = ? LIMIT 1',
+packages/agentools_bridge/lib/src/persistence/drift_event_log.dart:88: SELECT * FROM at_action_events
+packages/agentools_bridge/lib/src/persistence/drift_event_log.dart:102: 'SELECT MAX(seq) AS seq FROM at_action_events WHERE action_id = ?',
+packages/agentools_bridge/lib/src/persistence/drift_event_log.dart:114: 'SELECT MAX(seq) AS seq FROM at_action_events WHERE action_id = ?',
+packages/agentools_bridge/lib/src/persistence/drift_event_log.dart:127: SELECT * FROM at_action_events
+packages/agentools_bridge/lib/src/persistence/drift_idempotency_store.dart:106: 'SELECT * FROM at_tool_dedupe WHERE storage_key = ? LIMIT 1',
+packages/agentools_bridge/lib/src/persistence/bridge_database.dart:84: "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'at_schema_migrations'",
+packages/agentools_bridge/lib/src/persistence/bridge_database.dart:89: final row = _db.select('SELECT MAX(version) AS version FROM at_schema_migrations');
+packages/agentools_bridge/lib/src/persistence/drift_session_store.dart:14: 'SELECT * FROM at_action_snapshots WHERE action_id = ? LIMIT 1',
+packages/agentools_bridge/lib/src/persistence/sync_delivery_substitute.dart:26: 'SELECT delivered_at FROM at_sync_delivery WHERE delivery_key = ? LIMIT 1',
+packages/agentools_bridge/lib/src/persistence/sync_delivery_substitute.dart:44: 'SELECT COUNT(*) AS count FROM at_sync_delivery WHERE delivered_at IS NULL',
+packages/agentools_bridge/lib/src/audit/gate_decision_audit_sink.dart:49: 'SELECT event_json FROM at_ai_action_trace WHERE tenant_id = ? ORDER BY id ASC',
+
+SDK core outside axioma_data: 0
+Existing separate integration agentools_bridge is outside root workspace per D35.

@@ -1,0 +1,21 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/pdp_test.dart
+00:00 +0: G7 golden tax.rule.read
+00:00 +0 -1: G7 golden tax.rule.read [E]
+  Expected: 'allow'
+    Actual: 'deny'
+     Which: is different.
+            Expected: allow
+              Actual: deny
+                      ^
+             Differ at offset 0
+  
+  package:matcher          expect
+  test/pdp_test.dart 62:7  main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/pdp_test.dart: G7 golden tax.rule.read
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

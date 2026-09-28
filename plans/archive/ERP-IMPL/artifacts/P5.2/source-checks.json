@@ -1,0 +1,44 @@
+[
+  {
+    "command": "grep -rn \"if (dialect\\|dialect ==\" packages/axioma_data/lib --include=\\*.dart | grep -v \"/dialect/\"",
+    "exit_code": 1,
+    "expected": "no matches (grep exit 1)",
+    "stdout": "",
+    "status": "green"
+  },
+  {
+    "command": "grep -rn \"dateTime()\" packages/axioma_data/lib/src/schema",
+    "exit_code": 1,
+    "expected": "no matches (grep exit 1)",
+    "stdout": "",
+    "status": "green"
+  },
+  {
+    "command": "grep -rn \"package:drift\" packages/*/lib --include=\\*.dart | grep -v axioma_data",
+    "exit_code": 1,
+    "expected": "no matches (grep exit 1)",
+    "stdout": "",
+    "status": "green"
+  },
+  {
+    "command": "dart format --output=none --set-exit-if-changed packages/axioma_data contracts/axioma_contracts/lib/axioma_contracts.dart contracts/axioma_contracts/lib/src/data",
+    "exit_code": 0,
+    "stdout": "Formatted 24 files (0 changed) in 0.05 seconds.\n",
+    "stderr": "",
+    "status": "green"
+  },
+  {
+    "command": "dart run tools/dep_graph_check/bin/dep_graph_check.dart",
+    "exit_code": 0,
+    "stdout": "dep_graph_check: 16 core packages, 5 contracts, dependencies OK\n",
+    "stderr": "",
+    "status": "green"
+  },
+  {
+    "command": "docker compose -f packages/axioma_data/test/docker-compose.yaml up -d",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": " Container axioma_data_parity-postgres-1 Running \n",
+    "status": "green"
+  }
+]

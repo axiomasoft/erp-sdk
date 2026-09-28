@@ -1,0 +1,19 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/rls/rls_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: R1/R2/R8 E1–E3/E5: 40 subjects x 3000 rows, org-wide superset
+00:00 +0 -1: R1/R2/R8 E1–E3/E5: 40 subjects x 3000 rows, org-wide superset [E]
+  Expected: true
+    Actual: <false>
+  seed=41488 subject=u0/o0 row=r8 reason=allow
+  
+  package:matcher               expect
+  test/rls/rls_test.dart 52:13  main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/rls/rls_test.dart: R1/R2/R8 E1–E3/E5: 40 subjects x 3000 rows, org-wide superset
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

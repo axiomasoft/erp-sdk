@@ -1,0 +1,112 @@
+melos run test
+  └> dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
+     └> RUNNING
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_data:
+Running build hooks...Running build hooks...00:00 +0: loading test/ext/migration_test.dart
+00:00 +0: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +1: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +2: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +3: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +4: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +5: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values SQLite
+00:00 +6: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values SQLite
+00:00 +7: test/settings/settings_test.dart: settings SQLite org > sys > default, reset and tenant isolation
+00:00 +8: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+00:00 +9: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+00:00 +10: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+00:00 +11: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+00:00 +12: test/temporal/schema_test.dart: sqlite forward CreateTable upgrade installs temporal guards
+00:00 +13: test/temporal/schema_test.dart: sqlite forward CreateTable upgrade installs temporal guards
+00:00 +14: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +15: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +16: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +17: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +18: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +19: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +20: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +21: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +22: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +23: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +24: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +25: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +26: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +27: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +28: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +29: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +30: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +31: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +32: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +33: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +34: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +35: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +36: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +37: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +38: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +39: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +40: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +41: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +42: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +43: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +44: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +45: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:01 +46: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:01 +47: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +48: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +49: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +50: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +51: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +52: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +53: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:02 +54: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +55: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +56: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +57: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +58: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +59: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +60: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +61: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:03 +61: test/projections/projection_test.dart: projections PG independent PG connections serialize one projection
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:52:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/projections/projection_test.dart:117:24)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:04 +62: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:04 +63: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:04 +64: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+temporal parity sha256=1bf739344ba18ad99d0c41b0758163275bed17ddd358134c4ba82d7c1ca5908e chars=66754
+00:04 +65: test/ext/ext_test.dart: ext PG EXPLAIN uses the deployed ext index over 6000 rows
+00:04 +66: test/projections/projection_test.dart: projections PG organizations and competing builders keep state isolated
+00:04 +67: test/temporal/temporal_test.dart: pg S9 fifty conflicting pairs on independent connections
+00:04 +68: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+00:05 +69: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+00:05 +70: test/unit/parity_test.dart: data parity [postgres] plugin FK and overlapping namespaces fail before any DDL
+00:06 +71: test/unit/parity_test.dart: data parity [postgres] plugin references include columns from earlier revisions
+00:06 +72: test/unit/parity_test.dart: data parity [postgres] application PG profile opens deployed schema without DDL
+00:07 +73: test/unit/parity_test.dart: data parity [postgres] plugin chain is independent, forward-only and protects core DDL
+00:07 +74: All tests passed!
+axioma_data: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> SUCCESS

@@ -1,0 +1,17 @@
+$ melos exec
+  └> dart test test/integration/atol_marking_test.dart
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_fiscal:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/atol_marking_test.dart
+00:00 +0: marking allow: exact single-use proof before fiscal submission
+00:00 +1: marking deny: exact single-use proof before fiscal submission
+00:00 +2: marking missing: exact single-use proof before fiscal submission
+00:00 +3: All tests passed!
+axioma_fiscal: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/integration/atol_marking_test.dart
+     └> SUCCESS

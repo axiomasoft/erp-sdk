@@ -1,0 +1,63 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P4.3",
+  "status": "🟢 Done",
+  "next_exact": "exec-items: task:plan-exec ERP-IMPL P5.1",
+  "recommendation": "**Next:** exec-items: task:plan-exec ERP-IMPL P5.1\n\nP4.3 закрыт GREEN; вместе с ним напрямую закрыта фаза P4 (3/3 items).\nРеализованы command runtime, kernel lifecycle/rollback, Riverpod scopes,\ndeploy profiles, scheduler и exact-byte Ed25519 licensing. Product commit\n`346f4ec`. Workspace analyze, format, dependency graph, 17 core tests и\nsource invariants — PASS. Task `pre_mutation`/`pre_final` — allow.\n\nЗапрошенный scope P4.3 завершён. P5.1 — рекомендация следующего отдельного\nвызова; item готовит `axioma_plugins` с deny-by-default permissions,\nсовместимостью manifest lane и полным unload contributions.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P5.1 |\n| Model | gpt-6-sol |\n| Thinking | medium |\n| Context | continue-root |\n| Суть | P5.1: plugin manifest, registry, activation, permissions и contributions. |\n\n```session-continuity-decision/v1\n{\"evidence\":[\"item:P4.3:346f4ec\",\"phase:P4:closed-green\",\"lifecycle:scope-complete\",\"checkpoint:plans/ERP-IMPL/artifacts/P4.3/validation.json\"],\"outcome\":\"continue-root\",\"reason\":\"authorized-scope-complete\",\"runnable\":true,\"schema_version\":\"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo: P5.1",
+    "model": "gpt-6-sol",
+    "thinking": "medium",
+    "context": "continue-root",
+    "command": null,
+    "continuity": {
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "evidence": [
+        "item:P4.3:346f4ec",
+        "phase:P4:closed-green",
+        "lifecycle:scope-complete",
+        "checkpoint:plans/ERP-IMPL/artifacts/P4.3/validation.json"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    }
+  },
+  "continuity": {
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "evidence": [
+      "item:P4.3:346f4ec",
+      "phase:P4:closed-green",
+      "lifecycle:scope-complete",
+      "checkpoint:plans/ERP-IMPL/artifacts/P4.3/validation.json"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "P5.1 и последующий критический путь ERP-IMPL.",
+    "open_risks": "Реальные adapters портов data/authz и интеграционные consumers"
+  },
+  "commit_sha": "346f4eceb92f721b356b85cabe298edb77544f57",
+  "journal": {
+    "line": 110,
+    "sha256": "sha256:71fc03ff717034f767e8d0bb7455ab993962de4db4b1066a85ea95405f9cb05f",
+    "run_id": "956f10fb71a2e97348258a6653eb83aa9143f920e24ca51e9d43e595ef7077a6",
+    "result": "closed-green",
+    "command": "plan-run"
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.24.3",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595"
+  },
+  "digests": {
+    "plan": "sha256:083d92b6965ca2acd03c0683fa2689e26298ac8ae8edb153e931af8451d75823",
+    "handoff": "sha256:987581f0c70025a53c4b2074606231a1acf87398c917b3475c8af9a1affa09b1",
+    "state": "sha256:890fbf871d69b07b58177a6ee61700ad4a6edaaaa06b0c715f1eeebf8167f14e",
+    "closure": "sha256:27d4ec356c8bd2a5060994199304bb3104ff9ffd2191351c256ef7589d668918"
+  }
+}

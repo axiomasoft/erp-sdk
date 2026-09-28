@@ -1,0 +1,37 @@
+{
+  "item": "P2.21",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "5d33a6cc1ba677f35cf776965bbfb084ae9152c2c3fa7ebcd9306a87cd36c97b",
+    "head": "e98455dc27483b89d9ad5a120fd1312b17b3778a",
+    "tree": "70daa8481f46d547ba3bb7961952ae58e1591d4b2020fa2e9afb51bf6ef33918",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E7",
+      "command": "AXF-экран компилируется в FormGroup; rules-движок вычисляет на whitelist; unknown-узел → fallback (не краш); mini-report.",
+      "contract_sha256": "57842c31323ab3fa26055017cd3387426a50f7930328f46c8e0357e03a4ccecb",
+      "spec_sha256": "5d33a6cc1ba677f35cf776965bbfb084ae9152c2c3fa7ebcd9306a87cd36c97b",
+      "head": "e98455dc27483b89d9ad5a120fd1312b17b3778a",
+      "tree": "70daa8481f46d547ba3bb7961952ae58e1591d4b2020fa2e9afb51bf6ef33918",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T20:17:08Z"
+    }
+  ],
+  "pre_mutation": "allow (plan-work prepare)",
+  "pre_final": "allow",
+  "commands": [
+    "flutter pub get --directory=spikes/sp_ui_1_axf",
+    "dart format --output=none --set-exit-if-changed lib test",
+    "flutter analyze",
+    "flutter test"
+  ],
+  "tests_passed": 3,
+  "product_commits": [
+    "e98455d"
+  ],
+  "report": "spikes/sp_ui_1_axf/README.md"
+}

@@ -1,0 +1,9 @@
+{
+  "command": "dart run melos exec -c 1 --scope=axioma_data -- dart test",
+  "exit_code": 0,
+  "head": "3c079d201f97d0973a50699d26948fe667366ee2",
+  "started_at": "2026-09-27T10:53:00.455192+00:00",
+  "finished_at": "2026-09-27T10:58:54.598955+00:00",
+  "artifact": "plans/ERP-IMPL/artifacts/P7.1/data-full-tests.log",
+  "sha256": "e4eafff4400a7be4389b14352d0023cdbf678a4d9d2fe7f61577c403189abd2d"
+}

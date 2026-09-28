@@ -1,0 +1,9 @@
+{
+  "fingerprint": "127beb1e7fa8d5ab4f4d1dff7b8d43097053082e987829937841a0735b735b11",
+  "finish_records": 1,
+  "prior_journal_unchanged": true,
+  "next": "audit-design: task:plan-audit ERP-IMPL design",
+  "design_gate": "PLAN_DESIGN_AUDIT_MISSING",
+  "unexpected_lint_errors": [],
+  "verified_artifact_hashes": 47
+}

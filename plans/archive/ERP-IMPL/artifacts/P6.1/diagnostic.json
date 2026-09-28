@@ -1,0 +1,16 @@
+{
+  "item": "P6.1",
+  "status": "decision-pending",
+  "product_validation": "not-run",
+  "diagnostic": "storage-boundary-probe.json",
+  "source_sha256": {
+    "packages/axioma_data/lib/src/db/axioma_database.dart": "c02b0259bd385e2ff9499509021225c5b97517232e1cd06c706b2268b8abd057",
+    "packages/axioma_data/lib/src/schema/modules/ref_schema.dart": "4de0f94988efc75b5583b8d008afed1656d7f9b1c9d8603e6c213a48d86da84f",
+    "packages/axioma_data/lib/src/schema/ddl_policy.dart": "67a6681ec8a0752a7ca7017ab22f0ada1211bf1aed9575fb3752e1494117f093",
+    "packages/axioma_data/lib/src/schema/schema_module.dart": "afed107bdaf2fd73468a592da03b2c3ebab622f1b6c79ff25adc78e9778ad4fc",
+    "packages/axioma_data/lib/src/temporal/temporal_repository.dart": "543ceacc673912e1535a5523acc16a2258a198e81798f4a971056b71f92a6aac",
+    "packages/axioma_data/lib/src/temporal/drift_temporal_repository.dart": "945aafac79321cc13a4a73e3268d3ac4dd263119e7dfaf803bbab505da0cf588",
+    "packages/axioma_data/lib/src/repositories/repositories.dart": "8bbdece78db2f7e6bb463b6607ce0b8267a2c3fb681bed1b5cd118f2fd061b38"
+  },
+  "observed_at": "2026-09-27T05:12:34.703082+00:00"
+}

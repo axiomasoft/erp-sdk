@@ -1,0 +1,11 @@
+Computing fixes in playground_app...
+Applying fixes...
+
+test/host_semantic_test.dart
+  curly_braces_in_flow_control_structures - 2 fixes
+  directives_ordering - 1 fix
+
+test/support/semantic_fixture.dart
+  avoid_redundant_argument_values - 1 fix
+
+4 fixes made in 2 files.

@@ -1,0 +1,7 @@
+Computing fixes in axioma_mcp...
+Applying fixes...
+
+lib/src/host_registry.dart
+  cast_nullable_to_non_nullable - 2 fixes
+
+2 fixes made in 1 file.

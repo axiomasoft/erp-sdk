@@ -1,0 +1,10 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/unit/engine_test.dart
+00:00 +0: seeded LWW permutations converge over actual tenant preference storage and always signal conflict
+00:00 +1: parked plugin health is explicit and telemetry inherits original correlation without payload
+00:00 +2: real domain/inbox rollback then duplicate and immutable conflict
+00:00 +3: transactional outbox, lost ack, recovery, no-network offline
+00:00 +4: parking/replay, N-1, foreign tenant and revoked session denial
+00:00 +5: durable restart restores sending claim and original key
+00:00 +6: seeded duplicate/drop/reorder trajectories produce one effect per key
+00:00 +7: strict frozen protocol and version gate before item decode
+00:00 +8: All tests passed!

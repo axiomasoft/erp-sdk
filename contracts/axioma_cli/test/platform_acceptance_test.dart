@@ -14,7 +14,7 @@ void main() {
     'pending inventory and renamed PASS without receipts are rejected',
     () async {
       final pending = await verify(
-        'plans/ERP-IMPL/artifacts/P7.8/evidence.json',
+        'plans/archive/ERP-IMPL/artifacts/P7.8/evidence.json',
       );
       expect(pending.exitCode, 1);
       expect(pending.stderr, contains('REJECTED'));
@@ -23,7 +23,7 @@ void main() {
       final source =
           jsonDecode(
                 File(
-                  '$root/plans/ERP-IMPL/artifacts/P7.8/evidence.json',
+                  '$root/plans/archive/ERP-IMPL/artifacts/P7.8/evidence.json',
                 ).readAsStringSync(),
               )
               as Map<String, Object?>;

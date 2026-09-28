@@ -1,0 +1,45 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/unit/connection_test.dart
+00:00 +0: test/unit/connection_test.dart: canonical SQLite path locks symlink aliases and releases on close
+00:00 +1: test/unit/connection_test.dart: canonical SQLite path locks symlink aliases and releases on close
+00:00 +2: test/unit/parity_test.dart: data parity [sqlite] composed schema, typed int64/boolean/JSON and org isolation
+00:00 +3: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +4: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:00 +5: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values SQLite
+00:00 +6: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values SQLite
+00:00 +7: test/ext/ext_test.dart: ext SQLite version fingerprint, global/user visibility and historical replay
+00:00 +8: test/ext/ext_test.dart: ext SQLite version fingerprint, global/user visibility and historical replay
+00:00 +9: test/ext/ext_test.dart: ext SQLite version fingerprint, global/user visibility and historical replay
+00:00 +10: test/ext/ext_test.dart: ext SQLite version fingerprint, global/user visibility and historical replay
+00:00 +11: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +12: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +13: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +14: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +15: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +16: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +17: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +18: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +19: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +20: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +21: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +22: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +23: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:00 +24: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:01 +25: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+00:01 +26: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+00:01 +27: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +28: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:01 +29: test/ext/ext_test.dart: ext PG version fingerprint, global/user visibility and historical replay
+00:01 +30: test/settings/settings_test.dart: settings PG typing, domain validation, unknown key and frozen values
+00:02 +31: test/settings/settings_test.dart: settings PG typing, domain validation, unknown key and frozen values
+00:02 +32: test/ext/migration_test.dart: ext migration PG legacy backfill requires policy; upgrade rolls back
+00:02 +33: test/unit/parity_test.dart: data parity [postgres] transaction rollback and deterministic Pagination
+00:02 +34: test/ext/ext_test.dart: ext PG typed value writes, indexed query and tenant isolation
+00:02 +35: test/settings/settings_test.dart: settings PG declaration version mismatch fails without migrating values
+00:02 +36: test/unit/parity_test.dart: data parity [postgres] constraints protect org references and append-only audit
+00:03 +37: test/ext/ext_test.dart: ext PG EXPLAIN uses the deployed ext index over 6000 rows
+00:03 +38: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+00:04 +39: test/unit/parity_test.dart: data parity [postgres] plugin FK and overlapping namespaces fail before any DDL
+00:05 +40: test/unit/parity_test.dart: data parity [postgres] plugin references include columns from earlier revisions
+00:05 +41: test/unit/parity_test.dart: data parity [postgres] application PG profile opens deployed schema without DDL
+00:06 +42: test/unit/parity_test.dart: data parity [postgres] plugin chain is independent, forward-only and protects core DDL
+00:06 +43: All tests passed!

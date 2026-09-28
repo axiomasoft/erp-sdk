@@ -1,0 +1,10 @@
+{
+  "archiveSha256": "3b4967dcb3e1b9601cabf28db6cbc393d1c7bb5512274ad594baddb6be178c92",
+  "source": "user-provided official download",
+  "files": {
+    "10.10.9.0/include/libfptr10.h": "ad6ef2c4244808080d4d59612e5d62103944b74532e619bc285adc74824166b4",
+    "10.10.9.0/linux-x64/libfptr10.so": "932cbc498e86a04a7c8fcb27241b7fb42e67136e075d8b204a53a218ee226373",
+    "10.10.9.0/installer/deb/libfptr10_10.10.9.0_amd64.deb": "e0d11e8e20d19337ace666b6fc56bb9e1448dba8401b12e971da0b355e1ebf5c",
+    "10.10.9.0/wrappers/python/libfptr10.py": "1b4666b30f14d486845fb2ba4e36e5acefa7ed766f7ae5f9b4d70c270828c42e"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "adapter_attestation": null,
+  "commit_sha": "1148cc9ed7ecd31e5737236e983e402dfaa3bf76",
+  "continuity": {
+    "evidence": [
+      "persisted-context:continue-root"
+    ],
+    "outcome": "continue-root",
+    "reason": "compatible-active-work",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:cf77fb34fd61881538e475c15f8b75197ba436efa8464d2d406f6de306149d23",
+    "plan": "sha256:96cf64d4fbbbb167791ec2f91af42f4f16d8a7e35356ae1688dbd375a6e8ddb0",
+    "state": null
+  },
+  "journal": null,
+  "next_exact": "task:plan-run ERP-IMPL P6.2",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "Proposed scope moves pure rounding methods from P6.3, adds a tenant-bound data port, and amends snapshot/raw-accumulator/formula shape contracts. D54 is proposed, not accepted. Canon remains unchanged. Diagnostic evidence is not an implementation test.",
+    "remaining": "Await owner decision on D54 before changing frozen contracts or explicit Scope Excluded. Then implement calculate/schedules/formula/trace/snapshot/storage and run full P6.2 Validation. No GREEN evidence or product commit exists. Resume run `cf0dd6bb571e59916edb1c9e2bc76d97a06b8ee4827045c377ab0e1746d48073`, attempt 1; do not start P6.3 or restart P6.1."
+  },
+  "recommendation": "**Next:** task:plan-run ERP-IMPL P6.2\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P6.2 |\n| Model | gpt-6-astra |\n| Thinking | high |\n| Context | continue-root |\n| Суть | Только после решения владельца по D54: продолжить тот же P6.2 run. |",
+  "route": {
+    "batch": "solo: P6.2",
+    "command": null,
+    "context": "continue-root",
+    "model": "gpt-6-astra",
+    "thinking": "high"
+  },
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "status": "handoff-persisted",
+  "subject": "P6.2"
+}

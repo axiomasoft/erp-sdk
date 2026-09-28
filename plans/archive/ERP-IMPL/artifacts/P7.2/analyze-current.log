@@ -1,0 +1,205 @@
+melos run analyze
+  └> dart run melos exec -c 4 -- dart analyze --fatal-infos .
+     └> RUNNING
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> RUNNING (in 24 packages)
+
+--------------------------------------------------------------------------------
+[axioma_authz]: Analyzing ....
+[axioma_assistant]: Analyzing ....
+[axioma_cli]: Analyzing ....
+[axioma_contracts]: Analyzing ....
+[axioma_contracts]: 
+[axioma_contracts]:    info - lib/axioma_contracts.dart:44:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+[axioma_contracts]:    info - lib/axioma_contracts.dart:45:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+[axioma_contracts]:    info - lib/src/context/shell.dart:1:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_contracts]:    info - lib/src/context/shell.dart:41:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_contracts]: 
+[axioma_contracts]: 4 issues found.
+[axioma_cli]: No issues found!
+[axioma_core]: Analyzing ....
+[axioma_data]: Analyzing ....
+[axioma_core]: No issues found!
+[axioma_dev_runtime]: Analyzing ....
+[axioma_authz]: No issues found!
+[axioma_dev_runtime]: No issues found!
+[axioma_dev_sdk]: Analyzing ....
+[axioma_events]: Analyzing ....
+[axioma_dev_sdk]: No issues found!
+[axioma_finance]: Analyzing ....
+[axioma_data]: No issues found!
+[axioma_fiscal]: Analyzing ....
+[axioma_events]: No issues found!
+[axioma_mcp]: Analyzing ....
+[axioma_fiscal]: No issues found!
+[axioma_module_api]: Analyzing ....
+[axioma_module_api]: 
+[axioma_module_api]: warning - test/unit/manifest_test.dart:69:28 - The type argument(s) of 'Map' can't be inferred. Use explicit type argument(s) for 'Map'. - inference_failure_on_collection_literal
+[axioma_module_api]: 
+[axioma_module_api]: 1 issue found.
+[axioma_plugins]: Analyzing ....
+[axioma_finance]: No issues found!
+[axioma_receipt]: Analyzing ....
+[axioma_plugins]: 
+[axioma_plugins]:    info - test/unit/manifest_conformance_test.dart:7:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_plugins]:    info - test/unit/manifest_conformance_test.dart:14:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_plugins]:    info - test/unit/manifest_conformance_test.dart:16:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_plugins]: 
+[axioma_plugins]: 3 issues found.
+[axioma_regcontent]: Analyzing ....
+[axioma_receipt]: No issues found!
+[axioma_router]: Analyzing ....
+[axioma_regcontent]: No issues found!
+[axioma_sync]: Analyzing ....
+[axioma_sync]: No issues found!
+[axioma_tax]: Analyzing ....
+[axioma_tax]: No issues found!
+[axioma_ui]: Analyzing ....
+[axioma_router]: 
+[axioma_router]:    info - lib/src/intent_router.dart:65:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_router]:    info - lib/src/intent_router.dart:87:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_router]:    info - pubspec.yaml:14:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[axioma_router]:    info - test/support/policy.dart:4:23 - 'bool' parameters should be named parameters. Try converting the parameter to a named parameter. - avoid_positional_boolean_parameters
+[axioma_router]:    info - test/unit/intent_router_test.dart:40:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_router]: 
+[axioma_router]: 5 issues found.
+[axioma_utils]: Analyzing ....
+[axioma_utils]: 
+[axioma_utils]:    info - lib/axioma_utils.dart:37:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+[axioma_utils]:    info - lib/src/expr/ui_expression.dart:6:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_utils]:    info - lib/src/expr/ui_expression.dart:154:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_utils]:    info - pubspec.yaml:13:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[axioma_utils]: 
+[axioma_utils]: 4 issues found.
+[dep_graph_check]: Analyzing ....
+[axioma_ui]: 
+[axioma_ui]: warning - test/unit/axf_test.dart:68:21 - The type argument(s) of 'List' can't be inferred. Use explicit type argument(s) for 'List'. - inference_failure_on_collection_literal
+[axioma_ui]:    info - lib/axf/compiler.dart:136:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/axf/compiler.dart:250:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - lib/axf/compiler.dart:272:3 - Use 'forEach' and a tear-off rather than a 'for' loop to apply a function to every element. Try using 'forEach' and a tear-off rather than a 'for' loop. - prefer_foreach
+[axioma_ui]:    info - lib/axf/compiler.dart:328:9 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - lib/axf/compiler.dart:350:20 - 'Future'-returning calls in a non-'async' function. Try converting the enclosing function to be 'async' and then 'await' the future, or wrap the expression in 'unawaited'. - discarded_futures
+[axioma_ui]:    info - lib/axf/view.dart:8:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/axf/view.dart:10:9 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+[axioma_ui]:    info - lib/axf/view.dart:11:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/axf/view.dart:13:21 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+[axioma_ui]:    info - lib/axf/view.dart:14:46 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+[axioma_ui]:    info - lib/axf/view.dart:15:38 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+[axioma_ui]:    info - lib/axf/view.dart:16:26 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+[axioma_ui]:    info - lib/axf/view.dart:17:30 - Missing documentation for a public member. Try adding documentation for the member. - public_member_api_docs
+[axioma_ui]:    info - lib/catalog/data_catalog.dart:58:26 - Unnecessary use of an abstract class. Try making 'build' a top-level function and removing the class. - one_member_abstracts
+[axioma_ui]:    info - lib/catalog/data_catalog.dart:68:26 - Unnecessary use of an abstract class. Try making 'build' a top-level function and removing the class. - one_member_abstracts
+[axioma_ui]:    info - lib/catalog/data_catalog.dart:95:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/shell/shell_view.dart:39:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/slots/composition.dart:228:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - lib/theme/generated/ax_tokens.dart:50:19 - Static method should be a constructor. Try converting the method into a constructor. - prefer_constructors_over_static_methods
+[axioma_ui]:    info - lib/theme/generated/color_scheme.dart:4:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+[axioma_ui]:    info - pubspec.yaml:17:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[axioma_ui]:    info - pubspec.yaml:26:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[axioma_ui]:    info - test/support/policy.dart:4:23 - 'bool' parameters should be named parameters. Try converting the parameter to a named parameter. - avoid_positional_boolean_parameters
+[axioma_ui]:    info - test/unit/axf_test.dart:39:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/composition_test.dart:22:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:3:8 - The import of 'package:flutter/foundation.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive. - unnecessary_import
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:8:1 - Place 'dart:' imports before other imports. Try sorting the directives. - directives_ordering
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:10:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:11:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:12:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:14:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:15:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:16:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:17:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:24:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:25:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:27:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:35:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:36:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - test/unit/theme_shell_test.dart:37:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/generate_tokens.dart:2:21 - The diagnostic 'public_member_api_docs' isn't produced in this file so it doesn't need to be ignored. Try removing the ignore comment. - unnecessary_ignore
+[axioma_ui]:    info - tool/token_compiler.dart:2:21 - The diagnostic 'public_member_api_docs' isn't produced in this file so it doesn't need to be ignored. Try removing the ignore comment. - unnecessary_ignore
+[axioma_ui]:    info - tool/token_compiler.dart:36:24 - Static method should be a constructor. Try converting the method into a constructor. - prefer_constructors_over_static_methods
+[axioma_ui]:    info - tool/token_compiler.dart:131:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/token_compiler.dart:160:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/token_compiler.dart:167:5 - Use 'forEach' and a tear-off rather than a 'for' loop to apply a function to every element. Try using 'forEach' and a tear-off rather than a 'for' loop. - prefer_foreach
+[axioma_ui]:    info - tool/token_compiler.dart:201:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - tool/token_compiler.dart:208:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - tool/token_compiler.dart:213:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/token_compiler.dart:221:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/token_compiler.dart:227:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - tool/token_compiler.dart:229:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_ui]:    info - tool/token_compiler.dart:235:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]:    info - tool/token_compiler.dart:243:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+[axioma_ui]: 
+[axioma_ui]: 55 issues found.
+[example_plugin]: Analyzing ....
+[axioma_assistant]: 
+[axioma_assistant]:    info - pubspec.yaml:13:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[axioma_assistant]:    info - test/support/host.dart:15:23 - 'bool' parameters should be named parameters. Try converting the parameter to a named parameter. - avoid_positional_boolean_parameters
+[axioma_assistant]:    info - test/unit/explanation_test.dart:6:1 - Place 'package:' imports before relative imports. Try sorting the directives. - directives_ordering
+[axioma_assistant]:    info - test/unit/explanation_test.dart:49:22 - Unnecessary use of a raw string. Try using a normal string. - unnecessary_raw_strings
+[axioma_assistant]:    info - test/unit/explanation_test.dart:101:21 - Unnecessary use of a raw string. Try using a normal string. - unnecessary_raw_strings
+[axioma_assistant]:    info - test/unit/explanation_test.dart:181:9 - Closure should be a tearoff. Try using a tearoff rather than a closure. - unnecessary_lambdas
+[axioma_assistant]:    info - test/unit/explanation_test.dart:184:22 - Use 'const' with the constructor to improve performance. Try adding the 'const' keyword to the constructor invocation. - prefer_const_constructors
+[axioma_assistant]: 
+[axioma_assistant]: 7 issues found.
+[playground_app]: Analyzing ....
+[axioma_mcp]: 
+[axioma_mcp]:    info - lib/src/host_registry.dart:45:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/host_registry.dart:74:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/host_registry.dart:162:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/host_registry.dart:425:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/host_registry.dart:481:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/host_registry.dart:518:20 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+[axioma_mcp]:    info - lib/src/host_registry.dart:523:12 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+[axioma_mcp]:    info - lib/src/host_registry.dart:587:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/host_registry.dart:635:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - lib/src/semantic_tools.dart:50:3 - Use 'forEach' and a tear-off rather than a 'for' loop to apply a function to every element. Try using 'forEach' and a tear-off rather than a 'for' loop. - prefer_foreach
+[axioma_mcp]:    info - pubspec.yaml:13:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[axioma_mcp]:    info - test/support/host.dart:15:23 - 'bool' parameters should be named parameters. Try converting the parameter to a named parameter. - avoid_positional_boolean_parameters
+[axioma_mcp]:    info - test/support/host.dart:107:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]:    info - test/unit/host_registry_test.dart:40:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_mcp]: 
+[axioma_mcp]: 14 issues found.
+[dep_graph_check]: No issues found!
+[example_plugin]: No issues found!
+[playground_app]: 
+[playground_app]:    info - lib/playground_app.dart:7:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - lib/playground_app.dart:8:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - lib/playground_app.dart:12:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - lib/playground_app.dart:13:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - lib/playground_app.dart:14:7 - The type 'ArgumentError' should not be caught because it is a subclass of 'Error'. Try removing the catch or catching an 'Exception' instead. - avoid_catching_errors
+[playground_app]:    info - lib/playground_app.dart:17:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - lib/playground_app.dart:18:5 - The type 'ArgumentError' should not be caught because it is a subclass of 'Error'. Try removing the catch or catching an 'Exception' instead. - avoid_catching_errors
+[playground_app]:    info - pubspec.yaml:14:3 - Dependencies not sorted alphabetically. Try sorting the dependencies alphabetically (A to Z). - sort_pub_dependencies
+[playground_app]:    info - test/host_semantic_test.dart:6:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+[playground_app]:    info - test/host_semantic_test.dart:16:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:24:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:26:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:29:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:30:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:31:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:33:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/host_semantic_test.dart:40:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]:    info - test/support/host.dart:15:23 - 'bool' parameters should be named parameters. Try converting the parameter to a named parameter. - avoid_positional_boolean_parameters
+[playground_app]:    info - test/support/host.dart:107:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[playground_app]: 
+[playground_app]: 19 issues found.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> FAILED (in 9 packages)
+        └> axioma_contracts (with exit code 1)
+        └> axioma_module_api (with exit code 2)
+        └> axioma_plugins (with exit code 1)
+        └> axioma_router (with exit code 1)
+        └> axioma_utils (with exit code 1)
+        └> axioma_ui (with exit code 2)
+        └> axioma_assistant (with exit code 1)
+        └> axioma_mcp (with exit code 1)
+        └> playground_app (with exit code 1)
+
+analyze
+  └> FAILED
+ScriptException: The script analyze failed to execute.

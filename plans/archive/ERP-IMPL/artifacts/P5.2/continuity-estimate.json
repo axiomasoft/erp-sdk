@@ -1,0 +1,17 @@
+{
+  "route_attested": true,
+  "capabilities_attested": true,
+  "capabilities_sufficient": true,
+  "context_attested": true,
+  "context_health": "sufficient",
+  "batch_receipt_valid": true,
+  "remaining_batch_digest": "6075a56763d7291f029d4e476b721fd5252abdca401e43a70ef84de6444ec032",
+  "loaded_inputs_reusable": true,
+  "cold_start_cost": 1,
+  "lifecycle": "scope-complete",
+  "isolated_review": false,
+  "reviewer_task": null,
+  "checkpoint": "plans/ERP-IMPL/artifacts/P5.2/validation.json",
+  "external_pause": null,
+  "schema_version": "session-work-estimate/v1"
+}

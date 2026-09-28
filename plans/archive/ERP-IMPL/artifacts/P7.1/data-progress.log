@@ -1,0 +1,33 @@
+00:00 +0: loading packages/axioma_data/test/finance/finance_storage_test.dart
+00:00 +0: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage forward install, reopen registry, schema dependencies and protections
+00:00 +1: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+00:00 +2: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage mixed years, retro insertion, empty contributions, committed restart and replay
+00:00 +3: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage cumulative raw through H; preparation facts cannot drift
+00:00 +4: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage source gap/version corruption fails closed; bad sum never commits
+00:00 +5: packages/axioma_data/test/finance/finance_storage_test.dart: SQLite storage foreign refs, authorized facet refusal, account interval and close serialization
+00:00 +6: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage forward install, reopen registry, schema dependencies and protections
+00:01 +7: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+00:04 +8: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage mixed years, retro insertion, empty contributions, committed restart and replay
+00:05 +9: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage cumulative raw through H; preparation facts cannot drift
+00:06 +10: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage source gap/version corruption fails closed; bad sum never commits
+00:07 +11: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage separate connections serialize delayed close commit; runtime SQL is protected
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:66:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/finance/finance_storage_test.dart:563:27)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:07 +12: packages/axioma_data/test/finance/finance_storage_test.dart: PostgreSQL storage foreign refs, authorized facet refusal, account interval and close serialization
+00:08 +13: All tests passed!

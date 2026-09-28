@@ -1,0 +1,18 @@
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> RUNNING (in 2 packages)
+
+--------------------------------------------------------------------------------
+[axioma_contracts]: Analyzing ....
+[axioma_utils]: Analyzing ....
+[axioma_contracts]: No issues found!
+[axioma_utils]: 
+[axioma_utils]:    info - lib/src/ids/ulid_generator.dart:19:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+[axioma_utils]: 
+[axioma_utils]: 1 issue found.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> FAILED (in 1 packages)
+        └> axioma_utils (with exit code 1)

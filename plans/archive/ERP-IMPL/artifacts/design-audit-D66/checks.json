@@ -1,0 +1,341 @@
+{
+  "snapshot": {
+    "fingerprint": "285dc866bb1872171c3f043ffa3682b6c6e923ee601e89089b03a14d5577f423",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  },
+  "route": {
+    "cwd": "/home/vostrikov/projects/packages/erp-sdk",
+    "effort": "xhigh",
+    "invocation": "$ task:plan-audit ERP-IMPL design",
+    "model": "gpt-6-astra",
+    "model_class": "frontier",
+    "source": "provider-thread-state",
+    "source_version": "codex-turn-context-v1",
+    "thread_id": "01a0e418-ecd1-7f60-b180-081535f1e10b",
+    "ts": "2026-09-27T19:46:57Z"
+  },
+  "phase_inventory": {
+    "P1": {
+      "items": 12,
+      "terminal": 12
+    },
+    "P2": {
+      "items": 22,
+      "terminal": 22
+    },
+    "P3": {
+      "items": 3,
+      "terminal": 3
+    },
+    "P4": {
+      "items": 3,
+      "terminal": 3
+    },
+    "P5": {
+      "items": 6,
+      "terminal": 6
+    },
+    "P6": {
+      "items": 4,
+      "terminal": 4
+    },
+    "P7": {
+      "items": 8,
+      "terminal": 4
+    },
+    "P8": {
+      "items": 6,
+      "terminal": 6
+    }
+  },
+  "routing": {
+    "items": 64,
+    "admissions": 49,
+    "routing_digest": "e9b9983a225346ad6f6f8bc8afb118bc81a3de9e5be51d1be96c44fb7751b092",
+    "complete": true
+  },
+  "supporting_artifacts": {
+    "contract": "self-contained-design/v1",
+    "phases": {
+      "P1": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P2": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P3": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P4": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P5": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P6": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P7": {
+        "normative": [
+          "research/P7-design.md",
+          "research/P7-design-rag.md",
+          "artifacts/P7-design/examples.md"
+        ],
+        "capture": "artifacts/P7-design-rag/README.md",
+        "present": [
+          "research/P7-design.md",
+          "research/P7-design-rag.md",
+          "artifacts/P7-design/examples.md",
+          "artifacts/P7-design-rag/README.md"
+        ]
+      },
+      "P8": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      }
+    },
+    "errors": [],
+    "complete": true
+  },
+  "dependency_graph": {
+    "P1.0": [],
+    "P1.1": [],
+    "P1.2": [],
+    "P1.3": [],
+    "P1.4": [],
+    "P1.5": [],
+    "P1.6": [],
+    "P1.7": [
+      "P1.6"
+    ],
+    "P1.8": [
+      "P1.6"
+    ],
+    "P1.9": [
+      "P1.6"
+    ],
+    "P1.10": [
+      "P1.6"
+    ],
+    "P1.11": [],
+    "P2.1": [],
+    "P2.2": [
+      "P1.6"
+    ],
+    "P2.3": [],
+    "P2.4": [
+      "P1.6"
+    ],
+    "P2.5": [],
+    "P2.6": [],
+    "P2.7": [],
+    "P2.8": [
+      "P1.6"
+    ],
+    "P2.9": [
+      "P1.6"
+    ],
+    "P2.10": [],
+    "P2.11": [
+      "P1.6"
+    ],
+    "P2.12": [],
+    "P2.13": [
+      "P1.6"
+    ],
+    "P2.14": [
+      "P1.6"
+    ],
+    "P2.15": [
+      "P1.6"
+    ],
+    "P2.16": [
+      "P1.6"
+    ],
+    "P2.17": [
+      "P1.6"
+    ],
+    "P2.18": [],
+    "P2.19": [],
+    "P2.20": [],
+    "P2.21": [],
+    "P2.22": [
+      "P1.6"
+    ],
+    "P3.1": [
+      "P1.6"
+    ],
+    "P3.2": [
+      "P1.6",
+      "P2.14"
+    ],
+    "P3.3": [
+      "P1.6"
+    ],
+    "P4.1": [
+      "P1.6"
+    ],
+    "P4.2": [],
+    "P4.3": [
+      "P1.6"
+    ],
+    "P5.1": [],
+    "P5.2": [
+      "P1.10",
+      "P2.2",
+      "P2.3"
+    ],
+    "P5.3": [
+      "P2.10"
+    ],
+    "P5.4": [],
+    "P5.5": [
+      "P2.12",
+      "P2.13"
+    ],
+    "P5.6": [
+      "P2.17",
+      "P2.18"
+    ],
+    "P6.1": [
+      "P2.11"
+    ],
+    "P6.2": [],
+    "P6.3": [
+      "P6.2"
+    ],
+    "P6.4": [],
+    "P7.1": [
+      "P5.5",
+      "P6.2",
+      "P6.3"
+    ],
+    "P7.2": [],
+    "P7.3": [
+      "P1.6",
+      "P3.1",
+      "P3.2",
+      "P3.3"
+    ],
+    "P7.4": [
+      "P3.1"
+    ],
+    "P7.5": [],
+    "P7.6": [
+      "P5.4"
+    ],
+    "P7.7": [],
+    "P7.8": [],
+    "P8.1": [
+      "P1.10",
+      "P5.2"
+    ],
+    "P8.2": [
+      "P8.1"
+    ],
+    "P8.3": [
+      "P8.1"
+    ],
+    "P8.4": [
+      "P8.1",
+      "P8.3"
+    ],
+    "P8.5": [
+      "P8.1",
+      "P8.2"
+    ],
+    "P8.6": [
+      "P1.10",
+      "P5.2",
+      "P8.1",
+      "P8.2",
+      "P8.3",
+      "P8.4",
+      "P8.5"
+    ]
+  },
+  "dry_bundles": {
+    "P7.5": {
+      "manifest_sha256": "e4d2095dc50cd063cc124b9e6ee777d8cbf1943d82ae518b425e2caea6dd6bd9",
+      "selected_tokens": 70132,
+      "materialized": false
+    },
+    "P7.6": {
+      "manifest_sha256": "007ae8b4607e53d3e3cbbeb6a64015e69e3af393daa7660ed16c0205d405d06e",
+      "selected_tokens": 57631,
+      "materialized": false
+    },
+    "P7.7": {
+      "manifest_sha256": "44cac041575ed71cac3485a0c3eec37cbb0a9bc107f8174d6c345acdefb325ab",
+      "selected_tokens": 17114,
+      "materialized": false
+    },
+    "P7.8": {
+      "manifest_sha256": "b3b93accdd8773c1ae7d6fac0bd62b570ccf14c828b0269917ec4070e90241d4",
+      "selected_tokens": 44336,
+      "materialized": false
+    }
+  },
+  "raw_lint": {
+    "errors": [
+      "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+      "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.5: файл plans/erp/10_Regulatory_Cloud.md — 77011 байт, 27443 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.6: вес 147741 > порога 100000 оценочных токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.6: файл plans/erp/10_Regulatory_Cloud.md — 77011 байт, 27443 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.6: файл plans/erp/01_Data_Model_and_Tax_Engine.md — 123041 байт, 39038 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.8: вес 139348 > порога 100000 оценочных токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.8: файл plans/erp/03_Developer_SDK_and_Module_Platform.md — 87355 байт, 26947 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.8: файл plans/erp/legacy/axioma-master-plan.md — 37131 байт, 25449 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+      "plans/ERP-IMPL/plan.md: read-budget-v1: пункт P7.8: файл plans/erp/02_Codebase_Architecture.md — 108357 байт, 53277 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))"
+    ],
+    "warnings": [],
+    "accepted_by_D66": 10,
+    "unexpected_errors": []
+  },
+  "legacy_evidence": {
+    "P7.1": {
+      "terminal_policy": "PASS",
+      "matched_log_hashes": 7,
+      "result": "closed-green"
+    },
+    "P7.4": {
+      "terminal_policy": "PASS",
+      "matched_log_hashes": 17,
+      "result": "closed-deviations"
+    }
+  },
+  "supplemental_digests": {
+    "decisions/D63-durable-domain-queue-dependencies.md": "623a3eabf19e7e336239b581de8e0f2a6543da8e1fdef1bb149797fbf1f1f9f8",
+    "decisions/D64-p74-software-close-deviations.md": "3cbe36e884a103c12dfd64b2e5c1e9c8ca149234590072126378b2b993609e6a",
+    "decisions/D65-post-p74-design-finish.md": "0b1980237af300d3150bb95b2d478af3e8a84d596dff85c5e93a983c76de8b47",
+    "decisions/D66-finish-validation-exceptions.md": "cd85f14558b006b1a082c9309ba17c29f1d7ecda7a6719ce7d0a42cbdc16a5af",
+    "artifacts/finish-D65/finalize.py": "23853bd855a5726dc52ba6c5a140f24f7d89265c18c3e00f21579b62021ae182",
+    "artifacts/finish-D65/accepted-exceptions.json": "9df9179cb4cb3de71ac84c0c108a0c04c55c2d706eff184b36185bb04d3eab05"
+  },
+  "product_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "head": "d69bc80c7089023da9a50f56d5b54f689f83b47f"
+}

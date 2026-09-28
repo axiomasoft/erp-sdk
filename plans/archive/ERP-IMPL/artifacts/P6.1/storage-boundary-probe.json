@@ -1,0 +1,117 @@
+{
+  "purpose": "P6.1 dependency boundary diagnostic; not product validation",
+  "duplicate_composition": "Duplicate table ref_jurisdiction",
+  "legacy_temporal_upgrade": "Invalid temporal column valid_from",
+  "existing_tables": [
+    {
+      "name": "ref_jurisdiction",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "parent_id": "text?",
+        "kind": "text",
+        "code": "text",
+        "path": "text",
+        "name_i18n": "text",
+        "valid_from": "int64",
+        "valid_to": "int64?",
+        "recorded_at": "int64",
+        "superseded_by_id": "text?"
+      }
+    },
+    {
+      "name": "ref_legal_source",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "kind": "text",
+        "number": "text",
+        "title_i18n": "text",
+        "published_at": "int64",
+        "effective_at": "int64?",
+        "eo_number": "text?",
+        "url": "text?"
+      }
+    },
+    {
+      "name": "ref_activity_set",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "set_key": "text",
+        "jurisdiction_id": "text",
+        "legal_source_id": "text?",
+        "valid_from": "int64",
+        "valid_to": "int64?",
+        "recorded_at": "int64",
+        "superseded_by_id": "text?"
+      }
+    },
+    {
+      "name": "ref_activity_set_item",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "set_id": "text",
+        "scheme_id": "text",
+        "code_prefix": "text",
+        "valid_from": "int64",
+        "valid_to": "int64?",
+        "recorded_at": "int64",
+        "superseded_by_id": "text?"
+      }
+    },
+    {
+      "name": "ref_index_coefficient",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "param_key": "text",
+        "year": "int64",
+        "value_nano": "int64",
+        "jurisdiction_id": "text",
+        "legal_source_id": "text?",
+        "valid_from": "int64",
+        "valid_to": "int64?",
+        "recorded_at": "int64",
+        "superseded_by_id": "text?"
+      }
+    },
+    {
+      "name": "ref_production_calendar",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "jurisdiction_id": "text",
+        "cal_date": "int64",
+        "day_kind": "text",
+        "year": "int64",
+        "valid_from": "int64",
+        "valid_to": "int64?",
+        "recorded_at": "int64",
+        "superseded_by_id": "text?"
+      }
+    },
+    {
+      "name": "ref_working_week",
+      "temporal_key": [],
+      "columns": {
+        "id": "text",
+        "created_at": "int64",
+        "jurisdiction_id": "text",
+        "weekday_mask": "int64",
+        "valid_from": "int64",
+        "valid_to": "int64?",
+        "recorded_at": "int64",
+        "superseded_by_id": "text?"
+      }
+    }
+  ],
+  "passed": true
+}

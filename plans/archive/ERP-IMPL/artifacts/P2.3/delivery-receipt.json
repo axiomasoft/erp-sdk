@@ -1,0 +1,82 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P2.3",
+  "status": "🟢 Done",
+  "next_exact": "run-items: task:plan-run ERP-IMPL P2.4",
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P2.4\n\nЭто рекомендация для следующего solo item (implementation/high, gpt-6-sol/high), не дополнительная авторизация. Авторизованный B2PG завершён; P2.4 не запускался.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P2.4 |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | continue-root |\n| Суть | SP-4: НДС-округление, property-тесты и Rounding Contract T5. |\n\n```session-continuity-decision/v1\n{\"outcome\": \"continue-root\", \"reason\": \"authorized-scope-complete\", \"evidence\": [\"batch:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"loaded-inputs:reusable\", \"cold-start-cost:0\", \"lifecycle:scope-complete\", \"checkpoint:journal:8163477bbd6948014858b838560d48c39e6866e3f4cd02ed62653ff20fb0c78d:closed-green\"], \"runnable\": true, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo: P2.4",
+    "model": "gpt-6-sol",
+    "thinking": "high",
+    "context": "continue-root",
+    "command": null,
+    "continuity": {
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "evidence": [
+        "batch:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "loaded-inputs:reusable",
+        "cold-start-cost:0",
+        "lifecycle:scope-complete",
+        "checkpoint:journal:8163477bbd6948014858b838560d48c39e6866e3f4cd02ed62653ff20fb0c78d:closed-green"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    }
+  },
+  "continuity": {
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "evidence": [
+      "batch:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "loaded-inputs:reusable",
+      "cold-start-cost:0",
+      "lifecycle:scope-complete",
+      "checkpoint:journal:8163477bbd6948014858b838560d48c39e6866e3f4cd02ed62653ff20fb0c78d:closed-green"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "следующий P2.4; SP-10/SP-12/SP-17 ещё нужны, R-3 не снят для всего data-слоя. P1.3 и P1.5 остаются 🟠 с историческими отклонениями Layout v2; P1 имеет статус 🟠, поэтому общий IT-0 борд не отмечен завершённым. OQ-9 (локальный Flutter) открыт.",
+    "open_risks": null
+  },
+  "commit_sha": "6a57fdb1c28376569f5413fc836e6fba761f7704",
+  "journal": {
+    "line": 37,
+    "sha256": "sha256:5426eb4a300e4ab4e597f63327b6ab99c5d5ca291804b4073a59c6e32d5e5d73",
+    "run_id": "8163477bbd6948014858b838560d48c39e6866e3f4cd02ed62653ff20fb0c78d",
+    "result": "closed-green",
+    "command": "plan-run",
+    "batch_receipt": {
+      "batch_id": "B2PG",
+      "completed_prefix": [
+        "P2.2",
+        "P2.3"
+      ],
+      "handoff_digest": "11a1c4b96a88277268bcdf7c63e8ab0f5a6e77c26fbf45884e6f377a2b152500",
+      "invocation_digest": "c372d31032f0018a42f253dbdbdb58bd770ad5dcfb45709a1288acce8947d9a1",
+      "membership": [
+        "P2.2",
+        "P2.3"
+      ],
+      "routing_digest": "d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+      "schema_version": "batch-receipt/v1",
+      "spec_digest": "601d5699c240ac2c4974fbb5aac51902f4d78babec572429ebc467de75e68c3d",
+      "stop_disposition": "continue"
+    }
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.24.2",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595"
+  },
+  "digests": {
+    "plan": "sha256:d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+    "handoff": "sha256:ab7486ed7210223e7d683f83d03385eec696da0c176428b870cbf5d32e3f9717",
+    "state": "sha256:7d43c2c86af21b06206512e49ce21f8fd12f86f26b34fadd65c12da5d629287d",
+    "closure": null
+  }
+}

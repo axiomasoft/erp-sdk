@@ -1,0 +1,4 @@
+00:00 +0: loading packages/axioma_data/test/temporal/parity_dump_test.dart
+00:00 +0: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+temporal parity sha256=1bf739344ba18ad99d0c41b0758163275bed17ddd358134c4ba82d7c1ca5908e chars=66754
+00:02 +1: All tests passed!

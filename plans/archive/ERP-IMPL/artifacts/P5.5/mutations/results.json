@@ -1,0 +1,96 @@
+[
+  {
+    "mutation": "M1",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/rls/rls_test.dart",
+    "name": "R5",
+    "source_sha256": "3991edd7080786f56ab10fedcb36d55982c6964ae4cb03c90af7d69776d54b1f"
+  },
+  {
+    "mutation": "M2",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/rls/rls_test.dart",
+    "name": "R1/R2",
+    "source_sha256": "3991edd7080786f56ab10fedcb36d55982c6964ae4cb03c90af7d69776d54b1f"
+  },
+  {
+    "mutation": "M3",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/rls/rls_test.dart",
+    "name": "R3/R4",
+    "source_sha256": "3991edd7080786f56ab10fedcb36d55982c6964ae4cb03c90af7d69776d54b1f"
+  },
+  {
+    "mutation": "M4",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/pdp_test.dart",
+    "name": "G7",
+    "source_sha256": "1e1d4ca48403aea24e9ab3527a7310a579d54f17312533b44ea5d07cb4a7a793"
+  },
+  {
+    "mutation": "M5",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/pdp_test.dart",
+    "name": "P9 address",
+    "source_sha256": "bc51d858cd85a76609ca6f94f7242f66cf01a6aa05eaf9242cda67d0fe452d29"
+  },
+  {
+    "mutation": "M6",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/pdp_test.dart",
+    "name": "P9 address",
+    "source_sha256": "bc51d858cd85a76609ca6f94f7242f66cf01a6aa05eaf9242cda67d0fe452d29"
+  },
+  {
+    "mutation": "M9",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/pdp_test.dart",
+    "name": "G1 golden",
+    "source_sha256": "1e1d4ca48403aea24e9ab3527a7310a579d54f17312533b44ea5d07cb4a7a793"
+  },
+  {
+    "mutation": "M10",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/pdp_test.dart",
+    "name": "P5 live",
+    "source_sha256": "bc51d858cd85a76609ca6f94f7242f66cf01a6aa05eaf9242cda67d0fe452d29"
+  },
+  {
+    "mutation": "M11",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/security_edges_test.dart",
+    "name": "P7 M11",
+    "source_sha256": "1e1d4ca48403aea24e9ab3527a7310a579d54f17312533b44ea5d07cb4a7a793"
+  },
+  {
+    "mutation": "M12",
+    "exit_code": 1,
+    "killed_by_assertion": true,
+    "test": "test/rls/rls_test.dart",
+    "name": "R1/R2",
+    "source_sha256": "899c65c9be1256965d42dabfe23a9313ce5fe12246ca02ec3ffc820a05f13143"
+  },
+  {
+    "mutation": "M7",
+    "killed_by_assertion": true,
+    "cli_mutated_exit": 1,
+    "harness_exit": 0,
+    "test": "R3/R4 explicit CLI exit assertions"
+  },
+  {
+    "mutation": "M8",
+    "killed_by_assertion": true,
+    "cli_mutated_exit": 1,
+    "harness_exit": 0,
+    "test": "R3/R4 explicit CLI exit assertions"
+  }
+]

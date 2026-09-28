@@ -1,0 +1,21 @@
+{
+  "item": "P8.1",
+  "dry_render": "REFUSED",
+  "error": "unresolvable_entry: `findings/RAG-P1-stack-melos.md`, `RAG-P1-custom-lint.md`, `RAG-P2-misc-packages.md`, `RAG-P2-sp10-drift-temporal.md`, `RAG-P2-sp14-15-ui-stack.md`",
+  "materialized": false,
+  "scope": "future repeat; does not reopen historical terminal spec",
+  "routing": {
+    "item_id": "P8.1",
+    "batch": "solo",
+    "batch_key": "solo:P8.1",
+    "route": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "exec": "manual",
+    "declared_exec": "manual",
+    "review": "light",
+    "line": 160,
+    "recommended": false
+  }
+}

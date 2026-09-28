@@ -1,0 +1,2 @@
+ERROR: plans/ERP-IMPL/phases/P5/P5.md:15: item P5.3: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)
+plan-lint: ПРОВАЛ (1 план(ов), 1 ошибок, 0 предупреждений)

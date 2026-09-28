@@ -1,0 +1,5 @@
+Analyzing axioma_tax, axioma_data...
+
+   info - packages/axioma_tax/test/unit/calculate_test.dart:299:9 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+
+1 issue found.

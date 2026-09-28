@@ -1,0 +1,1214 @@
+{
+  "schema_version": "erp-design-audit-checks/v1",
+  "invocation": "task:plan-audit ERP-IMPL design",
+  "fingerprint": "9fcb68b4edd3558b0b53922b81452f9cb449df5de73752af11dd2c48c1ba0357",
+  "route": {
+    "model": "gpt-6-sol",
+    "effort": "high",
+    "thread_id": "01a0e21e-5038-7543-a49e-d38853676fa3",
+    "source": "observed-tool-request-metadata",
+    "owner_override": "User explicitly authorized Sol for this audit; no frontier route attestation is claimed."
+  },
+  "inventory": {
+    "fingerprint": "9fcb68b4edd3558b0b53922b81452f9cb449df5de73752af11dd2c48c1ba0357",
+    "lint_errors": [],
+    "lint_warnings": [],
+    "routing_items": 64,
+    "routing_batches": 49,
+    "phases": {
+      "P1": {
+        "context": "\n\nПервая итерация кода (`00_MASTER_PLAN_V3.md §9 IT-0` = Фаза 0 §8). Закладывает каркас Dart-монорепо\n`axioma_erp_sdk` **ВНУТРИ существующего приватного репо** `erp-sdk` (путь — Meta `Repository`)\n(`github.com/axiomasoft/erp-sdk` — репо создано владельцем 2026-07-27 и подключено к двустороннему\n`brain sync`; `git init` НЕ нужен, remote есть, `docs/` и `plans/` уже живут в репо и не трогаются —\n**D13**; имя Dart-workspace `axioma_erp_sdk` ≠ имя репо, ADR-002) по топологии\n`02_Codebase_Architecture.md §2`: pub-workspace + melos 7.8,\n**16 пакетов ядра** (`packages/`) + **5 публичных contracts** (`contracts/`) пустыми скелетами,\nбазовый custom-lint (объём 0.6: double-деньги / raw SQL / autoincrement / UPDATE-на-темпоральных),\nCI-скелет (lint→test SQLite+PG→golden→compat), `CLAUDE.md`/`AGENTS.md` с инвариантами I1–I12, и\n**два ADR-раунда**: #1 (0.9 — принять ADR-019/020/022/023 файлами) и #2 (0.10 — принять ADR-024..096\nфайлами + 4 обязательных амендмента + решить evaluator-placement, что фиксирует счётчик пакетов 16/17).\nКода модулей и схем БД — НЕТ (только scaffold, пустые баррелы, test-заглушки).\n\n**Фаза открывается item'ом P1.0 — переездом SSOT плана в репо (D29, перенесён сюда с шага 0 P4.1).**\nОн не про код: пока дом плана — Brain, а deliverables — в `erp-sdk`, closure-гейт `pre_final`\nструктурно даёт `block:ACCEPTANCE_NOT_PUBLIC`, и ни один item волны, проверяющий дерево репо,\nзакрыть нельзя (разбор — `plans/ERP-IMPL/research/32-P1-writesite-conflict.md`).\nПосле P1.0 источник истины плана — `plans/ERP-IMPL/` в репо, vault-копия — зеркало `brain sync`,\nа все пути в живых носителях плана — от корня репо (`plan.md` §2 Execution Rules). Код-дифф P1.1\nвыполнен раньше P1.0 (`c6a8835`, сессия exec-старта D28) и не переделывается — закрывается после.\n\n**Порядок после P1.5: P1.6 → P1.7 → P1.8 → P1.9 → P1.10 → P1.11** (D34 supersedes D33).\nНа 2026-09-23 корневой `workspace:` содержит `packages/axioma_*` и `contracts/*` (D35: интеграционный мост исключён);\n`dart pub get --dry-run` проходит. Прежняя причина ставить P1.11 перед P1.6 исчезла.\nP1.11 по-прежнему владеет примерами SDK и добавит их в workspace после P1.10.\nПри входе в P1.6 исполнитель повторяет сухую резолюцию: если корень снова красный, фиксирует\nконкретный вывод solver и заводит отдельный ремонтный пункт. Датированный замер —\n`plans/ERP-IMPL/findings/2026-09-23-readiness-refresh.md`.\n\nЗавершение фазы (DoD §8): `dart pub get` резолвит workspace; `melos run analyze test:unit` зелёный на\nпустых пакетах; CI зелёный; ADR-раунд #1 закрыт (файлы accepted); **DoD ADR-раунда #2**: все ADR-024..096\nсуществуют файлами (accepted/amended), 4 амендмента (025/036/030/034) внесены текстом, evaluator-placement\nрешён, счётчик пакетов (16 или 17) зафиксирован во ВСЕХ доках. Дизайн заморожен (D2) — scaffold строго по 02.\n\n> **RAG-жатва 2026-07-12 (D10/D11): перед КАЖДЫМ item читать `plans/ERP-IMPL/findings/INDEX.md`** —\n> маппинг finding→item + порядок чтения. Готовые блюпринты фазы: `BP-P1-repo-skeleton.md` (P1.1–P1.3,\n> вкл. literal deps-матрицу 21 пакета и root pubspec), `BP-P1-ci-workflows.md` (P1.5, 6 YAML целиком),\n> `BP-P1-lints.md` + `RAG-P1-custom-lint.md` + **`RAG-P1.6-workspace-contour.md`** (P1.6 — ⛔ ГЕЙТ-0:\n> конфликтов ДВА — custom_lint 0.8.1 (analyzer ^8) × drift_dev 2.34.5 (analyzer ^13) **и** custom_lint\n> 0.8.1 (cli_util ^0.4.2) × melos 7.8.2 (cli_util ^0.5.0), D31 → native analyzer plugins как основной путь),\n> `BP-P1-contracts-granes.md` (P1.3 contracts). **Версии пиннинга — два файла, читать ОБА:**\n> базовый набор пинов 22 пакетов — `RAG-P1-stack-melos.md` (2026-07-12, mcp_dart ^2.2.2 — OQ-1\n> закрыт D10), поверх него **дельты пересверки 2026-07-27 — `RAG-P8-stack-recheck.md`**\n> (drift `^2.34.1`→`^2.34.2`, sqlite3 `^3.4.0`→`^3.5.0`, riverpod 3.3.x→3.4.x; §4 предписывает\n> `dart pub info` + changelog при пиннинге в P1.2/P5.3). При расхождении побеждает файл P8.1.\n> `P1-stack-lockfile-rag.md` устарел целиком — версии оттуда НЕ брать.\n>\n> **⏱ Гейт свежести фактуры (D22):** дата последней пересверки — **2026-07-27**. Если между ней\n> и фактическим exec-стартом прошло **> 30 дней**, пины считаются непроверенными (`[UNVERIFIED]`)\n> и пересверка повторяется ДО P1.2 (метод — `RAG-P8-stack-recheck.md §Метод`: детерминированный\n> первоисточник pub.dev/вендор, не синтез поисковика). D12 даты старта не фиксирует, поэтому\n> проверку делает исполнитель P1.2 первым действием.\n\n",
+        "items": [
+          {
+            "id": "P1.0",
+            "status": "🟢 Done",
+            "intent": "Сделать каталог `plans/` репозитория SDK домом плана ERP-IMPL: привести репо-копию к текущему состоянию vault'а, переписать пути в ЖИВЫХ носителях плана на репо-относительные, переключить Meta `Home`, завести `plans/ACTIVE.md` и ключ `plansDirectory`, закоммитить `plans/` в git и вернуть результат в vault синком. С момента item-коммита источник истины плана — репо; vault-копия становится зеркалом `brain sync`.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.1",
+            "status": "🟢 Done",
+            "intent": "Заложить каркас Dart-монорепо `axioma_erp_sdk` ВНУТРИ существующего приватного репо `erp-sdk` (D13, Meta `Repository`) по `02 §2.1`: директории `contracts/ packages/ tools/ examples/`, `.github/`, `LICENSE-notices/`, `.gitignore` (Dart/Flutter), правка `README.md`, коммит.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.2",
+            "status": "🟢 Done",
+            "intent": "Собрать корневой `pubspec.yaml` как pub-workspace (`workspace: [...]` с 21 путём) + секцию `melos:` (7.8, скрипты §2.1), `analysis_options.yaml` (`include: very_good_analysis` + analyzer plugin `axioma_lints`), `versions.yaml` (реестр version lanes D34).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.3",
+            "status": "🟠 Done with deviations",
+            "intent": "Сгенерировать 5 пакетов `contracts/` (скелеты §2.2: интерфейсы-заглушки, пустые схемы, `axioma_dev_sdk` = re-export) + 16 пакетов `packages/` (скелет §2.3: единственный публичный баррел `lib/axioma_<name>.dart`, `src/{domain,application,infrastructure}/`, README 1 экран, test-заглушка), каждый с `resolution: workspace` и deps строго по матрице §3.1.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.4",
+            "status": "🟢 Done",
+            "intent": "Написать `CLAUDE.md` и `AGENTS.md` в корне репо для AI-исполнителей: инварианты I1–I12 (из `01 §9.1`), запретные зоны, правило «налоговые параметры не бывают кодом» (P1/D25), карта 21 пакета + критпуть, порядок чтения канона `plans/erp/`.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.5",
+            "status": "🟠 Done with deviations",
+            "intent": "Создать `.github/workflows/` (§2.1): `ci.yaml` (lint→test unit→test SQLite→test PG matrix), `golden_tax.yaml` (golden-tax lane — заглушка no-op с TODO, наполнится IT-4), `compat.yaml` (compat-матрица «SDK × продуктовый слой» D30 — заглушка), `api_diff.yaml`, `export_contracts.yaml`, `release.yaml` — всё до publish на каждый PR, selective по `melos --diff`.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.6",
+            "status": "🟢 Done",
+            "intent": "Вынести вердикт ⛔ ГЕЙТ-0 резолв-пробой, учитывающей ОБА конфликта (D31), и по выбранному пути создать **автономный контур линтов вне workspace** — `tools/axioma_lints` с базовым набором (объём 0.6): `axioma_no_double_money`, `axioma_no_raw_sql`, `axioma_no_autoincrement`, `axioma_no_temporal_update`, `axioma_no_src_import` + фикстурные пакеты `tools/axioma_lints_fixtures`/`tools/axioma_fixture_dep` + guard-«канарейка»; плюс `tools/dep_graph_check` (валидатор pubspec-deps ⊆ §3.1 + счётчик пакетов) — единственный из них член workspace. Подключить выбранный механизм линтования через корневой `analysis_options.yaml` (`very_good_analysis` там уже включён P1.2).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.7",
+            "status": "🟢 Done",
+            "intent": "Настроить pre-commit-гейт (format+analyze), SemVer-политику + матрицу совместимости SDK↔продукты (ADR-009), и наполнить `versions.yaml` реестром version lanes дизайн-канона `plans/erp/00_MASTER_PLAN_V3.md §3.2 D34` как машинно-читаемый источник (если не сделано в P1.2 — финализировать).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.8",
+            "status": "🟢 Done",
+            "intent": "Создать `.github/PULL_REQUEST_TEMPLATE.md` (чек-лист: инварианты не нарушены, тесты, ADR-ссылка, lane-bump) и задокументировать branch-правила (trunk + feature, коммит-конвенция ru Conventional Commits).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.9",
+            "status": "🟢 Done",
+            "intent": "Материализовать `docs/adr/` файлами: принять ADR-019 (Tax Scope), ADR-020 (Schema Ownership), ADR-022 (Layering), ADR-023 (ULID PK); перенести уже формализованные ADR-016/018 как accepted (D40); занести ADR-013/014/015/017 как drafted, ADR-021 как deferred; создать заголовки ADR-024–031.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.10",
+            "status": "🟢 Done",
+            "intent": "Принять ADR-024..096 как файлы (accepted/amended) + внести 4 обязательных амендмента текстом: **ADR-025** (dual-target `host`, event-payload versioning, cross-module dep co-solve — RV-4 b), **ADR-036/030** (kill-switch не нейтрализует код + entitlement-FSM без `security-revoked` — RV-4 c), **ADR-034** (Sigstore keyless → key-based/приватный для air-gapped — RV-4 e); **решить evaluator-placement** (`axioma_expr` #17 vs utils — RV-3 F2) → зафиксировать счётчик пакетов (16 или 17) во ВСЕХ доках; + мелочь ADR-раунда §12.2 (Tier-3 манифест `mcpTool.tier`, rounding major/minor, TZ-семантика дат, ENUM-append carve-out).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P1.11",
+            "status": "🟢 Done",
+            "intent": "Создать `examples/example_plugin` и `examples/playground_app` по канону `02 §2.1`; включить их в корневой pub workspace и сохранить зелёную резолюцию.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      },
+      "P2": {
+        "context": "\n\nВторая итерация (`00 §9 IT-1`): **порознь** доказать 22 риск-спайка ДО того, как эпики\nкритпути (IT-2..IT-6) начнут на них опираться. Каждый спайк = отдельный PoC-пакет в\n`spikes/<id>/` (отдельный pubspec) + **mini-report** «подтверждён / скорректирован» в handoff.\nДизайн заморожен (D2): спайк ОПЕРАЦИОНАЛИЗИРУЕТ решение, не пересматривает его; вердикт\n«скорректирован» = находка → строка в `open-questions.md` + эскалация, НЕ правка канона.\n\nНесущие спайки (temporal/PDP/tax/perf/orchestration — D5 routing): SP-10, SP-11, SP-12, SP-13,\nSP-16, SP-17, SP-18, SP-19, SP-20 (+ SP-2/SP-3 — R-3 Drift+PG) идут `frontier/high · manual · full`;\nSP-4 (P2.4) выведен из батча отдельно — `implementation/high · manual · full` (фискальная\nарифметика не батчится под `light`, D6-инвариант); SP-14/SP-15 (P2.14/P2.15, батч B2) —\n`implementation/high · manual · full`. Остальные восемь (SP-1, SP-5..SP-9, SP-UI-1, SP-27) —\n`implementation/medium · plan-exec · light`: P2.1 solo, B2M и B2UI (D37).\n**SSOT маршрутов — `plan.md` §3 Routing, построчно на все\n22 items фазы; перечень выше — навигационная сводка, при расхождении прав §3.** Все 5 briefs `plans/erp/briefs/*`\nвшиты как Required Reads соответствующих items (D6). **Предусловие фазы: P1 (IT-0) закрыт** —\nрепо, workspace, базовый lint существуют (спайки живут в нём).\n\nЗавершение фазы (DoD §9 IT-1): каждый спайк — работающий PoC + вывод в handoff; блокирующие\nкритерии: SP-10 non-overlap зелён на SQLite и PG; SP-12 эквивалентность PDP↔RLS зелена на PG;\nSP-15 смена темы рантаймом + contrast-lint ловит нарушение; SP-16 locale-map паритет + **план Б\nдо фриза схемы**; SP-17 metric-P95 на «журнал 100k» замерен (UV-10) **+ повторяемый harness** (D7);\nSP-19 idempotency-повтор не двоит write; SP-27 `ObservabilitySink`-PoC + propagation `correlation_id`.\n\n> **RAG-жатва 2026-07-12 (D11): перед КАЖДЫМ спайком читать `plans/ERP-IMPL/findings/INDEX.md`**\n> (маппинг finding→item, все adversarial ✅). Ключевое для фазы: SP-10 → `RAG-P2-sp10-drift-temporal.md`\n> + `BP-P2-temporal.md` (drift 2.34 = BEGIN IMMEDIATE нативно); SP-12/13 → `RAG-P2-sp12-rls.md` +\n> `BP-P5-authz-pdp.md` (session-var канон `set_config(is_local:true)`, GUC `axioma.org_id`); SP-16 →\n> `RAG-P2-sp16-i18n.md` (кириллический case-insensitive НЕ решается движком → app-computed sort-key);\n> SP-17 → `RAG-P2-sp17-sqlite-perf.md` + `BP-P2-perf-harness.md`; SP-14/15 → `RAG-P2-sp14-15-ui-stack.md`\n> (**UV-1: Syncfusion Community ПРОХОДИМ**); SP-1 → `RAG-P2-sp1-mcp.md` (mcp_dart ^2.2.2, D10);\n> SP-UI-1 → `BP-P2-axf-compiler.md`; **PBT-библиотека = kiri_check 1.3.1** (glados заморожен) —\n> все property-тесты фазы; Ed25519 = cryptography_plus 3.0.0; паритет-ловушки → `RAG-P2-pg-parity.md`.\n\n> **Контракт фазы P2 — IT-1.** 22 риск-спайка дают отдельные работающие PoC и mini-report с измерениями и ограничениями.\n> Закрытие требует GREEN Validation каждого item; критические проверки перечислены в Phase Context (SP-10/12/15/16/17/19/27).\n> Вердикты и открытые риски передаются следующим фазам через handoff и артефакты items; дизайн-канон не меняется.\n\n",
+        "items": [
+          {
+            "id": "P2.1",
+            "status": "🟢 Done",
+            "intent": "Доказать в PoC работоспособность фактически разрешённого `mcp_dart` для `axioma_mcp`: сервер + регистрация одного Tier-0 tool + argsSchema-валидация + вызов из клиента.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.2",
+            "status": "🟢 Done",
+            "intent": "Доказать namespace/org-изоляцию данных на Drift (SQLite+PG): один процесс, изоляция per-org, паритет диалектов. Несущий (R-3 повышен).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.3",
+            "status": "🟢 Done",
+            "intent": "Доказать компиляцию `QueryBuilder`-DSL в Drift-запросы на SQLite+PG с паритетом плана. Несущий (R-3).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.4",
+            "status": "🟢 Done",
+            "intent": "Прототип Rounding Contract: округление НДС per-line vs per-document, property-тест (Σ per-line vs per-doc расходится ≤ n копеек, идемпотентность). Скоуп вырос в Rounding Contract (T5, IT-4).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.5",
+            "status": "🟢 Done",
+            "intent": "Доказать сторно-нейтральность (I12): `Reversal.of(entry)` копирует version-грануле (`account_version_id`/`tax_calculation_id`), вклад пары в баланс = 0 (property-тест §9.2 «Сторно на version-грануле»).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.6",
+            "status": "🟢 Done",
+            "intent": "Доказать `EventBus` (sync in-process + async fan-out), изоляцию ошибки подписчика, авто-отписку при unload (EV1–EV4).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.7",
+            "status": "🟢 Done",
+            "intent": "Доказать Riverpod 3 scope-изоляцию per org/module в `axioma_core` (C1 `AxiomaLocator`): контейнеры не текут между scope.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.8",
+            "status": "🟢 Done",
+            "intent": "Доказать `LLMProvider`-адаптер для GigaChat и YandexGPT (нормализация ответов) в контрактах `axioma_assistant`. Внешние API — Perplexity-гейт.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.9",
+            "status": "🟢 Done",
+            "intent": "Доукомплектовать `tools/axioma_lints` полной батареей §3.2 сверх базового набора P1.6: `axioma_no_tax_literals`, `axioma_no_dynamic_public`, `axioma_contracts_isolated`, `axioma_no_flutter_in_domain`, `axioma_dep_matrix` (+ фикстуры).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.10",
+            "status": "🟢 Done",
+            "intent": "Доказать лёгкую битемпоральность на Drift (SQLite+PG): `supersede()` в одной транзакции (BEGIN IMMEDIATE / advisory lock), property-тест non-overlap зелён на обоих, generated-column индекс по `ext`, частичный индекс «текущий срез», бит-в-бит паритет + (страховка) PG EXCLUDE/WITHOUT OVERLAPS.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.11",
+            "status": "🟢 Done",
+            "intent": "Замерить латентность `TaxRuleResolver` на строку чека: p99 < 10 мс с кэшем ruleset per (org, date). Несущий (perf-фундамент фискализации AiResto).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.12",
+            "status": "🟢 Done",
+            "intent": "Доказать компилятор policy→PG `CREATE POLICY`: property-тест эквивалентности PDP↔RLS на PG, ручная политика ломает CI-diff. Несущий (PDP — единый источник прав).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.13",
+            "status": "🟢 Done",
+            "intent": "Замерить `can()` p99<1мс по прогретому снапшоту (50 ролей × 500 политик), `canBatch` 200 пар <10мс. Несущий.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.14",
+            "status": "🟢 Done",
+            "intent": "Калибровать OSS `trina_grid` на Linux (100k строк журнала, ~60fps скролл в базовом compact-профиле, keyboard-nav) + density-значения + бюджеты композиции на прототипах «журнал/POS-сетка»; +RV-6 dark data-viz + golden text-scale (SC 1.4.4). **Вывести volume-model** (микро/малый/средний × AiFina/AiResto) как вход SP-11/SP-17.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.15",
+            "status": "🟢 Done",
+            "intent": "PoC DTCG-JSON+resolver → `AxTokens`/ColorScheme; смена mode/density рантаймом без пересборки; contrast-lint падает на подсаженном нарушении; +RV-6 явный контраст-реестр пар + фикс muted/sunken. Предусловие эпика UI.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.16",
+            "status": "🟢 Done",
+            "intent": "Доказать JSONB/JSON1 locale-map (`*_i18n`) на Drift: expression/generated-индексы, сорт/поиск по активному языку, fallback-цепочка, паритет SQLite↔PG (план запроса использует индекс на обоих). **Критерий: план Б (alternate-схема i18n) сформулирован ДО фриза схемы.** Несущий.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.17",
+            "status": "🟢 Done",
+            "intent": "Замерить metric-запрос (агрегат + multi-hop джойн + PDP-предикат) P95 на «журнал 100k» (UV-10); `rpt_rollup`-материализация + инвалидация по watermark; план использует индекс на SQLite и PG. **Deliverable: повторяемый perf-harness** (D7), не one-off — скрипт-генератор датасета + прогон-раннер + volume-model.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.18",
+            "status": "🟢 Done",
+            "intent": "Доказать: предикат Authz-грани в WHERE metric-SQL даёт идентичный результат для human-drill и MCP под одним subject; deny-by-default при отсутствии предиката; паритет SQLite↔PG.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.19",
+            "status": "🟢 Done",
+            "intent": "Доказать planner→executor над N tools: p95 turn-latency; verifier stop-conditions гасят unbounded-ReAct; idempotency key (повтор при обрыве не двоит write); consistency router-tiers (local/cloud/deterministic); L2-degrade-путь без cloud.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.20",
+            "status": "🟢 Done",
+            "intent": "Доказать: объяснение собирается из `SemanticQuery.explanation` ⊕ `calculate()`-trace ⊕ `authz.explain()` и рендерится в диалоге; property-тест «нет числа в ответе без source_entries»; corpus prompt-injection НЕ поднимает tier и НЕ расширяет scope (INV-ASSIST-5).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.21",
+            "status": "🟢 Done",
+            "intent": "Доказать AXF-компилятор (A3/ADR-028): parser AXF(YAML→JSON) → reactive_forms FormGroup → rules-граф на `expressions` с whitelist-контекстом; fallback-рендер unknown-узлов.",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P2.22",
+            "status": "🟢 Done",
+            "intent": "Доказать `ObservabilitySink`-адаптер (Dartastic/Workiva/свой) + local ring-buffer perf + propagation `correlation_id` через command-bus envelope (UV-8).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      },
+      "P3": {
+        "context": "\n\n**Параллельный design-трек** (не код): три документа-контракта на дыры, явно зафиксированные\nдержателями в `00 §12.2`, которые иначе теряются между фазами. Пишутся рано, чтобы downstream\n(IT-6/IT-7/IT-8) имел готовый контракт, а не изобретал его в спешке. P3.1 и P3.3 исполнимы\nпосле P1 (репо + `docs/contracts/` существуют); **P3.2 дополнительно ждёт P2.14/P2.17** — он\nпотребляет их артефакты (см. контракт фазы ниже). Фаза **не блокирует** код-фазы P4–P7 — это документы, живущие\nв `docs/contracts/` репо `axioma_erp_sdk`. Формально H9/H10 «исполняются в IT-7» (§9), но их\nПРОЕКТИРОВАНИЕ вынесено сюда (D4) — сам код IT-7 потом ссылается на эти контракты.\n\nДизайн заморожен (D2): контракты собираются ИЗ канона (v2 §15, 12 §2–7, 07/H4), не сочиняют\nновых архитектурных решений. Каждый — markdown-контракт (не код). Завершение фазы: три файла\nв `docs/contracts/` со статусом ready, покрывающие envelope/идемпотентность (H9), уровни тестов ×\nмодуль + нагрузочная дисциплина + volume-model (H10), auto-update-канал + подпись сборок.\n\n> **Контракт фазы (contract-first).** Потребляет: каркас репо и `docs/contracts/` из P1;\n> замороженный дизайн-канон (`v2 §15 №6`, `01 §9`, `02 §2.3`, `12 §2–7`, `07/H4`);\n> **из P2 — артефакты двух спайков: `findings/P2-volume-model.md` (производит P2.14/SP-14) и\n> методику перф-харнесса (производит P2.17/SP-17, D7)** — оба нужны item'у P3.2.\n> Производит: три markdown-контракта в `docs/contracts/` (`sync-protocol.md` — вход IT-8/M2.1;\n> `test-perf-strategy.md` — вход всех тест-лейнов волны; `auto-update-signing.md` — вход IT-11/M3.9),\n> плюс матрицу «13 паритет-ловушек → уровень теста» (M-7 `research/01-premortem.md`).\n> Границы: НЕ код (`axioma_sync` — IT-8, harness — P2.17, инсталлятор — P7.7); не пересматривает\n> архитектурные решения канона; не заменяет briefs (brief = как делать, контракт = что гарантируется).\n>\n> **Порядок исполнения (уточнение, m3):** P3.1 и P3.3 исполнимы сразу после P1. **P3.2 —\n> НЕТ: он потребляет `findings/P2-volume-model.md` (P2.14) и методику харнесса (P2.17)**, поэтому\n> запускается после них. Прежняя формулировка «фаза исполнима после P1» была верна для фазы\n> в целом, но неверна для P3.2 — `roadmap.md` и `handoff.md` фактический порядок соблюдали,\n> расходилась только декларация. Фаза по-прежнему **не блокирует** код-фазы P4–P7.\n\n",
+        "items": [
+          {
+            "id": "P3.1",
+            "status": "🟢 Done",
+            "intent": "Написать `docs/contracts/sync-protocol.md` — контракт синка (v2 §15 №6): envelope-формат, идемпотентность, LWW+история конфликтов, плагинные payload'ы (контракт «payload с неизвестным плагином на приёмнике» — E-5), lane `syncProtocolVersion` (N-1-политика).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P3.2",
+            "status": "🟢 Done",
+            "intent": "Написать `docs/contracts/test-perf-strategy.md` — контракт тест-стратегии: уровни (unit/property/golden/contract/e2e) × модуль, coverage-policy, mock vs real (диалект-паритет SQLite↔PG), **+ нагрузочная дисциплина** (методика перф-замеров, повторяемый harness — D7/SP-17) **+ volume-model** (нормативные объёмы данных по сегментам — §12.2).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P3.3",
+            "status": "🟢 Done",
+            "intent": "Написать `docs/contracts/app-autoupdate-signing.md` — контракт auto-update приложений (НЕ контента!) + подпись desktop-сборок (deb/rpm/msi): канал обновления, проверка подписи сборки, откат, per-контур (standalone/local/cloud). Амендмент H4 (installer покрывает install, не update-канал).",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      },
+      "P4": {
+        "context": "\n\nПервый код модулей критпути (`00 §9 IT-2`): `axioma_utils` (эпик U — ids/money/time/json/crypto/\nlogging + `obs/`-сублой), `axioma_events` (эпик EV — envelope/bus/registry/journal-порт/testing),\n`axioma_core` (эпик C — AxiomaContext, DI Riverpod, kernel-FSM, command-bus + middleware, профили,\nlicensing/). Три блюпринта (`findings/BP-P4-money-utils.md`, `BP-P4-events-core.md`,\n`BP-P1-contracts-granes.md`) содержат транскрипцию канона до сигнатур — items ниже ссылаются на них\nкак на ТЗ, а не пересказывают. Предусловие: P1 (IT-0) закрыта; из P2 нужны SP-6/SP-7 (Riverpod-каркас,\nизоляция подписчиков) и SP-27 (`obs/`-сублой) — при незакрытых спайках действуют if-then-гейты\nв Code Guidance items. НЕ трогать `data`/`tax`/`finance`/`plugins` (P5+): реализации портов\n(`IdempotencyStore`, `AuditSink`, `EventJournal`, грань `Authz`) — только интерфейсы + in-memory фейки\nв тестах.\n\n> **Контракт фазы (contract-first).** Потребляет: каркас монорепо и пины P1 (workspace, lints, CI),\n> контрактные типы `axioma_contracts` в объёме P1.3, вердикты спайков SP-6/SP-7/SP-27 (если закрыты).\n> Производит: три пакета критпути `axioma_utils` → `axioma_events` → `axioma_core` с публичными\n> баррелами; замороженный порядок middleware (correlation → authz → idempotency → audit) и стадий\n> kernel-FSM; тест-инструменты `RecordingEventBus`/`FixedClock`/`FixedUlidGenerator` для всех\n> последующих фаз; `CanonicalJson` + `sha256Hex` (P4.1) — нормативная база trace-hash потребителей\n> (PDP Δ5 research/24 → P5.5; tax Δ8 research/31 → P6.2) (D19). Границы: НЕ трогает\n> data/tax/finance/plugins/ui; реализации портов и ring-buffer\n> телеметрии — P5; модель прав (PDP) — P5 (`axioma_authz`), в core только PEP-мост.\n\n",
+        "items": [
+          {
+            "id": "P4.1",
+            "status": "🟢 Done",
+            "intent": "Реализовать `packages/axioma_utils` целиком (`ids/ money/ time/ json/ crypto/ logging/ obs/`) и достроить значимые типы `contracts/axioma_contracts/lib/src/values/` до полной семантики: `Money` (int minor + ISO-4217, same-currency guard), Decimal-мост (`multiplyDecimal`, `divRounded` на 6 режимов), `allocate` largest-remainder, `applyRateNano`/`rateNanoFromDecimal`, `UlidGenerator` (+`FixedUlidGenerator`), `Clock`/`BusinessDate`/`DateRange` (+`FixedClock`), `CanonicalJson` + `sha256Hex`/`constantTimeEquals`, `obs/`-фасад (`log`/`metric`/`startSpan`/`captureException`) с correlation-context в Zone поверх контракта `ObservabilitySink` в contracts. RAG:— (repo-grounded: `02 §2.4.1`; `12 §2.3`; `findings/BP-P4-money-utils.md §1–§6`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P4.2",
+            "status": "🟢 Done",
+            "intent": "Реализовать `packages/axioma_events`: `EventEnvelope`/`EventType`/`CorrelationId` в contracts, `EnvelopeFactory` как ЕДИНСТВЕННУЮ фабрику конвертов (root-минт на точке инициации, ambient-корреляция из Zone), `EventBusImpl` (sync inline по приоритету + async fan-out, изоляция ошибки подписчика, `unsubscribeAll(owner)`), `EventTypeRegistry` (единый реестр: каталог webhooks + валидация `subscribedEvents` манифестов + AsyncAPI-фрагмент), порт `EventJournal` с no-op-реализацией и `RecordingEventBus` для тестов. RAG:— (repo-grounded: `02 §2.4.2`; `findings/BP-P4-events-core.md §2–§3`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P4.3",
+            "status": "🟢 Done",
+            "intent": "Реализовать `packages/axioma_core`: `AxiomaContextImpl` (сборка граней) и `ContextScope` (per-org/per-session), DI на Riverpod 3 (`di/providers.dart` + `bootstrap_container.dart`, один контейнер на процесс), `KernelBootstrap` FSM (`config → db → migrations → plugins → projections → ready`, `shutdown` в обратном порядке), `CommandRegistry` (единый каталог: команда ↔ MCP tool ↔ AXF action), `CommandBusImpl` с НОРМАТИВНОЙ цепочкой middleware `correlation → authz(PEP) → idempotency → audit → handler`, `DeployProfile` (standalone/localServer/cloud — D28) и `InProcessScheduler`, `session_impl`, маппер infra-исключений в `InfraFailure`, сублой `licensing/` (offline-lease verify, D82). RAG:— (repo-grounded: `02 §2.4.3, §7.4`; `findings/BP-P4-events-core.md §4–§7`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      },
+      "P5": {
+        "context": "\n\nЯдро данных и прав (`00 §9 IT-3`): `axioma_plugins` (PL1 permission-манифест, registry, activation),\n`axioma_data` (D1–D10: композитная Drift-БД и диалект-слой, SchemaModule'и ядра, миграции,\n`TemporalRepository` D7, `ext/` D8, reporting-сублой D9, `sys_setting`/`org_setting` D10, проекции),\n`axioma_authz` (AZ1–AZ8: единый PDP, снапшот-кэш, RLS-компилятор, роли/SoD/delegation, PEP-мосты).\nТри скелет-item'а исходного плана разбиты на шесть (D15) — эпик D был неисполним одной сессией.\nПредусловие: P4 (IT-2) закрыта; из P2 нужны SP-2/SP-3 (Drift+PG-паритет), SP-10 (temporal),\nSP-12/SP-13 (RLS/PDP), SP-17/SP-18 (perf/PDP-inject) — при незакрытых спайках действуют\nif-then-гейты в Code Guidance. НЕ трогать tax/finance (P6/P7); темпоральность вне `01 §3.8`\nне изобретать; проверки прав вне PDP не писать (INV-AZ-3).\n\n> **Контракт фазы (contract-first).** Потребляет: `axioma_utils`/`axioma_events`/`axioma_core`\n> из P4 (Money, Ulid, Clock, `CanonicalJson`/`sha256Hex` — база trace-hash PDP Δ5 research/24 (D19),\n> `Result`/`Failure`, EventBus, command-bus с PEP-точкой, DI, kernel-FSM),\n> вердикты спайков SP-2/3/10/12/13/17/18. Производит: единственную точку SQL платформы\n> (`axioma_data`) с композитной схемой, миграциями, темпоральным write-path и семантическим слоем\n> отчётности; каркас проекций watermark/rebuild и слой настроек `sys_setting`/`org_setting` (P5.4) —\n> переиспользуются накопителями P6.3 и rollup'ами P5.6 (D19); работающий PDP (`axioma_authz`)\n> с RLS-компилятором и CI-diff-гейтом; загрузку модулей\n> (`axioma_plugins`) с deny-by-default. Границы: НЕ содержит доменной логики финансов и налогов;\n> ETL смены режима (M3.10) и `api_schema` (Этап 3) — P7; UI/MCP-мосты PEP — их пакеты (IT-6).\n\n",
+        "items": [
+          {
+            "id": "P5.1",
+            "status": "🟢 Done",
+            "intent": "Реализовать `packages/axioma_plugins`: `manifest/` (loader + валидация против нормативной схемы `axioma_module_api`, `compat_gate` по lane `pluginManifestVersion` — D34), `registry/` (`plugin_registry` с `load()`/`unload()`, гейт `sdkConstraint`/host, конфликт id = ошибка регистрации; `compiled_registry` — потребление `registry.g.dart`), `activation/` (`activation_store` над `ext_plugin`/`ext_plugin_org` — runtime-гейт per-org; `entitlement_gate` v1 = enabled-флаг), `permissions/enforcement.dart` (deny-by-default: незаявленное в манифесте отклоняется), `contributions/dispatcher.dart` (раздача contributions владельцам: commands→core, события→events, fields→data, screens/menu→router/ui, tools→mcp). RAG:— (repo-grounded: `02 §2.4.4`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P5.2",
+            "status": "🟢 Done",
+            "intent": "Заложить `packages/axioma_data` как ЕДИНСТВЕННУЮ точку SQL платформы: `db/axioma_database.dart` (композитная Drift-БД, собираемая из `SchemaModule`), `db/connection/` (`NativeDatabase` для SQLite — WAL, `busy_timeout`, instance-lock, детект сетевой ФС; `PgDatabase` на `drift_postgres`), `db/dialect/` (ЕДИНСТВЕННОЕ место `if (dialect)`: generated columns vs expression/GIN-индексы, `BEGIN IMMEDIATE` vs advisory lock), `schema/modules/` (контракт `SchemaModule` + ядровые модули `core_/party_`, `doc_`, `ref_`, `sys_`, `ext_`, `imp_`), `schema/ddl_policy.dart` (запрет runtime-DDL на ядре), `migrations/{migrator,plugin_migrator}.dart` (единая упорядоченная цепочка ядра по lane `schemaVersion` + независимые forward-only цепочки `plg_*`), `repositories/` (типизированные репозитории ядровых сущностей, реализующие `DataAccess` из contracts; org-scope зашивается здесь — I8), `tenancy/` (org-scope guard, RLS-хелперы PG-профиля). RAG:— (repo-grounded: `plans/erp/02_Codebase_Architecture.md` §2.4.5)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P5.3",
+            "status": "🟢 Done",
+            "intent": "Поднять в `packages/axioma_data/lib/src/temporal/` результат SP-10: `TemporalRow`-контракт, mixin темпоральных колонок (`id` ULID, `valid_from`/`valid_to` как ISO-строки `[from,to)`, `recorded_at` в µs UTC, `superseded_by_id`, `superseded_at`), аннотацию `@Temporal` (контракт для линта `no_temporal_update`), интерфейс `TemporalRepository` из `01 §3.8` ДОСЛОВНО (`supersede(newVersion, {supersedes})`, `asOf(validAt, {knowledgeAt})`) и его Drift-реализацию на обоих диалектах, sealed-ошибки записи, индексы (`*_key_valid`, частичный `*_current` — НЕ UNIQUE) и PG-страховку неперекрытия (`btree_gist` + generated `daterange` + частичный `EXCLUDE`). RAG:— (repo-grounded: `01 §3.2, §3.8, §9.1 I3/I4`; `plans/ERP-IMPL/findings/BP-P2-temporal.md §0–§5`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P5.4",
+            "status": "🟢 Done",
+            "intent": "Реализовать расширяемость схемы и параметры: `ext/ext_field_registry.dart` (реестр деклараций `ext_field_def`; изменение реестра → пересборка `aiToolSchemaVersion`), `ext/index_generator.dart` (`indexed: true` → STORED generated column + индекс на SQLite и PG (D49 / ADR-100)), таблицы и репозитории `sys_setting`/`org_setting` (D10) с типизацией и валидацией значений, `projections/projection_builder.dart` (каркас disposable-проекций: watermark, rebuild, инвалидация). RAG:— (repo-grounded: `02 §2.4.5`; `01 §5.1, §8`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P5.5",
+            "status": "🟢 Done",
+            "intent": "Реализовать `packages/axioma_authz`: AZ1 — SchemaModule `authz_*` (роли, каталог abilities, role_ability, user_role, policy, delegation, resource_grant, SoD, review, read_audit, approval, rules_version); AZ2 — PDP `can()`/`canBatch()`/`explain()`/`effectiveAbilities()` по нормативному алгоритму шагов 0–7 с компилируемым снапшот-кэшем и адресной инвалидацией; AZ3 — AXF-evaluator политик (сериализуемый AST, размещение — utils по ADR-097/D41, НЕ дублировать с `axioma_ui`); AZ4 — builtin-роли, SoD-линтер, delegation с обязательным `expires_at`; AZ5 — PEP-мосты (command-bus из P4.3, composition-gate, MCP tier-gate); AZ6 — компилятор политик в PG RLS (`ENABLE`/`FORCE`, tenant-политика строго RESTRICTIVE, GUC `axioma.org_id`/`axioma.user_id`) + CI-diff-гейт; AZ7 — property- и golden-тесты `06 §10.1–10.2`; AZ8 — резолв `subject.org.*` из `org_setting`. RAG:— (repo-grounded: `06 §2.2, §4.2–4.4, §5.1–5.5, §6.1–6.6, §10`; `findings/BP-P5-authz-pdp.md`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P5.6",
+            "status": "🟢 Done",
+            "intent": "Реализовать `packages/axioma_data/lib/src/reporting/`: `metric_registry.dart` (контент-определения `rpt_semantic_model`/`rpt_metric`/`rpt_dimension`), `query_compiler.dart` (`SemanticRequest` → SQL с обязательным внедрением PDP-предиката в `WHERE` — INV-SEM-2), `semantic_query.dart` (ЕДИНЫЙ контракт `SemanticQuery {describe · validate · run}` для human-drill и MCP-tool — INV-DRILL-1), `rollup_builder.dart` (`rpt_rollup` — материализованные hot-агрегаты, disposable). RAG:— (repo-grounded: `plans/erp/02_Codebase_Architecture.md` §2.4.5; `08 §2.1–2.2, §3–§5`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      },
+      "P6": {
+        "context": "\n\nТемпоральный налоговый движок (`00 §9 IT-4`) — сердце дифференциатора Axioma: T1 сущности\n`tax_*`/`ref_*`; T2 `TaxRuleResolver` (каскад юрисдикций, specificity, as-of двух времён);\nT3 `calculate()` — чистая функция + три типа шкал; T4 evaluation trace + снапшот фактов;\nT5 Rounding Contract per-rule; T6 накопители `tax_payer_state` (rebuild-инвариант); T7 property-тесты\nвсего `01 §9.2` + golden-lane; T8 dev-seed мини-контента. ТЗ код-уровня — `findings/BP-P6-tax-domain.md`\n(транскрипция `01 §3.3–3.7`, `§9.2`, `02 §2.4.6` до сигнатур): items ссылаются на него, а не пересказывают.\nПредусловие: P5 (IT-3: data + temporal) закрыта, ADR-019 принят (P1.9), спайк SP-11 (латентность\nрезолвера) закрыт либо его бюджет замеряется здесь. DoD фазы: все property-тесты `§9.2` в CI;\ngolden-lane бит-в-бит SQLite↔PG; p99 резолвера < 10 мс; **ни одной налоговой константы в Dart**\n(линт `no_tax_literals`). НЕ трогать finance; реальные ставки — только Этап X (контент `.atcp`).\n\n> **Контракт фазы (contract-first).** Потребляет: `axioma_data` с `TemporalRepository` и SchemaModule'ями\n> (P5.2/P5.3), каркас watermark/rebuild проекций и настройки (P5.4) — база `payer_state` P6.3 (D19),\n> `Money`/Decimal-мост/`CanonicalJson`/`Ulid`/`Clock` из `axioma_utils` (P4.1), грань `Authz`\n> для чтения контента (P5.5), вердикт SP-11 по латентности. Производит: пакет `axioma_tax` с чистым\n> доменным ядром (calculate, шкалы, применимость, формулы, округление), резолвером версий правил,\n> накопителями с rebuild-инвариантом, детерминированным trace + facts-hash и property/golden-lane в CI;\n> **контракт фактов на границе** (D19): `TaxFacts` потребителя обязан нести `minorPerMajor` (Δ3) и\n> составные ключи накопителей (Δ4) — обязанность сборщиков фактов P7/продуктов (research/31 §11).\n> Границы: НЕ содержит налогового контента (ставки/пороги — `.atcp`, Этап X), не трогает\n> `axioma_finance` (P7), не реализует `applicability.predicate` (зарезервирован, в v1 запрещён).\n\n",
+        "items": [
+          {
+            "id": "P6.1",
+            "status": "🟢 Done",
+            "intent": "Реализовать доменные модели и инфраструктуру правил: `domain/model/{tax_rule,rate_schedule,applicability,formula,jurisdiction,activity_set,ruleset}.dart` (в т.ч. `sealed RateSchedule` с `MarginalSchedule`/`SwitchSchedule`/`SplitBaseSchedule` и `Bracket`, `sealed FormulaStep`, typed-`Applicability` без Тьюринг-полноты), SchemaModule'и `infrastructure/schema/{tax_schema,ref_tax_schema}.dart` (`tax_*` поверх `TemporalRepository` из P5.3; `ref_jurisdiction`, `ref_activity_set(+item)`, `ref_index_coefficient`, `ref_legal_source`, `ref_production_calendar`), репозитории чтения и `application/{tax_rule_resolver,ruleset_cache}.dart` — резолв по нормативным шагам 1–6 со `specificityScore`, tie-детектом и материализацией граничных параметров. RAG:— (repo-grounded: `01 §3.3–3.4`; `02 §2.4.6`; `findings/BP-P6-tax-domain.md §1–§2, §6–§7`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P6.2",
+            "status": "🟢 Done",
+            "intent": "Реализовать `domain/calculate.dart` (чистая функция `calculate({ruleset, facts}) → TaxResult` по нормативным шагам 0–5), `domain/schedule_eval.dart` (единственная точка вычисления шкал: marginal / switch / split-base), `domain/facts.dart` (`TaxFacts`, `FactDates.byBasis`, `LineFacts`, `AccumulatorFact`), `domain/trace.dart` (`TraceStep` 1:1 с `tax_calc_step`, `EvaluationTrace`, детерминированный `traceHash`, `canonicalFactsHash`, `factsSnapshot`) и персистенцию расчёта (`tax_calculation` + шаги). RAG:— (repo-grounded: `01 §3.5–3.7, §3.9`; `findings/BP-P6-tax-domain.md §3–§5`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P6.3",
+            "status": "🟢 Done",
+            "intent": "Реализовать `domain/rounding.dart` (`RoundingUnit{major,minor}` × `RoundingMode{halfUp,halfEven}` × `RoundingScope{perDocument,perLine,perPayerPeriod}`, `apply(Decimal) → Money` поверх `divRounded` из utils, накопительный `applyCumulative` для `perPayerPeriod`) и `application/payer_state.dart` (накопители `tax_payer_state`: инкрементальное обновление по постингам + идемпотентный полный `rebuild` из журнала, watermark, метрики `income_ytd.*`, `employee_base_ytd`, `<tax>.raw_ytd`, `<tax>.emitted_ytd`). RAG:— (repo-grounded: `01 §3.3, §3.5`; `findings/BP-P6-tax-domain.md §8`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P6.4",
+            "status": "🟢 Done",
+            "intent": "Довести тестовый контур эпика T: реализовать ВЕСЬ набор property-тестов `01 §9.2` (карта свойств — `findings/BP-P6-tax-domain.md §9`) на `kiri_check` с seeded-генераторами; поднять golden-lane (эталонные наборы расчётов, бит-в-бит совпадение SQLite↔PG, отдельный блокирующий CI-джоб `golden_tax`); собрать `dev_seed/` — минимальный набор правил УСН/НДС/НДФЛ ИСКЛЮЧИТЕЛЬНО для тестов и демо, с явной пометкой «не является налоговым контентом». RAG:— (repo-grounded: `01 §9.2`; `findings/BP-P1-ci-workflows.md` — джоб `golden_tax`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      },
+      "P7": {
+        "context": "\n\nP7 разворачивает прежний индекс восьми IT-итераций в контракты результата.\nПотребляет закрытые P4–P6, P2 spikes и P3 документы; сохраняет 16 core + 5 contracts,\nSQL только data, temporal write только supersede, tenant isolation и замороженный канон.\nПроизводит finance/RC, UI/router/MCP/assistant, offline SDK, полный RC client/ETL,\ndeveloper kit и проверенные receipts внешних продуктов/publisher/platform.\nP7.5 — явно внешний gate, а не код Regulatory Cloud внутри SDK. Items с donor\nmilestones нельзя закрыть только локальным кодом/документацией.\n\nПоддерживающие материалы (нормативные, читаются по выбранному item):\n\n- `plans/ERP-IMPL/research/P7-design.md` — implementation dossier, реальные seams, алгоритмы.\n- `plans/ERP-IMPL/research/P7-design-rag.md` — проверенные локальные источники и ограничения.\n- `plans/ERP-IMPL/artifacts/P7-design/examples.md` — worked examples и негативные исходы.\n- `plans/ERP-IMPL/artifacts/P7-design-rag/README.md` — explicit no-search record.\n\n",
+        "items": [
+          {
+            "id": "P7.1",
+            "status": "⬜ Not started",
+            "intent": "Реализовать финансовый критпуть F1–F8 и контракты/парсер regcontent; связать настоящий Ledger с tax P6 и закрыть отложенные PT-14/PT-15. RAG:— (код и замороженный канон; источники в dossier).",
+            "missing_fields": [],
+            "validation": "Из корня репозитория выполнить команды ниже; все должны завершиться exit 0. PG обязателен, skip не GREEN.\n\n```bash\ndart run melos exec -c 1 --scope=axioma_finance -- dart test\ndart run melos exec -c 1 --scope=axioma_regcontent -- dart test\ndart run melos exec -c 1 --scope=axioma_data -- dart test test/finance\ndart run melos exec -c 1 --scope=axioma_tax -- dart test\ndart run melos run analyze --no-select\ndart run melos run deps:check --no-select\ndart format --output=none --set-exit-if-changed packages/axioma_finance packages/axioma_regcontent packages/axioma_data packages/axioma_tax\n```\n\nНовые тесты finance/data: fresh schema + forward migration; rollback после каждой\nграницы post; foreign-org references/read; denied trusted port; duplicate same/different\npayload и конкурентный post; crash before/after commit; delayed commit order;\npost против concurrent close; soft override/no reason/denied/hard reopen;\naccount boundaries/supersede; multi-currency base balance; exact reversal;\nsource: полнота, пустой вклад и неизвестная версия; mixed effective dates/годовые buckets;\ncatch-up/rebuild/restart; stale facts при ретро-вставке; replay из сохранённого\nsnapshot после изменения контента. PT-14/PT-15 — настоящие Ledger/reversal на\nSQLite и PG, >=500 воспроизводимых cases с shrinking, seed=710017.\nRC: good fixture и каждый reject-класс §3, отсутствие writes/verify claim.\nПорча суммы/пропуск source group должны делать соответствующий тест красным."
+          },
+          {
+            "id": "P7.2",
+            "status": "⬜ Not started",
+            "intent": "Поставить общую оболочку и контракт AI tools поверх готового finance/data/tax. RAG:— (канон 04/05/08/09, D43, результаты SP-14/15/19/20).",
+            "missing_fields": [],
+            "validation": "Команды выполняются из корня; flutter package tests запускать Flutter runner, pure Dart — Dart runner. PG не нужен при неизменённом data; изменение публичной грани требует contracts и example compatibility.\n\n```bash\ndart run melos exec -c 1 --scope=axioma_router -- flutter test\ndart run melos exec -c 1 --scope=axioma_ui -- flutter test\ndart run melos exec -c 1 --scope=axioma_mcp -- dart test\ndart run melos exec -c 1 --scope=axioma_assistant -- dart test\ndart run melos exec -c 1 --scope=axioma_module_api -- dart test\ndart run melos exec -c 1 --scope=axioma_plugins -- dart test\ndart run melos exec -c 1 --scope=axioma_contracts -- dart test\ndart run melos run analyze --no-select\ndart run melos run deps:check --no-select\n```\n\nОбязательные scenarios: shuffle 50 contributions сохраняет результат; unknown node;\nslot target/cardinality conflict; deny/capability/tenant change; 3 deploy profiles;\nkeyboard/semantics/contrast и golden light/dark/high-contrast; generated tokens diff;\nhuman/MCP дают одинаковый query/result/denial; tool без tier/permission/schema\nне регистрируется; injection из doc/tool result не меняет policy; Tier1=draft,\nTier2/3=bound confirmation, money-exclusion; cancellation/timeout/offline ladder.\nПрогнать token generator дважды и проверить zero diff, runner объявить в ui README."
+          },
+          {
+            "id": "P7.3",
+            "status": "⬜ Not started",
+            "intent": "Выпустить инженерные контракты контуров, recovery и lifecycle, устранив входные пробелы IT-6/IT-8. RAG:— (v2/01/12 и готовые P3 документы).",
+            "missing_fields": [],
+            "validation": "`git diff --check -- docs/contracts` → exit 0; все ссылки it7-index разрешаются; ручная матрица проверки всех H1–H10/P1–P7 записывается в `docs/contracts/it7-review.md` с PASS/FAIL и section evidence. Отдельно пройти сценарии: expired POS session; отозванное устройство; потеря сети после fiscal commit; двойная доставка notification; неуспешный restore; смена tax knowledge в закрытом периоде; interrupted mode migration. Каждый сценарий должен иметь однозначный permitted/denied/recovery и owner. Нет unresolved normative placeholders и конкурирующих копий H9/H10."
+          },
+          {
+            "id": "P7.4",
+            "status": "⬜ Not started",
+            "intent": "Поставить sync/receipt/fiscal/assistant runtime и принять AiResto M2.1–M2.5 по фактическому продуктовому evidence. RAG:— (briefs и принятые контракты).",
+            "missing_fields": [],
+            "validation": "Из корня: `dart run melos exec -c 1 --scope=axioma_sync -- dart test`; аналогично для axioma_receipt, axioma_fiscal, axioma_assistant; `dart run melos exec -c 1 --scope=axioma_data -- dart test test/sync test/telemetry`; `dart run tool/it8_integration.dart --emulator`; `dart run melos run analyze --no-select`; `dart run melos run deps:check --no-select`. Integration обязан проверить duplicate/reorder/drop/partition/restart, N-1/unknown plugin, cross-org reject, double authority refusal, lost fiscal response без duplicate чек, print retry без повторного платежа, 0 network offline path. Отдельная приёмка M2.5: pinned AiResto build+donor test evidence+hardware/FFI smoke из разрешённого тестового контура. Emulator не заменяет реальное устройство."
+          },
+          {
+            "id": "P7.5",
+            "status": "⬜ Not started",
+            "intent": "Принять publisher X1–X8/SP-21..23/SP-31 по версионированным внешним deliverables; подтвердить baseline X5 реальным клиентским прогоном. RAG:— (10 и 01, без утверждений об актуальном законе/провайдерах).",
+            "missing_fields": [],
+            "validation": "Из корня: `dart run melos exec -c 1 --scope=axioma_regcontent -- dart test test/publisher_acceptance`; `dart run tool/regcloud_acceptance.dart --receipt plans/ERP-IMPL/artifacts/P7.5/publisher-receipt.json`; `git diff --check -- docs/contracts/regcloud-acceptance.md`. Validator tests: отсутствующий X5, synthetic вместо production, неверный digest, RED SP, неизвестный producer, stale SDK build, отсутствие экспертного review → nonzero. Финальный acceptance runner P7.6 применяет actual X5 на чистой SQLite/PG, сверяет golden и сохраняет оба результата. Без внешнего receipt item остаётся pending, не «done with test stub»."
+          },
+          {
+            "id": "P7.6",
+            "status": "⬜ Not started",
+            "intent": "Реализовать SDK M3.7/M3.10 и принять ядро для продуктового плана AiFina, сохранив D16. RAG:— (01/10/11/13 и SDK контракты).",
+            "missing_fields": [],
+            "validation": "`dart run melos exec -c 1 --scope=axioma_regcontent -- dart test`; `dart run melos exec -c 1 --scope=axioma_data -- dart test test/etl test/regcontent`; `dart run melos run analyze --no-select`; `dart run melos run deps:check --no-select`; `dart run tool/regcontent_acceptance.dart --receipt plans/ERP-IMPL/artifacts/P7.5/x5-receipt.json`. Обязательны SQLite/PG signed good/tampered/expired/root-rotation/mix-match/restart, atomic golden failure rollback, unknown payload, N-1 compatibility, apply в idle. ETL SQLite→SQLite/PG и PG→SQLite: interrupted/resumed copy, counts/hash/base balance, tenant isolation, tax replay, exact raw, projection rebuild, duplicate resume, failed verification без cutover. Полный product gate: donor receipts M3.1–M3.12/SP-24..26/SP-30; для 1С обязательно `suspense_balancing=0 ∧ suspense_unmapped пуст ∧ forward ОСВ parity ∧ source integrity`, не один Σд=Σк."
+          },
+          {
+            "id": "P7.7",
+            "status": "⬜ Not started",
+            "intent": "Подтвердить resilience/support/portability на конкретных сборках AiResto и AiFina; закрыть SP-28/SP-29 измерениями. RAG:— (12 и v2, production measurements ещё не выполнены).",
+            "missing_fields": [],
+            "validation": "`dart run melos exec -c 1 --scope=axioma_data -- dart test test/telemetry`; `dart run melos exec -c 1 --scope=axioma_utils -- dart test test/obs`; `dart run tool/productionization/check.dart --manifest plans/ERP-IMPL/artifacts/P7.7/evidence.json`; `dart run melos run analyze --no-select`. Acceptance evidence включает завершённый 16h run, реальные restore timestamps/data parity, все R/F cases и SP-28/SP-29; bounded local smoke не считается заменой soak. Unknown/missing/failed milestone или PII leak отвергается. Реальные внешние действия запускаются только с соответствующей авторизацией контура."
+          },
+          {
+            "id": "P7.8",
+            "status": "⬜ Not started",
+            "intent": "Поставить SDK developer-platform surface и принять внешние Platform Expansion outcomes через pinned contracts. RAG:— (03/13 и принятые ADR).",
+            "missing_fields": [],
+            "validation": "`dart run melos exec -c 1 --scope=axioma_cli -- dart test`; аналогично axioma_dev_runtime/axioma_dev_sdk; `dart run melos exec -c 1 --scope=axioma_plugins -- dart test`; `dart run melos exec -c 1 --scope=example_plugin -- dart test`; `dart run melos run analyze --no-select`; `dart run melos run deps:check --no-select`; `dart run tool/platform_acceptance.dart --manifest plans/ERP-IMPL/artifacts/P7.8/evidence.json`. CLI integration test создаёт module во временном sandbox, validates/builds/tests, corrupts manifest/API and expects nonzero. Проверить public import isolation, reproducible artifact hash, denied/revoked plugin, teardown; внешние receipts должны покрыть каждую веху и фактический build. Недоставленная вертикаль/публикатор не закрывается одним SDK kit."
+          }
+        ]
+      },
+      "P8": {
+        "context": "\n\nDesign-трек ПЕРЕД exec-стартом волны (аналог P3 — не на критпути кода, но обязателен до первого\n`plan-exec`). Причина: прогон 2 (2026-07-27) детализировал P4–P6 транскрипцией блюпринтов силами\nодной сессии класса implementation/frontier-high, тогда как несущие денежные и правовые конструкции\nпо договорённости владельца доводятся фронтиром отдельным проходом; плюс вся внешняя фактура волны\n(пины пакетов, лицензии, конфликт анализатора) верифицирована 2026-07-12 и к моменту исполнения\nустареет. Фаза исполняется ПО ПОРЯДКУ items: сначала пересверка фактов (P8.1), затем четыре\nfrontier-прохода по несущему (P8.2–P8.5), затем сведение и roadmap (P8.6).\n\n> **Контракт фазы (contract-first).** Потребляет: детализированные P4–P6, блюпринты `findings/BP-*`,\n> RAG-выжимки от 2026-07-12, открытые вопросы OQ-2..OQ-5. Производит: свежие пины и вердикты внешних\n> фактов в `findings/`, доведённые до финальной строгости несущие разделы (Money, temporal, PDP/RLS,\n> tax), согласованные контракты фаз и `roadmap.md`. Границы: НЕ пишет код продукта и ядра (это exec),\n> НЕ пересматривает замороженный дизайн-канон `plans/erp` (D2) — только уровень кодовой спецификации\n> в items и findings.\n\n",
+        "items": [
+          {
+            "id": "P8.1",
+            "status": "🟢 Done",
+            "intent": "Пересверить внешнюю фактуру волны на дату исполнения и записать результат в `findings/RAG-P8-stack-recheck.md`: пины `drift`/`drift_postgres`/`sqlite3`/`postgres`, `kiri_check`, `mcp_dart`, `cryptography_plus`, `riverpod`, `melos`, `very_good_analysis`; статус конфликта `custom_lint` × `drift_dev` (гейт P1.6) и путь нативных analyzer-плагинов; условия Community-лицензии Syncfusion; актуальность вердикта по шифрованию standalone (OQ-3); наличие официального OTel Dart SDK (UV-8). Расхождения с пинами в items P1.2/P4–P6 — точечные правки + запись в Update Log. [UNVERIFIED] — все перечисленные факты до выполнения этого item'а: их источник датирован 2026-07-12",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P8.2",
+            "status": "🟢 Done",
+            "intent": "Довести спецификацию денежного слоя до состояния «по ней пишут код без вопросов»: полные сигнатуры `Money`, Decimal-моста (`multiplyDecimal`, `divRounded` на шести режимах), `allocate` largest-remainder, `applyRateNano`/`rateNanoFromDecimal`, `CanonicalJson`; формальные формулировки property-свойств; раздел «ловушки реализации»; результат — `research/10-P4-money-deep.md` + уточнение Code Guidance item'а P4.1. RAG:— (repo-grounded: `findings/BP-P4-money-utils.md`; `01 §9.1 I7`, `§9.2`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P8.3",
+            "status": "🟢 Done",
+            "intent": "Довести спецификацию `TemporalRepository` (P5.3): полный контракт `supersede`/`asOf`, пошаговый алгоритм на обоих диалектах, конкурентность (BEGIN IMMEDIATE, retry, BUSY_SNAPSHOT), страховка неперекрытия (частичный EXCLUDE на PG, индексы на SQLite), stateful property-свойства последовательностей; результат — `research/22-P5-temporal-deep.md` + уточнение item'а P5.3. RAG:— (repo-grounded: `findings/BP-P2-temporal.md`; `01 §3.2, §3.8, §9.1 I3/I4`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P8.4",
+            "status": "🟢 Done",
+            "intent": "Довести спецификацию `axioma_authz` (P5.5): алгоритм `can()` по шагам 0–7 с точными типами и граничными случаями, снапшот-кэш и адресная инвалидация, RLS-компилятор (RESTRICTIVE tenant, FORCE, GUC-имена), четыре PEP-моста, формальное свойство эквивалентности «решение PDP == видимость строк через RLS»; результат — `research/24-P5-authz-deep.md` + уточнение item'а P5.5. RAG:— (repo-grounded: `findings/BP-P5-authz-pdp.md`; `06 §5.1–5.5, §6.4`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P8.5",
+            "status": "🟢 Done",
+            "intent": "Довести спецификацию налогового ядра (P6.2, P6.3): `calculate()` по шагам 0–5 с точными типами, три семантики шкал с граничным поведением, детерминизм trace-hash и канонизация фактов, Rounding Contract (включая накопительный режим) и rebuild-инвариант накопителей; результат — `research/31-P6-tax-deep.md` + уточнение items P6.2/P6.3. RAG:— (repo-grounded: `findings/BP-P6-tax-domain.md`; `01 §3.5–3.7, §9.2`)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          },
+          {
+            "id": "P8.6",
+            "status": "🟢 Done",
+            "intent": "Прогон 3/3: сверить контракты фаз (Потребляет/Производит/Границы) P1→P7 между собой после доводки, свести §3 Routing к per-item по всем детализированным фазам, проверить держателей OQ-2..OQ-5, собрать `roadmap.md` (порядок исполнения, батчи, гейты владельца, launch-блоки) и обновить Design Passes до 3/3. RAG:— (repo-grounded: plan-protocol §8 — roadmap; §5 — reconcile при детализации)",
+            "missing_fields": [],
+            "validation": "declared; terminal evidence reused"
+          }
+        ]
+      }
+    }
+  },
+  "checks": {
+    "snapshot": {
+      "fingerprint": "9fcb68b4edd3558b0b53922b81452f9cb449df5de73752af11dd2c48c1ba0357",
+      "phases": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8"
+      ],
+      "items": 64
+    },
+    "support_errors": [],
+    "sheet_errors": [],
+    "admissions": [
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.0"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.0",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B1a",
+        "items": [
+          "P1.1",
+          "P1.2",
+          "P1.3",
+          "P1.4",
+          "P1.5"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.1 P1.2 P1.3 P1.4 P1.5",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P1.6",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B1b",
+        "items": [
+          "P1.7",
+          "P1.8"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.7 P1.8",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.9"
+        ],
+        "command": "task:plan-run ERP-IMPL P1.9",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.10"
+        ],
+        "command": "task:plan-run ERP-IMPL P1.10",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.11"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.11",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.1"
+        ],
+        "command": "task:plan-exec ERP-IMPL P2.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2PG",
+        "items": [
+          "P2.2",
+          "P2.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.2 P2.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2M",
+        "items": [
+          "P2.5",
+          "P2.6",
+          "P2.7",
+          "P2.8",
+          "P2.9"
+        ],
+        "command": "task:plan-exec ERP-IMPL P2.5 P2.6 P2.7 P2.8 P2.9",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.10"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.10",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.11"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.11",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2AZ",
+        "items": [
+          "P2.12",
+          "P2.13"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.12 P2.13",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2",
+        "items": [
+          "P2.14",
+          "P2.15"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.14 P2.15",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.16"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.16",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2RPT",
+        "items": [
+          "P2.17",
+          "P2.18"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.17 P2.18",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2AI",
+        "items": [
+          "P2.19",
+          "P2.20"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.19 P2.20",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2UI",
+        "items": [
+          "P2.21",
+          "P2.22"
+        ],
+        "command": "task:plan-exec ERP-IMPL P2.21 P2.22",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P3.1"
+        ],
+        "command": "task:plan-exec ERP-IMPL P3.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P3.2"
+        ],
+        "command": "task:plan-exec ERP-IMPL P3.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P3.3"
+        ],
+        "command": "task:plan-exec ERP-IMPL P3.3",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P4.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P4.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P4.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P4.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P4.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P4.3",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.1"
+        ],
+        "command": "task:plan-exec ERP-IMPL P5.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.4"
+        ],
+        "command": "task:plan-exec ERP-IMPL P5.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.5"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.5",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.6",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.1",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.2",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.3"
+        ],
+        "command": "task:plan-exec ERP-IMPL P7.3",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.5"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.5",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.6",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.7"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.7",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.8"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.8",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.2",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.4",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.5"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.5",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.6",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      }
+    ],
+    "rendered": [
+      "P7.1",
+      "P7.2",
+      "P7.3",
+      "P7.4",
+      "P7.5",
+      "P7.6",
+      "P7.7",
+      "P7.8"
+    ]
+  },
+  "product_anchor": {
+    "files": 602,
+    "sha256": "2ba155ea718def0d6d312ec867517c8ccabb86abcd43fc7c24991489d0844810"
+  },
+  "findings": [],
+  "limitations": [
+    "Separate audit command pass in the same root; no independent sub-agent or external reviewer was used.",
+    "This is a design audit; product, hardware, publisher and production acceptance were not executed.",
+    "Closed-item product evidence is reused; tests were not rerun.",
+    "Provider capture_current enforces never/danger-full-access. No product execution or start event is written; read-only design audit uses owner-selected route without changing sandbox/runtime."
+  ],
+  "final_checks": {
+    "product_files": 602,
+    "changed_product_files": [],
+    "previous_journal_preserved": true,
+    "design_gate": "PLAN_DESIGN_AUDIT_GREEN",
+    "fingerprint": "9fcb68b4edd3558b0b53922b81452f9cb449df5de73752af11dd2c48c1ba0357",
+    "plan_lint": "PASS",
+    "diff_check": "PASS",
+    "delivery_verification": "PASS",
+    "plan_lint_command": "python3 ../swissknifeman/packages/task/scripts/plan-lint.py plans/ERP-IMPL",
+    "plan_lint_exit_code": 0
+  }
+}

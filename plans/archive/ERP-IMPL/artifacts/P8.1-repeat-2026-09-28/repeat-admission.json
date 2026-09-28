@@ -1,0 +1,31 @@
+{
+  "schema_version": "repeat-admission/v1",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P8.1",
+  "command": "plan-run",
+  "decision_id": "D75",
+  "design_fingerprint": "72fc8ca30472319b9712cf6d4765cf86fb81c86884754f7ec38111615b3e6389",
+  "spec_sha256": "1ad6039979500d5602a0b4f5dbdd07bb0a9a24b9aa17cd42d1f046ee9ba275bf",
+  "historical_terminal_sha256": "0c929c3c19918dec445be7fdb3551a86259abbc4ad261ad1e5518e4613185b44",
+  "phase_sha256": "61502d7b99ca38624047f14cdc6952fff43577fe292b0b08898d0cca18c5ffdb",
+  "phase_terminal_heads": {
+    "P8.1": "0c929c3c19918dec445be7fdb3551a86259abbc4ad261ad1e5518e4613185b44",
+    "P8.2": "00fe5bb97fe0e8ce8f3c85d1e346f4a1b87988a55d4d5b52c6703f675c3c5e4b",
+    "P8.3": "2c46d40bd59c89d3cdd883e9df82d3f458985aa79613ca3de650269654cb6a15",
+    "P8.4": "804fe82afa5c8d54c21418d9a3e06eceb6754057cb8113748595199b2f2c63c5",
+    "P8.5": "7175471ee890edeafc4d4d053cde28d8675177d1cc32946ac506b67d48be9446",
+    "P8.6": "e6fd118bb0015cede9216555deda04fdf61572f4c7ac1442e67bdf324c3e0418"
+  },
+  "sibling_spec_hashes": {
+    "P8.2": "8d6896cb1f9672cc9f60b0638f15d3252623e56defcb393f1118bea7a51cf80b",
+    "P8.3": "872c44bb732ddb000ca02428a3be56a9bb6e6d4555fbe2db3eb994158b9031eb",
+    "P8.4": "d010debb816ed265feb82eebdff65b0235baf9e0955b941f4de3071639beae70",
+    "P8.5": "261fd99ba91ee9e591525e5bf192d3e008f79e710f1cac2bcd40dde9a7349724",
+    "P8.6": "a0fbbc8480849ae0ed29962a510f8ba1ca50c61c1ee79d9a2211153c139d9736"
+  },
+  "owner_message_path": "artifacts/P8.1-repeat-2026-09-28/owner-message.md",
+  "owner_message_sha256": "8936d9070f5aaead94fd1241459141858b49e917444603f6f1e36ae92cec3605",
+  "attempt": 2,
+  "session_id": "01a0e821-0d22-7a61-936e-154ad1e9ae5b",
+  "run_id": "9d94e650f53589ee70e78e55274cb0bd25da988ac2fb19faa0188917a455be8a"
+}

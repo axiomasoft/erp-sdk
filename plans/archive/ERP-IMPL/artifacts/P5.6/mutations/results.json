@@ -1,0 +1,13 @@
+[
+  {
+    "mutation": "drop-pdp-where",
+    "exit_code": 1,
+    "killed": true
+  },
+  {
+    "mutation": "drop-sql-mask",
+    "exit_code": 1,
+    "killed": true,
+    "initial_test_gap": "Output assertions alone did not prove SQL masking; strengthened executed SELECT assertion."
+  }
+]

@@ -1,0 +1,5 @@
+dev_dependencies:
+  drift_dev: 2.35.0
+environment:
+  sdk: ^3.13.0
+name: p81_drift_control

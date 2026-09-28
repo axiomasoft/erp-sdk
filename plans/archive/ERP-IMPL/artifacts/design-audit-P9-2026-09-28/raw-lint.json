@@ -1,0 +1,12 @@
+{
+  "errors": [
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.5: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.7: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.8: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)"
+  ],
+  "warnings": [
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P9/P9.md: item P9.3: execution input «/coverage/fix/proof/validation» — внешний путь (host/chat/mAInd/tmp/foreign, PORTABILITY_EXTERNAL_INPUT, plan-portability-v1.md)"
+  ]
+}

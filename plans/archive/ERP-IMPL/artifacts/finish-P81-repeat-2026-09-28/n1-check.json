@@ -1,0 +1,20 @@
+{
+  "dry_bundle": "PASS",
+  "manifest_sha256": "43573b26105c66881c5e549b50308e0f376a39272307184cbf09e19a1c257f34",
+  "preparation_manifest_sha256": "8c8cb0f11ba0a8f602879f5f1848bdc1285d218cad449e9912dc2306f15ae3ed",
+  "materialized": false,
+  "design": {
+    "fingerprint": "72fc8ca30472319b9712cf6d4765cf86fb81c86884754f7ec38111615b3e6389",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  }
+}

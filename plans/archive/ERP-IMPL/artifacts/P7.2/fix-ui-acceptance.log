@@ -1,0 +1,18 @@
+Computing fixes in axioma_ui...
+Applying fixes...
+
+lib/axf/blocks.dart
+  curly_braces_in_flow_control_structures - 3 fixes
+
+lib/axf/compiler.dart
+  curly_braces_in_flow_control_structures - 1 fix
+  directives_ordering - 1 fix
+
+lib/axf/view.dart
+  directives_ordering - 1 fix
+  prefer_final_locals - 5 fixes
+
+test/unit/axf_test.dart
+  unnecessary_parenthesis - 1 fix
+
+12 fixes made in 4 files.

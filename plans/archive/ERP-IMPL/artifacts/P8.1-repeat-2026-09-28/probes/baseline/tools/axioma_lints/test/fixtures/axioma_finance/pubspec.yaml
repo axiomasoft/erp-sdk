@@ -1,0 +1,7 @@
+name: axioma_finance
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  flutter:
+    path: ../flutter

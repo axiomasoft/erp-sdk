@@ -1,0 +1,61 @@
+{
+  "dry_render": "PASS",
+  "materialized": false,
+  "manifest_sha256": "f9066ba4f85758eb2d58f8ad06e00dcdacc59f6897034e62afa3ba3bc5c3cecb",
+  "input_paths": [
+    "plans/ERP-IMPL/findings/INDEX.md",
+    "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+    "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+    "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+    "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+    "plans/ERP-IMPL/findings/RAG-P2-sp14-15-ui-stack.md",
+    "plans/ERP-IMPL/findings/RAG-P8-stack-recheck.md",
+    "plans/ERP-IMPL/open-questions.md",
+    "plans/ERP-IMPL/decisions/D73-p81-repeat-admission.md",
+    "plans/erp/00_MASTER_PLAN_V3.md"
+  ],
+  "routing": {
+    "item_id": "P8.1",
+    "batch": "solo",
+    "batch_key": "solo:P8.1",
+    "route": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "exec": "manual",
+    "declared_exec": "manual",
+    "review": "light",
+    "line": 160,
+    "recommended": false
+  },
+  "request_readiness": {
+    "schema_version": "plan-recovery/v1",
+    "allowed": true,
+    "code": "START_ITEM",
+    "requested_item": "P8.1",
+    "active_item": "P8.1",
+    "mode": "start",
+    "run_id": null,
+    "attempt": 1,
+    "reason": "P8.1: закрепить старт до первой product write"
+  },
+  "historical_terminal": {
+    "actor": "migration/current-state-v1",
+    "attempt": 1,
+    "command": "plan-run",
+    "cost_usd": null,
+    "duration_ms": null,
+    "friction": [],
+    "item_id": "P8.1",
+    "note": "Layout v2 current-state import from legacy status 🟢 Done; chronology: artifacts/migration-source-v1/journal.jsonl",
+    "num_turns": null,
+    "plan_id": "ERP-IMPL",
+    "result": "closed-green",
+    "run_id": null,
+    "session_id": null,
+    "ts": "1970-01-01T00:00:07Z"
+  },
+  "expected_next_attempt": 2,
+  "durable_start_performed": false,
+  "phase_reentry_created": false
+}

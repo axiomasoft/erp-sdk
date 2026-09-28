@@ -1,0 +1,26 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/pending_actions_test.dart
+00:00 +0: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +1: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +2: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +3: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +4: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +5: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +6: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +7: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +8: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +9: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +10: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +11: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +12: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +13: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +14: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +15: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +16: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +17: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +18: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +19: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +20: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:01 +21: test/integration/pending_actions_test.dart: assistant SQLite another initiator, revoked PDP and scope expansion never dispatch effects
+00:01 +22: test/integration/pending_actions_test.dart: assistant PG offline proposal survives facade restart, reconnect requires new inspection
+00:04 +23: test/integration/pending_actions_test.dart: assistant PG another initiator, revoked PDP and scope expansion never dispatch effects
+00:06 +24: All tests passed!

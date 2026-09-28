@@ -1,0 +1,81 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P2.18",
+  "status": "🟢 Done",
+  "next_exact": "run-items: task:plan-run ERP-IMPL P2.19 P2.20",
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P2.19 P2.20\n\nB2RPT завершён: P2.17 — повторяемый harness, 14 отчётов и 7 тестов; P2.18 — 21 тест общего human/MCP пути на SQLite/PG. На 100k/org median P95 18.780ms; на 1M/org live 299.270ms, rollup 19.164ms. Запрошенный scope P2.17–P2.18 завершён. B2AI — рекомендация для этой сессии, следующий батч ещё не авторизован.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | B2AI: P2.19 + P2.20 |\n| Model | gpt-6-astra |\n| Thinking | high |\n| Context | continue-root |\n| Суть | SP-19: latency/idempotency оркестрации на mock LLM; SP-20: trace-grounded explanation и injection-corpus. |\n\n```session-continuity-decision/v1\n{\"outcome\": \"continue-root\", \"reason\": \"authorized-scope-complete\", \"evidence\": [\"batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\", \"loaded-inputs:reusable\", \"cold-start-cost:0\", \"lifecycle:scope-complete\", \"checkpoint:plans/ERP-IMPL/artifacts/P2.18/validation.json\"], \"runnable\": true, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "B2AI: P2.19 + P2.20",
+    "model": "gpt-6-astra",
+    "thinking": "high",
+    "context": "continue-root",
+    "command": null,
+    "continuity": {
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "evidence": [
+        "batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "loaded-inputs:reusable",
+        "cold-start-cost:0",
+        "lifecycle:scope-complete",
+        "checkpoint:plans/ERP-IMPL/artifacts/P2.18/validation.json"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    }
+  },
+  "continuity": {
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "evidence": [
+      "batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded-inputs:reusable",
+      "cold-start-cost:0",
+      "lifecycle:scope-complete",
+      "checkpoint:plans/ERP-IMPL/artifacts/P2.18/validation.json"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "SP-19–SP-22; R-3 не снят для всего data-слоя. PDF/XLSX в OSS-first пути остаётся отдельной продуктовой задачей D43. P1.3 и P1.5 остаются 🟠 с историческими отклонениями Layout v2; P1 имеет статус 🟠, поэтому общий IT-0 борд не отмечен завершённым.",
+    "open_risks": "SP-12/SP-13 — синтетический in-memory/локальный PG PoC; полноценные PEP, рекурсивное делегирование, промышленная доставка RLS/инвалидаций, специализированный closure-backend AXF и мобильное железо не проверены. Общий AST evaluator размещён в SP-12, SP-13 зависит от него (порядок items). SP-11 не проверял интеграционный read port, реальные налоговые правила и cold miss; SP-17 дал измеренный синтетический baseline; перенос на реальные потоки ещё не проверен. SP-14 измерен на одном Linux-хосте и более старом Flutter; dense 240 px/тик не достигает ~60fps. SP-15 не проверял полный каталог компонентов, runtime загрузку brand-JSON или визуальный golden; ColorScheme выводит неявные Material-роли из seed. Предложенный D42 адресован P5.3: immutable generated daterange, deferrable EXCLUDE, int4 для клиентского advisory-lock и уточнённый partial-индекс. Дизайн-канон не переписан; UPDATE исторического valid_to нарушает replay, в D7 рекомендован append. PG18, production NFR и пулинг не проверялись. SP-17: общий хост powersave, одиночный append-writer и commit-ordered ID; SP-18: точный branch-scope PoC без production PDP/MCP."
+  },
+  "commit_sha": "dc9b66d03c6effecbff96fd4a3a5a381b4d39000",
+  "journal": {
+    "line": 80,
+    "sha256": "sha256:fa4c7911bf89348b17a96757d9c2c4ec6ccd1c52f948dcb3f841d74c26bfc936",
+    "run_id": "8a019a046241f64635f7a50c944e98cf1eaa94c46278b3184cce58227e1fb78b",
+    "result": "closed-green",
+    "command": "plan-run",
+    "batch_receipt": {
+      "batch_id": "B2RPT",
+      "completed_prefix": [
+        "P2.17"
+      ],
+      "handoff_digest": "1b0891618ef643377033a3a7dff9eecbb641cb4be88133a653945cdb68166a27",
+      "invocation_digest": "111433e55343811583cba81bbf0ac12e2245911678460a32c3fd65791ebb8809",
+      "membership": [
+        "P2.17",
+        "P2.18"
+      ],
+      "routing_digest": "d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+      "schema_version": "batch-receipt/v1",
+      "spec_digest": "4e8a6ffe8eb028d9d35c259887c51b3de9a08a233196a3d14f292855d32e0407",
+      "stop_disposition": "continue"
+    }
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.24.2",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595"
+  },
+  "digests": {
+    "plan": "sha256:d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+    "handoff": "sha256:867a7fe4b93cfea002e9b3504ef9e43863f22ca835669f7f47508a2fb16eb6b9",
+    "state": "sha256:6812b1fa86851a1a9b6795c737b98c84bd3cf8ee818ab01b2de747dde420de34",
+    "closure": null
+  }
+}

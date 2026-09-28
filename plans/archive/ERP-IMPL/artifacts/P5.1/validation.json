@@ -1,0 +1,37 @@
+{
+  "item": "P5.1",
+  "commit": "58ff22218a5cd8d43cb3b8c985ac1388898c8032",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "16b62637ab50abfe1c9a7e032827da974869f69b8e9c84c698f5c51c51c7200f",
+    "head": "58ff22218a5cd8d43cb3b8c985ac1388898c8032",
+    "tree": "22ca62f3ab60b6ddb0ab620b9ca2c5be8ea2865adb0fd21753338f6334473758",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E6",
+      "command": "`dart run melos run analyze` → 0 issues; `dart run melos run test --scope=axioma_plugins` → зелено; `grep -rn \"package:axioma_data\\|package:axioma_authz\" packages/axioma_plugins/lib` → пусто; при закрытом P1.6 — `dart run tools/axioma_lints/bin/dep_graph_check.dart` → зелено.",
+      "contract_sha256": "67e7c7df0bfb68b9b98d3cdf33040f6b421fce152f8a3dda6b8ef2d9c4551bf9",
+      "spec_sha256": "16b62637ab50abfe1c9a7e032827da974869f69b8e9c84c698f5c51c51c7200f",
+      "head": "58ff22218a5cd8d43cb3b8c985ac1388898c8032",
+      "tree": "22ca62f3ab60b6ddb0ab620b9ca2c5be8ea2865adb0fd21753338f6334473758",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-26T17:45:25Z"
+    }
+  ],
+  "content_hash": "67e7c7df0bfb68b9b98d3cdf33040f6b421fce152f8a3dda6b8ef2d9c4551bf9",
+  "pre_mutation": "allow",
+  "pre_final": "allow",
+  "checks": {
+    "analyze": "workspace 0 issues",
+    "tests": "14 axioma_plugins tests PASS",
+    "format": "11 files unchanged",
+    "dependency_graph": "16 core, 5 contracts PASS",
+    "source_invariants": "no plugins→data/authz imports",
+    "review": "2 findings repaired and independently rechecked",
+    "schema": "explicit item fallback 03 §2.1/§3; D47 pending"
+  }
+}

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en-us"><head><script src="https://www.googletagmanager.com/gtm.js?id=GTM-MX6DBN9" async="async"></script><script src="/static/hash-2cao2n4h/js/gtm.js" async="async"></script><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="ie=edge"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="twitter:card" content="summary"/><meta name="twitter:site" content="@dart_lang"/><meta name="twitter:description" content="Provides lightweight yet convenient bindings to SQLite by using dart:ffi"/><meta name="twitter:image" content="https://pub.dev/static/hash-2cao2n4h/img/pub-dev-icon-cover-image.png"/><meta property="og:type" content="website"/><meta property="og:site_name" content="Dart packages"/><meta property="og:title" content="sqlite3 changelog | Dart package"/><meta property="og:description" content="Provides lightweight yet convenient bindings to SQLite by using dart:ffi"/><meta property="og:image" content="https://pub.dev/static/hash-2cao2n4h/img/pub-dev-icon-cover-image.png"/><meta property="og:url" content="https://pub.dev/packages/sqlite3/changelog"/><title>sqlite3 changelog | Dart package</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;family=Google+Sans+Display:wght@400&amp;family=Google+Sans+Text:wght@400;500;700&amp;family=Google+Sans+Mono:wght@400;700&amp;display=swap"/><link rel="shortcut icon" href="/favicon.ico?hash=nk4nss8c7444fg0chird9erqef2vkhb8"/><meta rel="apple-touch-icon" href="/static/hash-2cao2n4h/img/apple-touch-icon.png"/><meta rel="apple-touch-icon-precomposed" href="/static/hash-2cao2n4h/img/apple-touch-icon.png"/><link rel="stylesheet" href="https://www.gstatic.com/glue/v25_0/ccb.min.css"/><link rel="search" type="application/opensearchdescription+xml" title="Dart packages" href="/osd.xml"/><link rel="canonical" href="https://pub.dev/packages/sqlite3/changelog"/><meta name="description" content="Provides lightweight yet convenient bindings to SQLite by using dart:ffi"/><link rel="alternate" type="application/atom+xml" title="Recently published packages on pub.dev" href="/feed.atom"/><link rel="alternate" type="application/atom+xml" title="Recently published versions of package sqlite3 on pub.dev" href="/api/packages/sqlite3/feed.atom"/><link rel="stylesheet" type="text/css" href="/static/hash-2cao2n4h/css/style.css"/><script src="/static/hash-2cao2n4h/js/script.dart.js" defer="defer"></script><script src="https://www.gstatic.com/brandstudio/kato/cookie_choice_component/cookie_consent_bar.v3.js" defer="defer" data-autoload-cookie-consent-bar="true"></script><meta name="pub-page-data" content="eyJwa2dEYXRhIjp7InBhY2thZ2UiOiJzcWxpdGUzIiwidmVyc2lvbiI6IjMuNi4wIiwicHVibGlzaGVySWQiOiJzaW1vbmJpbmRlci5ldSIsImlzRGlzY29udGludWVkIjpmYWxzZSwiaXNMYXRlc3QiOnRydWV9LCJzZXNzaW9uQXdhcmUiOmZhbHNlfQ=="/><link rel="preload" href="/static/hash-2cao2n4h/highlight/highlight-with-init.js" as="script"/></head><body class="light-theme"><script src="/static/hash-2cao2n4h/js/dark-init.js"></script><noscript><iframe class="-gtm-iframe" src="https://www.googletagmanager.com/ns.html?id=GTM-MX6DBN9" height="0" width="0"></iframe></noscript><div class="site-header pub-dark-bg"><button class="hamburger" aria-label="menu toggle"></button><a class="logo" href="/" aria-label="Go to the landing page of pub.dev"><img class="site-logo" src="/static/hash-2cao2n4h/img/pub-dev-logo.svg" alt="" width="140" height="30" role="presentation"/></a><div class="site-header-space"></div><div class="site-header-mask"></div><div class="site-header-search"><form action="/packages" method="GET"><input class="site-header-search-input" name="q" placeholder="New search..." autocomplete="on" title="Search"/></form></div><nav class="site-header-nav scroll-container"><div class="nav-login-container"><button id="-account-login" class="nav-main-button link">Sign in</button></div><div class="nav-container nav-help-container hoverable"><button class="nav-main-button">Help</button><div class="nav-hover-popup"><div class="nav-table-columns"><div class="nav-table-column"><h3>pub.dev</h3><a class="nav-link" href="/help/search" rel="noopener" target="_blank">Searching for packages</a><a class="nav-link" href="/help/scoring" rel="noopener" target="_blank">Package scoring and pub points</a></div><div class="nav-table-column"><h3>Flutter</h3><a class="nav-link" href="https://flutter.dev/using-packages/" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://flutter.dev/developing-packages/" rel="noopener" target="_blank">Developing packages and plugins</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div><div class="nav-table-column"><h3>Dart</h3><a class="nav-link" href="https://dart.dev/guides/packages" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">pub.dev <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="/help/search" rel="noopener" target="_blank">Searching for packages</a><a class="nav-link" href="/help/scoring" rel="noopener" target="_blank">Package scoring and pub points</a></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">Flutter <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="https://flutter.dev/using-packages/" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://flutter.dev/developing-packages/" rel="noopener" target="_blank">Developing packages and plugins</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">Dart <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="https://dart.dev/guides/packages" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div></nav><button class="-pub-theme-toggle" aria-label="light/dark theme toggle"></button></div><div id="banner-container"></div><main class="container"><div class="detail-wrapper -active -has-info-box"><div class="detail-header -is-loose"><div class="detail-container"><div class="detail-header-outer-block"><div class="detail-header-content-block"><h1 class="title pub-monochrome-icon-hoverable">sqlite3 3.6.0 <span class="pkg-page-title-copy"><img class="pub-monochrome-icon pkg-page-title-copy-icon filter-invert-on-dark" src="/static/hash-2cao2n4h/img/content-copy-icon.svg" alt="copy &quot;sqlite3: ^3.6.0&quot; to clipboard" width="18" height="18" title="Copy &quot;sqlite3: ^3.6.0&quot; to clipboard" data-copy-content="sqlite3: ^3.6.0" data-ga-click-event="copy-package-version"/><div class="pkg-page-title-copy-feedback"><span class="code">sqlite3: ^3.6.0</span> copied to clipboard</div></span></h1><div class="metadata">Published <span><a class="-x-ago" href="" title="Sep 13, 2026" role="button" data-timestamp="1789313016726">14 days ago</a></span> • <a class="-pub-publisher" href="/publishers/simonbinder.eu"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>simonbinder.eu</a></div><div class="detail-tags-and-like"><div class="detail-tags"><div class="-pub-tag-badge"><span class="tag-badge-main">SDK</span><a class="tag-badge-sub" href="/packages?q=sdk%3Adart" rel="nofollow" title="Packages compatible with Dart SDK">Dart</a><a class="tag-badge-sub" href="/packages?q=sdk%3Aflutter" rel="nofollow" title="Packages compatible with Flutter SDK">Flutter</a></div><div class="-pub-tag-badge"><span class="tag-badge-main">Platform</span><a class="tag-badge-sub" href="/packages?q=platform%3Aandroid" rel="nofollow" title="Packages compatible with Android platform">Android</a><a class="tag-badge-sub" href="/packages?q=platform%3Aios" rel="nofollow" title="Packages compatible with iOS platform">iOS</a><a class="tag-badge-sub" href="/packages?q=platform%3Alinux" rel="nofollow" title="Packages compatible with Linux platform">Linux</a><a class="tag-badge-sub" href="/packages?q=platform%3Amacos" rel="nofollow" title="Packages compatible with macOS platform">macOS</a><a class="tag-badge-sub" href="/packages?q=platform%3Aweb" rel="nofollow" title="Packages compatible with Web platform">web</a><a class="tag-badge-sub" href="/packages?q=platform%3Awindows" rel="nofollow" title="Packages compatible with Windows platform">Windows</a></div></div><div class="like-button-and-label"><button class="like-button-and-label--button -pub-icon-button" data-ga-click-event="toggle-like" aria-pressed="false" data-package="sqlite3" data-value="464" title="Like this package"><img class="-pub-icon-button-icon--on" src="/static/hash-2cao2n4h/img/like-active.svg" alt="liked status: active" width="18" height="18"/><img class="-pub-icon-button-icon--off" src="/static/hash-2cao2n4h/img/like-inactive.svg" alt="liked status: inactive" width="18" height="18"/></button><span class="like-button-and-label--count-wrapper"><span class="like-button-and-label--count">464</span></span></div></div></div></div></div></div><div class="detail-container"><div class="detail-lead"><div class="detail-metadata-toggle"><div class="detail-metadata-toggle-icon">→</div><h3 class="detail-lead-title">Metadata</h3></div><p class="detail-lead-text">Provides lightweight yet convenient bindings to SQLite by using dart:ffi</p><p class="detail-lead-more"><a class="detail-metadata-toggle">More...</a></p></div></div><div class="detail-body"><div class="detail-tabs"><div class="detail-tabs-wide-header"><div class="detail-container"><ul class="detail-tabs-header"><li class="detail-tab tab-link detail-tab-readme-title"><a href="/packages/sqlite3" role="button">Readme</a></li><li class="detail-tab tab-button detail-tab-changelog-title -active">Changelog</li><li class="detail-tab tab-link detail-tab-example-title"><a href="/packages/sqlite3/example" role="button">Example</a></li><li class="detail-tab tab-link detail-tab-installing-title"><a href="/packages/sqlite3/install" role="button">Installing</a></li><li class="detail-tab tab-link detail-tab-versions-title"><a href="/packages/sqlite3/versions" role="button">Versions</a></li><li class="detail-tab tab-link detail-tab-analysis-title"><a href="/packages/sqlite3/score" role="button">Scores</a></li></ul></div></div><div class="detail-container detail-body-main"><div class="detail-tabs-content"><section class="tab-content detail-tab-changelog-content -active markdown-body"><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="360">3.6.0 <a href="#360" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Hooks: Support relative paths in <code>additional_includes</code> and <code>additional_lib_directories</code>.</li>
+<li>Hooks: Support multiple source files to compile with <code>source: source</code>.</li>
+<li>Hooks: <code>source</code> and <code>name</code> accept a map with per-OS entries and a <code>default</code> (e.g. <code>source: {android: system, default: sqlite3}</code>). Names containing a path (like <code>foo.framework/foo</code>) are passed to the loader as-is with <code>source: system</code>.</li>
+<li>Update SQLCipher to version 4.19.0.</li>
+<li>Linux: Pre-compiled libraries now support glibc 2.24.x as a minimum version (was 2.38.x before).</li>
+<li>Fix <code>IndexedDbFileSystem.flush()</code> not awaiting an ongoing write transaction.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="352">3.5.2 <a href="#352" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>WasmSqlite3.loadFromUrl</code> silently dropping request headers and a custom WASM loader.</li>
+<li>Fix OPFS atomics VFS causing IO errors for files larger than 2GB.</li>
+<li>Upgrade SQLCipher to 4.18.0.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="351">3.5.1 <a href="#351" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Upgrade SQLite to 3.53.4 and SQLite3 Multiple Ciphers to 2.5.0.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="350">3.5.0 <a href="#350" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>CommonPreparedStatement.raw</code> and <code>RawPreparedStatement</code>, providing raw access to prepared statements. On the web, this also allows binding JS big integers directly.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="340">3.4.0 <a href="#340" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>VirtualFileSystemFileV1</code>, allowing VFS implementations in Dart to implement <code>xFileControl</code> and <code>xSectorSize</code>.</li>
+<li>Enable <code>SQLITE_ENABLE_BATCH_ATOMIC_WRITE</code> to support atomic writes on compatible VFS implementations.</li>
+<li>IndexedDB fileystem: Add <code>writeAutomatically</code> option. When disabled, writes are not automatically
+persisted and one needs to call <code>flush</code> manually. This explicit control can make database access more
+efficient in some cases.</li>
+<li>IndexedDB filesystem: Restructure IndexedDB code to use much fewer transactions, improving performance.</li>
+<li>Update SQLite to 3.53.3, SQLite3 Multiple Ciphers to 2.3.6 and SQLCipher to 4.17.0.</li>
+<li>Mark a few functions as <code>isLeaf</code>, reducing the native overhead of calling them.</li>
+<li>Reset statements after <code>execute</code> and <code>select</code>.</li>
+<li>Allow custom download URLs for pre-compiled binaries through the <code>url_pattern</code> user-define.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="334">3.3.4 <a href="#334" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Build hook: Fix assets being re-downloaded too often.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="333">3.3.3 <a href="#333" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Restore support for SQLCipher (thanks to <a href="https://github.com/davidmartos96" rel="ugc">@davidmartos96</a>!).</li>
+<li>Fix crash when loading IndexedDB databases with blocks past the file length (<a href="https://github.com/simolus3/sqlite3.dart/issues/380" rel="ugc">#380</a>).</li>
+<li>Don't uninstall update hooks when closing databases if no update hooks
+were installed by this package.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="332">3.3.2 <a href="#332" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Support <code>package:native_toolchain_c</code> versions <code>0.18.x</code> and <code>0.19.x</code>.</li>
+<li>Support <code>hooks</code> versions <code>2.x</code>.</li>
+<li>Upgrade to SQLite version 3.53.1.</li>
+<li>Allow disabling <code>BigInt</code> support via <code>-Dsqlite3.dartbigints=false</code>, which can be used to
+reduce code size on the web if nothing else uses <code>BigInt</code> values.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="331">3.3.1 <a href="#331" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Avoid memory leaks when <code>tempDirectory</code> is set multiple times.</li>
+<li>Update to SQLite 3.53.0 and SQLite3 Multiple Ciphers version 2.3.3.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="330">3.3.0 <a href="#330" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Add <code>WasmModuleLoader</code> API to customize how WebAssembly modules are loaded.</li>
+<li>Hook: Improve error message for failing downloads.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="320">3.2.0 <a href="#320" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>package:sqlite3/unstable/ffi_bindings.dart</code> providing low-level access to generated <code>libsqlite3</code> bindings.</li>
+<li>Add <code>PreparedStatement.leak</code> to transfer ownership of a prepared statement into native code.</li>
+<li>Add <code>Database.statementFromPointer</code>, which can be used to access a statement prepared in native code from Dart.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="317">3.1.7 <a href="#317" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Update to sqlite version 3.52.0.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="316">3.1.6 <a href="#316" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Expose the address of <code>sqlite3_close_v2</code> as static field on <code>Sqlite3</code> class.</li>
+<li>Allow wrapping databases without closing them with the <code>borrowed</code> parameter
+on <code>Sqlite3.fromPointer</code>.</li>
+<li>Add <code>Database.leak()</code>, which extracts a <code>sqlite3*</code> pointer and disables
+finalizers.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="315">3.1.5 <a href="#315" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Build hook: Ensure we use consistent filenames to fix issues on Apple platforms.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="314">3.1.4 <a href="#314" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Build hook: Fix paths not resolving on Windows when building from source.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="313">3.1.3 <a href="#313" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Update to SQLite version 3.51.2.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="312">3.1.2 <a href="#312" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><code>Database.select()</code> will now throw an exception if the SQL string contains
+invalid text after the first statement.</li>
+<li>Build hook: Support OS-specific names when using <code>source: system</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="311">3.1.1 <a href="#311" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Hooks: Respect <code>HTTPS_PROXY</code> and related environment variables when
+downloading SQLite (requires Dart 3.11 or later).</li>
+<li>Update SQLite to version 3.51.1.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="310">3.1.0 <a href="#310" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Build hook: Allow using <code>name</code> key with <code>source: system</code> to load SQLite
+libraries under a different name (e.g. <code>name: sqlcipher</code> to load SQLCipher).</li>
+<li>Wasm: Fix an internal memory corruption issue when more than 16 Dart handles
+are referenced from C.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="301">3.0.1 <a href="#301" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Build hook: Use clang from XCode when pre-compiling SQLite for iOS and macOS.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300">3.0.0 <a href="#300" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><strong>Breaking change</strong>: Use <a href="https://dart.dev/tools/hooks">build hooks</a> to load
+SQLite instead of <code>DynamicLibrary</code>.
+<ul>
+<li>The SQLite library can only be customized with user defines.</li>
+<li>You should drop your dependencies on <code>sqlite3_flutter_libs</code> and
+<code>sqlcipher_flutter_libs</code> when upgrading.</li>
+<li>You can also remove dependencies on <code>sqlite3_native_assets</code>, since that
+package is now part of <code>package:sqlite3</code>.</li>
+</ul>
+</li>
+<li><strong>Breaking change</strong>: Parameters to <code>SqliteException</code>s are now named.</li>
+<li>Deprecated <code>dispose()</code> on <code>CommonDatabase</code> and <code>CommonPreparedStatement</code>. Use <code>close()</code>
+instead.</li>
+<li>On native platforms, use native finalizers to reliably clear statements and databases.</li>
+<li>On the web, use regular finalizers more consistently.</li>
+<li>Refactor binding text and blob values to reduce the chance of memory leaks.</li>
+<li>On the web, use <code>externref</code>s to call Dart functions from compiled WebAssembly sources.</li>
+<li>Add <code>busyHandler</code> setter to install a custom <code>sqlite3_busy_handler</code> on databases.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="294">2.9.4 <a href="#294" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><code>SimpleOpfsFileSystem</code>: Allow opening with <code>readwrite-unsafe</code>, which can be used to implement
+multi-tab OPFS databases on Chrome with an outer locking scheme.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="293">2.9.3 <a href="#293" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow iterating over statements after <code>SQLITE_BUSY</code> errors.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="292">2.9.2 <a href="#292" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix a bug introduced in version <code>2.9.1</code> where the SQLite framework provided by
+<code>sqlite3_flutter_libs</code> would not load correctly on iOS.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="291">2.9.1 <a href="#291" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Check for error codes when binding values to prepared statements.</li>
+<li>Flutter: Fix loading SwiftPM libraries from <code>sqlite3_flutter_libs</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="290">2.9.0 <a href="#290" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>CommonDatabase.updatesSync</code>, a synchronous variant of the updates stream.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="280">2.8.0 <a href="#280" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Support creating changesets and patchsets via the session extension.</li>
+<li>Add the <code>SubtypedValue</code> extension type to allow returning values with a subtype.</li>
+<li>Add the <code>subtypeOf</code> method to the <code>SqliteArguments</code> interface passed to user-defined
+functions. It returns the subtype assigned to an argument.</li>
+<li>Web: Refactor SQLite bindings to make them easier for compilers to optimize.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="277">2.7.7 <a href="#277" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><code>jsonb</code> codec: Refuse to encode NaN values since recent SQLite versions
+reject them.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="276">2.7.6 <a href="#276" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Export <code>package:sqlite3/native_assets.dart</code>, making it easier for libraries
+to support both the regular <code>sqlite3</code> getter and the upcoming
+<code>sqlite3NativeAssets</code> variant.</li>
+<li>Fix dereferencing null pointer when reading file names for temporary files in
+native VFS implementation.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="275">2.7.5 <a href="#275" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>On Windows, try loading <code>winsqlite3.dll</code> as a fallback if loading
+<code>sqlite3.dll</code> fails.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="274">2.7.4 <a href="#274" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Prepare support for accessing SQLite through native assets. This is available
+as a preview through <code>package:sqlite3_native_assets</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="273">2.7.3 <a href="#273" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Support <code>localtime</code> datetime modifier in SQLite.</li>
+<li>Introduce topics to dartdoc documentation.</li>
+<li>Report locations of syntax errors in <code>SqliteException</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="272">2.7.2 <a href="#272" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Fix update events not being delivered in some shared worker setups.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="271">2.7.1 <a href="#271" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Fix a crash when using version <code>2.7.0</code> of this package with an older
+WebAssembly bundle.
+Note: Version <code>2.7.0</code> has been retracted from pub.dev for this reason.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="270">2.7.0 <a href="#270" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for commit and rollback hooks as well as a predicate that can
+revert transactions. Thanks to <a href="https://github.com/jackd" rel="ugc">@jackd</a>!</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="261">2.6.1 <a href="#261" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix out-of-bound reads in the <code>xWrite</code> implementation of the OPFS-locks based
+file-system implementation when writing more than 64 KiB in one operation.</li>
+<li>Support SQLite libraries compiled with <code>SQLITE_OMIT_AUTOINIT</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="260">2.6.0 <a href="#260" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>SimpleOpfsFileSystem.deleteFromStorage</code> to delete OPFS-based file
+systems.</li>
+<li>Add <code>jsonb</code>, a Dart <code>Codec</code> converting Dart object from and to SQLite
+<code>JSONB</code> values.</li>
+<li><strong>Experimentally</strong> support encryption on the web through SQLite Multiple
+Ciphers. The readme provides more information on how to use encryption on the
+web.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="250">2.5.0 <a href="#250" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow registering custom virtual file systems on all platforms. Previously,
+this was only supported on the web.</li>
+<li>IndexedDB file system: Store <code>ArrayBuffer</code>s instead of <code>Blob</code>s when it looks
+like storing blobs would cause issues.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="247">2.4.7 <a href="#247" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Web: Improve performance of in-memory and IndexedDB file system implementations.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="246">2.4.6 <a href="#246" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>WebAssembly: Call <code>_initialize</code> function of sqlite3 module if one is present.</li>
+<li>Support version 1.0.0 of <code>package:web</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="245">2.4.5 <a href="#245" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix a bug in the OPFS-locks implementation causing a deadlock when the <code>xSleep</code>
+VFS call is issued.</li>
+<li>Fix selecting large integers (being represented as a <code>BigInt</code> in Dart)
+not working when compiled with dartdevc.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="244">2.4.4 <a href="#244" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add a temporary workaround for <a href="https://github.com/dart-lang/sdk/issues/56064" rel="ugc">a Dart bug</a>
+causing spurious exceptions when databases are closed and a debugger is attached.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="243">2.4.3 <a href="#243" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Migrate away from legacy web APIs: <code>dart:html</code>, <code>dart:js</code>, <code>dart:indexeddb</code>
+and <code>package:js</code> are no longer imported from this package.</li>
+<li>Experimentally support being compiled to WebAssembly. Strong caveats apply,
+please check <a href="https://github.com/simolus3/sqlite3.dart/issues/230" rel="ugc">#230</a>
+before relying on this!</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="242">2.4.2 <a href="#242" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix string and blob arguments to prepared statements never being
+deallocated (<a href="https://github.com/simolus3/sqlite3.dart/issues/225" rel="ugc">#225</a>).</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2411">2.4.1+1 <a href="#2411" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow version <code>0.7.x</code> of the <code>js</code> package.</li>
+<li>Reduce size of <code>sqlite3.wasm</code> bundle by removing symbols not referenced in
+Dart.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="240">2.4.0 <a href="#240" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>isReadOnly</code> and <code>isExplain</code> getters to prepared statements.</li>
+<li>Set <code>NativeCallable.keepIsolateAlive</code> to <code>false</code> for callables managed by
+this package.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="230">2.3.0 <a href="#230" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>autocommit</code> getter on databases wrapping <code>sqlite3_get_autocommit</code>.</li>
+<li>Improve the error message in the exception when opening a database fails.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="220">2.2.0 <a href="#220" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>updatedRows</code> getter to eventually replace <code>getUpdatedRows()</code> method.</li>
+<li>Clarify documentation on <code>lastInsertRowId</code> and <code>updatedRows</code>.</li>
+<li>Allow customizing the amount of pages to lock at a time in <code>backup</code>. A larger
+amount will result in better backup performance.</li>
+<li>Use <code>NativeCallable</code>s for user-defined functions, collations and update
+streams.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="210">2.1.0 <a href="#210" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>config</code> getter to <code>CommonDatabase</code> to access <code>sqlite3_db_config</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200">2.0.0 <a href="#200" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><strong>Breaking</strong>: The WASM implementation no longer registers a default virtual
+file system. Instead, <code>registerVirtualFileSystem</code> needs to be used to add
+desired file system implementations.</li>
+<li><strong>Breaking</strong>: Fix a typo, <code>CommmonSqlite3</code> is now called <code>CommonSqlite3</code>.</li>
+<li><strong>Breaking</strong>: Introduce class modifiers on classes of this package that aren't
+meant to be extended or implemented by users.</li>
+<li>Add <code>PreparedStatement.reset()</code>.</li>
+<li>Add the <code>CustomStatementParameter</code> class which can be passed as a statement
+parameter with a custom <code>sqlite3_bind_*</code> call.</li>
+<li>Add the <code>StatementParameters</code> class and <code>executeWith</code>/<code>selectWith</code> methods
+on <code>CommonPreparedStatement</code>. They can be used to control whether values are
+bound by index or by name. The <code>selectMap</code> and <code>executeMap</code> methods have
+been deprecated.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="1112">1.11.2 <a href="#1112" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Report correct column names for statements that have been re-compiled due to
+schema changes.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="1111">1.11.1 <a href="#1111" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix user-defined functions returning text not supporting multi-byte utf8
+characters.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="1110">1.11.0 <a href="#1110" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>WasmSqlite3.loadFromUrl</code> which uses a streaming <code>fetch()</code> request to
+load the sqlite3 WASM binary.</li>
+<li>Add <code>OpfsFileSystem</code>, a file system implementation for the WASM library that
+is based on the synchronous File System Access API.</li>
+<li>The WASM version of sqlite3 used by this library is now compiled with <code>-Oz</code>
+instead of <code>-Ofast</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="1101">1.10.1 <a href="#1101" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix a regression introduced in 1.10.0 causing crashes when SQL statements
+containing non-ASCII characters are prepared.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="1100">1.10.0 <a href="#1100" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Rewrite the implementation to allow more code reuse between <code>dart:ffi</code> and
+the WASM-based web implementation.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="193">1.9.3 <a href="#193" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Provide more information about the source of sqlite exceptions.</li>
+<li>Fix prepared statements without parameters not being reused properly.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="192">1.9.2 <a href="#192" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Include parameters when throwing an exception in prepared statements.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="191">1.9.1 <a href="#191" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Change <code>Row.keys</code> and <code>Row.values</code> to return a list.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="190">1.9.0 <a href="#190" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add an API for sqlite3's backup API via <code>Database.backup()</code>.</li>
+<li>Add an API to load extensions via <code>sqlite3.ensureExtensionLoaded</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="180">1.8.0 <a href="#180" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Use a <code>Finalizer</code> to automatically dispose databases and statements. As
+finalizers in Dart aren't reliable, you should still make sure to call
+<code>dispose</code> manually after you're done with a database or a statement.</li>
+<li>Avoid using generative constructors on <code>@staticInterop</code> classes.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="172">1.7.2 <a href="#172" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Optimizations in the wasm-based file system.</li>
+<li>Fix the <code>mutex</code> parameter not doing anything in the FFI-based implementation.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="171">1.7.1 <a href="#171" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Allow binding <code>BigInt</code>s to statements and functions. They must still be
+representable as a 64-bit int, but this closes a compatibility gap between
+the web and the native implementations.</li>
+<li>Use ABI-specific integer types internally.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="170">1.7.0 <a href="#170" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add support for application-defined window functions. To register a custom
+window function, implement <code>WindowFunction</code> and register your function with
+<code>database.registerAggregateFunction</code>.</li>
+<li><strong>Breaking</strong> (For the experimental <code>package:sqlite3/wasm.dart</code> library):
+<ul>
+<li>The IndexedDB implementation now stores data in 4k blocks instead of full files.</li>
+<li>Removed <code>IndexedDbFileSystem.load</code>. Use <code>IndexedDbFileSystem.open</code> instead.</li>
+<li>An <code>IndexedDbFileSystem</code> now stores all files, the concept of a persistence
+root has been removed.
+To access independent databases, use two <code>IndexedDbFileSystem</code>s with a different
+database name.</li>
+</ul>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="164">1.6.4 <a href="#164" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>FileSystem.listFiles()</code> to list all files in a virtual WASM file system.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="163">1.6.3 <a href="#163" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Support running <code>sqlite3/wasm.dart</code> in web workers.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="162">1.6.2 <a href="#162" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>CURRENT_TIMESTAMP</code> not working with the WebAssembly backend.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="161">1.6.1 <a href="#161" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Better support loading sqlite3 on Linux when using <code>sqlite3_flutter_libs</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="160">1.6.0 <a href="#160" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Very experimental web support, based on compiling sqlite3 to web assembly
+with a custom file system implementation.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="151">1.5.1 <a href="#151" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>checkNoTail</code> throwing for harmless whitespace or comments following a
+SQL statement.</li>
+<li>Fix a native null-pointer dereference when calling <code>prepare</code> with a statement
+exclusively containing whitespace or comments.</li>
+<li>Fix a potential out-of-bounds read when preparing statements.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="150">1.5.0 <a href="#150" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>prepareMultiple</code> method to prepare multiple statements from one SQL string.</li>
+<li>Add <code>selectMap</code> and <code>executeMap</code> on <code>PreparedStatement</code> to bind SQL parameters by
+their name instead of their index.</li>
+<li>Add support for custom collations with <code>createCollation</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="140">1.4.0 <a href="#140" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Report writes on the database through the <code>Database.updates</code> stream</li>
+<li>Internal: Use <code>ffigen</code> to generate native bindings</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="131">1.3.1 <a href="#131" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix a crash with common iOS and macOS configurations.
+The crash has been introduced in version 1.3.0, which should be avoided.
+Please consider adding <code>sqlite3: ^1.3.1</code> to your pubspec to avoid getting the
+broken version</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="130">1.3.0 <a href="#130" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>Cursor.tableNames</code> and <code>Row.toTableColumnMap()</code> to obtain tables
+involved in a result set.
+Thanks to <a href="https://github.com/juancastillo0" rel="ugc">@juancastillo0</a>!</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="120">1.2.0 <a href="#120" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add the <code>selectCursor</code> API on <code>PreparedStatement</code> to step through a result set row by row.</li>
+<li>Report the causing SQL statement in exceptions</li>
+<li>Use a new Dart API to determine whether symbols are available</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="112">1.1.2 <a href="#112" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Attempt opening sqlite3 from <code>DynamicLibrary.process()</code> on macOS</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="111">1.1.1 <a href="#111" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix memory leak when preparing statements!</li>
+<li>Don't allow <code>execute</code> with arguments when the provided sql string contains
+more than one argument.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="110">1.1.0 <a href="#110" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add optional parameters to <code>execute</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="101">1.0.1 <a href="#101" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Don't throw when <code>PreparedStatement.execute</code> is used on a statement returning
+rows.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100">1.0.0 <a href="#100" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Support version <code>1.0.0</code> of <code>package:ffi</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0110-nullsafety0">0.1.10-nullsafety.0 <a href="#0110-nullsafety0" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Support version <code>0.3.0</code> of <code>package:ffi</code></li>
+<li>Migrate library to support breaking ffi changes in Dart 2.13:
+<ul>
+<li>Use <code>Opaque</code> instead of empty structs</li>
+<li>Use <code>Allocator</code> api</li>
+</ul>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="019-nullsafety2">0.1.9-nullsafety.2 <a href="#019-nullsafety2" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix loading sqlite3 on iOS</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="019-nullsafety1">0.1.9-nullsafety.1 <a href="#019-nullsafety1" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Migrate package to null safety</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="018">0.1.8 <a href="#018" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added the <code>mutex</code> parameter to control the serialization mode
+when opening databases.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="017">0.1.7 <a href="#017" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Expose the <code>sqlite3_temp_directory</code> global variable</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="016">0.1.6 <a href="#016" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Expose underlying database and statement handles</li>
+<li>Support opening databases from uris</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="015">0.1.5 <a href="#015" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Use <code>sqlite3_version</code> to determine if <code>sqlite3_prepare_v3</code> is available
+instead of catching an error.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="014">0.1.4 <a href="#014" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Use <code>sqlite3_prepare_v2</code> if <code>sqlite3_prepare_v3</code> is not available</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="013">0.1.3 <a href="#013" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Lower minimum version requirement on <code>collection</code> to <code>^1.14.0</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="012">0.1.2 <a href="#012" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Enable extended result codes</li>
+<li>Expose raw rows from a <code>ResultSet</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="011">0.1.1 <a href="#011" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Expose the <code>ResultSet</code> class</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="010">0.1.0 <a href="#010" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Initial version</li>
+</ul></div></div>
+</section></div></div></div><aside class="detail-info-box"><a class="packages-scores" href="/packages/sqlite3/score"><div class="packages-score packages-score-like" data-package="sqlite3"><div class="packages-score-value -has-value"><span class="packages-score-value-number">464</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">likes</div></div><div class="packages-score packages-score-health"><div class="packages-score-value -has-value"><span class="packages-score-value-number">150</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">points</div></div><div class="packages-score packages-score-downloads" title="Number of downloads of this package during the past 30 days"><div class="packages-score-value -has-value"><span class="packages-score-value-number">2.48M</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">downloads</div></div></a><h3 class="title">Documentation</h3><p><a class="link" href="/documentation/sqlite3/latest/">API reference</a><br/></p><h3 class="title">Publisher</h3><p><a href="/publishers/simonbinder.eu"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>simonbinder.eu</a></p><h3 class="title">Weekly Downloads</h3><div id="-weekly-downloads-sparkline" class="weekly-downloads-sparkline" data-widget="weekly-sparkline" data-weekly-sparkline-points="AAu3ah1WCQDHDQkAe7MIAEbvCADubwgA8eIIAAFJCADcCggA+RcHABl1BwCKTQYAgNoFAHdEBgBbxwUAKFkFAKdrBQA7TAUAR3sEAGHrBABcjwQAyyMEACngAwCePgQAShAEAHbnAwACaAMAbI0DABnnAwAp4gMAn4ADAKdgAwCiCgMA5hsDADwJAwA7DQMAReoCAIzQAgB8rAIAj4QBAGC3AQC75AIAOd8CAGLZAgDlBwMA+TkDAOogAwAiHQMAog4DAKUOAwAI/gIAwgUDALeeAgA="></div><h3 class="title pkg-infobox-metadata">Metadata</h3><p>Provides lightweight yet convenient bindings to SQLite by using dart:ffi</p><p><a class="link" href="https://github.com/simolus3/sqlite3.dart/tree/main/sqlite3" rel="ugc">Repository (GitHub)</a><br/><a class="link" href="https://github.com/simolus3/sqlite3.dart/issues" rel="ugc">View&#47;report issues</a><br/><a class="link" href="https://github.com/simolus3/sqlite3.dart/blob/main/sqlite3/CONTRIBUTING.md" rel="ugc">Contributing</a><br/></p><h3 class="title">Topics</h3><p><a class="topics-tag" href="/packages?q=topic%3Asql" rel="nofollow">#sql</a> <a class="topics-tag" href="/packages?q=topic%3Adatabase" rel="nofollow">#database</a> <a class="topics-tag" href="/packages?q=topic%3Affi" rel="nofollow">#ffi</a> <a class="topics-tag" href="/packages?q=topic%3Asqlite" rel="nofollow">#sqlite</a></p><h3 class="title">License</h3><p><img class="inline-icon-img filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-balance.svg" alt="" width="14" height="14" role="presentation"/>MIT (<a href="/packages/sqlite3/license">license</a>)</p><h3 class="title">Dependencies</h3><p><a href="/packages/code_assets" title="&gt;=1.0.0 &lt;3.0.0">code_assets</a>, <a href="/packages/collection" title="^1.15.0">collection</a>, <a href="/packages/crypto" title="^3.0.6">crypto</a>, <a href="/packages/ffi" title="^2.1.0">ffi</a>, <a href="/packages/hooks" title="^2.2.0">hooks</a>, <a href="/packages/meta" title="^1.3.0">meta</a>, <a href="/packages/native_toolchain_c" title="&gt;=0.17.5 &lt;0.20.0">native_toolchain_c</a>, <a href="/packages/path" title="^1.8.0">path</a>, <a href="/packages/typed_data" title="^1.3.2">typed_data</a>, <a href="/packages/web" title="^1.1.0">web</a></p><h3 class="title">More</h3><p><a href="/packages?q=dependency%3Asqlite3" rel="nofollow">Packages that depend on sqlite3</a></p></aside></div><script type="application/ld+json">{"@context":"http\u003a\u002f\u002fschema.org","@type":"SoftwareSourceCode","name":"sqlite3","version":"3.6.0","description":"sqlite3 - Provides lightweight yet convenient bindings to SQLite by using dart\u003affi","url":"https\u003a\u002f\u002fpub.dev\u002fpackages\u002fsqlite3","dateCreated":"2019-11-26T17\u003a05\u003a19.168234Z","dateModified":"2026-09-13T15\u003a23\u003a36.726502Z","programmingLanguage":"Dart","image":"https\u003a\u002f\u002fpub.dev\u002fstatic\u002fimg\u002fpub-dev-icon-cover-image.png","license":"https\u003a\u002f\u002fpub.dev\u002fpackages\u002fsqlite3\u002flicense"}</script></div><div class="detail-metadata"><h3 class="detail-metadata-title"><span class="detail-metadata-toggle">←</span> Metadata</h3><div class="detail-info-box"><a class="packages-scores" href="/packages/sqlite3/score"><div class="packages-score packages-score-like" data-package="sqlite3"><div class="packages-score-value -has-value"><span class="packages-score-value-number">464</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">likes</div></div><div class="packages-score packages-score-health"><div class="packages-score-value -has-value"><span class="packages-score-value-number">150</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">points</div></div><div class="packages-score packages-score-downloads" title="Number of downloads of this package during the past 30 days"><div class="packages-score-value -has-value"><span class="packages-score-value-number">2.48M</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">downloads</div></div></a><h3 class="title">Documentation</h3><p><a class="link" href="/documentation/sqlite3/latest/">API reference</a><br/></p><h3 class="title">Publisher</h3><p><a href="/publishers/simonbinder.eu"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>simonbinder.eu</a></p><h3 class="title">Weekly Downloads</h3><div id="-weekly-downloads-sparkline" class="weekly-downloads-sparkline" data-widget="weekly-sparkline" data-weekly-sparkline-points="AAu3ah1WCQDHDQkAe7MIAEbvCADubwgA8eIIAAFJCADcCggA+RcHABl1BwCKTQYAgNoFAHdEBgBbxwUAKFkFAKdrBQA7TAUAR3sEAGHrBABcjwQAyyMEACngAwCePgQAShAEAHbnAwACaAMAbI0DABnnAwAp4gMAn4ADAKdgAwCiCgMA5hsDADwJAwA7DQMAReoCAIzQAgB8rAIAj4QBAGC3AQC75AIAOd8CAGLZAgDlBwMA+TkDAOogAwAiHQMAog4DAKUOAwAI/gIAwgUDALeeAgA="></div><h3 class="title pkg-infobox-metadata">Metadata</h3><p>Provides lightweight yet convenient bindings to SQLite by using dart:ffi</p><p><a class="link" href="https://github.com/simolus3/sqlite3.dart/tree/main/sqlite3" rel="ugc">Repository (GitHub)</a><br/><a class="link" href="https://github.com/simolus3/sqlite3.dart/issues" rel="ugc">View&#47;report issues</a><br/><a class="link" href="https://github.com/simolus3/sqlite3.dart/blob/main/sqlite3/CONTRIBUTING.md" rel="ugc">Contributing</a><br/></p><h3 class="title">Topics</h3><p><a class="topics-tag" href="/packages?q=topic%3Asql" rel="nofollow">#sql</a> <a class="topics-tag" href="/packages?q=topic%3Adatabase" rel="nofollow">#database</a> <a class="topics-tag" href="/packages?q=topic%3Affi" rel="nofollow">#ffi</a> <a class="topics-tag" href="/packages?q=topic%3Asqlite" rel="nofollow">#sqlite</a></p><h3 class="title">License</h3><p><img class="inline-icon-img filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-balance.svg" alt="" width="14" height="14" role="presentation"/>MIT (<a href="/packages/sqlite3/license">license</a>)</p><h3 class="title">Dependencies</h3><p><a href="/packages/code_assets" title="&gt;=1.0.0 &lt;3.0.0">code_assets</a>, <a href="/packages/collection" title="^1.15.0">collection</a>, <a href="/packages/crypto" title="^3.0.6">crypto</a>, <a href="/packages/ffi" title="^2.1.0">ffi</a>, <a href="/packages/hooks" title="^2.2.0">hooks</a>, <a href="/packages/meta" title="^1.3.0">meta</a>, <a href="/packages/native_toolchain_c" title="&gt;=0.17.5 &lt;0.20.0">native_toolchain_c</a>, <a href="/packages/path" title="^1.8.0">path</a>, <a href="/packages/typed_data" title="^1.3.2">typed_data</a>, <a href="/packages/web" title="^1.1.0">web</a></p><h3 class="title">More</h3><p><a href="/packages?q=dependency%3Asqlite3" rel="nofollow">Packages that depend on sqlite3</a></p></div><p class="detail-lead-back"><a class="detail-metadata-toggle">Back</a></p></div><div id="-screenshot-carousel" class="carousel"><button id="-carousel-prev" class="pub-fab carousel-prev carousel-nav" title="Previous" data-ga-click-event="screenshot-carousel-prev-click" tabindex="0"><img class="pub-fab-icon" src="/static/hash-2cao2n4h/img/keyboard_arrow_left.svg" alt="previous" width="24" height="24" aria-hidden="true"/></button><div id="-image-container" class="image-container"></div><button id="-carousel-next" class="pub-fab carousel-next carousel-nav" title="Next" data-ga-click-event="screenshot-carousel-next-click" tabindex="0"><img class="pub-fab-icon" src="/static/hash-2cao2n4h/img/keyboard_arrow_right.svg" alt="next" width="24" height="24" aria-hidden="true"/></button><p id="-screenshot-description" class="screenshot-description"></p></div></main><footer class="site-footer pub-dark-bg"><a class="link" href="https://dart.dev/">Dart language</a><a class="link sep" href="/report?subject=package%3Asqlite3&amp;url=https%3A%2F%2Fpub.dev%2Fpackages%2Fsqlite3%2Fchangelog">Report package</a><a class="link sep" href="/policy">Policy</a><a class="link sep" href="https://www.google.com/intl/en/policies/terms/">Terms</a><a class="link sep" href="https://developers.google.com/terms/">API Terms</a><a class="link sep" href="/security">Security</a><a class="link sep" href="https://www.google.com/intl/en/policies/privacy/">Privacy</a><a class="link sep" href="/help">Help</a><a class="link icon sep" href="/feed.atom"><img class="inline-icon" src="/static/hash-2cao2n4h/img/rss-feed-icon.svg" alt="RSS" width="20" height="20" title="RSS/atom feed"/></a><a class="link icon github_issue" href="https://github.com/dart-lang/pub-dev/issues/new"><img class="inline-icon" src="/static/hash-2cao2n4h/img/bug-report-white-96px.png" alt="bug report" width="20" height="20" title="Report an issue with this site"/></a></footer><script src="/static/hash-2cao2n4h/highlight/highlight-with-init.js" defer="defer"></script></body></html>

@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "backend": "sqlite3 hook source=sqlcipher",
+  "ownerSourceSha256": "f4b9009e4f23386391ad7ef8fd4bdf35dcf0dc338503d0f6276db8d28a4982b5",
+  "mainWorkspaceModified": false,
+  "checks": [
+    "encrypted file persistence",
+    "wrong-key rejection without deletion",
+    "correct-key recovery"
+  ]
+}

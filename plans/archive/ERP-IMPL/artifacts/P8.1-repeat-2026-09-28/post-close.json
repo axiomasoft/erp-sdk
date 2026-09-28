@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "result": "🟢 Done",
+  "run_id": "9d94e650f53589ee70e78e55274cb0bd25da988ac2fb19faa0188917a455be8a",
+  "attempt": 2,
+  "new_lint_errors": [],
+  "raw_lint_errors": [
+    "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.5: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.7: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "plans/ERP-IMPL/phases/P7/P7.md:15: item P7.8: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)"
+  ],
+  "D72_exceptions": 5,
+  "current_design_gate": {
+    "allowed": true,
+    "code": "PLAN_DESIGN_AUDIT_GREEN",
+    "fingerprint": "72fc8ca30472319b9712cf6d4765cf86fb81c86884754f7ec38111615b3e6389",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  },
+  "protected_bytes_unchanged": 1024,
+  "source_hashes_verified": 50,
+  "proof_hashes_verified": 14,
+  "dry_render": "PASS",
+  "delivery_verified": true,
+  "views_current": true,
+  "task_runtime": "0.25.1",
+  "task_commit": "aa7aea5e",
+  "owner_foreign_file_preserved": true,
+  "next_exact": "terminal: план закрыт в принятом scope; отдельный повтор P8.1 завершён."
+}

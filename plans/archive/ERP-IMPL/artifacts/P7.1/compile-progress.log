@@ -1,0 +1,5 @@
+Analyzing axioma_data...
+
+   info - test/finance/finance_storage_test.dart:421:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+
+1 issue found.

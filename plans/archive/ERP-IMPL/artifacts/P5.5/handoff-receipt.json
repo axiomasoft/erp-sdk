@@ -1,0 +1,59 @@
+{
+  "adapter_attestation": {
+    "canonical_command_sha256": "sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595",
+    "command_id": "task:plan-run",
+    "package": "task",
+    "version": "0.24.3"
+  },
+  "commit_sha": "1ca0972d8f2176a1c57b184bd9b2f2a737628b9d",
+  "continuity": {
+    "evidence": [
+      "lifecycle:scope-complete",
+      "checkpoint:artifacts/P5.5/validation.json"
+    ],
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:d70e700ce36319399037967f95d14834cc284eb89810bf72cd4f52ddd16c5c93",
+    "plan": "sha256:96cf64d4fbbbb167791ec2f91af42f4f16d8a7e35356ae1688dbd375a6e8ddb0",
+    "state": "sha256:f27fdccd28fc6af39b7c10bf5a02507ad4207ad9a310419b27a9fa465d0a1358"
+  },
+  "journal": {
+    "command": "plan-run",
+    "line": 130,
+    "result": "closed-green",
+    "run_id": "6a8aae79edb228a976dc87b69c830ffc98ecf7b0915ddee0a600ceabf72ed9d6",
+    "sha256": "sha256:7709431fa4aee4f1fe26b1f21271b4bd36b3e9831381c6a6b6b85f49a7aa3e8b"
+  },
+  "next_exact": "exec-items: task:plan-run ERP-IMPL P5.6",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "Host-only storage capabilities must not reach untrusted modules. Fine-grained within-org RLS remains a conservative superset; PDP is authoritative. Default deployment manifest denies all until populated. No deployment or release was performed. Original duplicate owner-acknowledgement journal line was archived with SHA-256 and corrected to no-op; the route-bound start and foreign history were preserved.",
+    "remaining": "No P5.5 product work remains. P5.6 is outside the completed invocation's authorization. Only stale path/section notation in the P5.6 Inputs/Required Reads carrier was normalized so the existing specification can be bundled; its implementation scope is unchanged. The previous carrier is archived in P5.5 evidence. UI/MCP adapters remain IT-6 scope. Configure trusted host resolver/recorder/obligation executors, authorized read facets and reviewed RLS manifest when integrating the SDK."
+  },
+  "recommendation": "**Next:** exec-items: task:plan-run ERP-IMPL P5.6\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P5.6 |\n| Model | gpt-6-astra |\n| Thinking | high |\n| Context | continue-root |\n| Суть | Следующая рекомендация: semantic reporting/query compiler. P5.5 завершён; новая работа требует команды владельца. |\n\n```session-continuity-decision/v1\n{\"schema_version\":\"session-continuity-decision/v1\",\"outcome\":\"continue-root\",\"reason\":\"authorized-scope-complete\",\"evidence\":[\"lifecycle:scope-complete\",\"checkpoint:artifacts/P5.5/validation.json\"],\"runnable\":true}\n```",
+  "route": {
+    "batch": "solo: P5.6",
+    "command": null,
+    "context": "continue-root",
+    "continuity": {
+      "evidence": [
+        "lifecycle:scope-complete",
+        "checkpoint:artifacts/P5.5/validation.json"
+      ],
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-astra",
+    "thinking": "high"
+  },
+  "schema_version": "terminal-delivery-receipt/v1",
+  "status": "🟢 Done",
+  "subject": "P5.5"
+}

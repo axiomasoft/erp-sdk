@@ -1,0 +1,38 @@
+{
+  "item": "P2.16",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "59d50131ca5994c0d727fae4ceac5cba293e647fcc617cfed5fb2aec3d8522d5",
+    "head": "7ecdf88f811146833f0dd2844db2f9bf4db4401c",
+    "tree": "1e9aea2f870022f5c7497ca4d2286ea1dfe3d11808f1945742204a17c999b6eb",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E8",
+      "command": "locale-map паритет SQLite↔PG; EXPLAIN показывает индекс на обоих; fallback работает; **план Б задокументирован** (findings-файл); mini-report.",
+      "contract_sha256": "482332652a1c853d3b6f626ca42f9a4c9f3180d883327e45a6cd139209900dd7",
+      "spec_sha256": "59d50131ca5994c0d727fae4ceac5cba293e647fcc617cfed5fb2aec3d8522d5",
+      "head": "7ecdf88f811146833f0dd2844db2f9bf4db4401c",
+      "tree": "1e9aea2f870022f5c7497ca4d2286ea1dfe3d11808f1945742204a17c999b6eb",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T18:28:36Z"
+    }
+  ],
+  "pre_mutation": "allow (plan-work prepare)",
+  "pre_final": "allow",
+  "commands": [
+    "dart pub get --enforce-lockfile",
+    "dart analyze --fatal-infos .",
+    "SP16_PG_URL=<disposable local PG> dart test --reporter expanded",
+    "dart format --output=none --set-exit-if-changed lib test"
+  ],
+  "tests_passed": 10,
+  "product_commits": ["7ecdf88"],
+  "report": "spikes/sp16_i18n/README.md",
+  "plan_b": "plans/ERP-IMPL/findings/P2-i18n-plan-b.md",
+  "decision": "D44",
+  "scope_limit": "Drift custom SQL PoC; deterministic byte-order, exact equality; no ICU/full-text or production schema freeze"
+}

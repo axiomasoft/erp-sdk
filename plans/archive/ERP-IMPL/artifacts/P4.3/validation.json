@@ -1,0 +1,40 @@
+{
+  "item": "P4.3",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "e2032c87d9628c335f4466837dd0440ab21818d06ed72b8f4bbbfd3ccacafc0d",
+    "head": "346f4eceb92f721b356b85cabe298edb77544f57",
+    "tree": "6c55990db6dc7a34418c61670cc47e582a0d8dd9268ac3da53be1d294e47ea50",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E8",
+      "command": "`dart run melos run analyze` → 0 issues; `dart run melos run test --scope=axioma_core` → зелено, в выводе группы `command middleware chain`, `KernelBootstrap FSM`, `deploy_profile`; `grep -rn \"package:axioma_authz\\|package:axioma_data\" packages/axioma_core/lib` → пусто; `grep -rniE \"getit|servicelocator|\\bsingleton\\b\" packages/axioma_core/lib` → пусто; тест «dispatch до ready → StateError» присутствует и зелёный; тест порядка цепочки middleware (probe-mw пишет след `correlation→authz→idempotency→audit→handler`) зелёный; при закрытом P1.6 — `dart run tools/axioma_lints/bin/dep_graph_check.dart` → зелено.",
+      "contract_sha256": "76cd4c60224acc944344d0cc09acc403d68d5b1d8807b1208e66a2e15d10e10b",
+      "spec_sha256": "e2032c87d9628c335f4466837dd0440ab21818d06ed72b8f4bbbfd3ccacafc0d",
+      "head": "346f4eceb92f721b356b85cabe298edb77544f57",
+      "tree": "6c55990db6dc7a34418c61670cc47e582a0d8dd9268ac3da53be1d294e47ea50",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-26T17:06:48Z"
+    }
+  ],
+  "pre_mutation": "allow",
+  "pre_final": "allow",
+  "reason_codes": {
+    "pre_mutation": null,
+    "pre_final": null
+  },
+  "content_hash": "76cd4c60224acc944344d0cc09acc403d68d5b1d8807b1208e66a2e15d10e10b",
+  "checks": {
+    "tests": "17 axioma_core tests PASS",
+    "analyze": "workspace 24 packages, 0 issues",
+    "format": "PASS",
+    "dependency_graph": "16 core, 5 contracts PASS",
+    "invariants": "no core→authz/data; no get_it/service locator/singleton; injected Clock only",
+    "review_repairs": "startup rollback; injected scheduler time; exact signed lease bytes"
+  },
+  "commit": "346f4eceb92f721b356b85cabe298edb77544f57"
+}

@@ -1,4 +1,6 @@
 # ACTIVE
 
-**Active:** ERP-IMPL
-**Updated:** 2026-07-28
+**Active:** —
+**Updated:** 2026-09-28
+
+ERP-IMPL завершён в принятом SDK scope и [архивирован](archive/ERP-IMPL/ARCHIVE.md).

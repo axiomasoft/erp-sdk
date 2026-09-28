@@ -1,0 +1,789 @@
+{
+  "plan_id": "ERP-IMPL",
+  "phase_id": "finish",
+  "supporting_artifacts": {
+    "contract": "self-contained-design/v1",
+    "phases": {
+      "P1": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P2": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P3": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P4": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P5": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P6": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      },
+      "P7": {
+        "normative": [
+          "research/P7-design.md",
+          "research/P7-design-rag.md",
+          "artifacts/P7-design/examples.md"
+        ],
+        "capture": "artifacts/P7-design-rag/README.md",
+        "present": [
+          "research/P7-design.md",
+          "research/P7-design-rag.md",
+          "artifacts/P7-design/examples.md",
+          "artifacts/P7-design-rag/README.md"
+        ]
+      },
+      "P8": {
+        "normative": [],
+        "capture": null,
+        "present": []
+      }
+    },
+    "errors": [],
+    "complete": true
+  },
+  "execution_sheet": {
+    "contract": "execution-sheet/v1",
+    "path": "roadmap.md",
+    "rows": [
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.0"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.0",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B1a",
+        "items": [
+          "P1.1",
+          "P1.2",
+          "P1.3",
+          "P1.4",
+          "P1.5"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.1 P1.2 P1.3 P1.4 P1.5",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P1.6",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B1b",
+        "items": [
+          "P1.7",
+          "P1.8"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.7 P1.8",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.9"
+        ],
+        "command": "task:plan-run ERP-IMPL P1.9",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.10"
+        ],
+        "command": "task:plan-run ERP-IMPL P1.10",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P1.11"
+        ],
+        "command": "task:plan-exec ERP-IMPL P1.11",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.1"
+        ],
+        "command": "task:plan-exec ERP-IMPL P2.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2PG",
+        "items": [
+          "P2.2",
+          "P2.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.2 P2.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2M",
+        "items": [
+          "P2.5",
+          "P2.6",
+          "P2.7",
+          "P2.8",
+          "P2.9"
+        ],
+        "command": "task:plan-exec ERP-IMPL P2.5 P2.6 P2.7 P2.8 P2.9",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.10"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.10",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.11"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.11",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2AZ",
+        "items": [
+          "P2.12",
+          "P2.13"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.12 P2.13",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2",
+        "items": [
+          "P2.14",
+          "P2.15"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.14 P2.15",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P2.16"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.16",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2RPT",
+        "items": [
+          "P2.17",
+          "P2.18"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.17 P2.18",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2AI",
+        "items": [
+          "P2.19",
+          "P2.20"
+        ],
+        "command": "task:plan-run ERP-IMPL P2.19 P2.20",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "B2UI",
+        "items": [
+          "P2.21",
+          "P2.22"
+        ],
+        "command": "task:plan-exec ERP-IMPL P2.21 P2.22",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P3.1"
+        ],
+        "command": "task:plan-exec ERP-IMPL P3.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P3.2"
+        ],
+        "command": "task:plan-exec ERP-IMPL P3.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P3.3"
+        ],
+        "command": "task:plan-exec ERP-IMPL P3.3",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P4.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P4.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P4.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P4.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P4.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P4.3",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.1"
+        ],
+        "command": "task:plan-exec ERP-IMPL P5.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.4"
+        ],
+        "command": "task:plan-exec ERP-IMPL P5.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.5"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.5",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P5.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P5.6",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.1",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.2",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P6.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P6.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.2",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.3"
+        ],
+        "command": "task:plan-exec ERP-IMPL P7.3",
+        "route": {
+          "model_class": "implementation",
+          "effort": "medium"
+        },
+        "review": "light",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.4",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.5"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.5",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.6",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.7"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.7",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P7.8"
+        ],
+        "command": "task:plan-run ERP-IMPL P7.8",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": true
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.1"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.1",
+        "route": {
+          "model_class": "implementation",
+          "effort": "high"
+        },
+        "review": "light",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.2"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.2",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.3"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.3",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.4"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.4",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.5"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.5",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      },
+      {
+        "batch_id": "solo",
+        "items": [
+          "P8.6"
+        ],
+        "command": "task:plan-run ERP-IMPL P8.6",
+        "route": {
+          "model_class": "frontier",
+          "effort": "high"
+        },
+        "review": "full",
+        "recommended": false
+      }
+    ],
+    "errors": [],
+    "complete": true
+  },
+  "design_fingerprint": "285dc866bb1872171c3f043ffa3682b6c6e923ee601e89089b03a14d5577f423",
+  "ready_items": [
+    "P7.5",
+    "P7.6",
+    "P7.7",
+    "P7.8"
+  ],
+  "receipt": {
+    "schema_version": "handoff-recommendation-receipt/v1",
+    "plan_id": "ERP-IMPL",
+    "subject": "P8",
+    "status": "handoff-persisted",
+    "next_exact": "audit-design: task:plan-audit ERP-IMPL design",
+    "recommendation": "**Next:** audit-design: task:plan-audit ERP-IMPL design\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | design: audit |\n| Model | gpt-6-astra |\n| Thinking | xhigh |\n| Context | continue-root |\n| Суть | Audit текущего fingerprint после D63–D66, включая явные исключения D66; до GREEN новый execution не допускается. |\n\n```session-continuity-decision/v1\n{\"outcome\":\"continue-root\",\"reason\":\"authorized-scope-complete\",\"evidence\":[\"lifecycle:scope-complete\",\"checkpoint:plans/ERP-IMPL/.plan-cache/design-receipt.json\"],\"runnable\":true,\"schema_version\":\"session-continuity-decision/v1\"}\n```",
+    "route": {
+      "batch": "design: audit",
+      "model": "gpt-6-astra",
+      "thinking": "xhigh",
+      "context": "continue-root",
+      "command": null,
+      "continuity": {
+        "outcome": "continue-root",
+        "reason": "authorized-scope-complete",
+        "evidence": [
+          "lifecycle:scope-complete",
+          "checkpoint:plans/ERP-IMPL/.plan-cache/design-receipt.json"
+        ],
+        "runnable": true,
+        "schema_version": "session-continuity-decision/v1"
+      }
+    },
+    "continuity": {
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "evidence": [
+        "lifecycle:scope-complete",
+        "checkpoint:plans/ERP-IMPL/.plan-cache/design-receipt.json"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "rationale": {
+      "remaining": "GREEN design audit текущего fingerprint с оценкой D66; затем P7.5–P7.8 по",
+      "open_risks": "AiResto M2.5 pinned build/donor acceptance и физический ATOL/ФН"
+    },
+    "commit_sha": "d69bc80c7089023da9a50f56d5b54f689f83b47f",
+    "journal": null,
+    "adapter_attestation": null,
+    "digests": {
+      "plan": "sha256:33c845b96a382ee5b7cbce14540ce298921d1257a9906d3f5b10fdd8eef9d813",
+      "handoff": "sha256:bb0956c46492768aadba0f43209e05926ab51dbef5d873fb49a9ee523673d270",
+      "state": null,
+      "closure": null
+    }
+  },
+  "receipt_path": "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/.plan-cache/design-receipt.json",
+  "warnings": [
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: D66 accepted exception: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: D66 accepted exception: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.5: файл plans/erp/10_Regulatory_Cloud.md — 77011 байт, 27443 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.6: вес 147741 > порога 100000 оценочных токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.6: файл plans/erp/10_Regulatory_Cloud.md — 77011 байт, 27443 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.6: файл plans/erp/01_Data_Model_and_Tax_Engine.md — 123041 байт, 39038 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.8: вес 139348 > порога 100000 оценочных токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.8: файл plans/erp/03_Developer_SDK_and_Module_Platform.md — 87355 байт, 26947 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.8: файл plans/erp/legacy/axioma-master-plan.md — 37131 байт, 25449 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/plan.md: D66 accepted exception: read-budget-v1: пункт P7.8: файл plans/erp/02_Codebase_Architecture.md — 108357 байт, 53277 оценочных токенов; лимиты одного чтения 262144 байт / 25000 токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))"
+  ],
+  "baseline_errors": []
+}

@@ -1,0 +1,112 @@
+{
+  "item": "P5.5",
+  "commit": "1ca0972d8f2176a1c57b184bd9b2f2a737628b9d",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "f4d28a112720b8c8a7edd169809bb463d68f1adf6c47adad1361fbcb055810c6",
+    "head": "1ca0972d8f2176a1c57b184bd9b2f2a737628b9d",
+    "tree": "89bb2673e3e606040e36c39819e95855fa7ae68df5d8021efdaff121f97a33af",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E9",
+      "command": "`dart run melos run analyze` → 0 issues; `dart run melos run test --scope=axioma_authz` → зелено (группы property P1–P9, golden G1–G18); PG-харнесс: `dart run packages/axioma_authz/bin/rls_ci_diff.dart` → exit 0 на согласованном состоянии и exit 1 после намеренного изменения политики (обе проверки в тестах); `psql -c \"SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname='<tenant-таблица>'\"` → `t, t`; `psql -c \"\\d <tenant-таблица>\"` показывает tenant-политику как RESTRICTIVE; `grep -rn \"CREATE POLICY\" packages --include=*.dart | grep -v \"/rls/\"` → пусто; бенч PDP печатает p99 и он ≤ бюджета `06 §5.5` (иначе — Known Deviations с числом).",
+      "contract_sha256": "cd24f6dc6342065d3d114b8e2de6673bdf6c0ebbaca47d8fbdade27a4fad6f9b",
+      "spec_sha256": "f4d28a112720b8c8a7edd169809bb463d68f1adf6c47adad1361fbcb055810c6",
+      "head": "1ca0972d8f2176a1c57b184bd9b2f2a737628b9d",
+      "tree": "89bb2673e3e606040e36c39819e95855fa7ae68df5d8021efdaff121f97a33af",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-26T22:35:59Z"
+    }
+  ],
+  "gates": {
+    "pre_mutation": "allow",
+    "pre_final": "allow",
+    "reason_codes": {
+      "pre_mutation": null,
+      "pre_final": null
+    },
+    "content_hash": "cd24f6dc6342065d3d114b8e2de6673bdf6c0ebbaca47d8fbdade27a4fad6f9b"
+  },
+  "checks": {
+    "workspace_analyze": "0 issues; all workspace packages",
+    "authz": "56 passed incl. SQLite/PG; melos scoped 33 non-tagged passed",
+    "contracts": "10 existing plus 3 authz boundary tests passed",
+    "core": "18 passed; final affected middleware 7 passed",
+    "utils": "32 passed",
+    "data": "76 full regression passed incl. 500 sequences per dialect; final affected 43 passed",
+    "golden": "G1–G18; corpus SHA-256 matches SP-13 byte for byte",
+    "properties": "P1–P9; independent version skew in both directions, no transitive grants",
+    "RLS": "120000 comparisons; E1–E5/R1–R8; independent catalog exit 0/1; exact write fixture; psql flags true/true/restrictive",
+    "mutations": "M1–M12 killed; M3 uses accepted D51 oracle",
+    "format": "PASS",
+    "review": "root self-review; see review.md"
+  },
+  "aot": {
+    "can": {
+      "n": 10000,
+      "p50_us": 4,
+      "p95_us": 6,
+      "p99_us": 10,
+      "max_us": 492
+    },
+    "canBatch200": {
+      "n": 50,
+      "p50_us": 589,
+      "p95_us": 701,
+      "p99_us": 919,
+      "max_us": 919
+    },
+    "compile": {
+      "n": 100,
+      "p50_us": 7093,
+      "p95_us": 20199,
+      "p99_us": 24104,
+      "max_us": 26640
+    },
+    "thresholds_pass": true
+  },
+  "logs": {
+    "data-review-tests.log": "f0506a490247856cc9d12709ea8ded6e0358b1a9616da870b7204a440bca8e2a",
+    "benchmark-compile.log": "a629a79e06a7c380c5891eec7195eb2c3c93b638dec61e1fa61c7c68d7faccbe",
+    "final-generated-rls-probe.log": "5d0a79d5ebae69124d1b9f9a89165c6196038ebefc0066015d852c20f16954e0",
+    "workspace-analyze.log": "ebce8887c3e1395410ace69ccdd1775531f1a64bdbcca7d130448b7fb52272aa",
+    "finalize.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "version-spec-probe.log": "8435dc356eb0c1fc00ca22c33df21063ab6017f89917e2b9858a4e58ee296852",
+    "data-regression.log": "82eb9dda3d990c356515bc3cbd3fafc44684a1bc30d28cb00504c70cd00176c8",
+    "prerequisite-validation.json": "ba9c9414fdf2671482046de01d02977f0020a417ef077ccd3a42bbad200f1aeb",
+    "utils-tests.log": "54db0f1bd6b405009bcdb0679602a529435da005c736fcfdf03349328f637557",
+    "task-contract.json": "d44551d097a46e087bb0dcc6614ba72be1d5adc30ac49244eb80e180228c8d19",
+    "contracts-tests.log": "672363ea7b2fd08d5b2bf5a3f4e97d17991d1f442a69c24ff74af1f575ae1a4d",
+    "authz-tests.log": "a8fbfb44c65675aea9f48f1ced4e1c0c3d97cc48174542ea4cdffa5b7d21db3c",
+    "core-tests.log": "d1542a771e7d01c90dad082dc4c2dc175af9d52cbd997864626acab534451f03",
+    "rls-spec-probe.log": "e3c336245a528ef5d0a1b451b319ff5e6ca04a8c51e05eae9de5a3d69ac0bed6",
+    "journal-recovery.json": "fd93dbd75b5d3e39f7b9363fadb90eec9fce5e52df4524291562cf96094aed12",
+    "benchmark-jit.json": "73b01d1640be5b0195de2ae9ec2e3f8265ef0bcc9ce1c4275bd17763fbf4d740",
+    "journal-correction.json": "d40f7556a78c5e924b24e9aa50fe35c95b7a664c9d0e7efdfc84628d597dec9e",
+    "authz-storage-tests.log": "9c68f92fd73a3c56e68d3d1a8b2dd6dddee485ad43066c67e5f5ce60c7aa2914",
+    "benchmark-aot.json": "066e45eec69b8ecd2cd471cf1fdf15ef4741574a2675bb62fdaaa2fc55739d6a",
+    "environment-and-cleanup.log": "acd2209e1b08a23ed69c4cd6f3c63e6580aa9db512340772d12c8ab83ec278ea",
+    "version-spec-probe.json": "8435dc356eb0c1fc00ca22c33df21063ab6017f89917e2b9858a4e58ee296852",
+    "review.md": "dde171de06a8add4f674b970b408ffecb72f85da2ef2ea70c0d874bfbfc5ffac",
+    "authz-contract-tests.log": "7a72d207cf194997454cee0851eca7cefe09b28af894f53403ec40fafee0f9f1",
+    "melos-test.log": "5aea00058b1388f7a82de7e20f43177897d621656fc3d5d5677094f1988cd460",
+    "format-check.log": "b7e54d64dea3205cc5078c96a0ecdc0b7ebb5ad3113e016f6297bc3aac83693f",
+    "core-review-tests.log": "7b5b339c27c3d12af6452f9fb84cc27130632cff9e07dd024cf7f7c9ecc7c439",
+    "mutations/M1.log": "711cc592de2b160073444ad0ce84a50ff0338a59cca7a95b86c8860c363d6668",
+    "mutations/M7-M8.log": "fb12b90c7cb19bc5d145e169e56512e96df8969ab5d05705232d79d0ba34bdfd",
+    "mutations/M3.log": "e1beccdcb050195f026e3634110d6b746352f1a7efb4b3f2a5472756a2409b3e",
+    "mutations/M4.log": "8538c40ee3242dd40645abbf8dc8b2708dd448591260a8501f43be9a00cbc42a",
+    "mutations/M6.log": "cd77f23e03783ebd7c233ec25b7c56b16be39cfb8d5a5ad397f5f99d7a8e2001",
+    "mutations/M11.log": "bf5f52795f6b3b348910f066094bf84253168be7f7c3d3a89353a5b54d6ad934",
+    "mutations/M5.log": "7a13f2ecf55e92987699c1692bbe65e5152072571d798f166bd26b24adc004c7",
+    "mutations/M9.log": "d31d4bec033e4d19b5ab32424073fae2082f309d39babb084673e40fed72b5f0",
+    "mutations/results.json": "59cb7794e678961bb98d4e2fc66311f8d4b0599a9cf5779ce3d6e0c0216b6ed3",
+    "mutations/M2.log": "26fa0520645fe588355f04b4604290abaf5d46cb1504227914603b591b39bad4",
+    "mutations/M12.log": "a93adcba7c20f3854e1193ee5a1531a24d001faeb45f53109fdc32ed2b6437a4",
+    "mutations/M10.log": "21b56101ae4e80d804adb6f7c54ee06ac549878f2e53b53d817b774e31b35c9c"
+  }
+}

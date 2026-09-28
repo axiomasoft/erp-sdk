@@ -1,0 +1,28 @@
+{
+  "item": "P3.1",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "d91276fd2170a810fada47a7f2b4bcd8a4df70afb8e14f87701d9cb508305605",
+    "head": "81a73fb17ef4a597914083d6779695d81d3679ae",
+    "tree": "4de5eeec77015014b78fe93a960242f67bdb69ad8177590fbf20cecb216910b8",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E6",
+      "command": "`docs/contracts/sync-protocol.md` существует; покрывает 5 секций (envelope/idempotency/conflict/plugin-payload/versioning); ручная сверка с v2 §15 №6 + brief M2-1 (нет противоречий).",
+      "contract_sha256": "f46a9eb6ffd6202c56125f1478006fc351db0fc41f7e40e3902cb4cef9c0a9db",
+      "spec_sha256": "d91276fd2170a810fada47a7f2b4bcd8a4df70afb8e14f87701d9cb508305605",
+      "head": "81a73fb17ef4a597914083d6779695d81d3679ae",
+      "tree": "4de5eeec77015014b78fe93a960242f67bdb69ad8177590fbf20cecb216910b8",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-25T02:21:41Z"
+    }
+  ],
+  "pre_mutation": "allow",
+  "pre_final": "allow",
+  "product_commit": "81a73fb",
+  "manual_review": "Сверены v2 §8.1–8.2/§15 №6, 02 §8.4, brief M2.1 §§2–5; пять требуемых разделов присутствуют; op/occurred_at сопоставлены с tombstone/createdAt без второй wire-схемы."
+}

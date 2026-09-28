@@ -1,0 +1,14 @@
+{
+  "at": "2026-09-28T16:11:30.832988+00:00",
+  "scope": "task:plan-design ERP-IMPL finish after D77; design only",
+  "next": "audit-design: task:plan-audit ERP-IMPL design",
+  "files": {
+    "plans/ERP-IMPL/plan.md": "b7e133fa47a13f16fd1442569655eba09ffbd744aed5f29b484029df80efc5a5",
+    "plans/ERP-IMPL/roadmap.md": "9947774fef5c04a9e9040a769ab94bd270e49039b082ee3e5a8d0c26618d0259",
+    "plans/ERP-IMPL/phases/P9/P9.md": "2d6ed98b31249d1ee0f4933ece2b167b12d6d64fb90303305836fe331ef96716",
+    "plans/ERP-IMPL/P9-RUNBOOK.md": "9229d01f74502f03ca3e56669e407bebd239c3acc1992355755fd354841039d4"
+  },
+  "post_close_at": "2026-09-28T16:14:24.507749+00:00",
+  "design_fingerprint": "f9e8c6bc49497e1862691310c450e7f49396d71f076d293ac9b62cc4f0dfa0a6",
+  "verification": "plans/ERP-IMPL/artifacts/finish-P9-2026-09-28/verification.json"
+}

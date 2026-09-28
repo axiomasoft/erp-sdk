@@ -1,0 +1,8 @@
+Resolving dependencies...
+Because drift_dev >=2.34.6 depends on analyzer >=13.0.0 <15.0.0 and p81_drift_analyzer12 depends on analyzer 12.1.0, drift_dev >=2.34.6 is forbidden.
+So, because p81_drift_analyzer12 depends on drift_dev 2.35.0, version solving failed.
+
+
+You can try one of the following suggestions to make the pubspec resolve:
+* Try upgrading your constraint on analyzer: dart pub add dev:analyzer:^14.4.0
+* Consider downgrading your constraint on drift_dev: dart pub add dev:drift_dev:^2.34.0

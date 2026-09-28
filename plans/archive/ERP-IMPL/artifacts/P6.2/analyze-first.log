@@ -1,0 +1,23 @@
+Analyzing axioma_tax...
+
+warning - lib/src/domain/calculate.dart:5:8 - Unused import: 'package:axioma_tax/src/domain/model/tax_rule.dart'. Try removing the import directive. - unused_import
+   info - lib/axioma_tax.dart:9:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - lib/axioma_tax.dart:11:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - lib/axioma_tax.dart:11:40 - Sort combinator names alphabetically. Try sorting the combinator names alphabetically. - combinators_ordering
+   info - lib/axioma_tax.dart:12:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - lib/src/domain/calculate.dart:102:5 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:131:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:137:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:170:11 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:237:13 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:256:9 - Invalid assignment to the parameter 'suffix'. Try using a local variable in place of the parameter. - parameter_assignments
+   info - lib/src/domain/calculate.dart:306:17 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:354:17 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/calculate.dart:408:9 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - lib/src/domain/model/ruleset.dart:5:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - lib/src/domain/model/ruleset.dart:7:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
+   info - lib/src/domain/schedule_eval.dart:52:5 - Invalid assignment to the parameter 'value'. Try using a local variable in place of the parameter. - parameter_assignments
+   info - lib/src/domain/schedule_eval.dart:55:5 - Invalid assignment to the parameter 'value'. Try using a local variable in place of the parameter. - parameter_assignments
+   info - lib/src/domain/trace.dart:294:5 - The type 'TypeError' should not be caught because it is a subclass of 'Error'. Try removing the catch or catching an 'Exception' instead. - avoid_catching_errors
+
+19 issues found.

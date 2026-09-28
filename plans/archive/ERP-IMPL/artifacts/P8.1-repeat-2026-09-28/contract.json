@@ -1,0 +1,416 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p8-1",
+  "version": {
+    "revision": 1,
+    "content_hash": "97a3a2f5a8aae1140998c149a1b8bd8078058adfdcf6b8c1a6fb3b33cb4f112d",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Пересверить внешнюю фактуру волны на дату исполнения и записать результат в `plans/ERP-IMPL/findings/RAG-P8-stack-recheck-2026-09-28.md`: пины `drift`/`drift_postgres`/`sqlite3`/`postgres`, `kiri_check`, `mcp_dart`, `cryptography_plus`, `riverpod`, `melos`, `very_good_analysis`; статус конфликта `custom_lint` × `drift_dev` (гейт P1.6) и путь нативных analyzer-плагинов; условия Community-лицензии Syncfusion; актуальность вердикта по шифрованию standalone (OQ-3); наличие официального OTel Dart SDK (UV-8). Расхождения с пинами в items P1.2/P4–P6 — точечные правки + запись в Update Log. Повтор 2026-09-28 — отдельная пересверка свежести по D73; исторический отчёт 2026-07-27 и закрытие P8 сохранены",
+    "non_goals": [
+      "новые технологические решения (выбор другого пакета взамен запиннённого — это ADR, D2)",
+      "пересмотр архитектурных вердиктов канона",
+      "проверка фактов, не влияющих на items волны."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "проверка каждого пина детерминированным источником (pub.dev API / changelog пакета / первоисточник вендора), а не синтезом поисковика",
+      "source_ref": "phases/P8.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "фиксация даты и способа проверки",
+      "source_ref": "phases/P8.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "таблица «было → стало → следствие»",
+      "source_ref": "phases/P8.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "правка пинов в items, где они названы",
+      "source_ref": "phases/P8.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "строка в Update Log",
+      "source_ref": "phases/P8.md:5"
+    },
+    {
+      "id": "M6",
+      "requirement": "при обнаружении несовместимости — запись в `open-questions.md`.",
+      "source_ref": "phases/P8.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "новые технологические решения (выбор другого пакета взамен запиннённого — это ADR, D2)",
+      "source_ref": "phases/P8.md:6"
+    },
+    {
+      "id": "N2",
+      "prohibition": "пересмотр архитектурных вердиктов канона",
+      "source_ref": "phases/P8.md:6"
+    },
+    {
+      "id": "N3",
+      "prohibition": "проверка фактов, не влияющих на items волны.",
+      "source_ref": "phases/P8.md:6"
+    },
+    {
+      "id": "N4",
+      "prohibition": "item НЕ `🟢`, пока в отчёте нет ВСЕХ фактов из списка с датой и источником, либо явной строки «проверить не удалось — почему».",
+      "source_ref": "phases/P8.md:11"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "отчёт пересверки, обновлённые пины в items, записи в Update Log и (при находках) в `open-questions.md`.",
+        "scope": "public",
+        "check": "`plans/ERP-IMPL/findings/RAG-P8-stack-recheck-2026-09-28.md` существует и содержит таблицу «факт",
+        "evidence_ref": "E7"
+      },
+      {
+        "id": "A2",
+        "predicate": "отчёт пересверки, обновлённые пины в items, записи в Update Log и (при находках) в `open-questions.md`.",
+        "scope": "public",
+        "check": "было",
+        "evidence_ref": "E8"
+      },
+      {
+        "id": "A3",
+        "predicate": "отчёт пересверки, обновлённые пины в items, записи в Update Log и (при находках) в `open-questions.md`.",
+        "scope": "public",
+        "check": "стало",
+        "evidence_ref": "E9"
+      },
+      {
+        "id": "A4",
+        "predicate": "отчёт пересверки, обновлённые пины в items, записи в Update Log и (при находках) в `open-questions.md`.",
+        "scope": "public",
+        "check": "источник",
+        "evidence_ref": "E10"
+      },
+      {
+        "id": "A5",
+        "predicate": "отчёт пересверки, обновлённые пины в items, записи в Update Log и (при находках) в `open-questions.md`.",
+        "scope": "public",
+        "check": "дата",
+        "evidence_ref": "E11"
+      },
+      {
+        "id": "A6",
+        "predicate": "отчёт пересверки, обновлённые пины в items, записи в Update Log и (при находках) в `open-questions.md`.",
+        "scope": "public",
+        "check": "следствие»; каждый пин из P1.2/P4/P5/P6 присутствует; все текущие факты имеют дату проверки 2026-09-28 либо явную строку «проверить не удалось — почему»; `plan-lint` без новых ошибок относительно baseline (ровно пять исторических D72 исключений); dry render bundle P8.1 PASS; хеши первичных evidence сохранены в `plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/validation.json`.",
+        "evidence_ref": "E12"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P8/P8.1.md:P8.1",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "task:plan-run ERP-IMPL P8.1",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "actual": {
+      "model_class": "implementation",
+      "effort": "high"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/ERP-IMPL/findings/INDEX.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/ERP-IMPL/findings/INDEX.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "plans/ERP-IMPL/open-questions.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "`plans/ERP-IMPL/findings/RAG-P8-stack-recheck-2026-09-28.md` существует и содержит таблицу «факт",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    },
+    {
+      "id": "E8",
+      "path": "было",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    },
+    {
+      "id": "E9",
+      "path": "стало",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    },
+    {
+      "id": "E10",
+      "path": "источник",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    },
+    {
+      "id": "E11",
+      "path": "дата",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    },
+    {
+      "id": "E12",
+      "path": "следствие»; каждый пин из P1.2/P4/P5/P6 присутствует; все текущие факты имеют дату проверки 2026-09-28 либо явную строку «проверить не удалось — почему»; `plan-lint` без новых ошибок относительно baseline (ровно пять исторических D72 исключений); dry render bundle P8.1 PASS; хеши первичных evidence сохранены в `plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/validation.json`.",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/ERP-IMPL/findings/INDEX.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/INDEX.md",
+        "normalized": "plans/ERP-IMPL/findings/INDEX.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-sp10-drift-temporal.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-sp14-15-ui-stack.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-sp14-15-ui-stack.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-sp14-15-ui-stack.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P8-stack-recheck.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P8-stack-recheck.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P8-stack-recheck.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/open-questions.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/open-questions.md",
+        "normalized": "plans/ERP-IMPL/open-questions.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/decisions/D73-p81-repeat-admission.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/decisions/D73-p81-repeat-admission.md",
+        "normalized": "plans/ERP-IMPL/decisions/D73-p81-repeat-admission.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/00_MASTER_PLAN_V3.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/00_MASTER_PLAN_V3.md",
+        "normalized": "plans/erp/00_MASTER_PLAN_V3.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/INDEX.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/INDEX.md",
+        "normalized": "plans/ERP-IMPL/findings/INDEX.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P1-stack-melos.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P1-custom-lint.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-misc-packages.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/open-questions.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/open-questions.md",
+        "normalized": "plans/ERP-IMPL/open-questions.md",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P8.1",
+      "codex": "$ task:plan-exec ERP-IMPL P8.1"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P8.1",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6"
+    ],
+    "carrier": "task:plan-run ERP-IMPL P8.1"
+  }
+}

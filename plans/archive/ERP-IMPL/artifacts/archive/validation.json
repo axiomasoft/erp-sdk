@@ -1,0 +1,26 @@
+{
+  "schema_version": "plan-archive-validation/v1",
+  "checks": {
+    "native_pre_archive_acceptance": "PASS: 67 items / 9 phases terminal; P9/P9.3 receipts and GREEN gate verified",
+    "native_archive_receipt": "PASS: archived",
+    "native_post_archive_states_views_closure": "PASS",
+    "immutable_files_sha256": "PASS: 2310",
+    "journal_prefix_sha256": "PASS",
+    "handoff_prefix": "PASS",
+    "local_files_preserved_and_ignored": "PASS",
+    "live_old_path_consumers": "none",
+    "credential_pattern_scan": "PASS: no GitHub/OpenAI/AWS keys or private key blocks among candidate files",
+    "dart_pub_get_enforce_lockfile_offline": "PASS: lockfile unchanged",
+    "cli_platform_acceptance_test": "PASS: 1 test",
+    "regcontent_publisher_receipt_test": "PASS: 40 tests",
+    "regcloud_default_policy_archived_pending_receipt": "PASS: expected fail closed with unaccepted donor pins",
+    "dart_format": "PASS: 2 files / zero changes",
+    "python_py_compile": "PASS: cipher and mutation output tools",
+    "git_diff_check_live_files": "PASS"
+  },
+  "limits": [
+    "Historical proof paths and receipts are preserved as pre-archive provenance; their old paths require the migration map or historical checkout.",
+    "SDK acceptance does not accept external product/production/hardware pending gates.",
+    "No product suite repeated for archive housekeeping; affected path consumers and verifier checked."
+  ]
+}

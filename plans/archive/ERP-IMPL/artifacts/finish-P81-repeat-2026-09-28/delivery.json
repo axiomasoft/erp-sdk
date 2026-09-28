@@ -1,0 +1,37 @@
+{
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P8",
+  "status": "handoff-persisted",
+  "next_exact": "audit-design: task:plan-audit ERP-IMPL design",
+  "recommendation": "**Next:** audit-design: task:plan-audit ERP-IMPL design\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | design — whole-plan audit после N1/D73 |\n| Model | gpt-6-astra |\n| Thinking | xhigh |\n| Context | continue-root |\n| Суть | Независимый design audit текущего fingerprint; finish scope завершён. |\n\n```text\n$ task:plan-audit ERP-IMPL design\n```",
+  "route": {
+    "batch": "design — whole-plan audit после N1/D73",
+    "model": "gpt-6-astra",
+    "thinking": "xhigh",
+    "context": "continue-root",
+    "command": null
+  },
+  "continuity": {
+    "outcome": "continue-root",
+    "reason": "compatible-active-work",
+    "evidence": [
+      "persisted-context:continue-root"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "самостоятельный GREEN design audit этого fingerprint по preparation.md; старый GREEN `127beb1e7fa8d5ab4f4d1dff7b8d43097053082e987829937841a0735b735b11` не переносится. Evidence аудита — artifacts/design-audit-P81-repeat-2026-09-28/, report — findings/2026-09-28-design-audit-P81-repeat.md. Только после GREEN родитель выполняет отдельный P8.1 на implementation/high с provider route receipt и durable attempt=2 по D73. Историческое закрытие P8/attempt=1 и отчёт 2026-07-27 сохраняются; phase re-entry не создаётся. Finish не выполняет audit или пересверку.",
+    "open_risks": "внешняя приёмка P7.4–P7.8, D16/D64/D68/D70/D71 и OQ-3 сохраняются; actual builds/hardware/soak/restore, SP-21/X5/AiFina и platform donors deferred/unaccepted. Raw lint сохраняет пять принятых D72 missing labels; исторические allow и route P7.8 не утверждаются. SDK GREEN не означает product/release readiness."
+  },
+  "commit_sha": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+  "journal": null,
+  "adapter_attestation": null,
+  "digests": {
+    "plan": "sha256:6a95d06de933c26883924d4209baea39a5860966b27a2d133325dd82a81da556",
+    "handoff": "sha256:04832f3d961271c29c28e2f99db7946d32684248a3867b5b60b4e1c100f7d9f8",
+    "state": null,
+    "closure": null
+  }
+}

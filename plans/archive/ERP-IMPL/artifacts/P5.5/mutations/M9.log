@@ -1,0 +1,18 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/pdp_test.dart
+00:00 +0: G1 golden fin.entry.post
+00:00 +0 -1: G1 golden fin.entry.post [E]
+  Invalid argument(s): Decision trace must not be empty
+  package:axioma_contracts/src/context/authz.dart 272:7  new Decision
+  package:axioma_authz/src/pdp/decision.dart 91:12       decide.finish
+  package:axioma_authz/src/pdp/decision.dart 157:10      decide
+  package:axioma_authz/src/pdp/pdp.dart 609:12           Pdp._decide
+  package:axioma_authz/src/pdp/pdp.dart 507:12           Pdp.can
+  test/pdp_test.dart 46:26                               main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/pdp_test.dart: G1 golden fin.entry.post
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

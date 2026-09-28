@@ -1,0 +1,16 @@
+{
+  "design_fingerprint": "c543569eda2868112fd7e99d437101854ecc3fff89201dafd9f9cb323fd4040d",
+  "head": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+  "journal_sha256": "4ca08c9c5e24a3838450f64543c3cd9f459044328794b9bee7dde29f4f2aea4b",
+  "journal_lines": 183,
+  "authored_files": {
+    "plan.md": "507c951fdf825ff972bff1843b35cfae11fa0ae5c3312981acb1f38d5b8a6680",
+    "roadmap.md": "bc824fd96b2e08f0790b03f54aba60c55131af15f395b301282de6670d38d03a",
+    "handoff.md": "f78a9d62300751407e98bacd432a19ccd8cae82fb2f5ebe21e7e2589bec3b8f4",
+    "execution-sheet.md": "2c4e4a9410b43441ccbdae089c401a0a983b4a5ae4c7846999068027c4fc9f29",
+    "phases/P7/P7.md": "d45dcb030be19ba5215cb8782c67c50c13e1240a8d8d6c20a33d88abf5623b7a",
+    "research/P7-design.md": "4e38d9082cd7425d204004f98127300d2b6be8fff3204a0afcc9e9a0dac58d03",
+    "research/P7-design-rag.md": "3e7095f34e4d859a39a1ba8d0c6cd13ad7a106044c0758febcdd39659d084e2a",
+    "artifacts/P7-design/examples.md": "ca1773e2f1a31e56ac2447218b965c5980a6eb591f508d1ae50ef7f629a3757e"
+  }
+}

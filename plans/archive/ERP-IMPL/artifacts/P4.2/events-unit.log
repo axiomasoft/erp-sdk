@@ -1,0 +1,36 @@
+$ melos exec
+  └> dart test
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_events:
+00:00 +0: loading test/unit/event_type_registry_test.dart
+00:00 +0: test/unit/event_type_registry_test.dart: EventTypeRegistry duplicate type registration fails closed
+00:00 +1: test/unit/event_type_registry_test.dart: EventTypeRegistry invalid concrete type rejected
+00:00 +2: test/unit/event_type_registry_test.dart: EventTypeRegistry webhook catalog contains only exposed types
+00:00 +3: test/unit/event_type_registry_test.dart: EventTypeRegistry unknown pattern returns ValidationFailure EVT_UNKNOWN_SUBSCRIPTION
+00:00 +4: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+00:00 +5: test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +6: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+00:00 +7: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+00:00 +8: test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) inside bind inherits ambient root without reminting
+00:00 +9: test/unit/event_bus_test.dart: EventBusImpl sync subscriber completion precedes next handler
+00:00 +10: test/unit/event_bus_test.dart: EventBusImpl sync subscriber completion precedes next handler
+00:00 +11: test/unit/event_bus_test.dart: EventBusImpl async fan-out starts independently; publish does not await handlers
+00:00 +12: test/unit/event_bus_test.dart: EventBusImpl subscriber failure isolates delivery and logs correlation
+00:00 +13: test/unit/event_bus_test.dart: EventBusImpl asynchronous error after suspension is caught independently
+00:00 +14: test/unit/event_bus_test.dart: EventBusImpl wildcard invoice.* matches invoice.paid but not doc.posted
+00:00 +15: test/unit/event_bus_test.dart: EventBusImpl unsubscribeAll removes every owner subscription and preserves others
+00:00 +16: test/unit/event_bus_test.dart: EventBusImpl owner equality also cancels subscriptions
+00:00 +17: test/unit/event_bus_test.dart: EventBusImpl cancel is idempotent and disables queued async delivery
+00:00 +18: test/unit/event_bus_test.dart: EventBusImpl unload during sync delivery cancels snapshot and queued subscribers
+00:00 +19: test/unit/event_bus_test.dart: EventBusImpl subscriber-created events inherit delivered root
+00:00 +20: test/unit/event_bus_test.dart: EventBusImpl unregistered publication fails closed
+00:00 +21: test/unit/event_bus_test.dart: EventBusImpl invalid subscription pattern is a programmer error
+00:00 +22: All tests passed!
+axioma_events: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test
+     └> SUCCESS

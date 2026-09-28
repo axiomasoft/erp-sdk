@@ -1,0 +1,38 @@
+00:00 +0: loading packages/axioma_regcontent/test/unit/smoke_test.dart
+00:00 +0: packages/axioma_regcontent/test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: packages/axioma_regcontent/test/parser_test.dart: valid untrusted fixture, N/N-1, detached bytes and manifest
+00:00 +2: packages/axioma_regcontent/test/parser_test.dart: reject duplicate entry
+00:00 +3: packages/axioma_regcontent/test/parser_test.dart: reject missing manifest
+00:00 +4: packages/axioma_regcontent/test/parser_test.dart: reject zip slip
+00:00 +5: packages/axioma_regcontent/test/parser_test.dart: reject absolute path
+00:00 +6: packages/axioma_regcontent/test/parser_test.dart: reject windows path
+00:00 +7: packages/axioma_regcontent/test/parser_test.dart: reject symlink
+00:00 +8: packages/axioma_regcontent/test/parser_test.dart: reject code file
+00:00 +9: packages/axioma_regcontent/test/parser_test.dart: reject unknown manifest key
+00:00 +10: packages/axioma_regcontent/test/parser_test.dart: reject bad schema
+00:00 +11: packages/axioma_regcontent/test/parser_test.dart: reject zero schema
+00:00 +12: packages/axioma_regcontent/test/parser_test.dart: reject SDK future
+00:00 +13: packages/axioma_regcontent/test/parser_test.dart: reject unknown channel
+00:00 +14: packages/axioma_regcontent/test/parser_test.dart: reject invalid hash
+00:00 +15: packages/axioma_regcontent/test/parser_test.dart: reject missing hash
+00:00 +16: packages/axioma_regcontent/test/parser_test.dart: reject extra hash
+00:00 +17: packages/axioma_regcontent/test/parser_test.dart: reject wrong count
+00:00 +18: packages/axioma_regcontent/test/parser_test.dart: reject missing count
+00:00 +19: packages/axioma_regcontent/test/parser_test.dart: reject unknown row field
+00:00 +20: packages/axioma_regcontent/test/parser_test.dart: reject invalid row type
+00:00 +21: packages/axioma_regcontent/test/parser_test.dart: reject missing row field
+00:00 +22: packages/axioma_regcontent/test/parser_test.dart: reject duplicate JSON key
+00:00 +23: packages/axioma_regcontent/test/parser_test.dart: reject escaped duplicate key
+00:00 +24: packages/axioma_regcontent/test/parser_test.dart: reject invalid JSON
+00:00 +25: packages/axioma_regcontent/test/parser_test.dart: reject blank JSONL row
+00:00 +26: packages/axioma_regcontent/test/parser_test.dart: reject invalid UTF8
+00:00 +27: packages/axioma_regcontent/test/parser_test.dart: reject negative encoded size
+00:00 +28: packages/axioma_regcontent/test/parser_test.dart: reject resource limit encoded
+00:00 +29: packages/axioma_regcontent/test/parser_test.dart: reject resource limit decoded
+00:00 +30: packages/axioma_regcontent/test/parser_test.dart: reject resource limit files
+00:00 +31: packages/axioma_regcontent/test/parser_test.dart: reject resource limit lines
+00:00 +32: packages/axioma_regcontent/test/parser_test.dart: reject resource limit line bytes
+00:00 +33: packages/axioma_regcontent/test/parser_test.dart: reject resource limit depth
+00:00 +34: packages/axioma_regcontent/test/parser_test.dart: tax rule payload and nested schema validation before trust or writes
+00:00 +35: packages/axioma_regcontent/test/parser_test.dart: RuleChange strict interval, legal source and append/supersede
+00:00 +36: All tests passed!

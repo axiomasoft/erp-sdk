@@ -7,7 +7,8 @@
 
 ## Документация
 
-- **План реализации:** [docs/03_Dev/Master_Implementation_Plan (AxiomaErpSdk).md](docs/03_Dev/Master_Implementation_Plan%20(AxiomaErpSdk).md)
+- **Канон SDK:** [plans/erp/](plans/erp/)
+- **Архив реализации:** [ERP-IMPL](plans/archive/ERP-IMPL/ARCHIVE.md)
 - **Архитектура:** [docs/03_Dev/Architecture_AxiomaErpSdk.md](docs/03_Dev/Architecture_AxiomaErpSdk.md)
 - **ADR:** [docs/03_Dev/ADR/](docs/03_Dev/ADR/)
 - **Спецификации модулей:** [docs/03_Dev/modules/](docs/03_Dev/modules/)
@@ -19,6 +20,6 @@ Dart 3.12+ / Flutter 3.44 · melos 7 (pub workspaces) · drift + sqlite3 v3 · r
 
 ## Статус
 
-Канон ТЗ полный, стек запиннен (2026-06). Кодовая волна ERP-IMPL исполняется (P1 — Фаза 0, scaffold монорепо в процессе). Критпуть: `utils → events → core → data → tax → finance`. Порядок чтения для AI-исполнителей — [CLAUDE.md](CLAUDE.md).
+ERP-IMPL завершён в принятом SDK scope и архивирован 2026-09-28: 67 items, 9 фаз, итоговая приёмка P9.3. Внешние продуктовые и production обязательства остаются pending; их границы описаны в [финальном handoff](plans/archive/ERP-IMPL/handoff.md). Порядок чтения для AI-исполнителей — [CLAUDE.md](CLAUDE.md).
 
 > Приватное ядро. Не для публичного распространения.

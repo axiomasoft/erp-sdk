@@ -1,0 +1,16 @@
+{
+  "schema_version": "batch-receipt/v1",
+  "batch_id": "B2PG",
+  "membership": [
+    "P2.2",
+    "P2.3"
+  ],
+  "invocation_digest": "c372d31032f0018a42f253dbdbdb58bd770ad5dcfb45709a1288acce8947d9a1",
+  "completed_prefix": [
+    "P2.2"
+  ],
+  "routing_digest": "d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+  "spec_digest": "601d5699c240ac2c4974fbb5aac51902f4d78babec572429ebc467de75e68c3d",
+  "handoff_digest": "11a1c4b96a88277268bcdf7c63e8ab0f5a6e77c26fbf45884e6f377a2b152500",
+  "stop_disposition": "continue"
+}

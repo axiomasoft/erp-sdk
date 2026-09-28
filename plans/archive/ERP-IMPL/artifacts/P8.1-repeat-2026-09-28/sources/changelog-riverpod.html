@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="en-us"><head><script src="https://www.googletagmanager.com/gtm.js?id=GTM-MX6DBN9" async="async"></script><script src="/static/hash-2cao2n4h/js/gtm.js" async="async"></script><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="ie=edge"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="twitter:card" content="summary"/><meta name="twitter:site" content="@dart_lang"/><meta name="twitter:description" content="A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.
+"/><meta name="twitter:image" content="https://pub.dev/static/hash-2cao2n4h/img/pub-dev-icon-cover-image.png"/><meta property="og:type" content="website"/><meta property="og:site_name" content="Dart packages"/><meta property="og:title" content="riverpod changelog | Dart package"/><meta property="og:description" content="A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.
+"/><meta property="og:image" content="https://pub.dev/static/hash-2cao2n4h/img/pub-dev-icon-cover-image.png"/><meta property="og:url" content="https://pub.dev/packages/riverpod/changelog"/><title>riverpod changelog | Dart package</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;family=Google+Sans+Display:wght@400&amp;family=Google+Sans+Text:wght@400;500;700&amp;family=Google+Sans+Mono:wght@400;700&amp;display=swap"/><link rel="shortcut icon" href="/favicon.ico?hash=nk4nss8c7444fg0chird9erqef2vkhb8"/><meta rel="apple-touch-icon" href="/static/hash-2cao2n4h/img/apple-touch-icon.png"/><meta rel="apple-touch-icon-precomposed" href="/static/hash-2cao2n4h/img/apple-touch-icon.png"/><link rel="stylesheet" href="https://www.gstatic.com/glue/v25_0/ccb.min.css"/><link rel="search" type="application/opensearchdescription+xml" title="Dart packages" href="/osd.xml"/><link rel="canonical" href="https://pub.dev/packages/riverpod/changelog"/><meta name="description" content="A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.
+"/><link rel="alternate" type="application/atom+xml" title="Recently published packages on pub.dev" href="/feed.atom"/><link rel="alternate" type="application/atom+xml" title="Recently published versions of package riverpod on pub.dev" href="/api/packages/riverpod/feed.atom"/><link rel="stylesheet" type="text/css" href="/static/hash-2cao2n4h/css/style.css"/><script src="/static/hash-2cao2n4h/js/script.dart.js" defer="defer"></script><script src="https://www.gstatic.com/brandstudio/kato/cookie_choice_component/cookie_consent_bar.v3.js" defer="defer" data-autoload-cookie-consent-bar="true"></script><meta name="pub-page-data" content="eyJwa2dEYXRhIjp7InBhY2thZ2UiOiJyaXZlcnBvZCIsInZlcnNpb24iOiIzLjQuMyIsInB1Ymxpc2hlcklkIjoiZGFzaC1vdmVyZmxvdy5uZXQiLCJpc0Rpc2NvbnRpbnVlZCI6ZmFsc2UsImlzTGF0ZXN0Ijp0cnVlfSwic2Vzc2lvbkF3YXJlIjpmYWxzZX0="/><link rel="preload" href="/static/hash-2cao2n4h/highlight/highlight-with-init.js" as="script"/></head><body class="light-theme"><script src="/static/hash-2cao2n4h/js/dark-init.js"></script><noscript><iframe class="-gtm-iframe" src="https://www.googletagmanager.com/ns.html?id=GTM-MX6DBN9" height="0" width="0"></iframe></noscript><div class="site-header pub-dark-bg"><button class="hamburger" aria-label="menu toggle"></button><a class="logo" href="/" aria-label="Go to the landing page of pub.dev"><img class="site-logo" src="/static/hash-2cao2n4h/img/pub-dev-logo.svg" alt="" width="140" height="30" role="presentation"/></a><div class="site-header-space"></div><div class="site-header-mask"></div><div class="site-header-search"><form action="/packages" method="GET"><input class="site-header-search-input" name="q" placeholder="New search..." autocomplete="on" title="Search"/></form></div><nav class="site-header-nav scroll-container"><div class="nav-login-container"><button id="-account-login" class="nav-main-button link">Sign in</button></div><div class="nav-container nav-help-container hoverable"><button class="nav-main-button">Help</button><div class="nav-hover-popup"><div class="nav-table-columns"><div class="nav-table-column"><h3>pub.dev</h3><a class="nav-link" href="/help/search" rel="noopener" target="_blank">Searching for packages</a><a class="nav-link" href="/help/scoring" rel="noopener" target="_blank">Package scoring and pub points</a></div><div class="nav-table-column"><h3>Flutter</h3><a class="nav-link" href="https://flutter.dev/using-packages/" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://flutter.dev/developing-packages/" rel="noopener" target="_blank">Developing packages and plugins</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div><div class="nav-table-column"><h3>Dart</h3><a class="nav-link" href="https://dart.dev/guides/packages" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">pub.dev <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="/help/search" rel="noopener" target="_blank">Searching for packages</a><a class="nav-link" href="/help/scoring" rel="noopener" target="_blank">Package scoring and pub points</a></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">Flutter <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="https://flutter.dev/using-packages/" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://flutter.dev/developing-packages/" rel="noopener" target="_blank">Developing packages and plugins</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div><div class="nav-container nav-help-container-mobile foldable"><h3 class="foldable-button">Dart <img class="foldable-icon" src="/static/hash-2cao2n4h/img/nav-mobile-foldable-icon.svg" alt="toggle folding of the section" width="13" height="6"/></h3><div class="foldable-content"><a class="nav-link" href="https://dart.dev/guides/packages" rel="noopener" target="_blank">Using packages</a><a class="nav-link" href="https://dart.dev/tools/pub/publishing" rel="noopener" target="_blank">Publishing a package</a></div></div></nav><button class="-pub-theme-toggle" aria-label="light/dark theme toggle"></button></div><div id="banner-container"></div><main class="container"><div class="detail-wrapper -active -has-info-box"><div class="detail-banners"><a href="https://flutter.dev/docs/development/packages-and-plugins/favorites" rel="noopener" target="_blank" title="Package is a Flutter Favorite"><img class="ff-banner ff-banner-desktop displayed-in-light-theme" src="/static/hash-2cao2n4h/img/ff-banner-desktop-2x.png" alt="" width="150" height="218" role="presentation"/><img class="ff-banner ff-banner-desktop displayed-in-dark-theme" src="/static/hash-2cao2n4h/img/ff-banner-desktop-dark-2x.png" alt="" width="150" height="218" role="presentation"/><img class="ff-banner ff-banner-mobile displayed-in-light-theme" src="/static/hash-2cao2n4h/img/ff-banner-mobile-2x.png" alt="" width="94" height="116" role="presentation"/><img class="ff-banner ff-banner-mobile displayed-in-dark-theme" src="/static/hash-2cao2n4h/img/ff-banner-mobile-dark-2x.png" alt="" width="94" height="116" role="presentation"/></a></div><div class="detail-header -is-loose"><div class="detail-container"><div class="detail-header-outer-block"><div class="detail-header-content-block"><h1 class="title pub-monochrome-icon-hoverable">riverpod 3.4.3 <span class="pkg-page-title-copy"><img class="pub-monochrome-icon pkg-page-title-copy-icon filter-invert-on-dark" src="/static/hash-2cao2n4h/img/content-copy-icon.svg" alt="copy &quot;riverpod: ^3.4.3&quot; to clipboard" width="18" height="18" title="Copy &quot;riverpod: ^3.4.3&quot; to clipboard" data-copy-content="riverpod: ^3.4.3" data-ga-click-event="copy-package-version"/><div class="pkg-page-title-copy-feedback"><span class="code">riverpod: ^3.4.3</span> copied to clipboard</div></span></h1><div class="metadata">Published <span><a class="-x-ago" href="" title="Sep 3, 2026" role="button" data-timestamp="1788473697641">24 days ago</a></span> • <a class="-pub-publisher" href="/publishers/dash-overflow.net"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>dash-overflow.net</a></div><div class="detail-tags-and-like"><div class="detail-tags"><div class="-pub-tag-badge"><span class="tag-badge-main">SDK</span><a class="tag-badge-sub" href="/packages?q=sdk%3Adart" rel="nofollow" title="Packages compatible with Dart SDK">Dart</a><a class="tag-badge-sub" href="/packages?q=sdk%3Aflutter" rel="nofollow" title="Packages compatible with Flutter SDK">Flutter</a></div><div class="-pub-tag-badge"><span class="tag-badge-main">Platform</span><a class="tag-badge-sub" href="/packages?q=platform%3Aandroid" rel="nofollow" title="Packages compatible with Android platform">Android</a><a class="tag-badge-sub" href="/packages?q=platform%3Aios" rel="nofollow" title="Packages compatible with iOS platform">iOS</a><a class="tag-badge-sub" href="/packages?q=platform%3Alinux" rel="nofollow" title="Packages compatible with Linux platform">Linux</a><a class="tag-badge-sub" href="/packages?q=platform%3Amacos" rel="nofollow" title="Packages compatible with macOS platform">macOS</a><a class="tag-badge-sub" href="/packages?q=platform%3Aweb" rel="nofollow" title="Packages compatible with Web platform">web</a><a class="tag-badge-sub" href="/packages?q=platform%3Awindows" rel="nofollow" title="Packages compatible with Windows platform">Windows</a></div></div><div class="like-button-and-label"><button class="like-button-and-label--button -pub-icon-button" data-ga-click-event="toggle-like" aria-pressed="false" data-package="riverpod" data-value="4031" title="Like this package"><img class="-pub-icon-button-icon--on" src="/static/hash-2cao2n4h/img/like-active.svg" alt="liked status: active" width="18" height="18"/><img class="-pub-icon-button-icon--off" src="/static/hash-2cao2n4h/img/like-inactive.svg" alt="liked status: inactive" width="18" height="18"/></button><span class="like-button-and-label--count-wrapper"><span class="like-button-and-label--count">4.0k</span></span></div></div></div></div></div></div><div class="detail-container"><div class="detail-lead"><div class="detail-metadata-toggle"><div class="detail-metadata-toggle-icon">→</div><h3 class="detail-lead-title">Metadata</h3></div><p class="detail-lead-text">A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.
+</p><p class="detail-lead-more"><a class="detail-metadata-toggle">More...</a></p></div></div><div class="detail-body"><div class="detail-tabs"><div class="detail-tabs-wide-header"><div class="detail-container"><ul class="detail-tabs-header"><li class="detail-tab tab-link detail-tab-readme-title"><a href="/packages/riverpod" role="button">Readme</a></li><li class="detail-tab tab-button detail-tab-changelog-title -active">Changelog</li><li class="detail-tab tab-link detail-tab-example-title"><a href="/packages/riverpod/example" role="button">Example</a></li><li class="detail-tab tab-link detail-tab-installing-title"><a href="/packages/riverpod/install" role="button">Installing</a></li><li class="detail-tab tab-link detail-tab-versions-title"><a href="/packages/riverpod/versions" role="button">Versions</a></li><li class="detail-tab tab-link detail-tab-analysis-title"><a href="/packages/riverpod/score" role="button">Scores</a></li></ul></div></div><div class="detail-container detail-body-main"><div class="detail-tabs-content"><section class="tab-content detail-tab-changelog-content -active markdown-body"><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="343---2026-09-04">3.4.3 - 2026-09-04 <a href="#343---2026-09-04" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Upgraded <code>analyzer</code> to <code>&lt;15.0.0</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="unreleased-fix">Unreleased <a href="#unreleased-fix" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Depend on <code>test_api</code> instead of <code>test</code>. Riverpod only used <code>addTearDown</code>, which
+<code>test</code> re-exports unchanged from <code>test_api</code>, so <code>ProviderContainer.test</code> is
+unaffected. This removes 34 transitive packages from the dependency graph of
+every project that uses Riverpod, including <code>analyzer</code>, whose version ceiling
+was blocking other tooling. (thanks to @samithahansaka)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="342---2026-07-28">3.4.2 - 2026-07-28 <a href="#342---2026-07-28" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fix a different source of <code>markNeedsBuild</code> error. Those are tricky!</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="341---2026-07-26">3.4.1 - 2026-07-26 <a href="#341---2026-07-26" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Update devtool extension</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="340---2026-07-26">3.4.0 - 2026-07-26 <a href="#340---2026-07-26" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Deprecated <code>SyncProviderTransformerMixin</code>. It is replaced by the newly added APIs</li>
+<li>Devtool-only: Better support for scoped providers with multiple overrides.</li>
+<li>Upgraded <code>analyzer</code> to <code>&lt;15.0.0</code></li>
+<li>Added <code>CustomProviderListenable</code>, a slightly simplified way of making custom provider extensions</li>
+<li>Added the ability to do <code>ValueListenable&lt;int&gt; listenable = ref.watch(counterProvider.listenable)</code>.
+This uses the new <code>pkg:listen</code>.</li>
+<li>Fix <code>invalidate</code>/<code>refresh</code> not finding providers and families when called
+from a scoped <code>ProviderContainer</code>/<code>ProviderScope</code> with overrides, if the
+provider was never read through that scope. (thanks to @itsUndefined)</li>
+<li>Fix markNeedsBuild exception when flushing a provider inside Widget lifecycle</li>
+<li>Fix <code>invalidate</code>/<code>refresh</code> not finding providers and families when called
+from a scoped <code>ProviderScope</code> with overrides, if the provider was never
+read through that scope. (thanks to @itsUndefined)</li>
+<li>Fixed a listener leak if <code>ConsumerState.dispose</code> threw.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="332---2026-06-10">3.3.2 - 2026-06-10 <a href="#332---2026-06-10" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixes assertion error when providers are unpaused.</li>
+<li>Fix <code>AsyncNotifierProvider</code>/<code>StreamNotifierProvider</code> disposing dependencies
+watched after an asynchronous gap during rebuild. (thanks to @a1573595)</li>
+<li>Devtool-only:
+Fixed a <code>TapGestureRecognizer</code> leak in the state inspector, where the
+recognizer was recreated on every rebuild and never disposed. (thanks to @Gyeony95)</li>
+<li>Fix <code>Mutation.run</code> throwing a <code>StateError</code> ("subscription was closed") when
+the <code>ProviderContainer</code> was disposed while the mutation was still running. (thanks to @Gyeony95)</li>
+<li>Fix <code>Mutation.reset</code> not cancelling an in-flight <code>run</code>. The pending run could
+previously write its result back over the reset state once it completed. (thanks to @Gyeony95)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="332-dev2---2026-05-06">3.3.2-dev.2 - 2026-05-06 <a href="#332-dev2---2026-05-06" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed Riverpod devtool not starting.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="332-dev1---2026-05-03">3.3.2-dev.1 - 2026-05-03 <a href="#332-dev1---2026-05-03" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Devtool-only:
+Added <code>debugTrackProviderCreation</code>, which can be set to <code>true</code> to enable the Riverpod devtool
+to jump to the source of a provider.</p>
+</li>
+<li>
+<p>Added <code>Ref.onManualInvalidation()</code> lifecycle method to listen for manual provider invalidations.
+This allows distinguishing between manual invalidations (via <code>refresh</code>/<code>invalidate</code>/<code>invalidateSelf</code>)
+and automatic invalidations caused by dependency changes. Additionally, providers can now forward
+invalidations to other providers within <code>onManualInvalidation</code> callbacks, enabling patterns like:</p>
+<pre><code class="language-dart">final sourceProvider = Provider&lt;String&gt;(...);
+final derivedProvider = Provider((ref) {
+  final thing = ref.watch(sourceProvider);
+  ref.onManualInvalidation(() {
+    ref.invalidate(sourceProvider);
+  });
+  return '$thing is derived!';
+});
+
+ref.invalidate(derivedProvider); // also invalidates sourceProvider!
+</code></pre>
+<p>Which allows for users to invalidate only the providers they care about, while implementation details can be handled privately. (thanks to @TekExplorer)</p>
+</li>
+<li>
+<p>Added <code>ProviderContainer.allProviders()</code>, to obtain all providers accessible from said container. You can optionally specify <code>allProviders(family: myFamily)</code> to only include providers from said family.</p>
+</li>
+<li>
+<p>Refactored internal scheduling mechanism to solve some markNeedsBuild error.</p>
+</li>
+<li>
+<p>Removed <code>@internal</code> for <code>ProviderFamily.new</code></p>
+</li>
+<li>
+<p>Added various life-cycles to <code>ProviderObserver</code></p>
+</li>
+<li>
+<p>Fix <code>.future</code> incorrectly notifying listeners even when <code>AsyncValue</code> doesn't change.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="321---2026-02-03">3.2.1 - 2026-02-03 <a href="#321---2026-02-03" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a bug where resuming a paused provider could cause it to never
+notify its listener ever again.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="320---2026-01-17">3.2.0 - 2026-01-17 <a href="#320---2026-01-17" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added missing <code>weak</code> flags to <code>WidgetRef.listen/listenManual</code></li>
+<li>Added <code>Ref.isPaused</code> to check if there are any active/non-paused listeners.</li>
+<li>Deprecated <code>family.overrideWith</code> in favour of <code>family.overrideWith2</code>
+The behaviour is the same, but the callback now takes the argument as a parameter.
+In 4.0.0, <code>overrideWith2</code> will be renamed to <code>overrideWith</code>.</li>
+<li>Fix a regression that caused Notifiers to lose their state when one of their dependencies changed. (thanks to @yegair)</li>
+<li>Fixed <code>ref.mounted</code> returning <code>true</code> for stale refs after provider rebuild, causing race conditions in async providers.</li>
+<li>Fixed a bug where providers with only weak listeners (<code>ref.listen(..., weak: true)</code>) would incorrectly initialize during hot reload (thanks to @tguerin)</li>
+<li>Fixes <code>selectAsync</code> sometimes throwing an exception when unsubscribed to.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="310---2025-12-26">3.1.0 - 2025-12-26 <a href="#310---2025-12-26" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Added an alternative way to combine asynchronous providers.
+This can be done by using <code>AsyncValue.requireValue</code> inside <code>FutureProvider</code>/<code>AsyncNotifier</code>
+like so:</p>
+<pre><code class="language-dart">final sumProvider = FutureProvider((ref) { // Not async
+  AsyncValue&lt;int&gt; a = ref.watch(aProvider);
+  AsyncValue&lt;int&gt; b = ref.watch(bProvider);
+
+  // The following is safe if used inside the init function of providers.
+  return a.requireValue + b.requireValue;
+})
+</code></pre>
+<p>This enables synchronously combining asynchronous providers.</p>
+<p>See <a href="https://pub.dev/documentation/riverpod/latest/riverpod/AsyncValue/requireValue.html">AsyncValue.requireValue</a></p>
+</li>
+<li>
+<p>Fixed a bug with scoping when specifying <code>dependencies: [...]</code></p>
+</li>
+<li>
+<p>Added <code>Override.origin</code>. This enables knowing which provider is associated with an override.</p>
+</li>
+<li>
+<p>Fix a regression with <code>AsyncLoading.isRefreshing/isReloading</code></p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="303---2025-10-09">3.0.3 - 2025-10-09 <a href="#303---2025-10-09" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a false positive incorrectly causing <code>Providers are not allowed to modify other providers during their initialization.</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="302---2025-10-07">3.0.2 - 2025-10-07 <a href="#302---2025-10-07" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Improve the error message when a circular dependency error is thrown</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="301---2025-09-30">3.0.1 - 2025-09-30 <a href="#301---2025-09-30" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Now supports Dart 3.7.0</li>
+<li>Support <code>async</code> 2.12.0</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300---2025-09-10">3.0.0 - 2025-09-10 <a href="#300---2025-09-10" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Finally, a stable release for Riverpod 3.0!</p>
+<p>For the full changelog, check out <a href="https://riverpod.dev/docs/whats_new" rel="ugc">https://riverpod.dev/docs/whats_new</a></p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev18---2025-09-09">3.0.0-dev.18 - 2025-09-09 <a href="#300-dev18---2025-09-09" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>A provider that is currently being retried is now flagged as "loading"
+while the retry attempts complete.
+Meaning that <code>ref.watch(provider.future)</code> skips the intermediate error states.</li>
+<li>Fix an issue with the internals of AsyncValue</li>
+<li><code>ProviderObserver</code> is now marked with <code>base</code></li>
+<li>Fix provider rebuild order issue.</li>
+<li>Fix "Tried to refresh x multiple times in the same frame" incorrectly triggering.</li>
+<li>Removed <code>FamilyNotifier</code> and variants, in favour of <code>Notifier</code>.</li>
+<li>Preserve persisted state if a provider throws.</li>
+<li><code>provider.future</code> will now skip offline-persisted state by default.
+This avoids awkward unexpected provider rebuild when chaining persisted providers.</li>
+<li>Made <code>Mutation.call</code> generic.
+This allows for better compatibility with generic-returning functions (thanks to @TekExplorer)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev17---2025-08-01">3.0.0-dev.17 - 2025-08-01 <a href="#300-dev17---2025-08-01" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added <code>MutationState.isPending/isIdle/hasError/isSuccess</code></li>
+<li>fixes various "pause" issues</li>
+<li>Bump minimum <code>meta</code> version</li>
+<li>Added <code>AsyncValue.retrying</code>, to check when a retry is scheduled or pending</li>
+<li>Exposed the default retry implementation (<code>ProviderContainer.defaultRetry</code>)</li>
+<li>Offline's Storage now is <code>base</code> and requires overriding <code>deleteOutOfDate</code></li>
+<li>Make AsyncValue.copyWithPrevious <code>@internal</code>.
+This API was not meant to be public.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev16---2025-06-20">3.0.0-dev.16 - 2025-06-20 <a href="#300-dev16---2025-06-20" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added <code>Async/SyncProviderTransformerMixin</code>.
+Those enable making custom <code>ProviderListenable</code>s using a reasonably simple syntax.
+For instance, you could implement your own <code>provider.select</code></li>
+<li>Reworked mutations to work without code-generation</li>
+<li>Added <code>AsyncResult</code>. This is an interface shared between <code>AsyncData</code> and <code>AsyncError</code>, but <em>not</em> <code>AsyncLoading</code>.</li>
+<li>Revert Notifier life-cycle change. They are once again preserved across rebuilds.</li>
+<li>Provider errors are now reported to the
+<code>ProviderContainer</code>'s <code>Zone</code> instead of whatever last used the provider.</li>
+<li><strong>Breaking</strong>: When a <code>ref.watch</code>/<code>ref.read</code> rethrows an error,
+the error is now wrapped in a <code>ProviderException</code>.</li>
+<li>Use TickerMode instead of Visibility for pausing out-of-view widgets</li>
+<li>Reworked offline to simplify its usage</li>
+<li>Added widget test helper to find a <code>ProviderContainer</code> in the widget tree: <code>tester.container()</code> (thanks to @Luckey-Elijah)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev15---2025-05-04">3.0.0-dev.15 - 2025-05-04 <a href="#300-dev15---2025-05-04" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Docs update</li>
+<li>Fix an AsyncValue bug</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev14---2025-05-02">3.0.0-dev.14 - 2025-05-02 <a href="#300-dev14---2025-05-02" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Some docs/internal changes</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev13---2025-05-01">3.0.0-dev.13 - 2025-05-01 <a href="#300-dev13---2025-05-01" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Attempt to fix a runtime error in Javascript builds</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="300-dev12---2025-04-30">3.0.0-dev.12 - 2025-04-30 <a href="#300-dev12---2025-04-30" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Say hello to Riverpod 3.0.0!
+This major version is a transition version, to unblock the development of the project.
+It is quite possible that a 4.0.0 will be released relatively soon in the future, so keep
+that in mind when migrating.</p>
+<p>Here are some highlights about this version:</p>
+<ul>
+<li>Offline and mutation support, as experimental features</li>
+<li>Automatic retry support</li>
+<li>Pause/resume support</li>
+<li>Simplification of various aspects of the API (such as fusing <code>AutoDisposeNotifier</code>/<code>Notifier</code>)</li>
+<li>Added a <code>Ref.mounted</code> to simplify dealing with provider disposal</li>
+<li>Improved testing with the new <code>ProviderContainer.test()</code> and the ability to
+mock a Notifier's <code>build</code> method without mocking the whole object using <code>provider.overrideWithBuild(...)</code></li>
+</ul>
+<p><strong>Note about experimental features</strong>:
+Anything imported with <code>package:riverpod/experimental/....dart</code> are not stable features.
+They may be modified in breaking ways without a major version. Use with care!</p>
+<h3 id="full-change-list" class="hash-header">Full change list <a href="#full-change-list" class="hash-link">#</a></h3>
+<ul>
+<li><strong>Breaking</strong>: <code>ChangeNotifierProvider</code>, <code>StateProvider</code> and <code>StateNotifierProvider</code>
+are moved out of <code>package:hooks_riverpod/hooks_riverpod.dart</code> to
+<code>package:hooks_riverpod/legacy.dart</code>.</li>
+<li>Failing providers are now automatically retried after a delay.
+The delay can be optionally configured.</li>
+<li>Allow using Ref synchronously after a provider has been invalidated.
+This avoids mounted exceptions when doing multiple operations in a quick succession.</li>
+<li><strong>Breaking</strong>: All providers now use <code>==</code> to compare previous/new values and filter
+updates.
+If you want to revert to the old behavior, you can override <code>updateShouldNotify</code> inside
+Notifiers.</li>
+<li>Instead of <code>Provider.autoDispose()</code> and <code>Provider.autoDispose.family()</code>, it is now possible to write <code>Provider(isAutoDispose: true)</code> and <code>Provider.family(isAutoDispose: true)</code>.</li>
+<li><strong>Breaking</strong>: ProviderListenable.addListener is deleted and now internal-only.
+A simpler alternative will be added in the future.</li>
+<li><strong>Breaking</strong>: ProviderObserver methods have been updated to take a <code>ProviderObserverContext</code> parameter.
+This replaces the old <code>provider</code>+<code>container</code> parameters, and contains extra
+information.</li>
+<li><strong>Breaking</strong>: Removed all <code>Ref</code> subclasses (such <code>FutureProviderRef</code>).
+Use <code>Ref</code> directly instead.
+For <code>FutureProviderRef.future</code>, migrate to using an <code>AsyncNotifier</code>.</li>
+<li><strong>Breaking</strong> All ref and notifier methods besides "mounted" now throw if used after getting disposed.</li>
+<li><strong>Breaking</strong>: <code>StateProvider</code> and <code>StateNotifierProvider</code>
+are moved out of <code>package:flutter_riverpod/flutter_riverpod.dart</code> to
+<code>package:flutter_riverpod/legacy.dart</code>.</li>
+<li><strong>Breaking</strong> Some internal utils are no-longer exported.</li>
+<li><strong>Breaking</strong> <code>AsyncValue.value</code> now returns <code>null</code> during errors.</li>
+<li><strong>Breaking</strong> removed <code>AsyncValue.valueOrNull</code> (use <code>.value</code> instead).</li>
+<li><code>Stream/FutureProvider.overrideWithValue</code> was added back.</li>
+<li><strong>Breaking</strong>: <code>Notifier</code> and variants are now recreated whenever the provider
+rebuilds. This enables using <code>Ref.mounted</code> to check dispose.</li>
+<li><strong>Breaking</strong>: <code>StreamProvider</code> now pauses its <code>StreamSubscription</code> when
+the provider is not actively listened.</li>
+<li><strong>Breaking</strong>: Calling ref.watch multiple times calls ref.onListen every-times.</li>
+<li><strong>Breaking</strong>: A provider is now considered "paused" if all
+of its listeners are also paused. So if a provider <code>A</code> is watched <em>only</em> by a provider <code>B</code>, and <code>B</code> is currently unused,
+then <code>A</code> will be paused.</li>
+<li><strong>Breaking</strong>: When an asynchronous provider rebuilds, it doesn't immediately stops
+listening to its previous providers. Instead, those subscriptions are removed when the rebuild completes.
+This impacts how "auto-dispose" behaves. See <a href="https://github.com/rrousselGit/riverpod/issues/1253" rel="ugc">https://github.com/rrousselGit/riverpod/issues/1253</a></li>
+<li>Fix <code>StreamProvider</code> not cancelling the <code>StreamSubscription</code> if the stream is never emitted any value.</li>
+<li>All <code>Ref</code> life-cycles (such as <code>Ref.onDispose</code>) and <code>Notifier.listenSelf</code>
+now return a function to remove the listener.</li>
+<li>Added methods to <code>ProviderObserver</code> for listening to "mutations".
+Mutations are a new code-generation-only feature. See riverpod_generator's changelog
+for more information.</li>
+<li>Added <code>Ref.listen(..., weak: true)</code>.
+When specifying <code>weak: true</code>, the listener will not cause the provider to be
+initialized. This is useful when wanting to react to changes to a provider,
+but not trigger a network request if not necessary.</li>
+<li><code>AsyncValue</code> now has an optional <code>progress</code> field.
+This can be set by providers to allow the UI to show a custom progress logic.</li>
+<li>An error is now thrown when trying to override a provider twice in the same
+<code>ProviderContainer</code>.</li>
+<li>Disposing a <code>ProviderContainer</code> now disposes of all of its sub <code>ProviderContainers</code> too.</li>
+<li>Added <code>ProviderSubscription.pause()</code>/<code>.resume()</code>.
+This enables temporarily stopping the subscription to a provider, without it possibly loosing its state when using <code>autoDispose</code>.</li>
+<li>Added <code>ProviderContainer.test()</code>. This is a custom constructor for testing
+purpose. It is meant to replace the <code>createContainer</code> utility.</li>
+<li>Added <code>NotifierProvider.overrideWithBuild</code>, to override <code>Notifier.build</code> without
+overriding methods of the notifier.</li>
+<li><code>Ref.mounted</code> has been added. It can now be used to check if a provider
+was disposed.</li>
+<li>When a provider is rebuilt, a new <code>Ref</code> is now created. This avoids
+issues where an old build of a provider is still performing work.</li>
+<li>Updated <code>AsyncValue</code> documentations to use pattern matching.</li>
+<li>Added support for <code>Ref/ProviderContainer.invalidate(provider, asReload: true)</code></li>
+<li>Failing providers are now automatically retried after a delay.
+The delay can be optionally configured.</li>
+<li>Fixed a bug when overriding a specific provider of a <code>family</code>, combined with <code>dependencies: [family]</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="261---2024-10-22">2.6.1 - 2024-10-22 <a href="#261---2024-10-22" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added <code>AsyncNotifier.listenSelf</code>. It was mistakenly absent from the 2.6.0 release</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="260---2024-10-20">2.6.0 - 2024-10-20 <a href="#260---2024-10-20" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Deprecated all <code>Ref</code> subclasses. Instead, use <code>Ref</code> itself.</li>
+<li>Deprecated <code>Ref</code>'s type argument. Use <code>Ref</code> without its generic parameter instead.</li>
+<li>Deprecated any <code>Ref</code> member that used <code>Ref</code>'s generic (such as <code>Ref.state</code> or <code>Ref.listenSelf</code>).
+Instead, use a <code>Notifier</code>.</li>
+<li>Added <code>Notifier.listenSelf</code>, as a replacement to <code>Ref.listenSelf</code>.</li>
+<li><code>Ref.watch</code> and other methods now accept auto-dispose providers too.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="253---2024-10-12">2.5.3 - 2024-10-12 <a href="#253---2024-10-12" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a typo in the documentation (thanks to @ljbkusters)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="251---2024-03-10">2.5.1 - 2024-03-10 <a href="#251---2024-03-10" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Improved <code>Provider(dependencies: [...])</code> documentation.</li>
+<li>Fix out of date <code>pub.dev</code> description</li>
+<li><code>ref.invalidate</code> now correctly clear all resources associated
+with the provider if the provider is no-longer used.</li>
+<li>Fix <code>selectAsync</code> sometimes never resolving.</li>
+<li>Fix <code>ProviderSubscription.read</code> returned by <code>ref.listen(provider.future)</code> not throwing if used after the subscription has been closed.</li>
+<li>Fix <code>ref.onAddListener</code> and other life-cycles not being triggered when
+listening to <code>provider.future</code>/<code>provider.notifier</code>.</li>
+<li>Fix a bug that caused <code>Assertion failed: _lastFuture == null</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="250---2024-02-03">2.5.0 - 2024-02-03 <a href="#250---2024-02-03" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add <code>test</code> argument to <code>AsyncValue.guard</code> method. (thanks to @utamori)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="249---2023-11-27">2.4.9 - 2023-11-27 <a href="#249---2023-11-27" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix "pending timer" issue inside tests when using <code>ref.keepAlive()</code>.</li>
+<li>Fix <code>Ref.invalidate</code>/<code>Ref.refresh</code> not throwing on circular dependency.</li>
+<li>Fix an infinite loop caused by <code>ref.keepAlive</code> if the <code>KeepAliveLink</code> is
+immediately closed.</li>
+<li>Fix <code>container.exists(provider)</code> on nested containers not checking their
+parent containers.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="248---2023-11-20">2.4.8 - 2023-11-20 <a href="#248---2023-11-20" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fix exceptions when using multiple root <code>ProviderContainers</code>/<code>ProviderScopes</code>.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="247---2023-11-20">2.4.7 - 2023-11-20 <a href="#247---2023-11-20" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix <code>ProviderObserver.didUpdateProvider</code> being called with an incorrect
+"provider" parameter when the provider is overridden.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="246---2023-11-13">2.4.6 - 2023-11-13 <a href="#246---2023-11-13" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Exceptions in asynchronous providers are now correctly received by
+<code>ProviderObserver.providerDidFail</code>.</li>
+<li>Fix exception when a <code>ProviderScope</code> is rebuilt with a different <code>key</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="244---2023-10-15">2.4.4 - 2023-10-15 <a href="#244---2023-10-15" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Update the documentation of <code>provider.argument</code> to match the behavior of
+generated providers.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="243---2023-10-06">2.4.3 - 2023-10-06 <a href="#243---2023-10-06" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed incorrect <code>@visibleForTesting</code> warning.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="241---2023-09-27">2.4.1 - 2023-09-27 <a href="#241---2023-09-27" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix invalid Dart docs (thanks to @srawlins)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="240---2023-09-04">2.4.0 - 2023-09-04 <a href="#240---2023-09-04" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added <code>Notifier.stateOrNull</code>. This will return <code>null</code> if used when the
+notifier has yet to be initialized or is in error state.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="2310---2023-08-28">2.3.10 - 2023-08-28 <a href="#2310---2023-08-28" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Riverpod now requires package:meta &gt;=1.9.0</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="238---2023-08-28">2.3.8 - 2023-08-28 <a href="#238---2023-08-28" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fix some exceptions causing Flutter asking to demangle stacktraces (#1874)</li>
+<li>Fix out of date <code>AsyncValue</code> docs.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="237---2023-08-16">2.3.7 - 2023-08-16 <a href="#237---2023-08-16" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added support for state_notifier 1.0.0</li>
+<li><code>Notifier.state</code> is now accessible inside tests</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="236---2023-04-24">2.3.6 - 2023-04-24 <a href="#236---2023-04-24" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Improved error message for missing <code>dependencies</code> (thanks to @ValentinVignal)</li>
+<li>Fixed various typos in the documentation (thanks to @ValentinVignal)</li>
+<li>Fix not disposing autoDispose family providers</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="235---2023-04-18">2.3.5 - 2023-04-18 <a href="#235---2023-04-18" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>fix <code>AsyncValue.isReloading</code> docs</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="234---2023-04-07">2.3.4 - 2023-04-07 <a href="#234---2023-04-07" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixes an issue with nested ProviderScope (thanks to @jeiea)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="233---2023-04-06">2.3.3 - 2023-04-06 <a href="#233---2023-04-06" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>The debugger no-longer pauses on uncaught exceptions inside providers. This
+was voluntary, but too many people have complained that it often is a false
+positive.</li>
+<li>Removed unused dependency (thanks to @passsy)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="232---2023-03-13">2.3.2 - 2023-03-13 <a href="#232---2023-03-13" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Deprecated the generic parameter of <code>Family</code>. This will enable implementing
+generic providers in <code>riverpod_generator</code> once it is removed.</li>
+<li>Updated documentation</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="231---2023-03-09">2.3.1 - 2023-03-09 <a href="#231---2023-03-09" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Updated <code>AsyncValue.value/valueOrNull</code> docs to cover the "previous value"
+cases (thanks to @AhmedLSayed9)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="230">2.3.0 <a href="#230" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Added <code>StreamNotifier</code> + <code>StreamNotifierProvider</code>. This is for building a
+<code>StreamProvider</code> while exposing ways to modify the stream.</p>
+<p>It is primarily meant to be used using code-generation via riverpod_generator,
+by writing:</p>
+<pre><code class="language-dart">@riverpod
+class Example extends _$Example {
+  @override
+  Stream&lt;Model&gt; build() {
+    // TODO return some stream
+  }
+}
+</code></pre>
+</li>
+<li>
+<p>Deprecated <code>StreamProvider.stream</code> Instead of:</p>
+<pre><code class="language-dart">ref.watch(provider.stream).listen(...)
+</code></pre>
+<p>do:</p>
+<pre><code class="language-dart">ref.listen(provider, (_, value) {...});
+</code></pre>
+<p>Instead of:</p>
+<pre><code class="language-dart">final a = StreamProvider((ref) {
+  return ref.watch(b.stream).map((e) =&gt; Model(e));
+})
+</code></pre>
+<p>Do:</p>
+<pre><code class="language-dart">final a = FutureProvider((ref) async {
+  final e = await ref.watch(b.future);
+  return Model(e);
+})
+</code></pre>
+</li>
+<li>
+<p>Some restrictions on the <code>dependencies</code> parameter of providers have been
+lifted. It is no-longer necessary to include providers which do not themselves
+specify <code>dependencies</code>. All providers should specify <code>dependencies</code> if they
+are scoped at any point.</p>
+</li>
+<li>
+<p>Annotated <code>Notifier.state</code> setter as protected.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="220">2.2.0 <a href="#220" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Improve type-inference when using <code>AsyncValue.whenOrNull</code> (thanks to
+@AhmedLSayed9)</li>
+<li>Fixed AsyncValue.asError incorrectly not preserving the generic type</li>
+<li>Internal refactoring for riverpod_generator</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="213">2.1.3 <a href="#213" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fixes an issue with <code>FutureProvider&lt;void&gt;</code> (#2028)</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="212">2.1.2 <a href="#212" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Update dependencies.</li>
+<li>fixes an exception on newer Dart versions</li>
+<li>fixes an edge-case where <code>FutureProvider</code>/<code>AsyncNotifier</code> did not emit the new
+state when the created <code>Future</code> completed (#1997)</li>
+<li>fixes errors inside FutureProvider/AsyncNotifier/StreamProvider not preserving
+the previous state (if any).</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="211">2.1.1 <a href="#211" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fix typos</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="210">2.1.0 <a href="#210" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>A small release adding missing utilities and fixing some web related issues.</p>
+<ul>
+<li>
+<p>Added <code>provider.overrideWith((ref) =&gt; state</code>)</p>
+</li>
+<li>
+<p>Added <code>FutureProviderRef.future</code>.</p>
+</li>
+<li>
+<p>Deprecated <code>StateProvider.state</code> Instead, use either
+<code>ref.watch(stateProvider)</code> or <code>ref.read(stateProvider.notifier).state =</code></p>
+</li>
+<li>
+<p>Deprecated <code>provider.overrideWithProvider</code>. Instead use
+<code>provider.overrideWith</code></p>
+</li>
+<li>
+<p>Added <code>Ref.notifyListeners()</code> to forcibly notify dependents. This can be
+useful for mutable state.</p>
+</li>
+<li>
+<p>Added <code>@useResult</code> to <code>Ref.refresh</code>/<code>WidgetRef.refresh</code></p>
+</li>
+<li>
+<p>Added <code>Ref.exists</code> to check whether a provider is initialized or not.</p>
+</li>
+<li>
+<p><code>FutureProvider</code>, <code>StreamProvider</code> and <code>AsyncNotifierProvider</code> now preserve
+the previous data/error when going back to loading. This is done by allowing
+<code>AsyncLoading</code> to optionally contain a value/error.</p>
+</li>
+<li>
+<p>Added
+<code>AsyncValue.when(skipLoadingOnReload: bool, skipLoadingOnRefresh: bool, skipError: bool)</code>
+flags to give fine control over whether the UI should show <code>loading</code> or
+<code>data/error</code> cases.</p>
+</li>
+<li>
+<p>Add <code>AsyncValue.requireValue</code>, to forcibly obtain the <code>value</code> and throw if in
+loading/error state</p>
+</li>
+<li>
+<p>Doing <code>ref.watch(futureProvider.future)</code> can no-longer return a
+<code>SynchronousFuture</code>. That behavior could break various <code>Future</code> utilities,
+such as <code>Future.wait</code></p>
+</li>
+<li>
+<p>Add <code>AsyncValue.copyWithPrevious(..., isRefresh: false)</code> to differentiate
+rebuilds from <code>ref.watch</code> vs rebuilds from <code>ref.refresh</code>.</p>
+</li>
+<li>
+<p>ProviderContainer no-longer throws when disposed if it has an undisposed child
+ProviderContainer.</p>
+</li>
+<li>
+<p>Fixes a stackoverflow on Web caused by Dart (thanks to @leehack)</p>
+</li>
+<li>
+<p>Fixes a bug when the root ProviderContainer is not associated with a
+ProviderScope.</p>
+</li>
+<li>
+<p>Fixes a case where a circular dependency between providers was incorrectly
+allowed (#1766)</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="202">2.0.2 <a href="#202" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><strong>FIX</strong>: Fixed an assert error if a <code>family</code> depends on itself while
+specifying <code>dependencies</code>. (#1721).</li>
+</ul>
+<h2 id="202-2" class="hash-header">2.0.2 <a href="#202-2" class="hash-link">#</a></h2>
+<p>Fixed an assert error if a <code>family</code> depends on itself while specifying
+<code>dependencies</code>.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="201">2.0.1 <a href="#201" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Updated changelog (see 2.0.0)</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200">2.0.0 <a href="#200" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Here is the changelog for all the changes in the 2.0 version. An article is in
+progress and will be linked here once available.</p>
+<p><strong>Breaking changes</strong>:</p>
+<ul>
+<li><code>FutureProvider.stream</code> is removed.</li>
+<li>Using <code>overrideWithProvider</code>, it is no-longer possible to override a provider
+with a different type of provider (such as overriding <code>FutureProvider</code> with a
+<code>StreamProvider</code>).</li>
+<li><code>AsyncError.stackTrace</code> is now a required positional parameter and
+non-nullable</li>
+<li>All <code>overrideWithValue</code> methods are removed, besides
+<code>Provider.overrideWithValue</code>. This change is temporary, and these methods will
+be reintroduced in a later version. In the meantime, you can use
+<code>overrideWithProvider</code>.</li>
+<li>Modifiers (<code>provider.future</code>, <code>provider.state</code>, ...) no-longer are providers,
+and therefore no-longer appear inside <code>ProviderObserver</code>.</li>
+<li>The <code>Reader</code> typedef is removed. Use <code>Ref</code> instead.</li>
+<li><code>ProviderListener</code> is removed. Used <code>ref.listen</code> instead.</li>
+<li>Removed the deprecated <code>ProviderReference</code>.</li>
+<li>Providers no-longer throw a <code>ProviderException</code> if an exception was thrown
+while building their value. Instead, they will rethrow the thrown exception
+and its stacktrace.</li>
+<li>It is no longer possible to pass <code>provider.future/.notifier/...</code> to the
+parameter <code>dependencies</code> of provider. Passing the provider directly is enough.</li>
+<li>The <code>Family</code> type now has a single generic parameter instead of 3.</li>
+</ul>
+<p>Non-breaking changes:</p>
+<ul>
+<li>Upgrade minimum required Dart SDK version to 2.17.0</li>
+<li>Added <code>provider.selectAsync</code>, which allows to both await an async value while
+also filtering rebuilds.</li>
+<li>Added <code>ref.listenSelf</code>, for subscribing to changes of a provider within that
+provider. That can be useful for logging purposes or storing the state of a
+provider in a DB.</li>
+<li>Added <code>container.invalidate(provider)</code>/<code>ref.invalidate(provider)</code> and
+<code>ref.invalidateSelf()</code>. These are similar to <code>ref.refresh</code> methods, but do not
+immediately rebuild the provider.</li>
+</ul>
+<p>These methods are safer than <code>ref.refresh</code> as they can avoid a provider
+rebuilding twice in a quick succession.</p>
+<ul>
+<li>
+<p>Added <code>ref.onAddListener</code>, <code>ref.onRemoveListener</code>, <code>ref.onCancel</code> and
+<code>ref.onResume</code>. All of which allow performing side-effects when providers are
+listened or stop being listened.</p>
+</li>
+<li>
+<p>A new <code>AutoDisposeRef.keepAlive()</code> function is added. It is meant to replace
+<code>AutoDisposeRef.maintainState</code> to make logic for preventing the disposal of a
+provider more reusable.</p>
+</li>
+<li>
+<p>feat; <code>AutoDisposeRef.maintainState</code> is deprecated. Use the new
+<code>AutoDisposeRef.keepAlive()</code> instead.</p>
+</li>
+<li>
+<p>Add support for <code>ref.invalidate(family)</code> to recompute an entire family (#1517)</p>
+</li>
+<li>
+<p>Added <code>AsyncValue.valueOrNull</code> to obtain the value while ignoring potential
+errors.</p>
+</li>
+<li>
+<p>Added new functionalities to <code>AsyncValue</code>: <code>hasError</code>, <code>hasData</code>, <code>asError</code>,
+<code>isLoading</code> , <code>copyWithPrevious</code> and <code>unwrapPrevious</code>.</p>
+</li>
+</ul>
+<p>Fixes:</p>
+<ul>
+<li>fixed a bug where <code>AsyncValue.whenData</code> did not preserve
+<code>AsyncValue.isLoading/isRefreshing</code></li>
+<li><code>StateProvider</code> and <code>StateNotifierProvider</code> no longer notify their listeners
+on <code>ref.refresh</code> if the new result is identical to the old one.</li>
+<li>fixed potential null exception when using <code>autoDispose</code></li>
+<li>fixed a bug where unmounting a nested ProviderScope could cause an exception
+(#1400)</li>
+<li>Fixed an issue where providers were incorrectly allowed to depend on
+themselves, breaking <code>autoDispose</code> in the process.</li>
+<li>Fixed a memory leak when using <code>StateProvider.autoDispose</code>'s <code>.state</code></li>
+<li>Fix <code>ProviderObserver.didDisposeProvider</code> not executing on provider refresh.</li>
+<li>Fixed an issue where <code>AsyncValue.value</code> did not throw if there is an error.</li>
+<li>Fixed a cast error when overriding a provider with a more specific provider
+type (#1100)</li>
+<li>Fixed a bug where <code>onDispose</code> listeners could be executed twice under certain
+conditions when using <code>autoDispose</code>.</li>
+<li>Fixed an issue where refreshing a <code>provider.future</code>/<code>provider.stream</code> did work
+properly</li>
+<li>Fixed false positive with <code>ref.watch</code> asserts</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev9">2.0.0-dev.9 <a href="#200-dev9" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fix Timer leak when using <code>cacheTime</code>/<code>disposeDelay</code> and disposing a
+<code>ProviderContainer</code></p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev8">2.0.0-dev.8 <a href="#200-dev8" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>fix: a bug where unmounting a nested ProviderScope could cause an exception
+(#1400)</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev7">2.0.0-dev.7 <a href="#200-dev7" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Upgrade minimum required Dart SDK version to 2.17.0</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev6">2.0.0-dev.6 <a href="#200-dev6" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Added <code>AsyncValue.valueOrNull</code> to obtain the value while ignoring potential
+errors.</li>
+<li>Fixed an issue where <code>AsyncValue.value</code> did not throw if there is an error.</li>
+<li>Fix families not applying cacheTime/disposeDelay</li>
+<li>Fixed a bug where an exception may be thrown asynchronously after a
+<code>KeepAliveLink</code> is cancelled.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev5">2.0.0-dev.5 <a href="#200-dev5" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a bug where emitting an <code>AsyncData</code> after an <code>AsyncError</code> leads to
+<code>AsyncValue.hasError</code> to be true</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev4">2.0.0-dev.4 <a href="#200-dev4" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Added <code>ref.listenSelf</code>, for subscribing to changes of a provider within that
+provider. That can be useful for logging purposes or storing the state of a
+provider in a DB.</p>
+</li>
+<li>
+<p>Added <code>disposeDelay</code> to all <code>autoDispose</code> providers and to
+<code>ProviderContainer</code>/<code>ProviderScope</code>. This configures the amount of time before
+a provider is disposed when it is not listened.</p>
+</li>
+<li>
+<p>Added <code>container.invalidate(provider)</code>/<code>ref.invalidate(provider)</code> and
+<code>ref.invalidateSelf()</code>. These are similar to <code>ref.refresh</code> methods, but do not
+immediately rebuild the provider.</p>
+<p>These methods are safer than <code>ref.refresh</code> as they can avoid a provider
+rebuilding twice in a quick succession.</p>
+</li>
+<li>
+<p>The duration passed to <code>cacheTime</code> now represents the minimum amount of time
+after the latest change of a provider, instead of the first time a provider
+built.</p>
+</li>
+<li>
+<p>Fixed an issue where providers were incorrectly allowed to depend on
+themselves, breaking <code>autoDispose</code> in the process.</p>
+</li>
+<li>
+<p>Fixed a memory leak when using <code>StateProvider.autoDispose</code>'s <code>.state</code></p>
+</li>
+<li>
+<p>Fix <code>ProviderObserver.didDisposeProvider</code> not executing on provider refresh.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev3">2.0.0-dev.3 <a href="#200-dev3" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>When calling <code>ref.listen</code> on a provider, this provider will now properly rebuild
+if one of its dependency had changed.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev2">2.0.0-dev.2 <a href="#200-dev2" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Deprecated <code>ref.maintainState=</code> in favor of a newly added <code>ref.keepAlive()</code>.
+This new <code>ref.keepAlive()</code> function is similar to <code>maintainState</code> but better
+handles cases where we have multiple logics that want to keep the state of a
+provider alive for some period of time.</p>
+</li>
+<li>
+<p>Removed the deprecated <code>ProviderReference</code>.</p>
+</li>
+<li>
+<p>Added <code>ProviderContainer.cacheTime</code> and
+<code>MyProvider.autoDispose(..., cacheTime: duration)</code>. <code>cacheTime</code> is used to
+keep an <code>autoDispose</code> provider alive for at least a minimum amount of time
+before it gets disposed if not listened.</p>
+</li>
+<li>
+<p>Added <code>ref.onAddListener</code>, <code>ref.onRemoveListener</code>, <code>ref.onCancel</code> and
+<code>ref.onResume</code>. All of which allow performing side-effects when providers are
+listened or stop being listened.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev1">2.0.0-dev.1 <a href="#200-dev1" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Now requires Dart 2.16</p>
+</li>
+<li>
+<p><strong>Breaking</strong> Providers no-longer throw a <code>ProviderException</code> if an exception
+was thrown while building their value. Instead, they will rethrow the thrown
+exception and its stacktrace.</p>
+</li>
+<li>
+<p>Removed <code>AsyncValue</code>'s <code>isError</code>/<code>isData</code></p>
+</li>
+<li>
+<p>Added new functionalities to <code>AsyncValue</code>: <code>hasError</code>, <code>hasData</code>,
+<code>copyWithPrevious</code></p>
+</li>
+<li>
+<p>Added <code>provider.selectAsync</code>, which allows to both await an async value while
+also filtering rebuilds.</p>
+</li>
+<li>
+<p>When a provider emits an <code>AsyncError</code> followed by an <code>AsyncData</code>, the
+<code>AsyncData</code> emitted will now contain the latest error/stackTrace too.</p>
+</li>
+<li>
+<p>Fixed a cast error when overriding a provider with a more specific provider
+type (#1100)</p>
+</li>
+<li>
+<p>Fixed a bug where <code>onDispose</code> listeners could be executed twice under certain
+conditions when using <code>autoDispose</code>.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="200-dev0">2.0.0-dev.0 <a href="#200-dev0" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p><strong>Breaking</strong> After a provider has emitted an <code>AsyncValue.data</code> or
+<code>AsyncValue.error</code>, that provider will no longer emit an <code>AsyncValue.loading</code>.
+Instead, it will re-emit the latest value, but with the property
+<code>AsyncValue.isRefreshing</code> to true.</p>
+<p>This allows the UI to keep showing the previous data/error when a provider is
+being refreshed.</p>
+</li>
+<li>
+<p>Adding <code>isLoading</code>, <code>isError</code>, <code>isData</code> and <code>asError</code> to <code>AsyncValue</code>. Those
+getters allow interacting with <code>AsyncValue</code> without having to rely on pattern
+matching.</p>
+</li>
+<li>
+<p>Fixed an issue where refreshing a <code>provider.future</code>/<code>provider.stream</code> did work
+properly</p>
+</li>
+<li>
+<p>Fixed false positive with <code>ref.watch</code> asserts</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="103">1.0.3 <a href="#103" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Removed an assert preventing from overriding the same provider/family multiple
+times on a <code>ProviderScope</code>/<code>ProviderContainer</code>.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="102">1.0.2 <a href="#102" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fixed a null exception on web</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="101">1.0.1 <a href="#101" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Improved the performance of the assert which verifies that providers properly
+respect their <code>dependencies</code> variable.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100">1.0.0 <a href="#100" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Riverpod is now stable!</p>
+<h3 id="general-changes" class="hash-header">General changes <a href="#general-changes" class="hash-link">#</a></h3>
+<ul>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderContainer.debugProviderValues</code> and
+<code>ProviderContainer.debugProviderElements</code> are removed. You can now instead use
+<code>ProviderContainer.getAllProviderElements</code>.</p>
+</li>
+<li>
+<p>Increased minimum SDK version to 2.14.0</p>
+</li>
+<li>
+<p><strong>Breaking</strong> The return value when reading a <code>StateProvider</code> changed.
+Before, doing <code>ref.read(someStateProvider)</code> would return the <code>StateController</code> instance.
+Now, this will only return the state of the <code>StateController</code>.
+This new behavior matches <code>StateNotifierProvider</code>.</p>
+<p>For a simple migration, the old behavior is available by writing
+<code>ref.read(someStateProvider.state)</code>.</p>
+</li>
+<li>
+<p>Added <code>ref.listen</code> for triggering actions inside providers/widgets when a
+provider changes.</p>
+<p>It can be used to listen to another provider without recreating the provider
+state:</p>
+<pre><code class="language-dart">final counterProvider = StateNotifierProvider&lt;Counter, int&gt;(...);
+
+final anotherProvider = Provider&lt;T&gt;((ref) {
+  ref.listen&lt;int&gt;(counterProvider, (previous, count) {
+    print('counter changed from $previous to $count');
+  });
+});
+</code></pre>
+<p>Alternatively, it can be used by widgets to show modals/dialogs:</p>
+<pre><code class="language-dart">final counterProvider = StateNotifierProvider&lt;Counter, int&gt;(...);
+
+class Example extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen&lt;int&gt;(counterProvider, (previous, count) {
+      showDialog(...);
+    });
+  }
+}
+</code></pre>
+</li>
+<li>
+<p>It is now possible to "await" all providers that emit an <code>AsyncValue</code>
+(previously limited to <code>FutureProvider</code>/<code>StreamProvider</code>). This includes cases
+where a <code>StateNotifierProvider</code> exposes an <code>AsyncValue</code>:</p>
+<pre><code class="language-dart">class MyAsyncStateNotifier extends StateNotifier&lt;AsyncValue&lt;MyState&gt;&gt; {
+  MyAsyncStateNotifier(): super(AsyncValue.loading()) {
+    // TODO fetch some data and update the state when it is obtained
+  }
+}
+
+final myAsyncStateNotifierProvider = StateNotifierProvider&lt;MyAsyncStateNotifier, AsyncValue&lt;MyState&gt;&gt;((ref) {
+  return MyAsyncStateNotifier();
+});
+
+final someFutureProvider = FutureProvider((ref) async {
+  MyState myState = await ref.watch(myAsyncStateNotifierProvider.future);
+});
+</code></pre>
+</li>
+<li>
+<p>Deprecated <code>StreamProvider.last</code> in favor of <code>StreamProvider.future</code>.</p>
+</li>
+<li>
+<p><code>StreamProvider.future</code>, <code>StreamProvider.stream</code> and <code>FutureProvider.future</code>
+now expose a future/stream that is independent from how many times the
+associated provider "rebuilt":</p>
+<ul>
+<li>if a <code>StreamProvider</code> rebuild before its stream emitted any value,
+<code>StreamProvider.future</code> will resolve with the first value of the new stream
+instead.</li>
+<li>if a <code>FutureProvider</code> rebuild before its future completes,
+<code>FutureProvider.future</code> will resolve with the result of the new future
+instead.</li>
+</ul>
+</li>
+<li>
+<p>You can now override any provider with any other provider, as long as the
+value that they expose matches. For example, it is possible to override a
+<code>StreamProvider&lt;Model&gt;</code> with a <code>Provider&lt;AsyncValue&lt;Model&gt;&gt;</code>.</p>
+</li>
+<li>
+<p><code>ref.onDispose</code> now calls the dispose function as soon as one of the
+provider's dependencies is known to have changed</p>
+</li>
+<li>
+<p>Providers can now call <code>ref.refresh</code> to refresh a provider, instead of having
+to do <code>ref.container.refresh</code>.</p>
+</li>
+<li>
+<p>Providers no longer wait until their next read to recompute their state if one
+of their dependencies changed and they have listeners.</p>
+</li>
+<li>
+<p>Added <code>ProviderContainer.pump</code>, a utility to easily "await" until providers
+notify their listeners or are disposed.</p>
+</li>
+<li>
+<p>fixed an issue when using both <code>family</code> and <code>autoDispose</code> that could lead to
+an inconsistent state</p>
+</li>
+</ul>
+<h3 id="unified-the-syntax-for-interacting-with-providers" class="hash-header">Unified the syntax for interacting with providers <a href="#unified-the-syntax-for-interacting-with-providers" class="hash-link">#</a></h3>
+<ul>
+<li>
+<p><code>ProviderReference</code> is deprecated in favor of <code>Ref</code>.</p>
+</li>
+<li>
+<p><code>ref.watch</code> now supports <code>myProvider.select((value) =&gt; ...)</code>. This allows
+filtering rebuilds:</p>
+<pre><code class="language-dart">final userProvider = StateNotifierProvider&lt;UserController, User&gt;(...);
+
+final anotherProvider = Provider((ref) {
+  // With this syntax, the Consumer will not rebuild if `userProvider`
+  // emits a new User but its "name" didn't change.
+  bool userName = ref.watch(userProvider.select((user) =&gt; user.name));
+});
+</code></pre>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderObserver.didUpdateProvider</code> now receives both the
+previous and new value.</p>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderObserver.mayHaveChanged</code> is removed.</p>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>Family.overrideWithProvider</code> now must create a provider:</p>
+<pre><code class="language-dart">final family = Provider.family&lt;State, Arg&gt;(...);
+
+family.overrideWithProvider(
+  (Arg arg) =&gt; Provider&lt;State&gt;((ref) =&gt; ...)
+);
+</code></pre>
+</li>
+<li>
+<p>All providers now receive a custom subclass of <code>ProviderRefBase</code> as a
+parameter:</p>
+<pre><code class="language-dart">Provider&lt;T&gt;((ProviderRef&lt;T&gt; ref) {...});
+FutureProvider&lt;T&gt;((FutureProviderRef&lt;T&gt; ref) {...});
+StateProvider&lt;T&gt;((StateProviderRef&lt;T&gt; ref) {...});
+</code></pre>
+<p>That allows providers to implement features that is not shared with other
+providers.</p>
+<ul>
+<li>
+<p><code>Provider</code>, <code>FutureProvider</code> and <code>StreamProvider</code>'s <code>ref</code> now have a <code>state</code>
+property, which represents the currently exposed value. Modifying it will
+notify the listeners:</p>
+<pre><code class="language-dart">Provider&lt;int&gt;((ref) {
+  ref.listen(onIncrementProvider, (_) {
+    ref.state++;
+  });
+
+  return 0;
+});
+</code></pre>
+</li>
+<li>
+<p><code>StateProvider</code>'s <code>ref</code> now has a <code>controller</code> property, which allows the
+provider to access the <code>StateController</code> exposed.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderReference.mounted</code> is removed. You can implement
+something similar using <code>onDispose</code>:</p>
+<pre><code class="language-dart">Provider&lt;T&gt;((ref) {
+  var mounted = true;
+  ref.onDispose(() =&gt; mounted = false);
+});
+</code></pre>
+</li>
+</ul>
+<h3 id="all-providers-can-now-be-scoped" class="hash-header">All providers can now be scoped. <a href="#all-providers-can-now-be-scoped" class="hash-link">#</a></h3>
+<ul>
+<li>
+<p><strong>Breaking</strong>: <code>ScopedProvider</code> is removed. To migrate, change
+<code>ScopedProvider</code>s to <code>Provider</code>s.</p>
+</li>
+<li>
+<p>All providers now come with an extra named parameter called <code>dependencies</code>.
+This parameter optionally allows defining the list of providers/families that
+this new provider depends on:</p>
+<pre><code class="language-dart">final a = Provider(...);
+
+final b = Provider((ref) =&gt; ref.watch(a), dependencies: [a]);
+</code></pre>
+<p>By doing so, this will tell Riverpod to automatically override <code>b</code> if <code>a</code> gets
+overridden.</p>
+</li>
+</ul>
+<h3 id="updated-asyncvalue" class="hash-header">Updated <code>AsyncValue</code>: <a href="#updated-asyncvalue" class="hash-link">#</a></h3>
+<ul>
+<li>
+<p><strong>Breaking</strong> <code>AsyncValue.copyWith</code> is removed</p>
+</li>
+<li>
+<p><strong>Breaking</strong> <code>AsyncValue.error(..., stacktrace)</code> is now a named parameter
+instead of positional parameter.</p>
+</li>
+<li>
+<p>Deprecated <code>AsyncValue.data</code> in favor of <code>AsyncValue.value</code></p>
+</li>
+<li>
+<p>Allowed <code>AsyncData</code>, <code>AsyncError</code> and <code>AsyncLoading</code> to be extended</p>
+</li>
+<li>
+<p>Added <code>AsyncValue.whenOrNull</code>, similar to <code>whenOrElse</code> but instead of an
+"orElse" parameter, returns <code>null</code>.</p>
+</li>
+<li>
+<p>Added <code>AsyncValue.value</code>, which allows reading the value without handling
+loading/error states.</p>
+</li>
+<li>
+<p><code>AsyncError</code> can now be instantiated with <code>const</code>.</p>
+</li>
+<li>
+<p>Added <code>StateController.update</code>, to simplify updating the state from the
+previous state:</p>
+<pre><code class="language-dart">final provider = StateController((ref) =&gt; 0);
+...
+ref.read(provider).update((state) =&gt; state + 1);
+</code></pre>
+</li>
+<li>
+<p>It is no longer allowed to use <code>ref.watch</code> or <code>ref.read</code> inside a selector:</p>
+<pre><code class="language-dart">provider.select((value) =&gt; ref.watch(something)); // KO, cannot use ref.watch inside selectors
+</code></pre>
+</li>
+<li>
+<p>FutureProvider now creates a <code>FutureOr&lt;T&gt;</code> instead of a <code>Future&lt;T&gt;</code>. That
+allows bypassing the loading state in the event where a value was
+synchronously available.</p>
+</li>
+</ul>
+<h3 id="bug-fixes" class="hash-header">Bug fixes <a href="#bug-fixes" class="hash-link">#</a></h3>
+<ul>
+<li>Fixed a bug where widgets were not rebuilding in release mode under certain
+conditions</li>
+<li><strong>FIX</strong>: StreamProvider.last no longer throws a StateError when no value were
+emitted (#296).</li>
+<li>fixed an issue where when chaining providers, widgets may re-render a frame
+late, potentially causing a flicker. (see #648)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev10">1.0.0-dev.10 <a href="#100-dev10" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fixed a bug where reading a provider within a consumer could throw (#796)</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev9">1.0.0-dev.9 <a href="#100-dev9" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fix an issue where <code>*Provider.autoDispose</code> were not able to specify the
+<code>dependencies</code> parameter.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev8">1.0.0-dev.8 <a href="#100-dev8" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<h3 id="futurestreamprovider" class="hash-header">Future/StreamProvider <a href="#futurestreamprovider" class="hash-link">#</a></h3>
+<ul>
+<li>
+<p>FutureProvider now creates a <code>FutureOr&lt;T&gt;</code> instead of a <code>Future&lt;T&gt;</code> That
+allows bypassing the loading state in the event where a value was
+synchronously available.</p>
+</li>
+<li>
+<p>During loading and error states, <code>FutureProvider</code> and <code>StreamProvider</code> now
+expose the latest value through <code>AsyncValue</code>. That allows UI to show the
+previous data while some new data is loading, instead of showing a spinner:</p>
+<pre><code class="language-dart">final provider = FutureProvider&lt;User&gt;((ref) async {
+  ref.watch(anotherProvider); // may cause `provider` to rebuild
+
+  return fetchSomething();
+})
+...
+
+Widget build(context, ref) {
+  return ref.watch(provider).when(
+    error: (err, stack, _) =&gt; Text('error'),
+    data: (user) =&gt; Text('Hello ${user.name}'),
+    loading: (previous) {
+      if (previous is AsyncData&lt;User&gt;) {
+        return Text('loading ... (previous: ${previous.value.name})');
+      }
+
+      return CircularProgressIndicator();
+    }
+  );
+
+}
+</code></pre>
+</li>
+</ul>
+<h3 id="asyncvalue" class="hash-header">AsyncValue <a href="#asyncvalue" class="hash-link">#</a></h3>
+<ul>
+<li><strong>Breaking</strong> <code>AsyncValue.copyWith</code> is removed</li>
+<li><strong>Breaking</strong> <code>AsyncValue.error(..., stacktrace)</code> is now a named parameter
+instead of positional parameter.</li>
+<li><strong>Breaking</strong> <code>AsyncValue.when(loading: )</code> and <code>AsyncValue.when(error: )</code> (and
+<code>when</code> variants) now receive an extra "previous" parameter.</li>
+<li>Deprecated <code>AsyncValue.data</code> in favor of <code>AsyncValue.value</code></li>
+<li>Allowed <code>AsyncData</code>, <code>AsyncError</code> and <code>AsyncLoading</code> to be extended</li>
+<li>Added <code>AsyncValue.whenOrNull</code>, similar to <code>whenOrElse</code> but instead of an
+"orElse" parameter, returns <code>null</code>.</li>
+<li>Added <code>AsyncValue.value</code>, which allows reading the value without handling
+loading/error states.</li>
+<li><code>AsyncError</code> can now be instantiated with <code>const</code>.</li>
+<li><code>AsyncLoading</code> and <code>AsyncError</code> now optionally includes the previous state.</li>
+</ul>
+<h3 id="general" class="hash-header">General <a href="#general" class="hash-link">#</a></h3>
+<ul>
+<li>
+<p><strong>Breaking</strong> All <code>overrideWithProvider</code> methods are removed. To migrate,
+instead use <code>overrideWithValue</code>.</p>
+</li>
+<li>
+<p>All providers now come with an extra named parameter called <code>dependencies</code>.
+This parameter optionally allows defining the list of providers/families that
+this new provider depends on:</p>
+<pre><code class="language-dart">final a = Provider(...);
+
+final b = Provider((ref) =&gt; ref.watch(a), dependencies: [a]);
+</code></pre>
+<p>By doing so, this will tell Riverpod to automatically override <code>b</code> if <code>a</code> gets
+overridden.</p>
+</li>
+<li>
+<p>Added <code>StateController.update</code>, to simplify updating the state from the
+previous state:</p>
+<pre><code class="language-dart">final provider = StateController((ref) =&gt; 0);
+...
+ref.read(provider).update((state) =&gt; state + 1);
+</code></pre>
+</li>
+<li>
+<p>It is no longer allowed to use <code>ref.watch</code> or <code>ref.read</code> inside a selector:</p>
+<pre><code class="language-dart">provider.select((value) =&gt; ref.watch(something)); // KO, cannot user ref.watch inside selectors
+</code></pre>
+</li>
+</ul>
+<h3 id="bug-fixes-2" class="hash-header">Bug-fixes <a href="#bug-fixes-2" class="hash-link">#</a></h3>
+<ul>
+<li>fixed a bug where providers were rebuilding even when not being listened to</li>
+<li>fixed <code>ref.listen</code> now working when downcasing the value of a provider.</li>
+<li>fixed a bug where disposing a scoped <code>ProviderContainer</code> could cause other
+<code>ProviderContainer</code>s to stop working.</li>
+<li>fixed an issue where conditionally depending on an "autoDispose" provider may
+not properly dispose of it (see #712)</li>
+<li>fixed an issue where when chaining providers, widgets may re-render a frame
+late, potentially causing a flicker. (see #648)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev7">1.0.0-dev.7 <a href="#100-dev7" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed <code>ProviderObserver</code> not working when modifying a <code>StateProvider</code>.</li>
+<li>Fixed a bug where scoped provider were potentially not disposed</li>
+<li>Fixed a bug where widgets were not rebuilding in release mode under certain
+conditions</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev6">1.0.0-dev.6 <a href="#100-dev6" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><strong>FIX</strong>: StreamProvider.last no longer throws a StateError when no value were
+emitted (#296).</li>
+<li>Re-enabled debug assertions that were temporarily disabled by previous dev
+versions.</li>
+<li>Allows families to be scoped/overridden</li>
+<li>Fixed bugs with <code>ref.refresh</code> not working on some providers</li>
+<li>renamed <code>ProviderBase.recreateShouldNotify</code> to <code>updateShouldNotify</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev5">1.0.0-dev.5 <a href="#100-dev5" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fixed an issue where provider listeners could not be called properly.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev3">1.0.0-dev.3 <a href="#100-dev3" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Fixed various issues related to scoped providers.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev2">1.0.0-dev.2 <a href="#100-dev2" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>All providers can now be scoped.</li>
+<li><strong>breaking</strong>: <code>ScopedProvider</code> is removed. To migrate, change
+<code>ScopedProvider</code>s to <code>Provider</code>s.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev1">1.0.0-dev.1 <a href="#100-dev1" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Add missing exports (see #532)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="100-dev0">1.0.0-dev.0 <a href="#100-dev0" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p><code>ref.watch</code> now support <code>myProvider.select((value) =&gt; ...)</code>. This allows
+filtering rebuilds:</p>
+<pre><code class="language-dart">final userProvider = StateNotifierProvider&lt;UserController, User&gt;(...);
+
+final anotherProvider = Provider((ref) {
+  // With this syntax, the Consumer will not rebuild if `userProvider`
+  // emits a new User but its "name" didn't change.
+  bool userName = ref.watch(userProvider.select((user) =&gt; user.name));
+});
+</code></pre>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>Family.overrideWithProvider</code> now must create a provider:</p>
+<pre><code class="language-dart">final family = Provider.family&lt;State, Arg&gt;(...);
+
+family.overrideWithProvider(
+  (Arg arg) =&gt; Provider&lt;State&gt;((ref) =&gt; ...)
+);
+</code></pre>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderObserver.didUpdateProvider</code> now receives both the
+previous and new value.</p>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderObserver.mayHaveChanged</code> is removed.</p>
+</li>
+<li>
+<p>Added <code>ref.listen</code>, used to listen to another provider without recreating the
+provider state:</p>
+<pre><code class="language-dart">final counter = StateNotifierProvider&lt;Counter, int&gt;(...);
+
+final anotherProvider = Provider&lt;T&gt;((ref) {
+  ref.listen&lt;int&gt;(counter, (count) {
+    print('counter change: $count');
+  });
+});
+</code></pre>
+</li>
+<li>
+<p><code>ProviderReference</code> is deprecated in favor of <code>ProviderRefBase</code>.</p>
+</li>
+<li>
+<p>All providers now receive a custom subclass of <code>ProviderRefBase</code> as a
+parameter:</p>
+<pre><code class="language-dart">Provider&lt;T&gt;((ProviderRef&lt;T&gt; ref) {...});
+FutureProvider&lt;T&gt;((FutureProviderRef&lt;T&gt; ref) {...});
+StateProvider&lt;T&gt;((StateProviderRef&lt;T&gt; ref) {...});
+</code></pre>
+<p>That allows providers to implement features that is not shared with other
+providers.</p>
+<ul>
+<li>
+<p><code>Provider</code>, <code>FutureProvider</code> and <code>StreamProvider</code>'s <code>ref</code> now have a <code>state</code>
+property, which represents the currently exposed value. Modifying it will
+notify the listeners:</p>
+<pre><code class="language-dart">Provider&lt;int&gt;((ref) {
+  ref.listen(onIncrementProvider, (_) {
+    ref.state++;
+  });
+
+  return 0;
+});
+</code></pre>
+</li>
+<li>
+<p><code>StateProvider</code>'s <code>ref</code> now has a <code>controller</code> property, which allows the
+provider to access the <code>StateController</code> exposed.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderReference.mounted</code> is removed. You can implement
+something similar using <code>onDispose</code>:</p>
+<pre><code class="language-dart">Provider&lt;T&gt;((ref) {
+  var mounted = true;
+  ref.onDispose(() =&gt; mounted = false);
+});
+</code></pre>
+</li>
+<li>
+<p><strong>Breaking</strong>: <code>ProviderContainer.debugProviderValues</code> and
+<code>ProviderContainer.debugProviderElements</code> are removed. You can now instead use
+<code>ProviderContainer.getAllProviderElements</code>.</p>
+</li>
+<li>
+<p><code>StreamProvider.last</code>, <code>StreamProvider.stream</code> and <code>FutureProvider.future</code> now
+expose a future/stream that is independent from how many times the associated
+provider "rebuilt":</p>
+<ul>
+<li>if a <code>StreamProvider</code> rebuild before its stream emitted any value,
+<code>StreamProvider.last</code> will resolve with the first value of the new stream
+instead.</li>
+<li>if a <code>FutureProvider</code> rebuild before its future completes,
+<code>FutureProvider.future</code> will resolve with the result of the new future
+instead.</li>
+</ul>
+</li>
+<li>
+<p>You can now override any provider with any other provider, as long as the
+value that they expose matches. For example, it is possible to override a
+<code>StreamProvider&lt;Model&gt;</code> with a <code>Provider&lt;AsyncValue&lt;Model&gt;&gt;</code>.</p>
+</li>
+<li>
+<p><code>ref.onDispose</code> now calls the dispose function as soon as one of the
+provider's dependency is known to have changed</p>
+</li>
+<li>
+<p>Providers can now call <code>ref.refresh</code> to refresh a provider, instead of having
+to do <code>ref.container.refresh</code>.</p>
+</li>
+<li>
+<p>Providers no longer wait until their next read to recompute their state if one
+of their dependencies changed and they have listeners.</p>
+</li>
+<li>
+<p>Added <code>ProviderContainer.pump</code>, a utility to easily "await" until providers
+notify their listeners or are disposed.</p>
+</li>
+<li>
+<p>fixed an issue when using both <code>family</code> and <code>autoDispose</code> that could lead to
+an inconsistent state</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="01403">0.14.0+3 <a href="#01403" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Removed an assert that could cause issues when an application is partially
+migrated to null safety.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="01401">0.14.0+1 <a href="#01401" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Re-added
+<code>StateProvider.overrideWithValue</code>/<code>StateProvider.overrideWithProvider</code> that
+were involuntarily removed.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0140">0.14.0 <a href="#0140" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p><strong>BREAKING CHANGE</strong> The <code>Listener</code>/<code>LocatorMixin</code> typedefs are removed as the
+former could cause a name conflict with the widget named <code>Listener</code> and the
+latter is not supported when using Riverpod.</p>
+</li>
+<li>
+<p><strong>BREAKING CHANGE</strong> The syntax for using <code>StateNotifierProvider</code> was updated.
+Before:</p>
+<pre><code class="language-dart">class MyStateNotifier extends StateNotifier&lt;MyModel&gt; {...}
+
+final provider = StateNotifierProvider&lt;MyStateNotifier&gt;((ref) =&gt; MyStateNotifier());
+
+...
+Widget build(context, watch) {
+  MyStateNotifier notifier = watch(provider);
+  MyModel model = watch(provider.state);
+}
+</code></pre>
+<p>After:</p>
+<pre><code class="language-dart">class MyStateNotifier extends StateNotifier&lt;MyModel&gt; {...}
+
+final provider = StateNotifierProvider&lt;MyStateNotifier, MyModel&gt;&gt;((ref) =&gt; MyStateNotifier());
+
+...
+Widget build(context, watch) {
+  MyStateNotifier notifier = watch(provider.notifier);
+  MyModel model = watch(provider);
+}
+</code></pre>
+<p>See also <a href="https://github.com/rrousselGit/riverpod/issues/341" rel="ugc">https://github.com/rrousselGit/riverpod/issues/341</a> for more
+information.</p>
+</li>
+<li>
+<p><strong>BREAKING CHANGE</strong> It is no longer possible to override
+<code>StreamProvider.stream/last</code> and <code>FutureProvider.future</code>.</p>
+</li>
+<li>
+<p>feat: Calling <code>ProviderContainer.dispose</code> multiple time no longer throws. This
+simplifies the tear-off logic of tests.</p>
+</li>
+<li>
+<p>feat: Added <code>ChangeNotifierProvider.notifier</code> and <code>StateProvider.notifier</code>
+They allow obtaining the notifier associated with the provider, without
+causing widgets/providers to rebuild when the state updates.</p>
+</li>
+<li>
+<p>fix: overriding a <code>StateNotifierProvider</code>/<code>ChangeNotifierProvider</code> with
+<code>overrideWithValue</code> now correctly listens to the notifier.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0131">0.13.1 <a href="#0131" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a bug where overriding a <code>FutureProvider</code> with an error value could
+cause tests to fail (see <a href="https://github.com/rrousselGit/riverpod/issues/355" rel="ugc">https://github.com/rrousselGit/riverpod/issues/355</a>)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0130">0.13.0 <a href="#0130" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>stable null-safety release</li>
+<li><code>ProviderObserver</code> can now have a const constructor</li>
+<li>Added the mechanism for state-inspection using the Flutter devtool</li>
+<li>loosened the version constraints of <code>freezed_annotation</code></li>
+<li>deprecated <code>import 'riverpod/all.dart'</code>. Now everything is available with
+<code>riverpod/riverpod.dart</code>.</li>
+<li>Fixed a but where listening to <code>StreamProvider.last</code> could result in a
+<code>StateError</code> (#217)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0130-nullsafety3">0.13.0-nullsafety.3 <a href="#0130-nullsafety3" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>deprecated <code>import 'riverpod/all.dart'</code>. Now everything is available with
+<code>riverpod/riverpod.dart</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0130-nullsafety1">0.13.0-nullsafety.1 <a href="#0130-nullsafety1" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a but where listening to <code>StreamProvider.last</code> could result in a
+<code>StateError</code> (#217)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0130-nullsafety0">0.13.0-nullsafety.0 <a href="#0130-nullsafety0" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Migrated to null-safety</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0122">0.12.2 <a href="#0122" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Exported <code>AutoDisposeProviderRefBase</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0121">0.12.1 <a href="#0121" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed an remaining memory leak related to StreamProvider (see also
+<a href="https://github.com/rrousselGit/riverpod/issues/193" rel="ugc">https://github.com/rrousselGit/riverpod/issues/193</a>)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0120">0.12.0 <a href="#0120" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><strong>Breaking</strong> FutureProvider and StreamProvider no longer supports <code>null</code> as a
+valid value.</li>
+<li>Fixed a memory leak with StreamProvider (see also
+<a href="https://github.com/rrousselGit/riverpod/issues/193" rel="ugc">https://github.com/rrousselGit/riverpod/issues/193</a>)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0112">0.11.2 <a href="#0112" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a bug where providers (usually ScopedProviders) did not dispose
+correctly (see also <a href="https://github.com/rrousselGit/riverpod/issues/154" rel="ugc">https://github.com/rrousselGit/riverpod/issues/154</a>).</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0110">0.11.0 <a href="#0110" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><code>package:riverpod/riverpod.dart</code> now exports <code>StateNotifier</code></li>
+<li>Marked the providers with <code>@sealed</code> so that the IDE warns against
+implementing/subclassing providers.</li>
+<li>Fix mistakes in <code>AsyncValue.guard</code>'s documentation (thanks @mono0926)</li>
+<li>Loosened the version constraints of <code>freezed_annotation</code> to support <code>0.12.0</code></li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="0100">0.10.0 <a href="#0100" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Fixed a bug where the state of a provider may be disposed when it shouldn't be
+disposed.</p>
+</li>
+<li>
+<p>Added a way to import the implementation class of providers with modifiers,
+such as <code>AutoDisposeProvider</code>.</p>
+<p>This is useful if you want to use Riverpod with the lint
+<code>always_specify_types</code>:</p>
+<pre><code class="language-dart">import 'package:riverpod/all.dart';
+
+final AutoDisposeStateProvider&lt;int&gt; counter = StateProvider.autoDispose&lt;int&gt;((ProviderRefBase ref) {
+  return 0;
+});
+</code></pre>
+<p>If you do not use this lint, prefer using the default import instead, to not
+pollute your auto-complete.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="080">0.8.0 <a href="#080" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Renamed <code>ProviderContainer.debugProviderStates</code> to
+<code>ProviderContainer.debugProviderElements</code></li>
+<li>Fixed a bug where updating <code>ProviderScope.overrides</code> may cause an exception
+for no reason (see <a href="https://github.com/rrousselGit/riverpod/issues/107" rel="ugc">https://github.com/rrousselGit/riverpod/issues/107</a>)</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="070">0.7.0 <a href="#070" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p><code>ref.watch</code> on non ".autoDispose" providers can no longer read ".autoDispose"
+providers.</p>
+<p>For more info, see
+<a href="http://riverpod.dev/docs/concepts/modifiers/auto_dispose#the-argument-type-autodisposeprovider-cant-be-assigned-to-the-parameter-type-alwaysaliveproviderbase" rel="ugc">http://riverpod.dev/docs/concepts/modifiers/auto_dispose#the-argument-type-autodisposeprovider-cant-be-assigned-to-the-parameter-type-alwaysaliveproviderbase</a></p>
+</li>
+<li>
+<p><code>ScopedProvider</code> now accepts <code>null</code> as a function:</p>
+<pre><code class="language-dart">final example = ScopedProvider&lt;int&gt;(null);
+</code></pre>
+<p>Which is equivalent to:</p>
+<pre><code class="language-dart">final example = ScopedProvider&lt;int&gt;((watch) =&gt; throw UnimplementedError(''));
+</code></pre>
+</li>
+<li>
+<p>Fixed a bug where <code>context.refresh</code> may not work properly if the widget tree
+contains multiple <code>ProviderScope</code>.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="061">0.6.1 <a href="#061" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed a bug where when disposing <code>ProviderContainer</code>, providers may be
+disposed in an incorrect order.</li>
+<li>Improved the performances of reading providers by 25%</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="060">0.6.0 <a href="#060" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Merged <code>Computed</code> and <code>Provider</code>. Now, all providers have the ability to
+rebuild their state when one of the object they listen changed.</p>
+<p>To migrate, change:</p>
+<pre><code class="language-dart">final provider = Provider(...);
+final example = Computed((watch) {
+  final value = watch(provider);
+  return value;
+});
+</code></pre>
+<p>into:</p>
+<pre><code class="language-dart">final provider = Provider(...);
+final example = Provider((ref) {
+  final value = ref.watch(provider);
+  return value;
+});
+</code></pre>
+</li>
+<li>
+<p><code>Computed</code> (now <code>Provider</code>) no longer deeply compare collections to avoid
+rebuilds. Comparing the content of lists is quite expensive and actually
+rarely useful. Now, a simple <code>==</code> comparison is used.</p>
+</li>
+<li>
+<p>Renamed <code>ProviderStateOwner</code> to <code>ProviderContainer</code></p>
+</li>
+<li>
+<p>Renamed <code>ProviderStateOwnerObserver</code> to <code>ProviderObserver</code></p>
+</li>
+<li>
+<p>It is no longer possible to override a provider anywhere in the widget tree.
+Providers can only be overridden in the top-most <code>ProviderContainer</code>.</p>
+</li>
+<li>
+<p>Providers can now read values which may change over time using <code>ref.read</code> and
+<code>ref.watch</code>. When using <code>ref.watch</code>, if the value obtained changes, this will
+cause the provider to re-create its state.</p>
+</li>
+<li>
+<p>It is no longer possible to add <code>ProviderObserver</code> anywhere in the widget
+tree. They can be added only on the top-most <code>ProviderContainer</code>.</p>
+</li>
+<li>
+<p>Added <code>ProviderContainer.refresh(provider)</code>. This method allows forcing the
+refresh of a provider, which can be useful for things like "retry on error" or
+"pull to refresh".</p>
+</li>
+</ul>
+<ul>
+<li>
+<p><code>ref.read(StreamProvider&lt;T&gt;)</code> no longer returns a <code>Stream&lt;T&gt;</code> but an
+<code>AsyncValue&lt;T&gt;</code> Before:</p>
+<pre><code class="language-dart">final streamProvider = StreamProvider&lt;T&gt;(...);
+final example = Provider((ref) {
+  Stream&lt;T&gt; stream = ref.read(streamProvider);
+});
+</code></pre>
+<p>After:</p>
+<pre><code class="language-dart">final streamProvider = StreamProvider&lt;T&gt;(...);
+final example = Provider((ref) {
+  Stream&lt;T&gt; stream = ref.watch(streamProvider.steam);
+});
+</code></pre>
+</li>
+<li>
+<p><code>ref.read(FutureProvider&lt;T&gt;)</code> no longer returns a <code>Future&lt;T&gt;</code> but an
+<code>AsyncValue&lt;T&gt;</code></p>
+<p>Before:</p>
+<pre><code class="language-dart">final futureProvider = FutureProvider&lt;T&gt;(...);
+final example = Provider((ref) {
+  Future&lt;T&gt; future = ref.read(futureProvider);
+});
+</code></pre>
+<p>After:</p>
+<pre><code class="language-dart">final futureProvider = FutureProvider&lt;T&gt;(...);
+final example = Provider((ref) {
+  Future&lt;T&gt; future = ref.watch(futureProvider.future);
+});
+</code></pre>
+</li>
+<li>
+<p>Removed <code>ref.dependOn</code>. You can now use <code>ref.read</code>/<code>ref.watch</code> to achieve the
+same effect.</p>
+<p>Before:</p>
+<pre><code class="language-dart">final streamProvider = StreamProvider&lt;T&gt;(...);
+final example = Provider((ref) {
+  Future&lt;T&gt; last = ref.dependOn(streamProvider).last;
+});
+</code></pre>
+<p>After:</p>
+<pre><code class="language-dart">final streamProvider = StreamProvider&lt;T&gt;(...);
+final example = Provider((ref) {
+  Future&lt;T&gt; last = ref.watch(streamProvider.last);
+});
+</code></pre>
+</li>
+<li>
+<p><code>Provider.readOwner(ProviderStateOwner)</code> is changed into
+<code>ProviderContainer.read(Provider)</code></p>
+</li>
+<li>
+<p><code>Provider.watchOwner(ProviderStateOwner, (value) {})</code> is changed into:</p>
+<pre><code class="language-dart">ProviderContainer container;
+final provider = Provider((ref) =&gt; 0);
+
+final subscription = container.listen(
+  provider,
+  mayHaveChanged: (sub) {},
+  didChange: (sub) {}.
+);
+
+subscription.close();
+</code></pre>
+</li>
+<li>
+<p><code>MyProvider.family.autoDispose</code> now correctly free both the arguments and the
+associated providers from memory when the provider is no longer listened to.</p>
+</li>
+</ul>
+<ul>
+<li>Added <code>ScopedProvider</code>, a new kind of provider that can be overridden anywhere
+in the widget tree. Normal providers cannot read a <code>ScopedProvider</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="051">0.5.1 <a href="#051" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Fixed the documentation of <code>StateNotifierProvider</code> incorrectly showing the
+documentation of <code>StreamProvider</code>.</li>
+<li>Improve the documentation of <code>StateProvider</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="050">0.5.0 <a href="#050" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>Changed <code>ComputedFamily</code> into <code>Computed.family</code></li>
+<li>Added
+[AsyncValue.guard](<a href="https://pub.dev/documentation/riverpod/latest/riverpod/AsyncValue/guard.html">https://pub.dev/documentation/riverpod/latest/riverpod/AsyncValue/guard.html</a>
+to simplify transforming a Future into an AsyncValue.</li>
+<li>Improved the documentation of the different providers</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="040">0.4.0 <a href="#040" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Changed the syntax of "AutoDispose*" and "*Family" to use a syntax similar to
+named constructors instead.</p>
+<p>Before:</p>
+<pre><code class="language-dart">final myProvider = AutoDisposeStateNotifierProviderFamily&lt;MyStateNotifier, int&gt;((ref, id) {
+  return MyStateNotifier(id: id);
+});
+</code></pre>
+<p>After:</p>
+<pre><code class="language-dart">final myProvider = StateNotifierProvider.autoDispose.family&lt;MyStateNotifier, int&gt;((ref, id) {
+  return MyStateNotifier(id: id);
+});
+</code></pre>
+<p>The behavior is the same. Only the syntax changed.</p>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="030">0.3.0 <a href="#030" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li>
+<p>Added <code>AsyncValue.whenData</code>, syntax sugar for <code>AsyncValue.when</code> to handle only
+the <code>data</code> case and do nothing for the error/loading cases.</p>
+</li>
+<li>
+<p>Fixed a bug that caused [Computed] to crash if it stopped being listened to
+then was listened to again.</p>
+</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="021">0.2.1 <a href="#021" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><code>Computed</code> now correctly unsubscribe to a provider when their function stops
+using a provider.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="020">0.2.0 <a href="#020" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<ul>
+<li><code>ref.read</code> is renamed as <code>ref.dependOn</code></li>
+<li>Deprecated <code>ref.dependOn(streamProvider).stream</code> and
+<code>ref.dependOn(futureProvider).future</code> in favor of a universal
+<code>ref.dependOn(provider).value</code>.</li>
+<li>added <code>ref.read(provider)</code>, syntax sugar for <code>ref.dependOn(provider).value</code>.</li>
+</ul>
+</div></div><div class="changelog-entry">
+<h2 class="changelog-version hash-header" id="010">0.1.0 <a href="#010" class="hash-link">#</a></h2>
+<div class="changelog-content">
+<p>Initial release</p>
+</div></div>
+</section></div></div></div><aside class="detail-info-box"><a class="packages-scores" href="/packages/riverpod/score"><div class="packages-score packages-score-like" data-package="riverpod"><div class="packages-score-value -has-value"><span class="packages-score-value-number">4.03k</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">likes</div></div><div class="packages-score packages-score-health"><div class="packages-score-value -has-value"><span class="packages-score-value-number">160</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">points</div></div><div class="packages-score packages-score-downloads" title="Number of downloads of this package during the past 30 days"><div class="packages-score-value -has-value"><span class="packages-score-value-number">3.36M</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">downloads</div></div></a><h3 class="title">Documentation</h3><p><a class="link" href="/documentation/riverpod/latest/">API reference</a><br/></p><h3 class="title">Publisher</h3><p><a href="/publishers/dash-overflow.net"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>dash-overflow.net</a></p><h3 class="title">Weekly Downloads</h3><div id="-weekly-downloads-sparkline" class="weekly-downloads-sparkline" data-widget="weekly-sparkline" data-weekly-sparkline-points="AAu3av0LDAAOBwwAUFoMADMRDACm+goAxngKACFcCgDfPAoAH3MKAPaDCQAqiQkAs1UJAADTCAAS0ggAe8MIAE0RCQCAfAgAgnYHAAcdCADxcAcAEqoGAKNhBgBsuQYAiWEGAEowBgCF6AUATfsFAKbyBQCRGAYAG8AFAAx5BQAg/gQAg/MEAODzBADJswQAabIEADmBBAANCAQAlZACAMgJAwDpQgQAGpEEAOpFBQDkZQgALfQIAIjPCACnCQkAFUEIAFB3CwDGnwgADIgMAB20CwA="></div><h3 class="title pkg-infobox-metadata">Metadata</h3><p>A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.
+</p><p><a class="link" href="https://riverpod.dev" rel="ugc">Homepage</a><br/><a class="link" href="https://github.com/rrousselGit/riverpod" rel="ugc">Repository (GitHub)</a><br/><a class="link" href="https://github.com/rrousselGit/riverpod/issues" rel="ugc">View&#47;report issues</a><br/><a class="link" href="https://github.com/rrousselGit/riverpod/blob/master/CONTRIBUTING.md" rel="ugc">Contributing</a><br/></p><h3 class="title">Topics</h3><p><a class="topics-tag" href="/packages?q=topic%3Astate-management" rel="nofollow">#state-management</a> <a class="topics-tag" href="/packages?q=topic%3Acaching" rel="nofollow">#caching</a> <a class="topics-tag" href="/packages?q=topic%3Adependency-injection" rel="nofollow">#dependency-injection</a> <a class="topics-tag" href="/packages?q=topic%3Ariverpod" rel="nofollow">#riverpod</a></p><h3 class="title">Funding</h3><p>Consider supporting this project:<br/><br/><a class="link" href="https://github.com/sponsors/rrousselGit/" rel="ugc">github.com</a><br/></p><h3 class="title">License</h3><p><img class="inline-icon-img filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-balance.svg" alt="" width="14" height="14" role="presentation"/>MIT (<a href="/packages/riverpod/license">license</a>)</p><h3 class="title">Dependencies</h3><p><a href="/packages/async" title="^2.12.0">async</a>, <a href="/packages/clock" title="^1.1.1">clock</a>, <a href="/packages/collection" title="^1.18.0">collection</a>, <a href="/packages/listen" title="^1.0.0-beta.3">listen</a>, <a href="/packages/meta" title="^1.15.0">meta</a>, <a href="/packages/stack_trace" title="^1.12.1">stack_trace</a>, <a href="/packages/state_notifier" title="&gt;=0.7.2 &lt;2.0.0">state_notifier</a>, <a href="/packages/test_api" title="^0.7.0">test_api</a>, <a href="/packages/uuid" title="^4.5.1">uuid</a></p><h3 class="title">More</h3><p><a href="/packages?q=dependency%3Ariverpod" rel="nofollow">Packages that depend on riverpod</a></p></aside></div><script type="application/ld+json">{"@context":"http\u003a\u002f\u002fschema.org","@type":"SoftwareSourceCode","name":"riverpod","version":"3.4.3","description":"riverpod - A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.\u000a","url":"https\u003a\u002f\u002fpub.dev\u002fpackages\u002friverpod","dateCreated":"2020-05-16T06\u003a11\u003a31.557437Z","dateModified":"2026-09-03T22\u003a14\u003a57.641244Z","programmingLanguage":"Dart","image":"https\u003a\u002f\u002fpub.dev\u002fstatic\u002fimg\u002fpub-dev-icon-cover-image.png","license":"https\u003a\u002f\u002fpub.dev\u002fpackages\u002friverpod\u002flicense"}</script></div><div class="detail-metadata"><h3 class="detail-metadata-title"><span class="detail-metadata-toggle">←</span> Metadata</h3><div class="detail-info-box"><a class="packages-scores" href="/packages/riverpod/score"><div class="packages-score packages-score-like" data-package="riverpod"><div class="packages-score-value -has-value"><span class="packages-score-value-number">4.03k</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">likes</div></div><div class="packages-score packages-score-health"><div class="packages-score-value -has-value"><span class="packages-score-value-number">160</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">points</div></div><div class="packages-score packages-score-downloads" title="Number of downloads of this package during the past 30 days"><div class="packages-score-value -has-value"><span class="packages-score-value-number">3.36M</span><span class="packages-score-value-sign"></span></div><div class="packages-score-label">downloads</div></div></a><h3 class="title">Documentation</h3><p><a class="link" href="/documentation/riverpod/latest/">API reference</a><br/></p><h3 class="title">Publisher</h3><p><a href="/publishers/dash-overflow.net"><img class="-pub-publisher-shield filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-verified.svg" alt="verified publisher" width="14" height="14" title="Published by a pub.dev verified publisher"/>dash-overflow.net</a></p><h3 class="title">Weekly Downloads</h3><div id="-weekly-downloads-sparkline" class="weekly-downloads-sparkline" data-widget="weekly-sparkline" data-weekly-sparkline-points="AAu3av0LDAAOBwwAUFoMADMRDACm+goAxngKACFcCgDfPAoAH3MKAPaDCQAqiQkAs1UJAADTCAAS0ggAe8MIAE0RCQCAfAgAgnYHAAcdCADxcAcAEqoGAKNhBgBsuQYAiWEGAEowBgCF6AUATfsFAKbyBQCRGAYAG8AFAAx5BQAg/gQAg/MEAODzBADJswQAabIEADmBBAANCAQAlZACAMgJAwDpQgQAGpEEAOpFBQDkZQgALfQIAIjPCACnCQkAFUEIAFB3CwDGnwgADIgMAB20CwA="></div><h3 class="title pkg-infobox-metadata">Metadata</h3><p>A reactive caching and data-binding framework. Riverpod makes working with asynchronous code a breeze.
+</p><p><a class="link" href="https://riverpod.dev" rel="ugc">Homepage</a><br/><a class="link" href="https://github.com/rrousselGit/riverpod" rel="ugc">Repository (GitHub)</a><br/><a class="link" href="https://github.com/rrousselGit/riverpod/issues" rel="ugc">View&#47;report issues</a><br/><a class="link" href="https://github.com/rrousselGit/riverpod/blob/master/CONTRIBUTING.md" rel="ugc">Contributing</a><br/></p><h3 class="title">Topics</h3><p><a class="topics-tag" href="/packages?q=topic%3Astate-management" rel="nofollow">#state-management</a> <a class="topics-tag" href="/packages?q=topic%3Acaching" rel="nofollow">#caching</a> <a class="topics-tag" href="/packages?q=topic%3Adependency-injection" rel="nofollow">#dependency-injection</a> <a class="topics-tag" href="/packages?q=topic%3Ariverpod" rel="nofollow">#riverpod</a></p><h3 class="title">Funding</h3><p>Consider supporting this project:<br/><br/><a class="link" href="https://github.com/sponsors/rrousselGit/" rel="ugc">github.com</a><br/></p><h3 class="title">License</h3><p><img class="inline-icon-img filter-invert-on-dark" src="/static/hash-2cao2n4h/img/material-icon-balance.svg" alt="" width="14" height="14" role="presentation"/>MIT (<a href="/packages/riverpod/license">license</a>)</p><h3 class="title">Dependencies</h3><p><a href="/packages/async" title="^2.12.0">async</a>, <a href="/packages/clock" title="^1.1.1">clock</a>, <a href="/packages/collection" title="^1.18.0">collection</a>, <a href="/packages/listen" title="^1.0.0-beta.3">listen</a>, <a href="/packages/meta" title="^1.15.0">meta</a>, <a href="/packages/stack_trace" title="^1.12.1">stack_trace</a>, <a href="/packages/state_notifier" title="&gt;=0.7.2 &lt;2.0.0">state_notifier</a>, <a href="/packages/test_api" title="^0.7.0">test_api</a>, <a href="/packages/uuid" title="^4.5.1">uuid</a></p><h3 class="title">More</h3><p><a href="/packages?q=dependency%3Ariverpod" rel="nofollow">Packages that depend on riverpod</a></p></div><p class="detail-lead-back"><a class="detail-metadata-toggle">Back</a></p></div><div id="-screenshot-carousel" class="carousel"><button id="-carousel-prev" class="pub-fab carousel-prev carousel-nav" title="Previous" data-ga-click-event="screenshot-carousel-prev-click" tabindex="0"><img class="pub-fab-icon" src="/static/hash-2cao2n4h/img/keyboard_arrow_left.svg" alt="previous" width="24" height="24" aria-hidden="true"/></button><div id="-image-container" class="image-container"></div><button id="-carousel-next" class="pub-fab carousel-next carousel-nav" title="Next" data-ga-click-event="screenshot-carousel-next-click" tabindex="0"><img class="pub-fab-icon" src="/static/hash-2cao2n4h/img/keyboard_arrow_right.svg" alt="next" width="24" height="24" aria-hidden="true"/></button><p id="-screenshot-description" class="screenshot-description"></p></div></main><footer class="site-footer pub-dark-bg"><a class="link" href="https://dart.dev/">Dart language</a><a class="link sep" href="/report?subject=package%3Ariverpod&amp;url=https%3A%2F%2Fpub.dev%2Fpackages%2Friverpod%2Fchangelog">Report package</a><a class="link sep" href="/policy">Policy</a><a class="link sep" href="https://www.google.com/intl/en/policies/terms/">Terms</a><a class="link sep" href="https://developers.google.com/terms/">API Terms</a><a class="link sep" href="/security">Security</a><a class="link sep" href="https://www.google.com/intl/en/policies/privacy/">Privacy</a><a class="link sep" href="/help">Help</a><a class="link icon sep" href="/feed.atom"><img class="inline-icon" src="/static/hash-2cao2n4h/img/rss-feed-icon.svg" alt="RSS" width="20" height="20" title="RSS/atom feed"/></a><a class="link icon github_issue" href="https://github.com/dart-lang/pub-dev/issues/new"><img class="inline-icon" src="/static/hash-2cao2n4h/img/bug-report-white-96px.png" alt="bug report" width="20" height="20" title="Report an issue with this site"/></a></footer><script src="/static/hash-2cao2n4h/highlight/highlight-with-init.js" defer="defer"></script></body></html>

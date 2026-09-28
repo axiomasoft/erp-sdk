@@ -1,0 +1,17 @@
+$ melos exec
+  └> dart test test/integration/atol_codec_test.dart
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_fiscal:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/atol_codec_test.dart
+00:00 +0: resolved frozen facts survive the ATOL numeric wire boundary
+00:00 +1: correction and marking mapping preserve frozen identity
+00:00 +2: incomplete correction and fractional marking fail before submission
+00:00 +3: All tests passed!
+axioma_fiscal: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/integration/atol_codec_test.dart
+     └> SUCCESS

@@ -1,0 +1,12 @@
+{
+  "packages/axioma_data/lib/src/tenancy/org_data_access.dart": "97fa6a44d7da658311062f7d5d3f2c8ceb8d6304754e1417bbc3b23d0ccb4c6f",
+  "packages/axioma_data/lib/src/projections/projection_builder.dart": "d08cb760a604ad3c810e9ed3d1f4bb894a56be58b0cc657a29303e6d0adde859",
+  "packages/axioma_data/lib/src/schema/schema_module.dart": "42a721bfd51ea2f0887054b5265939521f0270ec6b92bc37371eb39939ca709e",
+  "packages/axioma_data/lib/src/schema/modules/ref_schema.dart": "4de0f94988efc75b5583b8d008afed1656d7f9b1c9d8603e6c213a48d86da84f",
+  "packages/axioma_tax/lib/src/domain/calculate.dart": "2ec45233235561b57538446c0da5b9d194e36f99d02a35d104cb606f51b8229c",
+  "packages/axioma_tax/lib/src/application/payer_state.dart": "6596a8bac887c176c076d538ad156d11ea06a8be365e9df74fa89d9cc813abd2",
+  "packages/axioma_tax/lib/src/infrastructure/repositories/payer_state_repository.dart": "300263705f9c5c70f4165e5a7e9c062803ef0cd8c23e18cba837d12f09e77e73",
+  "plans/erp/00_MASTER_PLAN_V3.md": "680cee7502ab824164df9c1e52e145dcd9e6aca2b5e7c78738fe857347e9b1d9",
+  "plans/erp/01_Data_Model_and_Tax_Engine.md": "5ffd11d4cf2da6b071e39707afa3616d9d848802c40fc6b13063044b4cf237e7",
+  "plans/erp/02_Codebase_Architecture.md": "439246b5f2df95ab5b3b759dc00b242fa997daee3e920861f7c75c11d81e40a4"
+}

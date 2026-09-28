@@ -1,0 +1,48 @@
+{
+  "fingerprint": "72fc8ca30472319b9712cf6d4765cf86fb81c86884754f7ec38111615b3e6389",
+  "finish_records_added": 1,
+  "prior_journal_unchanged": true,
+  "protected_files_unchanged": 1264,
+  "generated_decision_views_regenerated": [
+    "plans/ERP-IMPL/decisions/_archive.md",
+    "plans/ERP-IMPL/decisions/_current.md",
+    "plans/ERP-IMPL/decisions/_index.md"
+  ],
+  "head_unchanged": true,
+  "index_unchanged": true,
+  "next": "audit-design: task:plan-audit ERP-IMPL design",
+  "design_gate": "PLAN_DESIGN_AUDIT_MISSING",
+  "receipt_verified": true,
+  "routing": {
+    "items": 64,
+    "admissions": 49
+  },
+  "raw_lint_errors": 5,
+  "unexpected_lint_errors": [],
+  "verified_artifact_hashes": 47,
+  "dry_bundle_P81": "PASS",
+  "manifest_sha256": "f9066ba4f85758eb2d58f8ad06e00dcdacc59f6897034e62afa3ba3bc5c3cecb",
+  "wrapper_sha256": "64824def6cf90c22edeef7073356152f069b3c8fda25adc8d1e035333046f9a4",
+  "changed_since_baseline": [
+    ".codex/state/01a0e821-0d22-7a61-936e-154ad1e9ae5b.tools.jsonl",
+    ".codex/state/01a0e824-dab7-7961-829f-c30dc6b87fd7.tools.jsonl",
+    "plans/ERP-IMPL/.plan-cache/design-receipt.json",
+    "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/fetch-primary.py",
+    "plans/ERP-IMPL/decisions/_archive.md",
+    "plans/ERP-IMPL/decisions/_current.md",
+    "plans/ERP-IMPL/decisions/_index.md",
+    "plans/ERP-IMPL/phases/P8/P8.1.state.md",
+    "plans/ERP-IMPL/status.md",
+    "plans/ERP-IMPL/handoff.md",
+    "plans/ERP-IMPL/journal.jsonl",
+    "plans/ERP-IMPL/open-questions.md"
+  ],
+  "concurrent_changes_not_ours": [
+    ".codex/state/01a0e821-0d22-7a61-936e-154ad1e9ae5b.tools.jsonl",
+    ".codex/state/01a0e824-dab7-7961-829f-c30dc6b87fd7.tools.jsonl",
+    "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/fetch-primary.py"
+  ],
+  "product_tests_rerun": false,
+  "audit_executed": false,
+  "P81_executed": false
+}

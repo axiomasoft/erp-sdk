@@ -1,0 +1,41 @@
+{
+  "baseline": {
+    "command": "dart pub get --dry-run",
+    "cwd": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probes/baseline",
+    "deps": {},
+    "exit_code": 69,
+    "log": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probe-baseline.log",
+    "sha256": "bc36b4cfb4e96a877519f1c3256b704749c10fa1394d2d7e6c0bea5e13f52790"
+  },
+  "custom-only": {
+    "command": "dart pub get --dry-run",
+    "cwd": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probes/custom-only",
+    "deps": {
+      "custom_lint": "^0.8.1"
+    },
+    "exit_code": 1,
+    "log": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probe-custom-only.log",
+    "sha256": "b348f09bd9ce5d4da9a5b0376325e143ebbb747d3e7aeede966354dd6d08ba11"
+  },
+  "drift-only": {
+    "command": "dart pub get --dry-run",
+    "cwd": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probes/drift-only",
+    "deps": {
+      "drift_dev": "^2.35.0"
+    },
+    "exit_code": 1,
+    "log": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probe-drift-only.log",
+    "sha256": "1f46d648c102bbc93e894e599e9f96380886fa8d23267e8be0068e256686b373"
+  },
+  "combined": {
+    "command": "dart pub get --dry-run",
+    "cwd": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probes/combined",
+    "deps": {
+      "custom_lint": "^0.8.1",
+      "drift_dev": "^2.35.0"
+    },
+    "exit_code": 1,
+    "log": "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/probe-combined.log",
+    "sha256": "1f46d648c102bbc93e894e599e9f96380886fa8d23267e8be0068e256686b373"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": "0.25.0",
+  "head": "d8458166dd569945de0956c9df494ad3bc9e7f85",
+  "validation": "1235 tests PASS; 1 skipped; conflicts=0; projections no-op",
+  "new_files": {
+    "packages/task/lib/task/plan_repeat.py": "bd9e1e36e34f767c3068dc0b49b993765e4ff2a0250716eb0c5c277825dc7813",
+    "packages/task/tests/test_plan_repeat.py": "cbc468ba67c26b9c2be8d4d74013a4b43d2c7e58c382b1ea81c58f4bf6cecec7",
+    "packages/task/docs/reference/repeat-admission-v1.md": "f303a95babe0b0c2a5cfbfc138dabb3379ca324e28383e5ebc44b011ac8bce27"
+  },
+  "baseline_failures_reproduced_at_HEAD": [
+    "test_dated_plan_before_cutoff_journal_gate_is_warning",
+    "test_legacy_plan_without_journal_is_warning"
+  ],
+  "legacy_lint_repair": "Retain D22 owning missing-journal severity; execution admission remains fail closed."
+}

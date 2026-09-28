@@ -1,0 +1,1 @@
+{"allowed": false, "code": "PLAN_DESIGN_AUDIT_MISSING", "fingerprint": "285dc866bb1872171c3f043ffa3682b6c6e923ee601e89089b03a14d5577f423", "phases": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"], "items": 64, "metrics": {"operation": "design-gate", "wall_ms": 18, "payload_bytes": 211}}

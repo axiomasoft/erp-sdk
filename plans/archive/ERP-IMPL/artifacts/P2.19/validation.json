@@ -1,0 +1,34 @@
+{
+  "item": "P2.19",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "a67e4b9bed3c267201b5818f17ca2d072bdb0f963e24f4aa08260fa385ebcfa3",
+    "head": "29a091b18558e1a6c56fa7cbcec7628677d22eaa",
+    "tree": "11068f16b24a4f3786538ff4c4250dd51c4a917fb96733a903691a05c0e5ef21",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E7",
+      "command": "idempotency-повтор не двоит write (блокирующий); stop-conditions гасят цикл; L2-degrade без cloud; p95 замерен; mini-report.",
+      "contract_sha256": "eac1733afbe90713469efe933f4c8adb29ee9a5a37f901b7281e626af8b0d3c0",
+      "spec_sha256": "a67e4b9bed3c267201b5818f17ca2d072bdb0f963e24f4aa08260fa385ebcfa3",
+      "head": "29a091b18558e1a6c56fa7cbcec7628677d22eaa",
+      "tree": "11068f16b24a4f3786538ff4c4250dd51c4a917fb96733a903691a05c0e5ef21",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T19:58:29Z"
+    }
+  ],
+  "pre_mutation": "allow (plan-work prepare)",
+  "pre_final": "allow",
+  "commands": [
+    "bash spikes/sp19_orchestration/validate.sh"
+  ],
+  "tests_passed": 14,
+  "product_commits": [
+    "29a091b"
+  ],
+  "report": "spikes/sp19_orchestration/README.md"
+}

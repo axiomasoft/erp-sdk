@@ -1,0 +1,331 @@
+{
+  "schema_version": "task-contract/v1",
+  "contract_id": "erp-impl-p5-6",
+  "version": {
+    "revision": 1,
+    "content_hash": "cae56052dd0e84dc82434293cbbbc4d8b5c19f2c4be72448b0e6822ffe7a556d",
+    "supersedes": null
+  },
+  "goal": {
+    "outcome": "Реализовать `packages/axioma_data/lib/src/reporting/`: `metric_registry.dart` (контент-определения `rpt_semantic_model`/`rpt_metric`/`rpt_dimension`), `query_compiler.dart` (`SemanticRequest` → SQL с обязательным внедрением PDP-предиката в `WHERE` — INV-SEM-2), `semantic_query.dart` (ЕДИНЫЙ контракт `SemanticQuery {describe · validate · run}` для human-drill и MCP-tool — INV-DRILL-1), `rollup_builder.dart` (`rpt_rollup` — материализованные hot-агрегаты, disposable). RAG:— (repo-grounded: `plans/erp/02_Codebase_Architecture.md` §2.4.5; `08 §2.1–2.2, §3–§5`)",
+    "non_goals": [
+      "statutory-отчёты и country-pack-контент (ADR-065 — контент, не код",
+      "Этап X)",
+      "UI отчётов и конструктор — `axioma_ui` (IT-6)",
+      "MCP-tool как таковой — `axioma_mcp` (IT-6), здесь только контракт, который он вызывает",
+      "хранение снапшотов отчётов сверх `rpt_*`-схемы, описанной `08 §5.3`."
+    ]
+  },
+  "must": [
+    {
+      "id": "M1",
+      "requirement": "реестр семантических определений (метрики, измерения, атрибуты governance)",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M2",
+      "requirement": "компилятор `SemanticRequest`→SQL на обоих диалектах с PDP-предикатом",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M3",
+      "requirement": "контракт `SemanticQuery` (`describe`/`validate`/`run`) + explanation-data (данные для объяснения результата)",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M4",
+      "requirement": "`rollup_builder` с watermark и rebuild (переиспользует каркас проекций P5.4)",
+      "source_ref": "phases/P5.md:5"
+    },
+    {
+      "id": "M5",
+      "requirement": "тесты: одинаковый результат через drill-путь и через MCP-путь, отказ компиляции при неизвестной метрике, невозможность получить строки чужой организации (PG-харнесс с двумя ролями), rollup == прямой расчёт.",
+      "source_ref": "phases/P5.md:5"
+    }
+  ],
+  "never": [
+    {
+      "id": "N1",
+      "prohibition": "statutory-отчёты и country-pack-контент (ADR-065 — контент, не код",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N2",
+      "prohibition": "Этап X)",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N3",
+      "prohibition": "UI отчётов и конструктор — `axioma_ui` (IT-6)",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N4",
+      "prohibition": "MCP-tool как таковой — `axioma_mcp` (IT-6), здесь только контракт, который он вызывает",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N5",
+      "prohibition": "хранение снапшотов отчётов сверх `rpt_*`-схемы, описанной `08 §5.3`.",
+      "source_ref": "phases/P5.md:6"
+    },
+    {
+      "id": "N6",
+      "prohibition": "item НЕ `🟢`, пока не зелены тест «drill == MCP-путь» и PG-тест «роль другой организации не видит строк», и пока `rollup == прямой расчёт` на сгенерированном датасете; при отсутствии закрытого SP-17 — прогнать хотя бы минимальный replay perf-харнесса и записать числа с указанием, что базовая линия предварительная.",
+      "source_ref": "phases/P5.md:11"
+    }
+  ],
+  "done": {
+    "public_acceptance": [
+      {
+        "id": "A1",
+        "predicate": "семантический слой отчётности (`rpt_*`-схема, реестр определений, компилятор с PDP-предикатом, `SemanticQuery`, rollup) с тестами на двух диалектах и замером P95.",
+        "scope": "public",
+        "check": "`dart run melos run test --scope=axioma_data` → зелено (группа `reporting`) на обоих диалектах; тест изоляции на PG (две роли) зелёный; `grep -rn \"SELECT \" packages/*/lib --include=*.dart | grep -v axioma_data` → пусто; тест «drill == MCP» сравнивает байты сериализованного результата; при наличии perf-харнесса — `dart run tools/perf/bin/run.dart --suite=reporting` печатает P95 и он не хуже зафиксированного в `BP-P2-perf-harness.md` порога (иначе — Known Deviations с числом и якорем).",
+        "evidence_ref": "E7"
+      }
+    ]
+  },
+  "authority": {
+    "class": "routine",
+    "granted": true,
+    "granted_by": "phases/P5/P5.6.md:P5.6",
+    "auto_allowed": [
+      "write the item's declared Files",
+      "run the item's Validation",
+      "close the item with the two-commit topology"
+    ],
+    "stop_boundaries": [
+      "tag/push/release",
+      "fleet rollout",
+      "consumer repositories",
+      "FOREMAN outward parts"
+    ],
+    "loop_budget": {
+      "audit_rounds_max": 2,
+      "same_finding_max": 2
+    },
+    "observed_rounds": 0,
+    "audit_cap_remediation": false
+  },
+  "next": {
+    "form": "exec-items",
+    "carrier": "plan-run",
+    "context": "continue-root",
+    "origin": "approved-goal",
+    "changed_by": null
+  },
+  "route": {
+    "required": {
+      "model_class": "frontier",
+      "effort": "high"
+    },
+    "actual": {
+      "model_class": "frontier",
+      "effort": "high"
+    },
+    "capabilities": []
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "plans/erp/08_Reporting_Semantic_Layer.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E2",
+      "path": "plans/erp/08_Reporting_Semantic_Layer.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E3",
+      "path": "plans/erp/02_Codebase_Architecture.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E4",
+      "path": "plans/ERP-IMPL/findings/RAG-P2-sp17-sqlite-perf.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E5",
+      "path": "plans/ERP-IMPL/findings/BP-P2-perf-harness.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E6",
+      "path": "phases/P5/P5.2.md",
+      "proof_class": "unknown",
+      "algorithm": "doc-citation"
+    },
+    {
+      "id": "E7",
+      "path": "`dart run melos run test --scope=axioma_data` → зелено (группа `reporting`) на обоих диалектах; тест изоляции на PG (две роли) зелёный; `grep -rn \"SELECT \" packages/*/lib --include=*.dart | grep -v axioma_data` → пусто; тест «drill == MCP» сравнивает байты сериализованного результата; при наличии perf-харнесса — `dart run tools/perf/bin/run.dart --suite=reporting` печатает P95 и он не хуже зафиксированного в `BP-P2-perf-harness.md` порога (иначе — Known Deviations с числом и якорем).",
+      "proof_class": "declared",
+      "algorithm": "shell-command"
+    }
+  ],
+  "portability": {
+    "tier": "committed-bundle",
+    "execution_inputs": [
+      {
+        "path": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "normalized": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/02_Codebase_Architecture.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/02_Codebase_Architecture.md",
+        "normalized": "plans/erp/02_Codebase_Architecture.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "findings/RAG-P2-sp17-sqlite-perf.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "findings/RAG-P2-sp17-sqlite-perf.md",
+        "normalized": "findings/RAG-P2-sp17-sqlite-perf.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "findings/BP-P2-perf-harness.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "findings/BP-P2-perf-harness.md",
+        "normalized": "findings/BP-P2-perf-harness.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "phases/P2/P2.17.state.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "phases/P2/P2.17.state.md",
+        "normalized": "phases/P2/P2.17.state.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "phases/P2/P2.18.state.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "phases/P2/P2.18.state.md",
+        "normalized": "phases/P2/P2.18.state.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "normalized": "plans/erp/08_Reporting_Semantic_Layer.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/erp/02_Codebase_Architecture.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/erp/02_Codebase_Architecture.md",
+        "normalized": "plans/erp/02_Codebase_Architecture.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/RAG-P2-sp17-sqlite-perf.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/RAG-P2-sp17-sqlite-perf.md",
+        "normalized": "plans/ERP-IMPL/findings/RAG-P2-sp17-sqlite-perf.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "plans/ERP-IMPL/findings/BP-P2-perf-harness.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "plans/ERP-IMPL/findings/BP-P2-perf-harness.md",
+        "normalized": "plans/ERP-IMPL/findings/BP-P2-perf-harness.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "phases/P5/P5.2.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "phases/P5/P5.2.md",
+        "normalized": "phases/P5/P5.2.md",
+        "path_kind": "internal",
+        "rejection": null
+      },
+      {
+        "path": "phases/P5/P5.5.md",
+        "kind": "committed",
+        "producer": null,
+        "original": "phases/P5/P5.5.md",
+        "normalized": "phases/P5/P5.5.md",
+        "path_kind": "internal",
+        "rejection": null
+      }
+    ],
+    "provenance_only": [],
+    "privacy": {
+      "minimized": true,
+      "excluded_classes": [
+        "chain-of-thought",
+        "raw-transcript-bodies",
+        "secrets",
+        "tool-payloads"
+      ]
+    },
+    "semantic_carrier": "task:plan-exec",
+    "provider_renderers": {
+      "claude": "/task:plan-exec ERP-IMPL P5.6",
+      "codex": "$ task:plan-exec ERP-IMPL P5.6"
+    }
+  },
+  "conflicts": [],
+  "slice": {
+    "subagent_keys": [
+      "goal",
+      "must",
+      "never",
+      "done",
+      "authority",
+      "next",
+      "route",
+      "version"
+    ],
+    "root_only_keys": [
+      "evidence",
+      "portability",
+      "conflicts"
+    ]
+  },
+  "cold_start": {
+    "plan_id": "ERP-IMPL",
+    "item_id": "P5.6",
+    "reads": [
+      "E2",
+      "E3",
+      "E4",
+      "E5",
+      "E6"
+    ],
+    "carrier": "plan-run"
+  }
+}

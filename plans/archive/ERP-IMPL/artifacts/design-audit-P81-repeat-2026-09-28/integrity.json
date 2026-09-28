@@ -1,0 +1,83 @@
+{
+  "before_candidate": {
+    "fingerprint": "72fc8ca30472319b9712cf6d4765cf86fb81c86884754f7ec38111615b3e6389",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  },
+  "after_candidate": {
+    "fingerprint": "72fc8ca30472319b9712cf6d4765cf86fb81c86884754f7ec38111615b3e6389",
+    "phases": [
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "items": 64
+  },
+  "protected_files_checked": 1623,
+  "protected_changes": [],
+  "head_unchanged": true,
+  "index_unchanged": true,
+  "historical_journal_prefix_unchanged": true,
+  "audit_events_added": 1,
+  "P81_started": false,
+  "phase_reentry_created": false,
+  "receipt_verified": true,
+  "raw_lint_errors": [
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.1: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.4: закрыт «🟠 Done with deviations» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.5: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.7: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
+    "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/phases/P7/P7.md:15: item P7.8: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)"
+  ],
+  "unexpected_lint_errors": [],
+  "changed_existing_paths": [
+    ".codex/state/01a0e821-0d22-7a61-936e-154ad1e9ae5b.tools.jsonl",
+    ".codex/state/01a0e82b-b039-7f43-8373-49f5506641da.tools.jsonl",
+    "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/audit-session.log",
+    "plans/ERP-IMPL/handoff.md",
+    "plans/ERP-IMPL/journal.jsonl",
+    "plans/ERP-IMPL/status.md"
+  ],
+  "concurrent_telemetry_not_ours": [
+    ".codex/state/01a0e821-0d22-7a61-936e-154ad1e9ae5b.tools.jsonl",
+    ".codex/state/01a0e82b-b039-7f43-8373-49f5506641da.tools.jsonl",
+    "plans/ERP-IMPL/artifacts/P8.1-repeat-2026-09-28/audit-session.log"
+  ],
+  "product_tests_rerun": false,
+  "external_fact_recheck_performed": false,
+  "report_sha256": "c53cd8c181baaa70d7a38af59a340df7f0a0bcbe61e8dcfce004cb6f12dba92b",
+  "evidence_sha256": {
+    "audit-event.json": "77e7e74e613405da79235416f6307cef9518fbb2218a80ddd620af4cd5b1c6a2",
+    "handoff-after.md": "303f0739dc6818c565091d8c9dc71ee9fde48b82b44dd176c9d3b34fd4853b25",
+    "p81-readiness.json": "1b44f8e1de901f7962b7e701fe8c536a330046bcd8211b024d7d54c9e3ad0a82",
+    "n1-delta.patch": "667dee521fe4a0b02c48e6d7613344053676346eaa52d6905f47c9b50461eb1b",
+    "handoff-before.md": "04832f3d961271c29c28e2f99db7946d32684248a3867b5b60b4e1c100f7d9f8",
+    "p81-dry-bundle.json": "c0c48347115b0474e22dafbb7ffa3de178b1dfa9525f674e0c8cb3ede20ab7d8",
+    "design-gate-before.json": "9fe11d150a7e8ae2badc56125b0bf688e5ba00955401af66ac5b50b8d8064368",
+    "checks.json": "d3f36af5d2d7a256807e3b19cb9da62ade4228be060eeabfe26055b9f2771b3f",
+    "candidate.json": "0c836a299c70d14f24cea60460f7eb27fc76961e1d8aa29562854a251f76da19",
+    "route.json": "4e7b0d91a670ed263fa808d0195952cfd60b29b69088885def89ae2597ace674",
+    "baseline.json": "29bcb40e74dcc47ef6deab6e76338711919635381b148e5b156785526038664c",
+    "verify.py": "ea7217420fbcfaa78fff774f6ce758449a4c5a767de44891570f475c652c8e41",
+    "journal-before.jsonl": "91fd94e59600f3d1e202200aa4f0c2218922275c26f76141506a4b0c43f1332a",
+    "route-at-write.json": "7bf22fce2ea5e44850a0cd0f784008814fff013ce5261bbaa0b6f309a206d14c",
+    "record-green.py": "50ad9f8d3c9ead1eda9300331a8ca5206619048299e7a054d0da4f24ca2f8842",
+    "delivery.json": "93dbc98626d670b88d76c211033da6c01deb7a1a956d28d36ac59d3f587d6eb9",
+    "design-gate.json": "ce6277ec27c07c362693c72b837b2c823ae6e639bde2d71f5653a228fea7c4d2",
+    "regeneration.json": "b55bc7f6c66865fa37aea57e18609aa65f200dc1df4472a2d4ae4d45dd853101"
+  }
+}

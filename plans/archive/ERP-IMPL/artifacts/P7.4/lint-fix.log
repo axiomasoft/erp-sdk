@@ -1,0 +1,11 @@
+Computing fixes in test...
+Applying fixes...
+
+golden/ffd_golden_test.dart
+  curly_braces_in_flow_control_structures - 2 fixes
+  prefer_const_constructors - 1 fix
+
+integration/atol_marking_test.dart
+  curly_braces_in_flow_control_structures - 1 fix
+
+4 fixes made in 2 files.

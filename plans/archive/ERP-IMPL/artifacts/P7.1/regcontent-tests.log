@@ -1,0 +1,50 @@
+$ melos exec
+  └> dart test
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_regcontent:
+Running build hooks...Running build hooks...00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/parser_test.dart: valid untrusted fixture, N/N-1, detached bytes and manifest
+00:00 +2: test/parser_test.dart: reject duplicate entry
+00:00 +3: test/parser_test.dart: reject missing manifest
+00:00 +4: test/parser_test.dart: reject zip slip
+00:00 +5: test/parser_test.dart: reject absolute path
+00:00 +6: test/parser_test.dart: reject windows path
+00:00 +7: test/parser_test.dart: reject symlink
+00:00 +8: test/parser_test.dart: reject code file
+00:00 +9: test/parser_test.dart: reject unknown manifest key
+00:00 +10: test/parser_test.dart: reject bad schema
+00:00 +11: test/parser_test.dart: reject zero schema
+00:00 +12: test/parser_test.dart: reject SDK future
+00:00 +13: test/parser_test.dart: reject unknown channel
+00:00 +14: test/parser_test.dart: reject invalid hash
+00:00 +15: test/parser_test.dart: reject missing hash
+00:00 +16: test/parser_test.dart: reject extra hash
+00:00 +17: test/parser_test.dart: reject wrong count
+00:00 +18: test/parser_test.dart: reject missing count
+00:00 +19: test/parser_test.dart: reject unknown row field
+00:00 +20: test/parser_test.dart: reject invalid row type
+00:00 +21: test/parser_test.dart: reject missing row field
+00:00 +22: test/parser_test.dart: reject duplicate JSON key
+00:00 +23: test/parser_test.dart: reject escaped duplicate key
+00:00 +24: test/parser_test.dart: reject invalid JSON
+00:00 +25: test/parser_test.dart: reject blank JSONL row
+00:00 +26: test/parser_test.dart: reject invalid UTF8
+00:00 +27: test/parser_test.dart: reject negative encoded size
+00:00 +28: test/parser_test.dart: reject resource limit encoded
+00:00 +29: test/parser_test.dart: reject resource limit decoded
+00:00 +30: test/parser_test.dart: reject resource limit files
+00:00 +31: test/parser_test.dart: reject resource limit lines
+00:00 +32: test/parser_test.dart: reject resource limit line bytes
+00:00 +33: test/parser_test.dart: reject resource limit depth
+00:00 +34: test/parser_test.dart: tax rule payload and nested schema validation before trust or writes
+00:00 +35: test/parser_test.dart: RuleChange strict interval, legal source and append/supersede
+00:00 +36: All tests passed!
+axioma_regcontent: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test
+     └> SUCCESS

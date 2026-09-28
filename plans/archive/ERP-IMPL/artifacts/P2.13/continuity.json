@@ -1,0 +1,13 @@
+{
+  "outcome": "continue-root",
+  "reason": "authorized-scope-complete",
+  "evidence": [
+    "batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "loaded-inputs:reusable",
+    "cold-start-cost:0",
+    "lifecycle:scope-complete",
+    "checkpoint:journal:631d8f75f06f28db0541a21b9edd06d9c34829fa5376686630fd8d874e5eebed:closed-green"
+  ],
+  "runnable": true,
+  "schema_version": "session-continuity-decision/v1"
+}

@@ -1,0 +1,227 @@
+melos run test
+  └> dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
+     └> RUNNING
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> RUNNING (in 24 packages)
+
+--------------------------------------------------------------------------------
+[axioma_authz]: Running build hooks...
+[axioma_authz]: Running build hooks...
+[axioma_assistant]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_cli]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_contracts]: 00:00 +0: loading test/values/values_test.dart
+[axioma_authz]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_assistant]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_assistant]: 00:00 +1: All tests passed!
+[axioma_cli]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_cli]: 00:00 +1: All tests passed!
+[axioma_data]: Running build hooks...
+[axioma_data]: Running build hooks...
+[axioma_authz]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_contracts]: 00:00 +0: test/values/values_test.dart: Money equality/hash and diagnostics; boundary preserves currency case
+[axioma_contracts]: 00:00 +1: test/values/values_test.dart: Money equality/hash and diagnostics; boundary preserves currency case
+[axioma_contracts]: 00:00 +2: test/result_test.dart: Result composition preserves failure without running continuations
+[axioma_contracts]: 00:00 +3: test/values/values_test.dart: BusinessDate strict parse, leap day and UTC day arithmetic
+[axioma_authz]: 00:00 +1: All tests passed!
+[axioma_contracts]: 00:00 +4: test/result_test.dart: Failure categories keep stable codes and structured diagnostics
+[axioma_contracts]: 00:00 +5: test/values/values_test.dart: DateRange half-open boundaries, adjacency and unbounded intersection
+[axioma_contracts]: 00:00 +6: test/values/values_test.dart: Quantity guards unit arithmetic and ordering
+[axioma_contracts]: 00:00 +7: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+[axioma_contracts]: 00:00 +8: test/events_test.dart: EventType matches dot boundaries and only a trailing wildcard
+[axioma_contracts]: 00:00 +9: test/events_test.dart: Initiator retains authenticated provenance
+[axioma_contracts]: 00:00 +10: All tests passed!
+[axioma_core]: 00:00 +0: loading test/unit/middleware_chain_test.dart
+[axioma_dev_runtime]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_data]: 00:00 +0: loading test/temporal/tenant_test.dart
+[axioma_dev_sdk]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_dev_runtime]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_dev_runtime]: 00:00 +1: All tests passed!
+[axioma_dev_sdk]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_dev_sdk]: 00:00 +1: All tests passed!
+[axioma_core]: 00:00 +0: test/unit/middleware_chain_test.dart: command middleware chain order is correlation → authz → idempotency → audit → handler
+[axioma_core]: 00:00 +1: test/unit/middleware_chain_test.dart: command middleware chain envelope without correlation returns OBS_CORRELATION_MISSING and skips handler
+[axioma_core]: 00:00 +2: test/unit/middleware_chain_test.dart: command middleware chain authz deny records correlation and skips handler
+[axioma_core]: 00:00 +3: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+[axioma_core]: 00:00 +4: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+[axioma_core]: 00:00 +5: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+[axioma_core]: 00:00 +6: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+[axioma_core]: 00:00 +7: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM migration failure is tagged and later stages do not run
+[axioma_core]: 00:00 +8: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_finance]: Running build hooks...
+[axioma_finance]: Running build hooks...
+[axioma_core]: 00:00 +9: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +10: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +11: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +12: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_data]: 00:00 +0: test/temporal/tenant_test.dart: sqlite public facade enforces org scope with composite integer key
+[axioma_core]: 00:00 +13: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +14: test/unit/licensing_test.dart: offline licensing canonical boundary retains exact signed bytes
+[axioma_core]: 00:00 +15: test/unit/licensing_test.dart: offline licensing expiry moves active→grace→readOnly without revoked state
+[axioma_core]: 00:00 +16: test/unit/licensing_test.dart: offline licensing perpetual stays active; tamper is hard-denied
+[axioma_core]: 00:00 +17: All tests passed!
+[axioma_fiscal]: Running build hooks...
+[axioma_fiscal]: Running build hooks...
+[axioma_data]: 00:00 +1: test/temporal/tenant_test.dart: sqlite public facade enforces org scope with composite integer key
+[axioma_data]: 00:00 +2: test/temporal/tenant_test.dart: sqlite public facade enforces org scope with composite integer key
+[axioma_events]: 00:00 +0: loading test/unit/event_type_registry_test.dart
+[axioma_data]: 00:00 +3: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+[axioma_finance]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_data]: 00:00 +4: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+[axioma_data]: 00:00 +5: test/temporal/schema_test.dart: sqlite forward CreateTable upgrade installs temporal guards
+[axioma_data]: 00:00 +6: test/temporal/temporal_test.dart: sqlite portable SP-10 goldens unchanged
+[axioma_data]: 00:00 +7: test/temporal/temporal_test.dart: sqlite portable SP-10 goldens unchanged
+[axioma_data]: 00:00 +8: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +9: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +10: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +11: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +12: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_fiscal]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_data]: 00:00 +13: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_events]: 00:00 +0: test/unit/event_type_registry_test.dart: EventTypeRegistry duplicate type registration fails closed
+[axioma_data]: 00:00 +14: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +15: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +16: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +17: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_events]: 00:00 +1: test/unit/event_type_registry_test.dart: EventTypeRegistry invalid concrete type rejected
+[axioma_events]: 00:00 +2: test/unit/event_type_registry_test.dart: EventTypeRegistry webhook catalog contains only exposed types
+[axioma_finance]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_events]: 00:00 +3: test/unit/event_type_registry_test.dart: EventTypeRegistry unknown pattern returns ValidationFailure EVT_UNKNOWN_SUBSCRIPTION
+[axioma_events]: 00:00 +4: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_data]: 00:00 +18: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +19: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_finance]: 00:00 +1: All tests passed!
+[axioma_events]: 00:00 +5: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +6: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+[axioma_events]: 00:00 +7: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+[axioma_events]: 00:00 +8: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+[axioma_events]: 00:00 +9: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+[axioma_events]: 00:00 +10: test/unit/event_bus_test.dart: EventBusImpl sync subscriber completion precedes next handler
+[axioma_events]: 00:00 +11: test/unit/event_bus_test.dart: EventBusImpl async fan-out starts independently; publish does not await handlers
+[axioma_events]: 00:00 +12: test/unit/event_bus_test.dart: EventBusImpl subscriber failure isolates delivery and logs correlation
+[axioma_events]: 00:00 +13: test/unit/event_bus_test.dart: EventBusImpl asynchronous error after suspension is caught independently
+[axioma_events]: 00:00 +14: test/unit/event_bus_test.dart: EventBusImpl wildcard invoice.* matches invoice.paid but not doc.posted
+[axioma_events]: 00:00 +15: test/unit/event_bus_test.dart: EventBusImpl unsubscribeAll removes every owner subscription and preserves others
+[axioma_events]: 00:00 +16: test/unit/event_bus_test.dart: EventBusImpl owner equality also cancels subscriptions
+[axioma_events]: 00:00 +17: test/unit/event_bus_test.dart: EventBusImpl cancel is idempotent and disables queued async delivery
+[axioma_events]: 00:00 +18: test/unit/event_bus_test.dart: EventBusImpl unload during sync delivery cancels snapshot and queued subscribers
+[axioma_events]: 00:00 +19: test/unit/event_bus_test.dart: EventBusImpl subscriber-created events inherit delivered root
+[axioma_events]: 00:00 +20: test/unit/event_bus_test.dart: EventBusImpl unregistered publication fails closed
+[axioma_events]: 00:00 +21: test/unit/event_bus_test.dart: EventBusImpl invalid subscription pattern is a programmer error
+[axioma_events]: 00:00 +22: All tests passed!
+[axioma_data]: 00:00 +20: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +21: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +22: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:00 +23: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_fiscal]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_data]: 00:00 +24: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_fiscal]: 00:00 +1: All tests passed!
+[axioma_data]: 00:00 +25: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_mcp]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_module_api]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_data]: 00:01 +26: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_plugins]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_mcp]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_data]: 00:01 +27: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_mcp]: 00:00 +1: All tests passed!
+[axioma_module_api]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_module_api]: 00:00 +1: All tests passed!
+[axioma_regcontent]: Running build hooks...
+[axioma_regcontent]: Running build hooks...
+[axioma_receipt]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_plugins]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_regcontent]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_plugins]: 00:00 +1: test/unit/plugins_test.dart: strict schema rejects root and nested unknowns and freezes input
+[axioma_plugins]: 00:00 +2: test/unit/plugins_test.dart: deny-by-default on every capability; abilities derive from declarations
+[axioma_plugins]: 00:00 +3: test/unit/plugins_test.dart: compiled startup continues after incompatible lane, before schema parsing
+[axioma_plugins]: 00:00 +4: test/unit/plugins_test.dart: host uses only current product range; profile and flags disable
+[axioma_plugins]: 00:00 +5: test/unit/plugins_test.dart: concurrent duplicate load and unload serialize across durable read
+[axioma_plugins]: 00:00 +6: test/unit/plugins_test.dart: missing and undeclared handlers fail before any registration
+[axioma_plugins]: 00:00 +7: test/unit/plugins_test.dart: unload removes commands, subscriptions, routes and tools; reload succeeds
+[axioma_plugins]: 00:00 +8: test/unit/plugins_test.dart: partial registration failure rolls back and permits retry
+[axioma_plugins]: 00:00 +9: test/unit/plugins_test.dart: contribution collision preserves existing owner and unload isolation
+[axioma_plugins]: 00:00 +10: test/unit/plugins_test.dart: MCP alias cannot bypass the declared tool namespace
+[axioma_plugins]: 00:00 +11: test/unit/plugins_test.dart: failed rollback keeps owner, cleans other targets and retries unload
+[axioma_plugins]: 00:00 +12: test/unit/plugins_test.dart: canonical YAML transport and field values are validated
+[axioma_plugins]: 00:00 +13: test/unit/plugins_test.dart: undeclared MCP tool and mismatched command permission reject activation
+[axioma_plugins]: 00:00 +14: All tests passed!
+[axioma_receipt]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_data]: 00:01 +28: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_receipt]: 00:00 +1: All tests passed!
+[axioma_data]: 00:01 +29: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:01 +30: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:01 +31: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_sync]: Running build hooks...
+[axioma_sync]: Running build hooks...
+[axioma_regcontent]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_regcontent]: 00:00 +1: All tests passed!
+[axioma_tax]: Running build hooks...
+[axioma_tax]: Running build hooks...
+[axioma_router]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_sync]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_tax]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_router]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_router]: 00:00 +1: All tests passed!
+[axioma_sync]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_sync]: 00:00 +1: All tests passed!
+[axioma_tax]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_tax]: 00:00 +1: All tests passed!
+[axioma_ui]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_data]: 00:02 +32: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:02 +33: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:02 +34: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[dep_graph_check]: 00:00 +0: loading test/dep_graph_check_test.dart
+[axioma_utils]: 00:00 +0: loading test/unit/canonical_json_test.dart
+[axioma_ui]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_ui]: 00:00 +1: All tests passed!
+[dep_graph_check]: 00:00 +0: test/dep_graph_check_test.dart: direct and transitive canonical dependencies pass
+[dep_graph_check]: 00:00 +1: test/dep_graph_check_test.dart: upward dependency fails with its owner and target
+[dep_graph_check]: 00:00 +2: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+[dep_graph_check]: 00:00 +3: test/dep_graph_check_test.dart: integration bridge is excluded from the core matrix and count
+[dep_graph_check]: 00:00 +4: test/dep_graph_check_test.dart: missing core package fails the counter
+[dep_graph_check]: 00:00 +5: test/dep_graph_check_test.dart: extra core package fails the counter and matrix
+[axioma_utils]: 00:00 +0: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[dep_graph_check]: 00:00 +6: test/dep_graph_check_test.dart: same count with wrong package identity cannot pass
+[axioma_utils]: 00:00 +1: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +2: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +3: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +4: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[dep_graph_check]: 00:00 +7: test/dep_graph_check_test.dart: cycles in the matrix are rejected
+[axioma_utils]: 00:00 +5: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +6: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +7: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[dep_graph_check]: 00:00 +8: All tests passed!
+[axioma_utils]: 00:00 +8: test/unit/canonical_json_test.dart: C2: noninteger numbers are rejected at any nesting depth
+[axioma_utils]: 00:00 +9: test/unit/canonical_json_test.dart: C3: nested structures, array order and minimal escaping
+[axioma_utils]: 00:00 +10: test/unit/canonical_json_test.dart: C4: UTF-8 byte order differs from UTF-16 key order
+[axioma_utils]: 00:00 +11: test/unit/canonical_json_test.dart: C5: unpaired surrogates in values and keys are rejected
+[axioma_utils]: 00:00 +12: test/unit/canonical_json_test.dart: C6: unsupported objects and nonstring keys are rejected
+[axioma_utils]: 00:00 +13: test/unit/canonical_json_test.dart: C7: independent golden trace bytes and SHA-256
+[axioma_utils]: 00:00 +14: test/unit/canonical_json_test.dart: constantTimeEquals compares every equal-length input position
+[axioma_utils]: 00:00 +15: All tests passed!
+[example_plugin]: 00:00 +0: loading test/example_plugin_test.dart
+[axioma_data]: 00:03 +35: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:03 +36: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[playground_app]: 00:00 +0: loading test/playground_app_test.dart
+[example_plugin]: 00:00 +0: test/example_plugin_test.dart: package skeleton smoke
+[example_plugin]: 00:00 +1: All tests passed!
+[axioma_data]: 00:03 +37: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:03 +38: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[playground_app]: 00:00 +0: test/playground_app_test.dart: package skeleton smoke
+[playground_app]: 00:00 +1: All tests passed!
+[axioma_data]: 00:04 +39: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: temporal parity sha256=1bf739344ba18ad99d0c41b0758163275bed17ddd358134c4ba82d7c1ca5908e chars=66754
+[axioma_data]: 00:04 +40: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_data]: 00:04 +41: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_data]: 00:05 +42: test/temporal/temporal_test.dart: pg PG placeholders and declarative guard/role checks
+[axioma_data]: 00:05 +43: test/unit/parity_test.dart: data parity [postgres] plugin FK and overlapping namespaces fail before any DDL
+[axioma_data]: 00:05 +44: test/unit/parity_test.dart: data parity [postgres] plugin references include columns from earlier revisions
+[axioma_data]: 00:06 +45: test/unit/parity_test.dart: data parity [postgres] application PG profile opens deployed schema without DDL
+[axioma_data]: 00:06 +46: test/unit/parity_test.dart: data parity [postgres] plugin chain is independent, forward-only and protects core DDL
+[axioma_data]: 00:07 +47: All tests passed!
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> SUCCESS

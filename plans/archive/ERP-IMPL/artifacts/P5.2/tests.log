@@ -1,0 +1,39 @@
+melos run test
+  └> dart run melos exec -c 4 --dir-exists=test -- dart test --exclude-tags="sqlite,pg,property,golden"
+     └> RUNNING
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_data:
+Running build hooks...Running build hooks...00:00 +0: loading test/unit/connection_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/unit/connection_test.dart: canonical SQLite path locks symlink aliases and releases on close
+00:00 +2: test/unit/parity_test.dart: data parity [sqlite] composed schema, typed int64/boolean/JSON and org isolation
+00:00 +3: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +4: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +5: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +6: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +7: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +8: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +9: test/unit/connection_test.dart: SQLite instance lock rejects another process
+00:00 +10: test/unit/parity_test.dart: data parity [sqlite] plugin chain is independent, forward-only and protects core DDL
+00:00 +11: test/unit/parity_test.dart: data parity [sqlite] plugin chain is independent, forward-only and protects core DDL
+00:00 +12: test/unit/parity_test.dart: data parity [sqlite] plugin chain is independent, forward-only and protects core DDL
+00:00 +13: test/unit/parity_test.dart: data parity [postgres] composed schema, typed int64/boolean/JSON and org isolation
+00:00 +14: test/unit/parity_test.dart: data parity [postgres] transaction rollback and deterministic Pagination
+00:01 +15: test/unit/parity_test.dart: data parity [postgres] constraints protect org references and append-only audit
+00:01 +16: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+00:02 +17: test/unit/parity_test.dart: data parity [postgres] plugin FK and overlapping namespaces fail before any DDL
+00:03 +18: test/unit/parity_test.dart: data parity [postgres] plugin references include columns from earlier revisions
+00:03 +19: test/unit/parity_test.dart: data parity [postgres] application PG profile opens deployed schema without DDL
+00:03 +20: test/unit/parity_test.dart: data parity [postgres] plugin chain is independent, forward-only and protects core DDL
+00:04 +21: All tests passed!
+axioma_data: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> SUCCESS

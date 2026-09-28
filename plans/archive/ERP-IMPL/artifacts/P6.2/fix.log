@@ -1,0 +1,21 @@
+Computing fixes in axioma_tax...
+Applying fixes...
+
+lib/axioma_tax.dart
+  combinators_ordering - 1 fix
+  directives_ordering - 1 fix
+
+lib/src/domain/calculate.dart
+  curly_braces_in_flow_control_structures - 8 fixes
+  unused_import - 1 fix
+
+lib/src/domain/model/ruleset.dart
+  directives_ordering - 1 fix
+
+lib/src/infrastructure/repositories/tax_calculation_repository.dart
+  curly_braces_in_flow_control_structures - 2 fixes
+
+test/unit/schedule_eval_test.dart
+  curly_braces_in_flow_control_structures - 1 fix
+
+15 fixes made in 5 files.

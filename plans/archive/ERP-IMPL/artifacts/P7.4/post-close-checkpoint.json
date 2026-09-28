@@ -1,0 +1,12 @@
+{
+  "schema_version": "owner-handoff-checkpoint/v1",
+  "item": "P7.4",
+  "ownerDecision": "D64",
+  "productCommit": "d69bc80c7089023da9a50f56d5b54f689f83b47f",
+  "evidence": "artifacts/P7.4/validation.json",
+  "continuation": "$ task:plan-design ERP-IMPL finish",
+  "createdAt": "2026-09-27T17:46:04.384899+00:00",
+  "externalGate": "AiResto M2.5 and physical ATOL acceptance remain pending",
+  "terminalResult": "closed-deviations",
+  "terminalTimestamp": "2026-09-27T17:48:00Z"
+}

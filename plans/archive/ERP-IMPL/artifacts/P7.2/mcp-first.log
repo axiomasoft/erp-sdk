@@ -1,0 +1,26 @@
+$ melos exec
+  └> dart test
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_mcp:
+00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: test/unit/host_registry_test.dart: missing schema/permission/tier execution and duplicates fail registration
+00:00 +2: test/unit/host_registry_test.dart: read audit precedes data release; deny and tenant changes cannot call owner
+00:00 +3: test/unit/host_registry_test.dart: schema rejects nested unknowns, trusted-actor injection and wrong types
+00:00 +4: test/unit/host_registry_test.dart: untrusted tool text cannot change permissions, tier or write scope
+00:00 +5: test/unit/host_registry_test.dart: read obligation failure and revocation during audit withhold data
+00:00 +6: test/unit/host_registry_test.dart: Tier1 is draft-only and dispatches exclusively through command bus
+00:00 +7: test/unit/host_registry_test.dart: ToolTier.operational binds signoff to principal/org/action/args/revision/expiry/policy
+00:00 +8: test/unit/host_registry_test.dart: ToolTier.standingPreAuth binds signoff to principal/org/action/args/revision/expiry/policy
+00:00 +9: test/unit/host_registry_test.dart: money execution is excluded at every tier
+00:00 +10: test/unit/host_registry_test.dart: cancellation during async audit cannot dispatch a later write
+00:00 +11: test/unit/host_registry_test.dart: revocation while a read is pending withholds returned rows
+00:00 +12: All tests passed!
+axioma_mcp: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test
+     └> SUCCESS

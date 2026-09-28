@@ -1,0 +1,65 @@
+{
+  "adapter_attestation": {
+    "canonical_command_sha256": "sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8",
+    "command_id": "task:plan-exec",
+    "package": "task",
+    "version": "0.24.3"
+  },
+  "commit_sha": "58ff22218a5cd8d43cb3b8c985ac1388898c8032",
+  "continuity": {
+    "evidence": [
+      "batch:1eea21c9bc3de1bf584f985835d3bd9698f607d97c7f4131383fcd711001b78a",
+      "loaded-inputs:reusable",
+      "cold-start-cost:1",
+      "lifecycle:scope-complete",
+      "checkpoint:plans/ERP-IMPL/artifacts/P5.1/validation.json"
+    ],
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:8beacbe08496e08d124081df4930da1a079c8959a6707a5a5eda44a34afb2a56",
+    "plan": "sha256:083d92b6965ca2acd03c0683fa2689e26298ac8ae8edb153e931af8451d75823",
+    "state": "sha256:5e3ac4cd29ba2106305998f9704e92ecd444a306751def53b237c5e88a40e6bb"
+  },
+  "journal": {
+    "command": "plan-exec",
+    "line": 116,
+    "result": "closed-green",
+    "run_id": "217648ac6b37c281adf165e5aebd4c91c66a1ce451c869648f88128fa243d89f",
+    "sha256": "sha256:f1555970db727bcba28a7aa664a379444f75c9a213d65e5f175fc14c80764d59"
+  },
+  "next_exact": "run-items: task:plan-run ERP-IMPL P5.2",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "D47: module_api schema отсутствует; loader использует явный fallback",
+    "remaining": "P5.2–P5.6 и последующий критический путь ERP-IMPL."
+  },
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P5.2\n\nP5.1 закрыт GREEN. Реализованы загрузка manifest, compat lanes, org-scoped\nactivation, deny-by-default permissions и owner-scoped contributions с rollback\nи retry cleanup. Product commit `58ff222`. Workspace analyze, 14 plugin tests,\nformat и dependency graph — PASS. Task pre_mutation/pre_final — allow.\n\nЗапрошенный scope P5.1 завершён. P5.2 — рекомендация отдельного вызова;\nон создаёт data/SQL boundary и разрешает OQ-5 до первого list-метода.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P5.2 |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | continue-root |\n| Суть | P5.2: data/SQL boundary, schema, tenancy и repositories. |\n\n```session-continuity-decision/v1\n{\"evidence\": [\"batch:1eea21c9bc3de1bf584f985835d3bd9698f607d97c7f4131383fcd711001b78a\", \"loaded-inputs:reusable\", \"cold-start-cost:1\", \"lifecycle:scope-complete\", \"checkpoint:plans/ERP-IMPL/artifacts/P5.1/validation.json\"], \"outcome\": \"continue-root\", \"reason\": \"authorized-scope-complete\", \"runnable\": true, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo: P5.2",
+    "command": null,
+    "context": "continue-root",
+    "continuity": {
+      "evidence": [
+        "batch:1eea21c9bc3de1bf584f985835d3bd9698f607d97c7f4131383fcd711001b78a",
+        "loaded-inputs:reusable",
+        "cold-start-cost:1",
+        "lifecycle:scope-complete",
+        "checkpoint:plans/ERP-IMPL/artifacts/P5.1/validation.json"
+      ],
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-sol",
+    "thinking": "high"
+  },
+  "schema_version": "terminal-delivery-receipt/v1",
+  "status": "🟢 Done",
+  "subject": "P5.1"
+}

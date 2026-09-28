@@ -1,0 +1,10 @@
+Computing fixes in axioma_data...
+Applying fixes...
+
+lib/axioma_data.dart
+  combinators_ordering - 1 fix
+
+lib/src/repositories/tax_calculations.dart
+  curly_braces_in_flow_control_structures - 2 fixes
+
+3 fixes made in 2 files.

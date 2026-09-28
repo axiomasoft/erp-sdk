@@ -1,0 +1,2184 @@
+
+<!DOCTYPE html>
+
+<html lang="en-US" xml:lang="en-US">
+<head>
+   <script src="/Scripts/jQuery/jquery-3.7.1.min.js?v1"></script>
+
+    <link rel="dns-prefetch" href="https://cdn-cookieyes.com">
+    <link rel="dns-prefetch" href="https://directory.cookieyes.com">
+    <link rel="dns-prefetch" href="https://log.cookieyes.com">
+
+        <!-- SENTRY SDK -->
+        <script src="https://cdn.syncfusion.com/scripts/common/sentry/master/main/console-captureV3.min.js" crossorigin="anonymous"></script>
+        <script>
+            let _sentrySent;
+            const _sentryEvents = ['mousemove', 'scroll', 'keydown', 'touchstart'];
+
+            const _sentryListener = () => {
+                if (_sentrySent) return;
+                _sentrySent = true;
+
+                const sdk = Object.assign(document.createElement('script'), { src: 'https://sentry.syncfusion.com/sdk', async: true, crossOrigin: 'anonymous' });
+
+                sdk.onload = () => {
+                    document.head.appendChild(Object.assign(document.createElement('script'), { src: 'https://cdn.syncfusion.com/scripts/common/sentry/master/main/bootstrapLayout-sentryV5.min.js', async: true }));
+                };
+
+                document.head.appendChild(sdk);
+                _sentryEvents.forEach(x => removeEventListener(x, _sentryListener));
+            };
+            _sentryEvents.forEach(x => addEventListener(x, _sentryListener, { once: true, passive: true }));
+        </script>
+
+    <!-- Consent Mode v2 Defaults - MUST be before CookieYes & GTM -->
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('consent', 'default', {
+            'ad_storage': 'denied',
+            'ad_user_data': 'denied',
+            'ad_personalization': 'denied',
+            'analytics_storage': 'denied',
+            'functionality_storage': 'denied',
+            'personalization_storage': 'denied',
+            'security_storage': 'granted',
+            'wait_for_update': 500
+        });
+    </script>
+    <!-- End Consent Mode v2 Defaults -->
+    <!-- Start cookieyes banner -->
+    <script id="cookieyes" type="text/javascript" src="https://cdn-cookieyes.com/client_data/a579e010cc45dfd587718a85/script.js"></script>
+    <script src="https://cdn.syncfusion.com/scripts/common/CookieYes/Master/CookieyesBanner-V3.min.js" defer></script>
+    <!-- End cookieyes banner -->
+        <!-- Extract _uid from HttpOnly cookie (server-side access only) -->
+        <!-- Initialize dataLayer BEFORE GTM loads -->
+        <script>
+            window.dataLayer = window.dataLayer || [];        
+            var visitorUID = '4431790618022594' || null;        
+            if (visitorUID) {
+                window.dataLayer.push({
+                    'event': 'visitor_data_ready',
+                    'visitor_uid': visitorUID,
+                });
+            }
+        </script>
+        <!-- Load GTM-P3WXFWCW immediately on page load -->
+        <script>
+            (function (w, d, s, l, i) {
+                w[l] = w[l] || []; w[l].push({
+                    'gtm.start':
+                        new Date().getTime(), event: 'gtm.js'
+                }); var f = d.getElementsByTagName(s)[0],
+                    j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                        'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+            })(window, document, 'script', 'dataLayer', 'GTM-P3WXFWCW');
+        </script>
+    <!-- Google Tag Manager -->
+        <!-- Load GTM-W8WD8WN on user interaction -->
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const events = ["mousemove", "scroll", "keydown", "touchstart"];
+                function loadGTM() {
+                    events.forEach(event => document.removeEventListener(event, loadGTM));
+                    (function (w, d, s, l, i) {
+                        w[l] = w[l] || []; w[l].push({
+                            'gtm.start':
+                                new Date().getTime(), event: 'gtm.js'
+                        }); var f = d.getElementsByTagName(s)[0],
+                            j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                                'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+                    })(window, document, 'script', 'dataLayer', 'GTM-W8WD8WN');
+                }
+                events.forEach(event => document.addEventListener(event, loadGTM, { once: true }));
+            });
+        </script>
+    <!-- End Google Tag Manager -->
+
+    <meta name="verify-v1" content="IL/CbLrfaZd8dG6yRBxpEcby0Eh9lDgM24Mm3DjkTpQ=" />
+    
+        <meta name="googlebot" content="follow, index" />
+        <meta name="ROBOTS" content="follow, index" />
+            <meta name="GOOGLE" content="POSITION, #1" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    
+    <meta name="description" content="1,600+ Free controls and frameworks for .NET (WinForms, WPF, UWP, Blazor, MVC, Core), Xamarin (iOS, Android) and HTML5/JavaScript platforms." />
+    <meta property="og:title" content="1,600+ Free controls and frameworks for desktop, web, and mobile apps." />
+    <meta property="og:description" content="1,600+ Free controls and frameworks for .NET (WinForms, WPF, UWP, Blazor, MVC, Core), Xamarin (iOS, Android) and HTML5/JavaScript platforms." />
+    <meta property="og:image" content="https://cdn.syncfusion.com/content/images/company-logos/Syncfusion_Logo_Image.png" />
+    <meta property="og:url" content="https://www.syncfusion.com/products/communitylicense" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Syncfusion.com" />
+
+
+    
+
+    
+    
+    
+
+            <link rel="canonical" href="https://www.syncfusion.com/products/communitylicense" />
+
+
+
+        <title>
+    1,600+ Free controls and frameworks for desktop, web, and mobile apps.
+</title>
+
+    <link rel="stylesheet" href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/Integrity/bootstrap3.7.1.min.css?v1">
+
+    
+
+    
+
+    
+    <link rel="stylesheet"
+          href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/BootstrapLayoutFont.min.css"
+          media="print"
+          onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet"
+              href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/BootstrapLayoutFont.min.css">
+    </noscript>
+
+    
+    
+    <link rel="preload" href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/BootstrapLayoutv176.min.css" as="style">
+    <link rel="stylesheet" href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/BootstrapLayoutv176.min.css" type="text/css">
+
+    
+    <link rel="preload" href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/DesktopTabBootstrapLayoutV6.min.css" as="style" media="all and (min-width: 767px)">
+    <link rel="stylesheet" href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/DesktopTabBootstrapLayoutV6.min.css" type="text/css" media="all and (min-width: 767px)">
+
+
+    <link rel="stylesheet" href="https://cdn.syncfusion.com/content/stylesheets/components/Stack1.3.7/socicon.css">
+    <link rel="stylesheet" href="https://cdn.syncfusion.com/content/stylesheets/components/Stack1.3.7/layoutfont_cdn.css?v1">
+
+    <link rel="preload" href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/fonts/glyphicons-halflings-regular.woff2" as="font" type="font/woff2" crossorigin>
+
+    
+    <script src="/Scripts/Syncfusion/Common/minify/avif-support.min.js?v1"></script>
+
+    
+    <link rel="stylesheet" href="https://cdn.syncfusion.com/15.1.0.33/js/web/flat-azure/ej.web.all.new.min.css">
+    <link href="https://cdn.syncfusion.com/content/stylesheets/components/Stack/flickity.min.css" rel="stylesheet" />
+    <link href="/bundles/styles/communitylicensecss?v=vI1cdBottfaXbBM8IIG9OLz0MceGOgg3ZnReVJqgO5U1" rel="stylesheet"/>
+
+
+    
+
+
+
+    <!-- Google Structred Data -->
+    <script type="application/ld+json">
+       {
+       "@context" : "https://schema.org",
+        "@type" : "Organization",
+        "@id": "https://www.syncfusion.com/#organization",
+        "name" : "Syncfusion",
+        "url" : "https://www.syncfusion.com/",
+        "sameAs": [
+                    "https://www.facebook.com/Syncfusion/",
+                    "https://x.com/Syncfusion",
+                    "https://www.instagram.com/syncfusionofficial/?hl=en",
+                    "https://in.linkedin.com/company/syncfusion",
+                    "https://www.youtube.com/user/syncfusioninc",
+                    "https://www.pinterest.com/syncfusionofficial/",
+                    "https://www.threads.net/@syncfusionofficial"
+                ],
+         "email": "support@syncfusion.com",
+         "logo": {
+                        "@type": "ImageObject",
+                        "@id": "https://www.syncfusion.com/#logo",
+                        "url": "https://cdn.syncfusion.com/content/images/company-logos/syncfusion_logo.svg",
+                        "contentUrl": "https://cdn.syncfusion.com/content/images/company-logos/syncfusion_logo.svg",
+                        "caption": "Syncfusion",
+                        "inLanguage": "en-US",
+                        "width": "324",
+                        "height": "315"
+                    }
+        }
+    </script>
+
+
+    <!-- End Facebook Pixel Code -->
+    <!-- Start Reddit Pixel Via Zarraz -->
+        <script defer>
+            setTimeout(function () {
+                if (typeof zaraz !== 'undefined') {
+                    zaraz.track('RedditPageView');
+                }
+            }, 3000);
+        </script>
+    <!-- End Reddit Pixel Via Zarraz -->
+
+
+</head>
+<body>
+    <!-- Google Tag Manager (noscript) -->
+            <!--Page Load-->
+                <noscript>
+                    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P3WXFWCW"
+                            height="0" width="0" style="display:none;visibility:hidden"></iframe>
+                </noscript>
+            <!--Interaction-->
+                <noscript>
+                    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W8WD8WN"
+                            height="0" width="0" style="display:none;visibility:hidden"></iframe>
+                </noscript>
+    <!-- End Google Tag Manager (noscript) -->
+
+    <div id="menu-wrapper">
+        <div class="container main-menu-section">
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 ">
+                    
+    
+
+<div id="menu-container">
+    <div class="syncfusion-logo">
+        <a class="sync-logo-img" title="Syncfusion" aria-label="Syncfusion logo SVG" href="https://www.syncfusion.com/"></a>
+    </div>
+    <div class="menu-with-search">
+        <div class="syncfusion-menu">
+            <nav class="navbar-inverse navbar-default">
+                <div class="navbar-header">
+                    <!-- Visible on screens up to 1260px using custom media query targeting -->
+                    <div class="mobile-header-actions">
+                        <ul id="utility-nav-mobile">
+                            <li class="menu-search-icon-mobile">
+                                <div data-notification-link="search-box">
+                                    <i class="syncfusionmenu-search-mobile search-icon search-icon-header"></i>
+                                    <span class="separator"></span>
+                                </div>
+                            </li>
+                            <li class="menu-signin-button-mobile">
+                                <div class="menu-signin">
+                                        <a href="/account/login?ReturnUrl=/products/communitylicense" rel="nofollow" class="login-button default-btn login-btn-menu">Sign In</a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1" aria-expanded="false" aria-controls="bs-example-navbar-collapse-1">
+                        <span class="sr-only">Toggle navigation</span>
+                        <span class="icon-bar"></span>
+                        <span class="icon-bar"></span>
+                        <span class="icon-bar"></span>
+                    </button>
+                </div>
+                <div class="collapse navbar-collapse syncfusion-menu-items" id="bs-example-navbar-collapse-1">
+                    <div class="product-nav-wrapper">
+                        <ul class="nav navbar-nav menu-list" id="product-nav">
+
+                                <!-- PRODUCTS placeholder -->
+                                <li id="product-placeholder" class="dropdown sub-menu-list products">
+                                    <button type="button" class="menu-item dropdown-toggle" data-text="PRODUCTS" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Products <span style="width: 14px; height: 13px" class="syncfusionlayout-down-arow"></span></button>
+                                    <div class="sub-menu-container dropdown-menu" data-placeholder="products">
+                                    </div>
+                                </li>
+                                <!-- AI-Tools placeholder -->
+                                <li id="ai-tools-placeholder" class="dropdown sub-menu-list ai-tools-menu">
+                                    <button type="button" class="menu-item dropdown-toggle" data-text="AITOOLS" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">AI Tools <span style="width: 14px; height: 13px" class="syncfusionlayout-down-arow"></span></button>
+                                    <div class="sub-menu-container dropdown-menu" data-placeholder="ai-tools">
+                                    </div>
+                                </li>
+                                <!-- Enterprises placeholder -->
+                                <li id="enterprise-placeholder" class="dropdown sub-menu-list enterprise">
+                                    <button type="button" class="menu-item dropdown-toggle" data-text="ENTERPRISE" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Enterprise <span style="width: 14px; height: 13px" class="syncfusionlayout-down-arow"></span></button>
+                                    <div class="sub-menu-container dropdown-menu" data-placeholder="enterprise">
+                                    </div>
+                                </li>
+                                <!-- RESOURCES placeholder -->
+                                <li id="resources-placeholder" class="support-menu dropdown sub-menu-list">
+                                    <button type="button" class="menu-item dropdown-toggle" data-toggle="dropdown" data-text="RESOURCES" aria-haspopup="true" aria-expanded="false">
+                                        Resources <span class="syncfusionlayout-down-arow"></span>
+                                    </button>
+                                    <div class="support-menu-container dropdown-menu" role="menu" data-placeholder="resources">
+                                        <div class="container menu-container">
+                                            <div class="learning-and-support-menu">
+                                                <div class="learning-and-support-items">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
+                                <!-- Static items -->
+                                <li class="sub-menu-list">
+                                    <a class="menu-item" href="https://www.syncfusion.com/sales/pricing" data-text="PRICING">Pricing</a>
+                                </li>
+                                <!-- COMPANY placeholder -->
+                                <li id="company-placeholder" class="company-menu dropdown sub-menu-list">
+                                    <button type="button" class="menu-item dropdown-toggle" data-toggle="dropdown" data-text="COMPANY" aria-haspopup="true" aria-expanded="false">
+                                        About Us <span class="syncfusionlayout-down-arow"></span>
+                                    </button>
+                                    <div class="company-menu-container dropdown-menu" role="menu" data-placeholder="company">
+                                        <div class="container menu-container">
+                                            <div class="company-menu">
+                                                <div class="company-menu-items">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
+                            <li class="sub-menu-list free-trail-button try-it-free-button responsive-free-trial">
+                                <span class="separator-responsive"></span>
+                                <a class="menu-item btn btn--primary" href="/downloads">
+                                    <span class="btn__text">Get a Free Trial</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <ul class="nav navbar-nav utility-nav" id="utility-nav">
+                        <li class="menu-search-icon">
+                            <div data-notification-link="search-box">
+                                <i class="syncfusionmenu-search search-icon search-icon-header"></i>
+                                <span class="separator"></span>
+                            </div>
+                        </li>
+                        <li class="menu-signin-button">
+                            <div class="menu-signin">
+
+                                    <a href="/account/login?ReturnUrl=/products/communitylicense" rel="nofollow" class="login-button default-btn login-btn-menu">Sign In</a>
+
+                            </div>
+                        </li>
+                        <li class="sub-menu-list free-trail-button try-it-free-button">
+                            <a class="menu-item btn btn--primary" href="/downloads">
+                                <span class="btn__text">Get a Free Trial</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+</nav>
+        </div>
+    </div>
+</div>
+
+                </div>
+                
+
+<div id="logout-section" class="profile-dropdown-wrapper">
+    <!-- Profile Dropdown Menu -->
+    <div class="profile-dropdown-menu dropdown-menu" role="menu">
+        <div class="profile-header">
+            <!-- Avatar in Dropdown -->
+            <div class="profile-avatar-large">
+                U
+            </div>
+
+            <!-- User Info -->
+            <div class="profile-info">
+                <div class="profile-name">User</div>
+                <div class="profile-email"></div>
+            </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="profile-divider"></div>
+
+        <!-- Menu Items -->
+        <div class="profile-menu-items">
+            <div class="profile-menu-item">
+                <a href="/account" class="profile-link">My Dashboard</a>
+            </div>
+
+            <!-- Divider before Sign Out -->
+            <div class="profile-divider"></div>
+
+            <div class="profile-menu-item signout-item">
+                <form id="signOutForm" action="/account/logoff" method="post" style="display: none;">
+                </form>
+                <a href="#" onclick="event.preventDefault(); document.getElementById('signOutForm').submit();" oncontextmenu="event.preventDefault();" class="profile-link signout-link">Sign Out</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+                <div id="search-container" class="row">
+
+<form action="/search" method="post"><input name="__RequestVerificationToken" type="hidden" value="1nGBSLXXnjAMWBhM8cbekw7nz5ZCnV0B8BxfBx-Jmjm4Mm21978gEE81-Dvkq4Y3qlBwZwJ49s6-1olTxcUCcV5-lZAHCzIDrcU0U3QpX-qNvgPvVgHj09zKC5cd_JMMLhlPPA2" />        <div class="col-lg-offset-3 col-lg-5 col-lg-col-md-offset-2 col-md-7 col-sm-offset-2 col-sm-6 col-xs-offset-0 col-xs-8 search">
+            <input type="text" placeholder="Search" id="search" class="content-medium" name="keyword" value="" aria-label="Search" />
+        </div>
+        <div class="col-md-1 col-sm-4 col-xs-4">
+            <button type="submit" class="btn btn--primary search-btn">Search</button>
+        </div>
+</form>    
+    <div>
+        <div class="search-details">
+            Find anything about our product, documentation, and more.
+        </div>
+        <hr />
+            <div id="search-popular-results"></div>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+
+    
+
+    
+
+    
+        <div id="banner-segment">
+            
+
+
+
+
+    <div id="community-license-banner">
+        <div class="container">
+            <div class="row">
+
+                <div class="col-lg-5 col-md-5 col-sm-12 col-xs-12">
+                        <img src="https://cdn.syncfusion.com/content/images/products/community-license/community-banner-image_final1.png?v=04072026162201" id="" class="banner-image" alt="syncfusion community license" />
+                </div>
+
+                <div class="col-lg-7 col-md-7 col-sm-12 col-xs-12 banner-content">
+                    <h1 class="heading bold">
+                        Get Our Entire <br /> Product Line For Free
+                    </h1>
+                        <p class="medium description">
+                            
+      No credit card required.
+	  
+                        </p>
+
+                        <ul class="banner-list-content">
+                                    <li class="medium">
+                                        1,600+ controls and frameworks
+                                    </li>
+                                    <li class="medium">
+                                        Support and updates included
+                                    </li>
+                        </ul>
+
+
+                            <a href="/downloads/communitylicense" class="btn btn-default link-btn">CLAIM FREE LICENSE</a>
+
+                        <p class="hover-dialog medium">
+      Who is eligible?
+    </p>
+
+                <div id="message-content" class="medium">
+                    Companies and individuals with less than $1 million USD in annual gross revenue, 5 or fewer developers, and 10 or fewer total employees.<br />
+                    Note: An entity or organization may not have ever received more than $3,000,000 USD in capital from an outside source, such as private equity or venture capital, in order to be eligible for the Community License.
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        </div>
+
+
+    <div id="feedbackButton" class="hide">
+        <img width="35" height="142" src="https://cdn.syncfusion.com/content/images/common/feedback-icon-v2.svg" data-backdrop="false" data-toggle="modal" data-target="#feedbacks-dialogue_wrapper" alt="Syncfusion Feedback" />
+    </div>
+    <div id="feedbacks-dialogue" class="hide"></div>
+    
+<div id="feedbacks-dialogue_wrapper" class="modal fade" data-easein="slideLeftIn" role="dialog">
+    <div class="modal-dialogs">
+
+        <!-- Modal content-->
+        <div class="modal-content">
+
+            <div id="feedbackcloseicon" data-dismiss="modal" data-easein="slideLeftIn" class="feedbackClose"></div>
+            <div class="modal-header">
+                <div id="feedback-title">Feedback & Questions</div>
+                <div id="feedbackDescription" class="content-extra-smalls"> Please share your comments and questions with us</div>
+            </div>
+            <form id="feedbackForm" method="post" action="Account/UpdateFeedbackForm" class="modal-body">
+                <input name="__RequestVerificationToken" type="hidden" value="YtcHacEsGX0zkziZr3x9NtEsHJX1lrS8sfPGDPOH3up1M5lySo7K75vIJcsabsI-QxdWiGj_1KFp7dWQL4ln9TWi0IT3k41TxXQgt2_BYfXw4iN17Yp01Z2y4emaK_IMZ0IHZQ2" />
+                <div class="feedback-fields">
+                    <label class="feedback-label content-extra-smalls">Name *</label>
+                    <div class=" content-extra-smalls">
+                        <input type="text" id="feedback-dialogue-name" class="form-control feedback-inputs" autofocus="autofocus" maxlength="50" />
+                        <span class="error-validation" id="name-error"></span>
+                    </div>
+                </div>
+                <div class="feedback-fields">
+                    <label class="feedback-label content-extra-smalls">Email *</label>
+                    <div class=" content-extra-smalls">
+                        <input type="text" id="feedback-dialogue-email" class="form-control feedback-inputs" maxlength="100" />
+                        <span class="error-validation" id="email-error"></span>
+                    </div>
+                </div>
+                <div class="feedback-fields">
+                    <label class="feedback-label content-extra-smalls">Company *</label>
+                    <div class=" content-extra-smalls">
+                        <input type="text" id="feedback-dialogue-company" class="form-control feedback-inputs" maxlength="50" />
+                        <span class="error-validation" id="company-error"></span>
+                    </div>
+                </div>
+                <div class="feedback-fields">
+                    <label class="feedback-label content-extra-smalls">Message *</label>
+                    <div class=" content-extra-smalls">
+                        <textarea id="feedback-message" class="form-control feedback-inputs" rows="5" name="message" maxlength="10000" cols="10"></textarea>
+                        <span class="error-validation" id="message-error"></span>
+                    </div>
+                </div>
+                <div id="notification"></div>
+                <div class="feedback-fields">
+                    <input type="checkbox" id="cancontact-feed" class="form-control feedback-inputs">
+                    <span class="content-extra-smalls" id="cancontact-text">I would like for an account to be created and to be contacted regarding this message. No further action will be taken. <a style="text-decoration:none;" href="/legal/privacy-policy/">Privacy policy</a>, and <a style="text-decoration:none;" href="/legal/cookie-policy/">Cookie Policy</a>.</span>
+                </div>
+                <div class="feedButton">
+                    <input type="button" id="submitButton" name="submit" value="SUBMIT" class="small-btn btn " />
+                </div>
+
+            </form>
+
+            <div class="thankyou-message hide">
+                
+                <div class="feedback-confirmation">Thank you for your feedback and comments. We will process this request shortly and get back to you if required. </div>
+                <div>
+                    <input type="button" name="close" value="Close" id="feedbackcloseNotification" class="feedbackClose small-btn btn" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+    <main>
+        
+<div id="static-menu" class="static-menu-navigation">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <ul>
+                            <li data-move-to="about">
+                                <div class="content-medium">
+                                    ABOUT
+                                </div>
+                                    <div class="fixed-arrow"></div>
+                                    <div id="firstNavArrow"></div>
+                            </li>
+                            <li data-move-to="components">
+                                <div class="content-medium">
+                                    COMPONENTS
+                                </div>
+                            </li>
+                            <li data-move-to="faq">
+                                <div class="content-medium">
+                                    FAQ
+                                </div>
+                            </li>
+
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="segment">
+            
+    <div id="about" class="syncfusionplus-segment content-left">
+        <div class="container">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 common-segment">
+                <div class="row ">
+                    <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12 image-section visible-xs visible-sm">
+                            <img width="540" height="318"  alt="Community License" src="//cdn.syncfusion.com/content/images/products/Images/communityLicense/community-license-image.png?v=04072026162201" class="img-responsive Community License" loading="lazy">
+                    </div>
+                    <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12 content-section">
+                                    <h2 class="bold heading-size">WHAT IS THE COMMUNITY LICENSE?</h2>
+                                    <p class="medium odbc-left-content-style">
+                                        
+        The Community License provides free access to all the Syncfusion<sup class="trademark-small">®</sup> products for individual developers and small businesses.
+      
+                                    </p>
+                                    <ul class="banner-list-content">
+                                    </ul>
+                                            </div>
+                    <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12 image-section hidden-xs hidden-sm">
+                                <img width="540" height="318" alt="Community License" src="//cdn.syncfusion.com/content/images/products/Images/communityLicense/community-license-image.png?v=04072026162201" class="img-responsive Community License" loading="lazy">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        </div>
+
+        <div class="segment">
+            
+
+    <section class="product-ecosystem-section" id="components">
+        <div class="container">
+            <div class="product-ecosystem-header">
+                    <h2 class="product-ecosystem-heading">
+    What&#39;s included?
+  </h2>
+                                    <p class="product-ecosystem-description">
+    The Community License includes free access to Syncfusion’s Essential Studio<sup>&reg;</sup> product suite, including its UI
+    Component Suite, Document Solution SDKs, and Standalone UI SDKs, for building modern web, mobile, desktop, and
+    document processing applications.
+  </p>
+            </div>
+
+            <div class="product-ecosystem-cards-container">
+                        <div class="product-ecosystem-card ui-component-sdk">
+                                <h3 class="card-heading">Standalone UI SDKs</h3>
+                                                            <ul class="card-links two-col">
+                                            <li class="card-link-item grid-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/grid-sdk.svg?v=04072026162201" alt="Grid SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/grid-sdk" class="card-link">
+                                                    <span>Grid SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item chart-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/charts-sdk.svg?v=04072026162201" alt="Chart SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/chart-sdk" class="card-link">
+                                                    <span>Chart SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item scheduler-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/scheduler-sdk.svg?v=04072026162201" alt="Scheduler SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/scheduler-sdk" class="card-link">
+                                                    <span>Scheduler SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item gantt-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/gantt-sdk.svg?v=04072026162201" alt="Gantt SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/gantt-sdk" class="card-link">
+                                                    <span>Gantt SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item rich-text-editor-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/rich-text-editor-sdk.svg?v=04072026162201" alt="Rich Text Editor SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/rich-text-editor-sdk" class="card-link">
+                                                    <span>Rich Text Editor SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item diagram-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/diagram-sdk.svg?v=04072026162201" alt="Diagram SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/diagram-sdk" class="card-link">
+                                                    <span>Diagram SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item file-manager-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/file-manager-sdk.svg?v=04072026162201" alt="File Manager SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/file-manager-sdk" class="card-link">
+                                                    <span>File Manager SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                </ul>
+                        </div>
+                        <div class="product-ecosystem-card document-solutions">
+                                <h3 class="card-heading">Document Solutions</h3>
+                                                            <ul class="card-links two-col">
+                                            <li class="card-link-item document-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/document-sdk.svg?v=04072026162201" alt="Document SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/document-sdk" class="card-link">
+                                                    <span>Document SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item pdf-viewer-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/pdf-viewer-sdk.svg?v=04072026162201" alt="PDF Viewer SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/pdf-viewer-sdk" class="card-link">
+                                                    <span>PDF Viewer SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item docx-editor-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/docx-editor-sdk.svg?v=04072026162201" alt="Docx Editor SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/docx-editor-sdk" class="card-link">
+                                                    <span>Docx Editor SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item spreadsheet-editor-sdk">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/spreadsheet-editor-sdk.svg?v=04072026162201" alt="Spreadsheet Editor SDK" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/spreadsheet-editor-sdk" class="card-link">
+                                                    <span>Spreadsheet Editor SDK</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                </ul>
+                        </div>
+                        <div class="product-ecosystem-card full-width ui-component-suite">
+                                <h3 class="card-heading">UI Component Suite</h3>
+                                                            <ul class="card-links suite-layout">
+                                            <li class="card-link-item blazor">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/blazor-components.svg?v=04072026162201" alt="Blazor" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/blazor-components" class="card-link">
+                                                    <span>Blazor</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item react">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/react.svg?v=04072026162201" alt="React" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/react-components" class="card-link">
+                                                    <span>React</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item angular">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/angular.svg?v=04072026162201" alt="Angular" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/angular-components" class="card-link">
+                                                    <span>Angular</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item javascript">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/essential-js2.svg?v=04072026162201" alt="JavaScript" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/javascript-ui-controls" class="card-link">
+                                                    <span>JavaScript</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item vue">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/vue.svg?v=04072026162201" alt="Vue" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/vue-components" class="card-link">
+                                                    <span>Vue</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item aspnet-core">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/aspnet-core.svg?v=04072026162201" alt="ASP.NET Core" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/aspnet-core-ui-controls" class="card-link">
+                                                    <span>ASP.NET Core</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item aspnet-mvc">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/aspnet-mvc.svg?v=04072026162201" alt="ASP.NET MVC" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/aspnet-mvc-ui-controls" class="card-link">
+                                                    <span>ASP.NET MVC</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item flutter">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/flutter.svg?v=04072026162201" alt="Flutter" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/flutter-widgets" class="card-link">
+                                                    <span>Flutter</span>
+                                                        <span class="cl-flutter-addon-wrap">
+                                                            <span class="cl-flutter-addon-badge">Add-On</span>
+                                                            <span class="cl-flutter-addon-tooltip" role="tooltip">Flutter is offered as an add-on benefit for UI Component Suite users.</span>
+                                                        </span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item net-maui">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/maui-controls.svg?v=04072026162201" alt=".NET MAUI" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/maui-controls" class="card-link">
+                                                    <span>.NET MAUI</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item uwp">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/uwp.svg?v=04072026162201" alt="UWP" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/uwp-ui-controls" class="card-link">
+                                                    <span>UWP</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item winforms">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/winforms.svg?v=04072026162201" alt="WinForms" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/winforms-ui-controls" class="card-link">
+                                                    <span>WinForms</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item wpf">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/wpf.svg?v=04072026162201" alt="WPF" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/wpf-controls" class="card-link">
+                                                    <span>WPF</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                            <li class="card-link-item winui">
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/winui-controls.svg?v=04072026162201" alt="WinUI" class="product-icon" loading="lazy" aria-hidden="true" />
+                                                <a href="/winui-controls" class="card-link">
+                                                    <span>WinUI</span>
+                                                    <img src="https://cdn.syncfusion.com/content/images/products/roadmap/up-right-arrow-icon-v1.svg" alt="Arrow icon" class="card-link-arrow" aria-hidden="true" />
+                                                </a>
+                                            </li>
+                                </ul>
+                        </div>
+            </div>
+        </div>
+    </section>
+
+        </div>
+
+
+
+
+
+    <div id="faq" class=segment>
+        <div class="container">
+
+                    <h2>Frequently Asked Questions</h2>
+            <div id="question-answers" class="row" itemscope itemtype="https://schema.org/FAQPage">
+                <meta itemprop="name" content="Products FAQ" />
+                <div class="col-lg-6 col-md-6 col-xs-12 col-sm-12">
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-1" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   Who is eligible?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-1" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			Companies and individuals with less than $1 million USD in annual gross revenue, 5 or fewer developers, and 10 or fewer total employees.<br />			Note: An entity or organization may not have ever received more than $3,000,000 USD in capital from an outside source, such as private equity or venture capital, in order to be eligible for the Community License.		</p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-3" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   How long are the licenses valid ?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-3" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			We offer the Community License to boost your startup to success. Once you're there, you'll need to upgrade to a more comprehensive paid license. The Community License continues until you or your company are ineligible.		</p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-5" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   We really like what you are doing. How can we help?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-5" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			We hope to add even more value to this program in the future, but we need your help in reaching more developers. We would appreciate any help spreading the message through <span class="community-license-social-share social-media" data-id="twitter-post">Twitter</span>, <span class="community-license-social-share social-media" data-id="facebook-post">Facebook</span>, <span class="community-license-social-share social-media" data-id="linkedin-post">LinkedIn</span>, email, or blogs.    </p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-7" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   Can the Community License be used for open source projects?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-7" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			The Community License can be used in open source projects, but we require that you first <a href="/products/community-contact-us">contact</a> us to register.		</p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-9" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   Why do you require a LinkedIn or Xing profile for the Community License?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-9" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			Community License is offered at no charge, and we need to verify your eligibility. LinkedIn and Xing are established sites that help us do that as well as save time.		</p>                                    </div>
+                                </div>
+                            </div>
+                </div>
+                <div class="col-lg-6 col-md-6 col-xs-12 col-sm-12">
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-2" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		  Can the products be used to build commercial applications?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-2" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>		   Yes.		</p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-4" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   Why are you doing this? What's the catch?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-4" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>      We loved what Microsoft did with Visual Studio Community Edition and decided to extend it to our products as well. There is no catch, but we would really appreciate it if you help spread the message through <span class="community-license-social-share social-media" data-id="twitter-post">Twitter</span>, <span class="community-license-social-share social-media" data-id="facebook-post">Facebook</span>, and <span class="community-license-social-share social-media" data-id="linkedin-post">LinkedIn</span>.    </p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-6" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   We are a consulting company that writes applications for other organizations. We qualify but can we deliver products to our customers?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-6" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			There are two scenarios to be considered.			<ul><li><p><strong>Your organization owns the intellectual property (IP)</strong></p><p>You deliver binaries to your customers, who have no claim on the IP itself. In this case, since you own the IP, redistribution to others is allowed under our standard redistribution grant. It is important that your customer has no claim on the IP. It is also important that the customer does not distribute or “white-label” the resulting application. They can only use it for internal purposes. If they distribute it, the second scenario applies.</p></li><li><p><strong>Your customer owns the IP or distributes the application built on your IP</strong></p><p>If your client qualifies for a Community License, Syncfusion will provide them with one complimentary commercial binary license. To verify eligibility and complete the license registration, you’ll need to share some details about your client with us. The only stipulation is that you provide us information on your customer in order for us to confirm their community license eligibility to register a license in their name. In the event your customer does internal development or moves development to another organization, they will need to buy actual commercial licenses by contacting us. As long as your company is the only one working on the application and you continue to meet the requirements for the community license, no further licenses need to be acquired. If you no longer meet the requirements, a Syncfusion account representative may reach out to discuss your paid licensing options.</p></li></ul></p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-8" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+		   Are governments and governmental organizations eligible for Community License?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-8" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			Any government-related organization (i.e., funded by tax dollars) is not eligible for Community License. Governmental agencies that are not taxpayer funded may be eligible to the community license after signing a master license agreement. <a href="https://www.syncfusion.com/company/contact-us">Contact us</a> to initiate the request and to review if you are eligible.		</p>                                    </div>
+                                </div>
+                            </div>
+                            <div class="faq-list" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+                                <h3>
+                                        <span data-target="#collapse-10" data-toggle="collapse" class="question-content desktop ">
+                                            <span class="tick-icon"></span>
+                                            <span class="faq-question" itemprop="name">
+                                                
+			What is the process to request the free Community License?
+		
+                                            </span>
+                                            <span class="permalink">
+                                                <svg class="tool-tip" width="18px" height="16px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                    <!-- Generator: Sketch 59.1 (86144) - https://sketch.com -->
+                                                    <g id="link" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                        <path d="M10.5848002,6.74053545 L10.9690399,7.15258208 C12.3175608,8.59869375 12.2384479,10.8641911 10.7923362,12.2127121 L8.33068479,14.5082392 C6.85654455,15.8828972 4.55958873,15.8218448 3.2004829,14.3643822 C1.84137707,12.9069197 1.94070093,10.6113003 3.41484117,9.23664232 L4.799664,7.94527414 C5.05655422,7.70572013 5.4590018,7.71977391 5.69855581,7.97666413 C5.93810982,8.23355436 5.92405604,8.63600193 5.66716581,8.87555594 L4.28234299,10.1669241 C3.31854461,11.0656806 3.25403309,12.5567009 4.1307647,13.4968804 C5.00749632,14.43706 6.4993846,14.4767139 7.46318298,13.5779574 L9.92483443,11.2824303 C10.8571657,10.4130173 10.908171,8.95241512 10.0387581,8.02008389 L9.65451838,7.60803726 C9.41496437,7.35114703 9.42901815,6.94869946 9.68590837,6.70914545 C9.9427986,6.46959144 10.3452462,6.48364522 10.5848002,6.74053545 Z M15.2941463,3.08685865 C16.6532522,4.54432121 16.5539283,6.83994057 15.0797881,8.21459858 L13.6949652,9.50596676 C13.438075,9.74552077 13.0356274,9.73146699 12.7960734,9.47457676 C12.5565194,9.21768654 12.5705732,8.81523896 12.8274634,8.57568495 L14.2122863,7.28431677 C15.1760846,6.38556025 15.2405961,4.89454001 14.3638645,3.95436046 C13.4871329,3.01418091 11.9952446,2.97452697 11.0314463,3.8732835 L8.5697948,6.16881062 C7.63746358,7.03822355 7.58645823,8.49882578 8.45587116,9.431157 L8.84011086,9.84320363 C9.07966487,10.1000939 9.06561109,10.5025414 8.80872086,10.7420954 C8.55183064,10.9816495 8.14938307,10.9675957 7.90982905,10.7107054 L7.52558935,10.2986588 C6.1770684,8.85254714 6.25618131,6.58704977 7.70229299,5.23852882 L10.1639444,2.9430017 C11.6380847,1.56834368 13.9350405,1.62939608 15.2941463,3.08685865 Z" id="Combined-Shape" fill="#929292" fill-rule="nonzero"></path>
+                                                    </g>
+                                                </svg>
+                                            </span>
+                                            <span class="faq-arrow-icon">
+                                                <span class="faq-collapse-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero" transform="translate(10.000000, 10.000000) scale(-1, -1) translate(-10.000000, -10.000000) "></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+
+                                                <span class="faq-expand-icon">
+                                                    <svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                                            <path d="M10,12.2928932 L4.35355339,6.64644661 C4.15829124,6.45118446 3.84170876,6.45118446 3.64644661,6.64644661 C3.45118446,6.84170876 3.45118446,7.15829124 3.64644661,7.35355339 L9.64644661,13.3535534 C9.84170876,13.5488155 10.1582912,13.5488155 10.3535534,13.3535534 L16.3535534,7.35355339 C16.5488155,7.15829124 16.5488155,6.84170876 16.3535534,6.64644661 C16.1582912,6.45118446 15.8417088,6.45118446 15.6464466,6.64644661 L10,12.2928932 Z" id="Path-Copy-18" fill="black" fill-rule="nonzero"></path>
+                                                        </g>
+                                                    </svg>
+                                                </span>
+                                            </span>
+                                        </span>
+                                </h3>
+                                <div id="collapse-10" class="collapse in" itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+                                    <div class="answer-content" itemprop="text">
+<p>			follow these steps to request a community license:			<ul><li>Click the  <a href="https://www.syncfusion.com/downloads/communitylicense">Claim Free License</a> link. You will be directed to the signup page.</li><li>Register for a Syncfusion account. You will be directed to the Community License request form after creating your account.</li><li>Enter your information. After submitting it, a ticket will be generated for validating your eligibility.</li><li>If you qualify, you will receive a free Community License after validation is finished.</li></ul></p>                                    </div>
+                                </div>
+                            </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            
+<div id="customer-slider">
+
+    <div id="trusted-by-section">
+
+        <h3 id="trusted-by-heading">Trusted by  41,000 of the world's leading companies</h3>
+
+        <div class="carousel hidden-sm hidden-xs" data-flickity='{ "prevNextButtons": false,"pageDots": false, "wrapAround": true, "adaptiveHeight": true, "pauseAutoPlayOnHover": false, "setGallerySize": false, "autoPlay": 5000, "friction": 0.6 }'>
+
+
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-1">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-2">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-3">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-4">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-5">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-6">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-7">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-8">
+
+                        </div>
+                    </div>
+                </div>
+
+
+        </div>
+
+        <div class="carousel tablet-view hidden-lg hidden-md hidden-xs" data-flickity='{ "prevNextButtons": false,"pageDots": false, "wrapAround": true, "adaptiveHeight": true, "pauseAutoPlayOnHover": false, "setGallerySize": false, "autoPlay": 5000, "friction": 0.6 }'>
+
+
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-1">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-2">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-3">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-4">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-5">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-6">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-7">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-8">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-9">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-10">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-11">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-12">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-13">
+
+                        </div>
+                    </div>
+                </div>
+
+
+        </div>
+
+        <div class="carousel mobile-view hidden-lg hidden-md hidden-sm" data-flickity='{ "prevNextButtons": false,"pageDots": false, "wrapAround": true, "adaptiveHeight": true, "pauseAutoPlayOnHover": false, "setGallerySize": false, "autoPlay": 5000, "friction": 0.6 }'>
+
+
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-1">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-2">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-3">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-4">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-5">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-6">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-7">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-8">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-9">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-10">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-11">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-12">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-13">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-14">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-15">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-16">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-17">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-18">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-19">
+
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-cell">
+                    <div class="carousel-section">
+                        <div class="content-desc-section row-20">
+
+                        </div>
+                    </div>
+                </div>
+
+
+        </div>
+    </div>
+</div>
+
+        </div>
+    </div>
+
+
+    
+
+<div id="awards" class="segment">
+    <div class="container segment">
+        <div class="row">
+                <h2 id="award-heading">Awards</h2>
+            <p id="award-desc" class="">
+                    <span id="award-desc-line-1">Greatness—it’s one thing to say you have it, but it means more when others recognize it.</span>
+                    <span>Syncfusion<sup class="trademark-small">®</sup> is proud to hold the following industry awards.</span>
+            </p>
+
+        <div class="all-awards text-center hidden-xs">
+            <img width="878" height="252" src="https://cdn.syncfusion.com/content/images/home-v1/awards/2026/recent-syncfusion-awards-v8.webp" alt="Syncfusion Awards" />
+        </div>
+                <div class="all-awards text-center hidden-lg hidden-md hidden-sm">
+                    <img width="345" height="553" src="https://cdn.syncfusion.com/content/images/home-v1/awards/2026/mobile-recent-syncfusion-awards-v7.webp" alt="Syncfusion Awards" loading="lazy" />
+                </div>
+        </div>
+    </div>
+</div>
+
+    
+<!-- Trigger the modal with a button -->
+<button type="button" class="btn btn-info btn-lg community-btn hide" data-toggle="modal" data-target="#myModal">Open Modal</button>
+
+<!-- Modal -->
+<div id="myModal" class="community-license-share-popup-modal modal fade" role="dialog" data-backdrop="true" tabindex="-1" aria-modal="true" aria-labelledby="myLargeModalLabel">
+    <div class="vertical-alignment-helper">
+        <div class="modal-dialog vertical-align-center" role="document">
+
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="close-icon" data-dismiss="modal" aria-label="Close"><img src="https://cdn.syncfusion.com/content/images/popup-close-icon.png" alt="close icon" /></div>
+                <div class="modal-body">
+                    <div class="modal-heading-section">
+                        <div class="modal-heading">Share your happiness and excitement with your friends and colleagues, so they can avail the same!!</div>
+                        <div>
+                            <table class="social-media-share-tab-section">
+                                <tr>
+                                    <td id="twitter-post" class="active-tab">
+                                        <span class="icon">
+                                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path fill-rule="evenodd" clip-rule="evenodd" d="M19 3.88665C18.3376 4.20636 17.626 4.42364 16.8784 4.52032C17.6409 4.02257 18.226 3.23384 18.5028 2.29386C17.7885 2.75523 16.9987 3.09026 16.158 3.27021C15.4842 2.48913 14.5239 2 13.4609 2C11.4219 2 9.76851 3.80242 9.76851 6.02313C9.76851 6.33901 9.80101 6.64627 9.86515 6.94013C6.79472 6.77262 4.07482 5.17122 2.25277 2.73609C1.93475 3.33051 1.75201 4.02257 1.75201 4.75962C1.75201 6.15523 2.40475 7.38715 3.39485 8.10888C2.79042 8.08782 2.22026 7.90691 1.72302 7.60444C1.72214 7.62166 1.72214 7.63889 1.72214 7.65612C1.72214 9.60595 2.996 11.2313 4.68539 11.6008C4.37615 11.6927 4.04846 11.7424 3.71287 11.7424C3.47391 11.7424 3.24198 11.7175 3.01796 11.6706C3.48709 13.2682 4.85143 14.4322 6.46703 14.4647C5.20284 15.5435 3.61096 16.1867 1.88028 16.1867C1.58246 16.1867 1.28815 16.1685 1 16.1312C2.63317 17.2722 4.5747 17.9394 6.66031 17.9394C13.453 17.9394 17.1674 11.8075 17.1674 6.49025C17.1674 6.31604 17.1639 6.14183 17.1569 5.96953C17.879 5.40191 18.5054 4.69357 19 3.88665" fill="#7D8DA3" />
+                                            </svg>
+                                        </span>Twitter
+                                    </td>
+                                    <td id="facebook-post">
+                                        <span class="icon">
+                                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M10 1C5.02975 1 1 5.02975 1 10C1 14.512 4.324 18.238 8.6545 18.889V12.385H6.42775V10.0195H8.6545V8.44525C8.6545 5.839 9.92425 4.69525 12.0903 4.69525C13.1275 4.69525 13.6765 4.7725 13.936 4.807V6.87175H12.4585C11.539 6.87175 11.218 7.744 11.218 8.7265V10.0195H13.9127L13.5475 12.385H11.218V18.9078C15.6108 18.3123 19 14.5562 19 10C19 5.02975 14.9702 1 10 1Z" fill="#7D8DA3" />
+                                            </svg>
+                                        </span>Facebook
+                                    </td>
+                                    <td id="linkedin-post">
+                                        <span class="icon">
+                                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path fill-rule="evenodd" clip-rule="evenodd" d="M1.21973 19H4.92523V6.85474H1.21973V19ZM3.0977 1C1.82952 1 1 1.90666 1 3.09724C1 4.26417 1.8052 5.19733 3.04819 5.19733H3.07251C4.36587 5.19733 5.16847 4.26417 5.16847 3.09724C5.14415 1.90666 4.36587 1 3.0977 1V1ZM18.2883 12.0351V18.9997H14.5819V12.5016C14.5819 10.87 14.0469 9.75517 12.7048 9.75517C11.6808 9.75517 11.0727 10.5057 10.8043 11.2325C10.7062 11.4918 10.6818 11.8524 10.6818 12.2168V18.9997H6.97461C6.97461 18.9997 7.02412 7.9939 6.97461 6.85442H10.6818V8.57499C10.674 8.58919 10.6636 8.60244 10.6575 8.61474H10.6818V8.57499C11.1735 7.74972 12.0525 6.5686 14.0217 6.5686C16.4599 6.5686 18.2883 8.30432 18.2883 12.0351V12.0351Z" fill="#7D8DA3" />
+                                            </svg>
+                                        </span>LinkedIn
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="messages-section">
+                        
+                        <div class="message-content active-message twitter-post facebook-post remove-margin-top">
+                            I just got Syncfusion<sup class='syncfusion-reg-trademark-symbol'>®</sup> complete UI component suite for free. Get yours too  <a href="https://bit.ly/16Mt98R">https://bit.ly/16Mt98R</a>. #syncfusioncommunitylicense
+                        </div>
+                        <div class="message-content twitter-post facebook-post">
+                            Just started to play with free Syncfusion<sup class='syncfusion-reg-trademark-symbol'>®</sup> Blazor components. Looks stunning! Thanks &#64;Syncfusion for supporting us. Get yours too <a href="https://bit.ly/16Mt98R">https://bit.ly/16Mt98R</a>. &nbsp;#syncfusioncommunitylicense #blazor
+                        </div>
+                        <div class="message-content twitter-post facebook-post">
+                            Just started to play with free Syncfusion<sup class='syncfusion-reg-trademark-symbol'>®</sup> Flutter Widgets. Looks great so far! Thanks &#64;Syncfusion for supporting us. Get yours too <a href="https://bit.ly/16Mt98R">https://bit.ly/16Mt98R</a>. &nbsp;#syncfusioncommunitylicense #flutter
+                        </div>
+                        <div class="message-content twitter-post facebook-post">
+                            &#64;Syncfusion Good for you! As an Indie dev, I appreciate this gesture. Thank you for offering UI components for free! Get yours too <a href="https://bit.ly/16Mt98R">https://bit.ly/16Mt98R</a>. &nbsp;#syncfusioncommunitylicense
+                        </div>
+                        <div class="message-content twitter-post facebook-post">
+                            &#64;Syncfusion A great gesture, supporting startup companies like us. Thank you for offering UI components for free! Get yours too <a href="https://bit.ly/16Mt98R">https://bit.ly/16Mt98R</a>. &nbsp;#syncfusioncommunitylicense
+                        </div>
+                        <div class="message-content twitter-post facebook-post">
+                            Needed a complex data grid for a new #Blazor project and I just got Syncfusion<sup class='syncfusion-reg-trademark-symbol'>®</sup> complete developer toolkit for free and had it working in minutes. Thanks &#64;Syncfusion &nbsp;#syncfusioncommunitylicense. Get yours too <a href="https://bit.ly/16Mt98R">https://bit.ly/16Mt98R</a>.
+                        </div>
+                        <div class="message-content linkedin-post">
+                            1,600+ Free controls and frameworks for desktop, web, and mobile apps. <a href="https://www.syncfusion.com/products/communitylicense">https://www.syncfusion.com/products/communitylicense</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <a href="https://twitter.com/intent/tweet?text=I+just+got+Syncfusion's+complete+UI+component+suite+worth+$2,495+for+free.+Get+yours+too+https://bit.ly/16Mt98R. ++%23syncfusioncommunitylicense" class="share-post" target="_blank">SHARE</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    </main>
+
+    
+
+    
+
+    <div id="footer-warpper" class="segment">
+        <div class="container">
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 hidden-xs content-list products-footer-section">
+							    <div class=" content-medium">EXPLORE OUR PRODUCTS</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/ui-component-suite" aria-label="UI Component Suite"> UI Component Suite</a></li>
+									    <li class="content-small"><a href="/grid-sdk" aria-label="Grid SDK"> Grid SDK</a></li>
+									    <li class="content-small"><a href="/chart-sdk" aria-label="Chart SDK"> Chart SDK</a></li>
+									    <li class="content-small"><a href="/scheduler-sdk" aria-label="Scheduler SDK"> Scheduler SDK</a></li>
+									    <li class="content-small"><a href="/gantt-sdk" aria-label="Gantt SDK"> Gantt SDK</a></li>
+									    <li class="content-small"><a href="/rich-text-editor-sdk" aria-label="Rich Text Editor SDK"> Rich Text Editor SDK</a></li>
+									    <li class="content-small"><a href="/diagram-sdk" aria-label="Diagram SDK"> Diagram SDK</a></li>
+									    <li class="content-small"><a href="/file-manager-sdk" aria-label="File Manager SDK"> File Manager SDK</a></li>
+									    <li class="content-small"><a href="/document-sdk" aria-label="Document SDK"> Document SDK</a></li>
+									    <li class="content-small"><a href="/pdf-viewer-sdk" aria-label="PDF Viewer SDK"> PDF Viewer SDK</a></li>
+									    <li class="content-small"><a href="/docx-editor-sdk" aria-label="DOCX Editor SDK"> DOCX Editor SDK</a></li>
+									    <li class="content-small"><a href="/spreadsheet-editor-sdk" aria-label="Spreadsheet Editor SDK"> Spreadsheet Editor SDK</a></li>
+									    <li class="content-small"><a href="/code-studio/" aria-label="Code Studio"> Code Studio</a></li>
+									    <li class="content-small"><a href="https://www.boldbi.com/" aria-label="Analytics Platform">Analytics Platform</a></li>
+									    <li class="content-small"><a href="https://www.boldreports.com" aria-label="Reporting Platform">Reporting Platform</a></li>
+									    <li class="content-small"><a href="https://boldsign.com/?utm_source=syncfusionnavfooter&utm_medium=referral&utm_campaign=boldsign" aria-label="eSignature Software and API">eSignature Software and API</a></li>
+									    <li class="content-small"><a href="https://www.bolddesk.com/?utm_source=syncfusionnavfooter&utm_medium=referral&utm_campaign=bolddesk" aria-label="Customer Service Software">Customer Service Software</a></li>
+									    <li class="content-small"><a href="https://www.bolddesk.com/knowledge-base-software?utm_source=syncfusionnavfooter&utm_medium=referral&utm_campaign=knowledgebase_bolddesk" aria-label="Knowledge Base Software">Knowledge Base Software</a></li>
+						    </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 hidden-xs content-list resources-footer-section">
+							    <div class=" content-medium">GET PRODUCTS</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/downloads" aria-label="Free Trial">Free Trial</a></li>
+									    <li class="content-small"><a href="/sales/pricing" aria-label="Pricing">Pricing</a></li>
+						    </ul>
+							    <div class=" content-medium">FREE TOOLS</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-pdf-tools/unlock-pdf" aria-label="Unlock PDF">Unlock PDF</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-pdf-tools/merge-pdf/" aria-label="Merge PDF">Merge PDF</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-pdf-tools/compress-pdf" aria-label="Compress PDF">Compress PDF</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-pdf-tools/xps-to-pdf" aria-label="XPS to PDF">XPS to PDF</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-pdf-tools/organize-pdf" aria-label="Organize PDF">Organize PDF</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-tools/online-floor-planner/" aria-label="Floor Planner">Floor Planner</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-tools/online-docx-editor/" aria-label="DOCX Editor">DOCX Editor</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-tools/online-excel-editor/" aria-label="Excel Editor">Excel Editor</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-tools/online-markdown-to-html-converter/" aria-label="Markdown to HTML Converter">Markdown to HTML Converter</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/free-tools/" aria-label="More Free Tools">
+						More Free Tools  ❯
+					</a></li>
+						    </ul>
+							    <div class=" content-medium">UI Kits</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="https://www.syncfusion.com/essential-maui-ui-kit" aria-label=".NET MAUI UI Kit">.NET MAUI UI Kit</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/essential-react-ui-kit" aria-label="React UI Kit">React UI Kit</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/essential-blazor-ui-kit" aria-label="Blazor UI Kit">Blazor UI Kit</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/essential-angular-ui-kit" aria-label="Angular UI Kit">Angular UI Kit</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/pages/figma-ui-kits/" aria-label="Web Figma UI Kit">Web Figma UI Kit</a></li>
+						    </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 hidden-xs content-list learning-support-footer">
+							    <div class=" content-medium">SUPPORT</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/forums" aria-label="Community Forum">Community Forum</a></li>
+									    <li class="content-small"><a href="https://support.syncfusion.com/kb" aria-label="Knowledge Base">Knowledge Base</a></li>
+									    <li class="content-small"><a href="https://support.syncfusion.com/create" aria-label="Contact Support">Contact Support</a></li>
+									    <li class="content-small"><a href="/feedback" target="_blank" aria-label="Features and Bugs">Features & Bugs</a></li>
+									    <li class="content-small"><a href="https://s3.amazonaws.com/files2.syncfusion.com/web/support/sla/34.2/syncfusion_software_support_sla.pdf" aria-label="SLA">SLA</a></li>
+									    <li class="content-small"><a href="/support/product-lifecycle/estudio" aria-label="Product Life Cycle">Product Life Cycle</a></li>
+						    </ul>
+							    <div class=" content-medium">RESOURCES</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/succinctly-free-ebooks" aria-label="Ebooks">Ebooks</a></li>
+									    <li class="content-small"><a href="/resources/techportal/whitepapers" aria-label="White Papers">White Papers</a></li>
+									    <li class="content-small"><a href="/case-studies/" aria-label="Case Studies">Case Studies</a></li>
+									    <li class="content-small"><a href="/faq/" aria-label="Technical FAQ">Technical FAQ</a></li>
+									    <li class="content-small"><a href="/code-examples" aria-label="Code Examples">Code Examples</a></li>
+									    <li class="content-small"><a href="/pages/accessibility/" aria-label="Accessibility">Accessibility</a></li>
+									    <li class="content-small"><a href="/web-stories/" aria-label="Web Stories">Web Stories</a></li>
+									    <li class="content-small"><a href="/webinars/" aria-label="Webinars">Webinars</a></li>
+									    <li class="content-small"><a href="/resource-center/" aria-label="Resource Center">Resource Center</a></li>
+						    </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 hidden-xs content-list alternatives-section">
+							    <div class=" content-medium">WHY WE STAND OUT</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/pages/blazor-competitive-upgrade/" aria-label="Blazor Competitive Upgrade">Blazor Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/angular-competitive-upgrade/" aria-label="Angular Competitive Upgrade">Angular Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/javascript-competitive-upgrade/" aria-label="JavaScript Competitive Upgrade">JavaScript Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/react-competitive-upgrade/" aria-label="React Competitive Upgrade">React Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/vue-competitive-upgrade/" aria-label="Vue Competitive Upgrade">Vue Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/maui-competitive-upgrade/" aria-label=".NET MAUI Competitive Upgrade">.NET MAUI Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/winforms-competitive-upgrade/" aria-label="WinForms Competitive Upgrade">WinForms Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/wpf-competitive-upgrade/" aria-label="WPF Competitive Upgrade">WPF Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/pdf-library-competitive-upgrade/" aria-label="PDF Competitive Upgrade">PDF Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/word-library-competitive-upgrade/" aria-label="Word Competitive Upgrade">Word Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/excel-library-competitive-upgrade/" aria-label="Excel Competitive Upgrade">Excel Competitive Upgrade</a></li>
+									    <li class="content-small"><a href="/pages/powerpoint-library-competitive-upgrade/" aria-label="PPT Competitive Upgrade">PPT Competitive Upgrade</a></li>
+						    </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 hidden-xs content-list company-footer-section">
+							    <div class=" content-medium">COMPANY</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/company/about-us" aria-label="About Us">About Us</a></li>
+									    <li class="content-small"><a href="https://www.syncfusion.com/people-of-syncfusion/" aria-label="People of Syncfusion">People of Syncfusion</a></li>
+									    <li class="content-small"><a href="/company/about-us/customerlist" aria-label="Customers">Customers</a></li>
+									    <li class="content-small"><a rel="noopener" href="https://www.syncfusion.com/blogs/" aria-label="Blog">Blog</a></li>
+									    <li class="content-small"><a href="/company/news-press-release" aria-label="News and Events">News & Events</a></li>
+									    <li class="content-small"><a href="/careers/" aria-label="Careers">Careers</a></li>
+									    <li class="content-small"><a href="/careers/internship/" aria-label="Internship">Internship</a></li>
+									    <li class="content-small"><a href="/company/partners" aria-label="Partners">Partners</a></li>
+						    </ul>
+							    <div class=" content-medium">LEARNING</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small"><a href="/demos" aria-label="Demos">Demos</a></li>
+									    <li class="content-small"><a rel="noopener" href="https://help.syncfusion.com/" target="_blank" aria-label="Documentation">Documentation</a></li>
+									    <li class="content-small"><a rel="noopener" href="https://www.syncfusion.com/blogs/" aria-label="Blog">Blog</a></li>
+									    <li class="content-small"><a href="/tutorial-videos" aria-label="Tutorial Videos">Tutorial Videos</a></li>
+									    <li class="content-small"><a href="/self-service-demo/" aria-label="Video Guides">Video Guides</a></li>
+									    <li class="content-small"><a href="https://showcase.syncfusion.com" aria-label="Showcase Apps">Showcase Apps</a></li>
+									    <li class="content-small"><a href="/products/whatsnew" aria-label="What's New">What's New</a></li>
+									    <li class="content-small"><a href="/products/roadmap" aria-label="Roadmap">Roadmap</a></li>
+									    <li class="content-small"><a href="/products/release-history" aria-label="Release History">Release History</a></li>
+						    </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 hidden-xs content-list contact-footer-section">
+							    <div class=" content-medium">CONTACT US</div>
+						    <ul class="list-unstyled">
+									    <li class="content-small">Fax: +1 919.573.0306</li>
+									    <li class="content-small">US: +1 919.481.1974</li>
+									    <li class="content-small">UK: +44 20 7084 6215</li>
+									    <li class="content-small">Toll Free (USA):</li>
+									    <li class="content-small">1-888-9DOTNET</li>
+									    <li class="content-small"><a href="/cdn-cgi/l/email-protection#f083919c9583b083899e93968583999f9ede939f9d" class="contact-mail" aria-label="sales@syncfusion.com"><span class="__cf_email__" data-cfemail="fd8e9c91988ebd8e84939e9b888e949293d39e9290">[email&#160;protected]</span></a></li>
+									    <li class="content-small"><a href="https://wa.me/19842173455" target="_blank" rel="noopener" class="whatsapp-link" aria-label="WhatsApp"><img width="141" height="48" src="https://cdn.syncfusion.com/content/images/footer-icons/WhatsApp.webp" alt="WhatsApp" class="whatsapp-img" loading="lazy" /></a></li>
+									    <li class="content-small"><div class="enterprise-security"><item class="enterprise-title">ENTERPRISE SECURITY</item><item class="enterprise-logos"><img width="56" height="56" src="https://cdn.syncfusion.com/content/images/footer-icons/GDPR_Logo.png" alt="GDPR" class="enterprise-logo" loading="lazy" /><img width="56" height="56" src="https://cdn.syncfusion.com/content/images/footer-icons/AICPA_Logo.png" alt="AICPA SOC" class="enterprise-logo" loading="lazy" /></item></div></li>
+						    </ul>
+                    </div>
+        </div>
+    </div>
+
+<div id="footer-bottom">
+    <div class="container">
+        <div class="row">
+            
+            <div class="col-sm-9 hidden-xs content-small ">
+                <div class="footer-syncfusion-logo">
+                    <a title="Syncfusion" aria-label="Syncfusion logo" href="/">
+                        <img src="https://cdn.syncfusion.com/content/images/Contact-us/primary_logo.svg" alt="syncfusion-logo" class="sync-logo-img" loading="lazy" >
+                    </a>
+                </div>
+                <div class="link policystyle">
+                    <a class="social-link" href="/legal/privacy-policy/">Privacy Policy</a>
+                    <a class="social-link" href="/legal/cookie-policy/">Cookie Policy</a>
+                    <a class="social-link" href="/legal/website-terms-of-use/">Website Terms of Use</a>
+                    <a class="social-link" href="/legal/security-policy/">Security Policy</a>
+                    <a class="social-link" href="/legal/responsible-disclosure/">Responsible Disclosure</a>
+                    <a class="social-link" href="/legal/ethics-policy/">Ethics Policy</a>
+                </div>
+
+                <div id="copyright-desktop">
+                    <a class="copyright-link" href="/copyright">Copyright © 2001 - 2026 Syncfusion<sup class="trademark">&reg;</sup>, Inc. All Rights Reserved. || Trademarks</a>
+                </div>
+            </div>
+            <div class="col-sm-3 hidden-xs footer-icons-section">
+                    <ul class="footer-icon-desktop">
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_facebook_desktop" target="_blank" href="https://www.facebook.com/Syncfusion">
+                                <img width="32" height="32" alt="facebook-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/facebook-icon.svg" loading="lazy" />
+                            </a>
+                            <p class="social-icon-count">39K+</p>
+                        </li>
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_twitter_desktop" target="_blank" href="https://x.com/Syncfusion">
+                                <img width="32" height="32" alt="twitter-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/twitter-icon.svg" loading="lazy" />
+                            </a>
+                            <p class="social-icon-count">12K+</p>
+                        </li>
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_linkedin_desktop" target="_blank" href="https://www.linkedin.com/company/syncfusion?trk=top_nav_home">
+                                <img width="32" height="32" alt="linkedin-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/linkedin-icon.svg" loading="lazy" />
+                            </a>
+                            <p class="social-icon-count">15K+</p>
+                        </li>
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_youtube_desktop" target="_blank" href="https://www.youtube.com/SyncfusionInc?sub_confirmation=1">
+                                <img width="32" height="32" alt="youtube-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/youtube-icon.svg" loading="lazy" />
+                            </a>
+                            <p class="social-icon-count">27K+</p>
+                        </li>
+                    </ul>
+					<ul class="footer-icon-desktop">
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_pinterest_desktop" target="_blank" href="https://www.pinterest.com/syncfusionofficial/">
+                                <img width="32" height="32" alt="pinterest-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/pinterest-icon.svg" loading="lazy" />
+                            </a>
+                        </li>
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_instagram_desktop" target="_blank" href="https://www.instagram.com/syncfusionofficial/">
+                                <img width="32" height="32" alt="instagram-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/instagram-icon.svg" loading="lazy" />
+                            </a>
+                        </li>
+
+                        <li>
+                            <a rel="nofollow" class="social-icon" id="footer_icon_threads_desktop" target="_blank" href="https://www.threads.net/syncfusionofficial">
+                                <img width="32" height="32" alt="threads-icon-desktop" src="https://cdn.syncfusion.com/content/images/footer-icons/threads-icon.svg" loading="lazy" />
+                            </a>
+                        </li>
+                    </ul>
+            </div>
+
+            
+            <div class="visible-xs mobile-footer text-center">
+                <div class="mobile-footer-header"> <b>CONTACT US</b></div>
+                <ul class="footer-contact-fax">
+                    <li class="list-content">Fax: +1 919.573.0306</li>
+                    <li class="list-content">US: +1 919.481.1974</li>
+                    <li class="list-content">UK: +44 20 7084 6215</li>
+                </ul>
+	            <ul class="footer-contact-fax">
+	                <li class="list-content toll-free">Toll Free (USA):</li>
+	                <li class="list-content">1-888-9DOTNET</li>
+	            </ul>
+                <ul class="footer-contact-mail">
+                    <li class="list-content"><a href="/cdn-cgi/l/email-protection#c3b0a2afa6b083b0baada0a5b6b0aaacadeda0acae"><span class="__cf_email__" data-cfemail="7201131e170132010b1c111407011b1d1c5c111d1f">[email&#160;protected]</span></a></li>
+                </ul>
+                <ul class="footer-contact-whatsApp">
+                    <li class="list-content">
+                        <a href="https://wa.me/19842173455" target="_blank" rel="noopener" class="whatsapp-link">
+                            <img width="141" height="48" src="https://cdn.syncfusion.com/content/images/footer-icons/WhatsApp.webp" alt="WhatsApp" class="whatsapp-img" loading="lazy" />
+                        </a>
+                    </li>
+                </ul>
+                <!-- Enterprise Security section (mobile) -->
+                 <ul class="enterprise-security text-center">
+                     <li class="content-medium enterprise-title">ENTERPRISE SECURITY</li>
+                     <li class="enterprise-logos">
+                         <img width="56" height="56" src="https://cdn.syncfusion.com/content/images/footer-icons/GDPR_Logo.png" alt="GDPR" class="enterprise-logo" loading="lazy" />
+                         <img width="56" height="56" src="https://cdn.syncfusion.com/content/images/footer-icons/AICPA_Logo.png" alt="AICPA SOC" class="enterprise-logo" loading="lazy" />
+                     </li>
+                 </ul>
+                <ul class="footer-icon">
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_facebook" target="_blank" href="https://www.facebook.com/Syncfusion">
+                            <img width="32" height="32" alt="facebook-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/facebook-icon.svg" loading="lazy" />
+                        </a>
+                        <p class="social-icon-count">39K+</p>
+                    </li>
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_twitter" target="_blank" href="https://x.com/Syncfusion">
+                            <img width="32" height="32" alt="twitter-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/twitter-icon.svg" loading="lazy" />
+                        </a>
+                        <p class="social-icon-count">12K+</p>
+                    </li>
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_linkedin" target="_blank" href="https://www.linkedin.com/company/syncfusion?trk=top_nav_home">
+                            <img width="32" height="32" alt="linkedin-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/linkedin-icon.svg" loading="lazy" />
+                        </a>
+                        <p class="social-icon-count">15K+</p>
+                    </li>
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_youtube" target="_blank" href="https://www.youtube.com/SyncfusionInc?sub_confirmation=1">
+                            <img width="32" height="32" alt="youtube-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/youtube-icon.svg" loading="lazy" />
+                        </a>
+                        <p class="social-icon-count">27K+</p>
+                    </li>
+                </ul>
+				<ul class="footer-icon">
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_pinterest" target="_blank" href="https://www.pinterest.com/syncfusionofficial/">
+                            <img width="32" height="32" alt="pinterest-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/pinterest-icon.svg" loading="lazy" />
+                        </a>
+                    </li>
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_instagram" target="_blank" href="https://www.instagram.com/syncfusionofficial/">
+                            <img width="32" height="32" alt="instagram-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/instagram-icon.svg" loading="lazy" />
+                        </a>
+                    </li>
+
+                    <li>
+                        <a rel="nofollow" class="social-icon" id="footer_icon_threads" target="_blank" href="https://www.threads.net/syncfusionofficial">
+                            <img width="32" height="32" alt="threads-icon" src="https://cdn.syncfusion.com/content/images/footer-icons/threads-icon.svg" loading="lazy" />
+                        </a>
+                    </li>
+                </ul>
+                <div class="footer-syncfusion-logo">
+                    <a title="Syncfusion" aria-label="Syncfusion logo" href="/">
+                        <img src="https://cdn.syncfusion.com/content/images/Contact-us/primary_logo.svg" alt="syncfusion-logo" class="sync-logo-img" loading="lazy">
+                    </a>
+                </div>
+                <div class="copyright">
+                    <div class="link policystyle">
+                        <a class="social-link" href="/legal/privacy-policy/">Privacy Policy</a>
+                        <a class="social-link" href="/legal/cookie-policy/">Cookie Policy</a>
+                        <a class="social-link" href="/legal/website-terms-of-use/">Website Terms of Use</a><br/>
+                        <a class="social-link" href="/legal/security-policy/">Security Policy</a>
+                        <a class="social-link" href="/legal/responsible-disclosure/">Responsible Disclosure</a>
+                        <a class="social-link" href="/legal/ethics-policy/">Ethics Policy</a>
+                    </div>
+
+                    <div id="copyright-link">
+                        <a class="social-link" href="/copyright">Copyright © 2001 - 2026 Syncfusion<sup class="trademark">&reg;</sup>, Inc. All Rights Reserved. || Trademarks</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+    
+    <link rel="stylesheet"
+          href="https://cdn.syncfusion.com/content/images/common/menu/master/icons/menufontV4.css"
+          media="print"
+          onload="this.media='all'">
+
+    
+
+    
+
+    <noscript>
+        <link rel="stylesheet"
+              href="https://cdn.syncfusion.com/content/images/common/menu/master/icons/menufontV4.css">
+
+        <link rel="stylesheet"
+              href="https://cdn.syncfusion.com/content/stylesheets/components/bootstrap/BootstrapLayoutFooterV5.min.css">
+    </noscript>
+
+        <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+    var User_Ip = '38.180.74.215';
+
+    </script>
+
+    
+    <input type="hidden" id="userEmail" name="userEmail" value="" />
+
+    
+
+
+    <script src="/Scripts/Components/EssentialJS/ej.dialog.all_15.min.js?v1"></script>
+
+    <script src="/Scripts/Components/Bootstrap/bootstrap3.7.1.min.js?v1"></script>
+    
+    <script src="https://cdn.syncfusion.com/scripts/bootstrap/BootstrapLayoutV75.min.js" defer></script>
+    
+    <script src="https://cdn.syncfusion.com/scripts/bootstrap/syncfusion-main/HeaderMenuInitialV47.min.js" defer></script>
+   
+    <script src="/Scripts/jQuery/MicrosoftMvcAjax.js?v1" defer></script>
+    
+    <script src="https://cdn.syncfusion.com/scripts/bootstrap/FeedbackBootstrapV17.min.js" defer></script>
+    <div id="getservertime" hidden>9/28/2026 08:53:42 AM</div>
+
+    <script>
+        $(document).ready(function () {
+            $("#cookie-message").css({
+                "color": "#E5E5E5", "background-color": "#5A5B5B", "padding": "7px 0px 7px 0px"
+
+            });
+
+            var deviceWidth = viewport().width;
+            $(".message").css({ "font-size": "14px", "padding": "0px 0px 0px 30px" });
+            $(".message .learn_more").css({ "text-decoration": "none" });
+            $("#close_icon").css({ "float": "right", "cursor": "pointer", "margin-top": "-1px", "margin-left": "0px" });
+            $(".closeButton").css({ "margin-left": "-19px", "margin-top": "5px" });
+            $("#cookie-message a").css({ "color": "#09b1cf" });
+            if (deviceWidth >= 768 && deviceWidth <= 1279) {
+
+                $(".message").css({ "font-size": "12px", "padding": "2px 0px 0px 18px" });
+                $(".closeButton").css({ "margin-left": "0px", "margin-top": "5px" });
+            }
+            if (deviceWidth >= 320 && deviceWidth <= 767) {
+
+                $(".message").css({ "font-size": "12px", "padding": "0px 0px 0px 20px" });
+                $(".closeButton").css({ "margin-left": "0px", "margin-top": "2px" });
+                $("#close_icon").css({ "margin-top": "1px" });
+            }
+            else if (deviceWidth < 320) {
+
+                $(".message").css({ "font-size": "12px", "padding": "0px 0px 0px 15px" });
+                $(".closeButton").css({ "margin-left": "0px", "margin-top": "2px" });
+            }
+            var deviceWidth = viewport().width;
+            $(".error-message").css({ "font-size": "14px", "text-align": "center", "padding": "0px" });
+            $("#close-icon").css({ "float": "right", "cursor": "pointer" });
+            if (deviceWidth >= 768 && deviceWidth <= 1023) {
+                $(".error-message").css({ "font-size": "12px", "padding": "0px 80px" });
+                $(".close-button").css({ "margin-left": "-84px", "margin-top": "-16px" });
+            }
+            if (deviceWidth >= 1024 && deviceWidth <= 1279) {
+                $(".error-message").css({ "font-size": "12px", "padding": "0px 190px" });
+                $(".close-button").css({ "margin-left": "-101px", "margin-top": "-16px" });
+            }
+
+
+            if (deviceWidth <= 480 && deviceWidth <= 767) {
+                $(".error-message").css({ "font-size": "12px", "padding": "0px 40px" });
+                $(".close-button").css({ "margin-left": "-120px", "margin-top": "-15px" });
+            }
+            if (deviceWidth <= 320 && deviceWidth <= 479) {
+                $(".error-message").css({ "font-size": "12px", "padding": "0px" });
+                $(".close-button").css({ "margin-left": "-78px", "margin-top": "-23px" });
+            }
+            var ua = window.navigator.userAgent;
+
+            $("#close_icon").click(function () {
+                var myDiv = $("#cookie-message");
+                myDiv.clearQueue();
+                $.session.set("IsShowNotifcation", "false");
+                $("#cookie-message").fadeOut(200);
+            });
+
+            setTimeout(function () {
+                $(".policy-close-icon, #privacypolicy_popup .learn_more").click(function () {
+                    document.cookie = "PrivacyPolicy=false; domain=; path=/";
+                    var myDiv = $("#privacypolicy_popup");
+                    myDiv.clearQueue();
+                    $("#privacypolicy_popup").slideUp(600);
+                });
+            }, 5000);
+
+            $('a').each(function () {
+                var a = new RegExp('/' + window.location.host + '/');
+                if (!a.test(this.href)) {
+                    $(this).click(function (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        window.open(this.href, '_blank');
+                    });
+                }
+            });
+
+            // set cookie if user navigated from Bold BI or Bold Reports site
+            if (document.referrer != "" && (document.referrer.indexOf("boldbi.com") != -1 || document.referrer.indexOf("boldreports.com") != -1)) {
+                document.cookie = "IsUserNavigatedFromBoldSite=" + document.referrer + "; max-age=3600; path=/"; // set cookie to expire in 1 hour
+            }
+
+            // for sign up form learn more.
+            $('[data-toggle="popover"]').popover({ html: true, container: 'body' });
+            $('[data-toggle="popover"]').click(function (e) {
+                e.preventDefault();
+            });
+            $('[data-toggle="tooltip"]').tooltip();
+        });
+
+    </script>
+
+    
+    <script src="https://cdn.syncfusion.com/scripts/components/essentialjs/Integrity/ej.rotators.all_15.2.1.min.js"></script>
+
+    <script src="https://cdn.syncfusion.com/scripts/Home/home-others.min.js"></script>
+    <script src="/bundles/scripts/communitylicensejs?v=NOUTu-SnRGYgFoxRC9tuUOUCu9UTmGw71_SEQwwlDxw1"></script>
+
+    <script src="/bundles/scripts/faqsectionjs?v=8_b_ECp-nynxJETBZ7DEwqQiecsa95w7-ji7vmVDUdA1"></script>
+
+
+    <script>
+        $(".hover-dialog").on("mouseover", function () {
+            $("#message-content").css("display", "block");
+        });
+
+        $(".hover-dialog").on("mouseout", function () {
+            $("#message-content").css("display", "none");
+        });
+    </script>
+
+
+    <script src="/Scripts/jQuery/jquery.sessionall.min.js?v1" defer></script>
+
+    <script type='text/javascript'>$(function($){});</script>
+    
+
+    <script type="text/javascript">
+        var om_load_webfont = false;
+    </script>
+
+
+    <input type="hidden" id="isAuthenticatedStatus" value="false" />
+    <!--
+          This file (InfoBanner.min.js) includes all the necessary CSS, HTML, and JavaScript
+          related to the webinar banner and maintenance banner functionality.
+          webinar banner and maintenance banner changes should be made in this file.
+        -->
+    <script src="https://cdn.syncfusion.com/scripts/bootstrap/InfoBannerV18.min.js" defer></script>
+
+
+    <script>
+        const sessionCheckEvents = ['mousemove', 'scroll', 'keydown', 'touchstart'];
+        const triggerSessionCheck = () => {
+            var isUserAuthenicated = 'False';
+
+            if (isUserAuthenicated == 'True') {
+                    $.ajax({
+                        url: "/account/session-deactivation",
+                        type: 'POST',
+                        success: function (result) {
+                            if (result.ReturnUrl != "" && (result.ReturnUrl == "/account/login" || result.ReturnUrl == "/succinctly-free-ebooks")) {
+                                window.location.href = result.ReturnUrl;
+                            }
+                        },
+                        error: function (result) {
+                        }
+                    });
+            }
+            sessionCheckEvents.forEach(event => removeEventListener(event, triggerSessionCheck));
+        };
+        sessionCheckEvents.forEach(event => addEventListener(event, triggerSessionCheck, { once: true, passive: true }));
+    </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"00fae5a160ad4360aefe5bf7c7c77985","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

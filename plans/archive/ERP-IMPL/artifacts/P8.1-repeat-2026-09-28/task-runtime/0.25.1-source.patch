@@ -1,0 +1,1286 @@
+commit aa7aea5eca3974779f8b4d72b11346016567e5de
+Author:     Dmitry Vostrikov <vostrikovdv@yandex.ru>
+AuthorDate: Mon Sep 28 17:05:47 2026 +0300
+Commit:     Dmitry Vostrikov <vostrikovdv@yandex.ru>
+CommitDate: Mon Sep 28 17:05:47 2026 +0300
+
+    feat(task): добавить отдельный owner-bound повтор terminal item
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5adc36d8..164a83fd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -10,6 +10,26 @@
+   in prose deliverables no longer prevent plan execution; standalone file declarations
+   continue to reject backslashes.
+ 
++## [0.25.1] - 2026-09-28
++
++### Fixed
++
++- **Task independent repeat status:** phase boards preserve authenticated historical
++  phase outcomes while item tables expose the current repeat attempt. Revoked
++  grants fail closed; no design carrier rewrite or lint exception is needed.
++- **Task legacy journal lint:** keep the owning D22 missing-journal severity;
++  execution recovery still rejects unavailable authoritative positions.
++
++## [0.25.0] - 2026-09-28
++
++### Added
++
++- **Task independent repeats:** owner-bound `repeat-admission/v1` admits a new solo
++  run for a terminal item, preserves historical outcomes, and retains current
++  design/route/authority/input gates. Repeat delivery validates its grant and
++  siblings without reclosing the historical phase. Ungranted, stale, foreign,
++  revoked and consumed grants fail closed.
++
+ ## [0.24.11] - 2026-09-28
+ 
+ ### Fixed
+diff --git a/packages/skiller/skills/general/plan-protocol/references/plan-layout-v2.md b/packages/skiller/skills/general/plan-protocol/references/plan-layout-v2.md
+index 1541ce21..fa6187cd 100644
+--- a/packages/skiller/skills/general/plan-protocol/references/plan-layout-v2.md
++++ b/packages/skiller/skills/general/plan-protocol/references/plan-layout-v2.md
+@@ -273,3 +273,19 @@ For a v2 item transition, respect these data dependencies. Independent work may
+    digest-input collision or ownership/session boundary may require separate anchors.
+ 
+ Never hand-edit generated carriers. A failure or skipped check is recorded as non-green evidence.
++
++## Independent terminal-item repeat
++
++A separate owner-requested repeat uses `repeat-admission/v1`, drafted by
++`task.plan_repeat.build()` and bound to an accepted decision marker
++`[REPEAT-ADMISSION:<sha256-of-canonical-contract>]`. The closed contract binds
++plan/item/command, current GREEN design fingerprint and spec digest, exact prior
++terminal head, historically terminal phase/sibling heads and specs, owner-message
++path/digest, new attempt/session/run identity. It applies only to one solo slot.
++Pass its JSON carrier to `plan-work.py prepare --repeat-admission <path>`.
++Current route, authority, recovery order, bundle and evidence checks still apply.
++The durable start consumes the grant and stores it beside the route receipt.
++Resume revalidates it; another run requires another owner grant. New outcomes
++append to history. Terminal delivery authenticates the original consumed grant
++and unchanged sibling contracts; the repeat does not reclose the historical phase.
++No historical outcome is upgraded to contemporary acceptance by this contract.
+diff --git a/packages/task/.claude-plugin/plugin.json b/packages/task/.claude-plugin/plugin.json
+index 30766de3..7424ea12 100644
+--- a/packages/task/.claude-plugin/plugin.json
++++ b/packages/task/.claude-plugin/plugin.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "task",
+-  "version": "0.24.11",
++  "version": "0.25.1",
+   "description": "task — интент-команды постановки задач для Claude Code: /task:design|dev|review|research|fix + plan-протокол /task:plan-design|plan-exec|plan-close|plan-audit|plan-run (исполняемые мастер-планы в plans/ по скиллу plan-protocol: opus проектирует, sonnet исполняет, opus аудитит; plan-run — БЕЗ пина модели, исполняет под моделью сессии). Каждая команда пинит свою модель + reasoning effort + профиль workflow (перебивая настройки сессии), чтобы не помнить про ручное переключение модели/effort/режима. Тонкое лицо над agent-packs/workflow экосистемы academici.",
+   "author": { "name": "Dmitry Vostrikov", "email": "dv.vostrikov@gmail.com" },
+   "homepage": "https://github.com/academici/swissknifeman",
+diff --git a/packages/task/.codex-plugin/plugin.json b/packages/task/.codex-plugin/plugin.json
+index aceff514..3ad12758 100644
+--- a/packages/task/.codex-plugin/plugin.json
++++ b/packages/task/.codex-plugin/plugin.json
+@@ -4,5 +4,5 @@
+   "skills": [
+     "./adapters/codex/skills"
+   ],
+-  "version": "0.24.11"
++  "version": "0.25.1"
+ }
+diff --git a/packages/task/adapters/codex/provider-artifacts.lock.json b/packages/task/adapters/codex/provider-artifacts.lock.json
+index 29197925..76387129 100644
+--- a/packages/task/adapters/codex/provider-artifacts.lock.json
++++ b/packages/task/adapters/codex/provider-artifacts.lock.json
+@@ -1 +1 @@
+-{"records":[{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.design.invocation-policy","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:7c1339307324f782b8f29d835d8c5ff77a9741fb38cbc4ad714a15d07798e148","target_path":"packages/task/adapters/codex/skills/task-design/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.design.runtime","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d842b01ee7ba4d11fb4c7b0fdd639c5c40e9798746e3ebe862f1e6e6adbf8f17","source_hash":"sha256:08f1088262a25746aec3e88e2016d1378d088b29ac0586909b48bc45b1986345","target_path":"packages/task/adapters/codex/skills/task-design/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.design.skill","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1ceab5ea60f34c6a4c721982aa42f2dd8db940b73f36df7017a05992e6927db","source_hash":"sha256:62da26799cfdabdc35b6153d89600c5f220a8dd6e1a0088518720d0e950b8f43","target_path":"packages/task/adapters/codex/skills/task-design/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.dev.invocation-policy","canonical_sources":[{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:f4e295e03d1ac531744d06f3a23e539898329a7f238cc962dd6ee068ba66efc5","target_path":"packages/task/adapters/codex/skills/task-dev/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.dev.runtime","canonical_sources":[{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:3e52789d5b066a680a47536b663b1af273fb05becafc44faa047d269f1e1ea5a","source_hash":"sha256:8d2a6f4d87eb737da5f516e0e66b237342ab3a089cce696d5f35d14f6d0b8e02","target_path":"packages/task/adapters/codex/skills/task-dev/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.dev.skill","canonical_sources":[{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:082e9c3825af8158a63c4a78e66ca4384bbc55009f4066ad4aa0d663c2b5765e","source_hash":"sha256:4515d17c2c85b7d26c13c0e8852abedc02e94917df53f0a7b972e97148b36f01","target_path":"packages/task/adapters/codex/skills/task-dev/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.fix.invocation-policy","canonical_sources":[{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:49c553dd7552750a1674cdbf3239359aee754e28f2b49573a878765fd2129ecb","target_path":"packages/task/adapters/codex/skills/task-fix/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.fix.runtime","canonical_sources":[{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a6ced4c68b7ea5d306ed36a62162478a9f1703824d1867bcd823a5d85cbccf81","source_hash":"sha256:57703795e9a151bc38ad72c6245f9fe7526ca4190ebc4cff0b763a8c44441bf0","target_path":"packages/task/adapters/codex/skills/task-fix/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.fix.skill","canonical_sources":[{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:e22e654263463d2acea72625279de34dc753bc34a30e178d7e77e1d61787629e","source_hash":"sha256:cc228d858ff643f1a9022300bfe8415766a092f5016bd7975be3c82de646df84","target_path":"packages/task/adapters/codex/skills/task-fix/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.make.workflow.invocation-policy","canonical_sources":[{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:0f091cd625d80299741f64b93c78414ff476a5b0c18e1759b067ac5aa8056ceb","target_path":"packages/task/adapters/codex/skills/task-make-workflow/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.make.workflow.runtime","canonical_sources":[{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"command.workflow-carrier"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d39916f19420630cce378f3f35b7298b8f83e8c094f5fa98f8c08b7c62d0c23d","source_hash":"sha256:56cfee98425864654754f30fabbc1322c0124452eb64c0fab7b89c1793216d85","target_path":"packages/task/adapters/codex/skills/task-make-workflow/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.make.workflow.skill","canonical_sources":[{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"command.workflow-carrier"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a16571e374c67d421ade76bc7b3338d005b39cc30135e672628f518e8ad30994","source_hash":"sha256:a958efa84023dea0b0dbd423680e6f1f3c9ea090aebc3301b0fca220d8aa572b","target_path":"packages/task/adapters/codex/skills/task-make-workflow/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.audit.invocation-policy","canonical_sources":[{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:ec4b1283bc5aa33409617145777c5b6a58b08dcb084477b62b0e8ea1b1435aa3","target_path":"packages/task/adapters/codex/skills/task-plan-audit/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.audit.runtime","canonical_sources":[{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d4d54ef1f673385560b5a4ab821b2eedf29dbc252029441bb9b253c26a2cc0e3","source_hash":"sha256:c912a19988a6f500057cdd53a3adae6a1a075562d15a0b733f0d4f692f5ad8ab","target_path":"packages/task/adapters/codex/skills/task-plan-audit/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.audit.skill","canonical_sources":[{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d8097750f2e8e3f9e99324eeb36e1400aa1680567e664b2cdb9f05fa4b31bd3a","source_hash":"sha256:f315e14d09e9d8b552004886df1c098911c928364955fcef12a470fc3cf77034","target_path":"packages/task/adapters/codex/skills/task-plan-audit/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.close.invocation-policy","canonical_sources":[{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:1b518a1283c297210798e23e8990fb8694f2803f1a33e8cb99411b0e593ea887","target_path":"packages/task/adapters/codex/skills/task-plan-close/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.close.runtime","canonical_sources":[{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:6cdf797131633633b5d4e2c10c792f48a3b3913031145edca9f20c25e7908abc","source_hash":"sha256:6294906376a8b66f3a36048362b1cf125710e1d3a80f9e4e97198512e5cb847d","target_path":"packages/task/adapters/codex/skills/task-plan-close/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.close.skill","canonical_sources":[{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:93cea314425b84b1df1ed02e1acd977cfa14ac5973753ed63df4e123ae2f0000","source_hash":"sha256:f0007080e94473330ed354a7168fbca9d5b959f12d20089e63c425b3fe0ee60a","target_path":"packages/task/adapters/codex/skills/task-plan-close/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.design.invocation-policy","canonical_sources":[{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:161d676b4b78d1876c51d444781c88ad9a99e85e2b7534a8e98094545a5e96bc","target_path":"packages/task/adapters/codex/skills/task-plan-design/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.design.runtime","canonical_sources":[{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:32144dc8246d3f3216283bac36d1ed00d0608afec4efd7e1aa4c4b1ec757d295","source_hash":"sha256:31d1e47dc6ba47977e4b9ab12d05efd92895eabf4c7d06f070ab8c4fbfea5cd1","target_path":"packages/task/adapters/codex/skills/task-plan-design/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.design.skill","canonical_sources":[{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:e3d5f96b3056fa657ee5cb0fd6ca7f425ba693aa3a0e97b755160d42cedc8ee6","source_hash":"sha256:255ea782ba096af4cd541dc26e18c62e14a48a81de4fb5db2158518cd3075e72","target_path":"packages/task/adapters/codex/skills/task-plan-design/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.exec.invocation-policy","canonical_sources":[{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:1c4abe74e96e12b5ef1da652336b064eb83351aee578a42b199f5122d27797ea","target_path":"packages/task/adapters/codex/skills/task-plan-exec/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.exec.runtime","canonical_sources":[{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:c2102d326a2d463824f57c78984509d9db766655ad7b043c5da900747a8cec5b","source_hash":"sha256:e1d2f215a24f5f4e0d58494437f71c35359328115e7050e8bae94a0e617c2aeb","target_path":"packages/task/adapters/codex/skills/task-plan-exec/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.exec.skill","canonical_sources":[{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:bc88c630c6067bf74df6fbd67a6230e331001df0f193bd41240a12d85b7bf689","source_hash":"sha256:d97720f510293646d2652af3ca2248fa12dcb753ff9261f1b7cca790a8fb90f0","target_path":"packages/task/adapters/codex/skills/task-plan-exec/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.run.invocation-policy","canonical_sources":[{"hash":"sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:765f4fb4969475b39b2538bf4cec6830ef3b69b5cdfd2347181f7c52c1e65ec0","target_path":"packages/task/adapters/codex/skills/task-plan-run/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.run.runtime","canonical_sources":[{"hash":"sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:aab2e57acb355707e1c6c6200f43801782d84ff41cbad5ab7d8c47e4e0c2d831","source_hash":"sha256:0e8dcb2704c15e02a8714495e8eb63d0b7e6552a95c5b8a4e2e2ab2e5004abe8","target_path":"packages/task/adapters/codex/skills/task-plan-run/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.run.skill","canonical_sources":[{"hash":"sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:2ac74ad3853e873e1fab50fcad77912d0819fa96e9becb7e0ed8f313b1d89949","source_hash":"sha256:5051fc62a21307a487b43ec115c4109c76ef06e22218b9783c758883c94456ec","target_path":"packages/task/adapters/codex/skills/task-plan-run/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plugin","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"},{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"},{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"},{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"},{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"},{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"},{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"},{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"},{"hash":"sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"},{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"},{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:60679e43be0ba3cadb9317403072a4345123e6f90efffb8bb0cab12117078242","source_hash":"sha256:9c3ed4c6bb0677765f4b524152f194215e128af10e4932e7a3d59c8405143257","target_path":"packages/task/.codex-plugin/plugin.json"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.publication-lock","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"},{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"},{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"},{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"},{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"},{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"},{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"},{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"},{"hash":"sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"},{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"},{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:415f848e3752071467a4dbd5367b0a7f07f1fe5fab6ba739cf12347e7ce7fac8","source_hash":"sha256:0a1d0370204aadc9786f0b838f8f29324ddbeef6020e76cc048272cea6a6fc20","target_path":"packages/task/adapters/codex/publication-lock.json"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.research.invocation-policy","canonical_sources":[{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:82bae17794054518409105b8212a894a396a412f90221b107774a099c631b0e9","target_path":"packages/task/adapters/codex/skills/task-research/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.research.runtime","canonical_sources":[{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:37837aff28dcf001ed2e3fab4886abbdff91efded1a13642b3796d6ceeda5a05","source_hash":"sha256:0610221ee423dce2fdc9ae3a3a33df4c81c818a79547456f5d261b33cd32d760","target_path":"packages/task/adapters/codex/skills/task-research/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.research.skill","canonical_sources":[{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:70fde4dfa9d827d3f5ae0044013d56505b6c934d4f4d30264bab3a68ab803223","source_hash":"sha256:6dd212142c0fe983562194af295bd336724960416a61a0ba80ea502d5d6a6853","target_path":"packages/task/adapters/codex/skills/task-research/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.review.invocation-policy","canonical_sources":[{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:177e36c1b68cf7910c2e3ac96c3019174e04e37dfe09d15b577e9d35411eddfc","target_path":"packages/task/adapters/codex/skills/task-review/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.review.runtime","canonical_sources":[{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:62e150531225d490b595954f308df7445e838ec897baef03eb30288de8b130f5","source_hash":"sha256:63ffb49f39754d39ac2d696708805c141d973d106ff92a916bba8a6be8e5b9b1","target_path":"packages/task/adapters/codex/skills/task-review/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.review.skill","canonical_sources":[{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:5b8e11236c93857c76cbae0bf0ca4aed65cbbddc95338df5b8907d00738909da","source_hash":"sha256:acfbdcfe53c0f12b07f0b87b51b6abde61ac6b53142c8ed2ca5ec08e87273e91","target_path":"packages/task/adapters/codex/skills/task-review/SKILL.md"}],"schema_version":1}
++{"records":[{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.design.invocation-policy","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:6ad46e7a9de1e20fc0907b4eb56e830a138d364ce8b0721ad12c402aec5319b7","target_path":"packages/task/adapters/codex/skills/task-design/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.design.runtime","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d842b01ee7ba4d11fb4c7b0fdd639c5c40e9798746e3ebe862f1e6e6adbf8f17","source_hash":"sha256:79c15a01a62dec4a1fe7c7bdc6f5a0a567df8339f709ac3db79820eb985363f0","target_path":"packages/task/adapters/codex/skills/task-design/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.design.skill","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1ceab5ea60f34c6a4c721982aa42f2dd8db940b73f36df7017a05992e6927db","source_hash":"sha256:52e5610fe0ca471d2c97325aede082acb951c2253543897acb69b07acb20f34d","target_path":"packages/task/adapters/codex/skills/task-design/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.dev.invocation-policy","canonical_sources":[{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:f47b3af6903a8b44173058274c961c60daad0b4b5ccb18ae2cba631297cf3c14","target_path":"packages/task/adapters/codex/skills/task-dev/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.dev.runtime","canonical_sources":[{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:3e52789d5b066a680a47536b663b1af273fb05becafc44faa047d269f1e1ea5a","source_hash":"sha256:472130dc2246b8b0fccf4c066ab5b1485ebef5c1ec770aa2742ee0bf5a9f6ea4","target_path":"packages/task/adapters/codex/skills/task-dev/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.dev.skill","canonical_sources":[{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:082e9c3825af8158a63c4a78e66ca4384bbc55009f4066ad4aa0d663c2b5765e","source_hash":"sha256:5dbe45cb5f69d8602649fa1d47fe2b8371056f098857e3cb34a6b967428203d9","target_path":"packages/task/adapters/codex/skills/task-dev/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.fix.invocation-policy","canonical_sources":[{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:8662ad1b30f12731de3716abc1431a8a66e13c213754a9a3286cd322dc1698f3","target_path":"packages/task/adapters/codex/skills/task-fix/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.fix.runtime","canonical_sources":[{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a6ced4c68b7ea5d306ed36a62162478a9f1703824d1867bcd823a5d85cbccf81","source_hash":"sha256:64aaaaecd70ea2ba89236beb4d9eefc9e0f8a9e3399923b6331d9d3aaae4ee95","target_path":"packages/task/adapters/codex/skills/task-fix/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.fix.skill","canonical_sources":[{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:e22e654263463d2acea72625279de34dc753bc34a30e178d7e77e1d61787629e","source_hash":"sha256:8a4e7fc5cd0fd6a6b72f9886c1f85fec2d71441f7cb9dab1052eda7ac56bdf20","target_path":"packages/task/adapters/codex/skills/task-fix/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.make.workflow.invocation-policy","canonical_sources":[{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:590d1c26168ef12710b1188910e0ebe76eb0bdef87244dfea52c43649b761d63","target_path":"packages/task/adapters/codex/skills/task-make-workflow/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.make.workflow.runtime","canonical_sources":[{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"command.workflow-carrier"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d39916f19420630cce378f3f35b7298b8f83e8c094f5fa98f8c08b7c62d0c23d","source_hash":"sha256:dba4ee8467ebc3189046d55b98f12e6e961b94dc13804a25aa239de78232c39d","target_path":"packages/task/adapters/codex/skills/task-make-workflow/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.make.workflow.skill","canonical_sources":[{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"command.workflow-carrier"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a16571e374c67d421ade76bc7b3338d005b39cc30135e672628f518e8ad30994","source_hash":"sha256:4250eb294187e67e48ddf794e3d1be31036222a90b45a6d2c297a77ba8e66f7d","target_path":"packages/task/adapters/codex/skills/task-make-workflow/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.audit.invocation-policy","canonical_sources":[{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:7f519d78d468f066a3a670aad9979d96455211450d754e4e4faa97c12c59b95f","target_path":"packages/task/adapters/codex/skills/task-plan-audit/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.audit.runtime","canonical_sources":[{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d4d54ef1f673385560b5a4ab821b2eedf29dbc252029441bb9b253c26a2cc0e3","source_hash":"sha256:a4ca97fb4a8b003b4786874296b434cc0be5a4e29d5fbc95f474970874ea2236","target_path":"packages/task/adapters/codex/skills/task-plan-audit/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.audit.skill","canonical_sources":[{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:d8097750f2e8e3f9e99324eeb36e1400aa1680567e664b2cdb9f05fa4b31bd3a","source_hash":"sha256:dcd0b261dbc1b94050852fb48cb7be3112fd4e81d81e7637ae772fb423a8a413","target_path":"packages/task/adapters/codex/skills/task-plan-audit/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.close.invocation-policy","canonical_sources":[{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:8ce6d8c58bf2988bd5b956cc8f442ad00d602e14ec19001804cb2abdb3830ef6","target_path":"packages/task/adapters/codex/skills/task-plan-close/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.close.runtime","canonical_sources":[{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:6cdf797131633633b5d4e2c10c792f48a3b3913031145edca9f20c25e7908abc","source_hash":"sha256:cd3305f1def5730a377fc1dce49af4bba7fa240c541c2d752453fae1f9aeec62","target_path":"packages/task/adapters/codex/skills/task-plan-close/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.close.skill","canonical_sources":[{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:93cea314425b84b1df1ed02e1acd977cfa14ac5973753ed63df4e123ae2f0000","source_hash":"sha256:65c6c323e09f470eaea4717cddeaa611ac738cbec9f32b3cbb3feb51e2df6e7d","target_path":"packages/task/adapters/codex/skills/task-plan-close/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.design.invocation-policy","canonical_sources":[{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:91bb8bdd6ee567736887878e1d2136d6fa1087eb6133a619398d6b86f8d92615","target_path":"packages/task/adapters/codex/skills/task-plan-design/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.design.runtime","canonical_sources":[{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:32144dc8246d3f3216283bac36d1ed00d0608afec4efd7e1aa4c4b1ec757d295","source_hash":"sha256:802436ff927fac076b95b225d3503b308fa39fba2be329fb09712182203eff30","target_path":"packages/task/adapters/codex/skills/task-plan-design/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.design.skill","canonical_sources":[{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:e3d5f96b3056fa657ee5cb0fd6ca7f425ba693aa3a0e97b755160d42cedc8ee6","source_hash":"sha256:18fc94fb7edc1b5be0dad73271d4227ca0736351862c9a16bba599896117d459","target_path":"packages/task/adapters/codex/skills/task-plan-design/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.exec.invocation-policy","canonical_sources":[{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:9c69a7faaf0c985d8135d7f6b4723db68b1481c275533327699159b4f22a36a9","target_path":"packages/task/adapters/codex/skills/task-plan-exec/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.exec.runtime","canonical_sources":[{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:c2102d326a2d463824f57c78984509d9db766655ad7b043c5da900747a8cec5b","source_hash":"sha256:d013866caeb9b1875c1cfe576c13294b9cf95dd6c67e1529a9de4ee09195b6ab","target_path":"packages/task/adapters/codex/skills/task-plan-exec/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.exec.skill","canonical_sources":[{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:bc88c630c6067bf74df6fbd67a6230e331001df0f193bd41240a12d85b7bf689","source_hash":"sha256:7565d8306329ef0ec6d224203c302fbdb31e310391d5066ae5ae393a485ba992","target_path":"packages/task/adapters/codex/skills/task-plan-exec/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.run.invocation-policy","canonical_sources":[{"hash":"sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:5a87d9ebeb6b9376a3a7b984a8098ccf2fd89441f4a7a77281f7c1a466106a50","target_path":"packages/task/adapters/codex/skills/task-plan-run/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.run.runtime","canonical_sources":[{"hash":"sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:c7833e65d8c4e38a08fd88da1536987f70ad0be0448ea5d5f6bd8744cac2c4a8","source_hash":"sha256:bb29221e254747c3e4f7613d511d1fce440363220f21816d6773d29e2e9691a0","target_path":"packages/task/adapters/codex/skills/task-plan-run/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plan.run.skill","canonical_sources":[{"hash":"sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.git-write"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:13c9337986521d7dba6036089a3d2e3efc3df606c561fddddd040d5328d145d2","source_hash":"sha256:eb1327f7656985cca0d42fa4df0ee0719c1e6efc200ddd8beacc54a77fac7af9","target_path":"packages/task/adapters/codex/skills/task-plan-run/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.plugin","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"},{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"},{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"},{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"},{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"},{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"},{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"},{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"},{"hash":"sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"},{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"},{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:cb6f4f0675bd4d4fac7c7e7126b8c4c01047a242a8ada7457e2854758582b114","source_hash":"sha256:e267a980de456541499ee81609b8c9a33e6fc10719aa651a57931d07adc256ab","target_path":"packages/task/.codex-plugin/plugin.json"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.publication-lock","canonical_sources":[{"hash":"sha256:06f407bd9341ea0fe1973a9f857e2c529e457fe6cbf325b0a64c59c30d12d3c1","path":"packages/task/commands/design.md","source_id":"task.command.design"},{"hash":"sha256:ee2b29790bd36d9861240fbe71a94b35ddbc2092e7f64dc5970cc723dcd804c2","path":"packages/task/commands/dev.md","source_id":"task.command.dev"},{"hash":"sha256:fbb5d186d8100ec8fd136b5b9d17aabc1d6b949bfc3ba4cc40c2947889d7e693","path":"packages/task/commands/fix.md","source_id":"task.command.fix"},{"hash":"sha256:d1bd1f94d90501e252b007d22a680d2fe51748e5786006e6afd9ffb5cd31f13a","path":"packages/task/commands/make-workflow.md","source_id":"task.command.make.workflow"},{"hash":"sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83","path":"packages/task/commands/plan-audit.md","source_id":"task.command.plan.audit"},{"hash":"sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a","path":"packages/task/commands/plan-close.md","source_id":"task.command.plan.close"},{"hash":"sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf","path":"packages/task/commands/plan-design.md","source_id":"task.command.plan.design"},{"hash":"sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8","path":"packages/task/commands/plan-exec.md","source_id":"task.command.plan.exec"},{"hash":"sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf","path":"packages/task/commands/plan-run.md","source_id":"task.command.plan.run"},{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"},{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:0e2c0dd3a72ca2212c5481bcf999c713b5d23736d84b0e4bdf964cc56ad71708","source_hash":"sha256:15f422ca457dae9adf4b85eaf1754adeea1c6e40b94c1db476158efb366100b4","target_path":"packages/task/adapters/codex/publication-lock.json"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.research.invocation-policy","canonical_sources":[{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:1e5eecb0ec06d3ed4507881a7a5f35b70875b7bdfd1fa5553d75cb45a4a040ff","target_path":"packages/task/adapters/codex/skills/task-research/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.research.runtime","canonical_sources":[{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:37837aff28dcf001ed2e3fab4886abbdff91efded1a13642b3796d6ceeda5a05","source_hash":"sha256:cf7d2a81916f8c1d734c519659e44ca8770a6eeb8c075524701a80f079746cb4","target_path":"packages/task/adapters/codex/skills/task-research/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.research.skill","canonical_sources":[{"hash":"sha256:496ce8ae1b95b6df6c4f25578178abc103713742d8080edf91606597ba7d82c6","path":"packages/task/commands/research.md","source_id":"task.command.research"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-write"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:70fde4dfa9d827d3f5ae0044013d56505b6c934d4f4d30264bab3a68ab803223","source_hash":"sha256:d9ba8284abd4424c99bcbad571355b66c80096d0c619bc40e5f284b5561f9273","target_path":"packages/task/adapters/codex/skills/task-research/SKILL.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.review.invocation-policy","canonical_sources":[{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94","source_hash":"sha256:61e3c4f4cf3b8c60812a19437ce0aa4dd3e1b585b40f6d4fd23031c9572a3ce5","target_path":"packages/task/adapters/codex/skills/task-review/agents/openai.yaml"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.review.runtime","canonical_sources":[{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:62e150531225d490b595954f308df7445e838ec897baef03eb30288de8b130f5","source_hash":"sha256:f5a0997f6f0a3bb6d06f9acdcbe777815384c0d71ae4e81082fc53f1cd2e4353","target_path":"packages/task/adapters/codex/skills/task-review/command.md"},{"adapter_id":"task.codex-command","adapter_version":"1.0.17","artifact_id":"task.codex.review.skill","canonical_sources":[{"hash":"sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c","path":"packages/task/commands/review.md","source_id":"task.command.review"}],"capability_requirements":[{"accepted_levels":["adapted","native"],"id":"command.external-research"},{"accepted_levels":["adapted","native"],"id":"command.filesystem-read"},{"accepted_levels":["adapted","native"],"id":"command.git-read"},{"accepted_levels":["adapted","native"],"id":"command.subagents"},{"accepted_levels":["adapted","native"],"id":"skills.repository"}],"contract_version":"1.0.0","managed_boundary":{"block_ids":[],"mode":"whole-file"},"override_layers":[],"provider_id":"codex","rendered_hash":"sha256:5b8e11236c93857c76cbae0bf0ca4aed65cbbddc95338df5b8907d00738909da","source_hash":"sha256:83fcacb528f145ad57f186aa56350879af4240f57ea903541a7f938c9170f95d","target_path":"packages/task/adapters/codex/skills/task-review/SKILL.md"}],"schema_version":1}
+diff --git a/packages/task/adapters/codex/publication-lock.json b/packages/task/adapters/codex/publication-lock.json
+index 6f0f60fb..2d07adfb 100644
+--- a/packages/task/adapters/codex/publication-lock.json
++++ b/packages/task/adapters/codex/publication-lock.json
+@@ -3,209 +3,209 @@
+     {
+       "artifact_id": "task.codex.plugin",
+       "path": "packages/task/.codex-plugin/plugin.json",
+-      "rendered_hash": "sha256:60679e43be0ba3cadb9317403072a4345123e6f90efffb8bb0cab12117078242",
+-      "source_hash": "sha256:9c3ed4c6bb0677765f4b524152f194215e128af10e4932e7a3d59c8405143257"
++      "rendered_hash": "sha256:cb6f4f0675bd4d4fac7c7e7126b8c4c01047a242a8ada7457e2854758582b114",
++      "source_hash": "sha256:e267a980de456541499ee81609b8c9a33e6fc10719aa651a57931d07adc256ab"
+     },
+     {
+       "artifact_id": "task.codex.design.skill",
+       "path": "packages/task/adapters/codex/skills/task-design/SKILL.md",
+       "rendered_hash": "sha256:a1ceab5ea60f34c6a4c721982aa42f2dd8db940b73f36df7017a05992e6927db",
+-      "source_hash": "sha256:62da26799cfdabdc35b6153d89600c5f220a8dd6e1a0088518720d0e950b8f43"
++      "source_hash": "sha256:52e5610fe0ca471d2c97325aede082acb951c2253543897acb69b07acb20f34d"
+     },
+     {
+       "artifact_id": "task.codex.design.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-design/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:7c1339307324f782b8f29d835d8c5ff77a9741fb38cbc4ad714a15d07798e148"
++      "source_hash": "sha256:6ad46e7a9de1e20fc0907b4eb56e830a138d364ce8b0721ad12c402aec5319b7"
+     },
+     {
+       "artifact_id": "task.codex.design.runtime",
+       "path": "packages/task/adapters/codex/skills/task-design/command.md",
+       "rendered_hash": "sha256:d842b01ee7ba4d11fb4c7b0fdd639c5c40e9798746e3ebe862f1e6e6adbf8f17",
+-      "source_hash": "sha256:08f1088262a25746aec3e88e2016d1378d088b29ac0586909b48bc45b1986345"
++      "source_hash": "sha256:79c15a01a62dec4a1fe7c7bdc6f5a0a567df8339f709ac3db79820eb985363f0"
+     },
+     {
+       "artifact_id": "task.codex.dev.skill",
+       "path": "packages/task/adapters/codex/skills/task-dev/SKILL.md",
+       "rendered_hash": "sha256:082e9c3825af8158a63c4a78e66ca4384bbc55009f4066ad4aa0d663c2b5765e",
+-      "source_hash": "sha256:4515d17c2c85b7d26c13c0e8852abedc02e94917df53f0a7b972e97148b36f01"
++      "source_hash": "sha256:5dbe45cb5f69d8602649fa1d47fe2b8371056f098857e3cb34a6b967428203d9"
+     },
+     {
+       "artifact_id": "task.codex.dev.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-dev/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:f4e295e03d1ac531744d06f3a23e539898329a7f238cc962dd6ee068ba66efc5"
++      "source_hash": "sha256:f47b3af6903a8b44173058274c961c60daad0b4b5ccb18ae2cba631297cf3c14"
+     },
+     {
+       "artifact_id": "task.codex.dev.runtime",
+       "path": "packages/task/adapters/codex/skills/task-dev/command.md",
+       "rendered_hash": "sha256:3e52789d5b066a680a47536b663b1af273fb05becafc44faa047d269f1e1ea5a",
+-      "source_hash": "sha256:8d2a6f4d87eb737da5f516e0e66b237342ab3a089cce696d5f35d14f6d0b8e02"
++      "source_hash": "sha256:472130dc2246b8b0fccf4c066ab5b1485ebef5c1ec770aa2742ee0bf5a9f6ea4"
+     },
+     {
+       "artifact_id": "task.codex.fix.skill",
+       "path": "packages/task/adapters/codex/skills/task-fix/SKILL.md",
+       "rendered_hash": "sha256:e22e654263463d2acea72625279de34dc753bc34a30e178d7e77e1d61787629e",
+-      "source_hash": "sha256:cc228d858ff643f1a9022300bfe8415766a092f5016bd7975be3c82de646df84"
++      "source_hash": "sha256:8a4e7fc5cd0fd6a6b72f9886c1f85fec2d71441f7cb9dab1052eda7ac56bdf20"
+     },
+     {
+       "artifact_id": "task.codex.fix.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-fix/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:49c553dd7552750a1674cdbf3239359aee754e28f2b49573a878765fd2129ecb"
++      "source_hash": "sha256:8662ad1b30f12731de3716abc1431a8a66e13c213754a9a3286cd322dc1698f3"
+     },
+     {
+       "artifact_id": "task.codex.fix.runtime",
+       "path": "packages/task/adapters/codex/skills/task-fix/command.md",
+       "rendered_hash": "sha256:a6ced4c68b7ea5d306ed36a62162478a9f1703824d1867bcd823a5d85cbccf81",
+-      "source_hash": "sha256:57703795e9a151bc38ad72c6245f9fe7526ca4190ebc4cff0b763a8c44441bf0"
++      "source_hash": "sha256:64aaaaecd70ea2ba89236beb4d9eefc9e0f8a9e3399923b6331d9d3aaae4ee95"
+     },
+     {
+       "artifact_id": "task.codex.make.workflow.skill",
+       "path": "packages/task/adapters/codex/skills/task-make-workflow/SKILL.md",
+       "rendered_hash": "sha256:a16571e374c67d421ade76bc7b3338d005b39cc30135e672628f518e8ad30994",
+-      "source_hash": "sha256:a958efa84023dea0b0dbd423680e6f1f3c9ea090aebc3301b0fca220d8aa572b"
++      "source_hash": "sha256:4250eb294187e67e48ddf794e3d1be31036222a90b45a6d2c297a77ba8e66f7d"
+     },
+     {
+       "artifact_id": "task.codex.make.workflow.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-make-workflow/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:0f091cd625d80299741f64b93c78414ff476a5b0c18e1759b067ac5aa8056ceb"
++      "source_hash": "sha256:590d1c26168ef12710b1188910e0ebe76eb0bdef87244dfea52c43649b761d63"
+     },
+     {
+       "artifact_id": "task.codex.make.workflow.runtime",
+       "path": "packages/task/adapters/codex/skills/task-make-workflow/command.md",
+       "rendered_hash": "sha256:d39916f19420630cce378f3f35b7298b8f83e8c094f5fa98f8c08b7c62d0c23d",
+-      "source_hash": "sha256:56cfee98425864654754f30fabbc1322c0124452eb64c0fab7b89c1793216d85"
++      "source_hash": "sha256:dba4ee8467ebc3189046d55b98f12e6e961b94dc13804a25aa239de78232c39d"
+     },
+     {
+       "artifact_id": "task.codex.plan.audit.skill",
+       "path": "packages/task/adapters/codex/skills/task-plan-audit/SKILL.md",
+       "rendered_hash": "sha256:d8097750f2e8e3f9e99324eeb36e1400aa1680567e664b2cdb9f05fa4b31bd3a",
+-      "source_hash": "sha256:f315e14d09e9d8b552004886df1c098911c928364955fcef12a470fc3cf77034"
++      "source_hash": "sha256:dcd0b261dbc1b94050852fb48cb7be3112fd4e81d81e7637ae772fb423a8a413"
+     },
+     {
+       "artifact_id": "task.codex.plan.audit.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-plan-audit/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:ec4b1283bc5aa33409617145777c5b6a58b08dcb084477b62b0e8ea1b1435aa3"
++      "source_hash": "sha256:7f519d78d468f066a3a670aad9979d96455211450d754e4e4faa97c12c59b95f"
+     },
+     {
+       "artifact_id": "task.codex.plan.audit.runtime",
+       "path": "packages/task/adapters/codex/skills/task-plan-audit/command.md",
+       "rendered_hash": "sha256:d4d54ef1f673385560b5a4ab821b2eedf29dbc252029441bb9b253c26a2cc0e3",
+-      "source_hash": "sha256:c912a19988a6f500057cdd53a3adae6a1a075562d15a0b733f0d4f692f5ad8ab"
++      "source_hash": "sha256:a4ca97fb4a8b003b4786874296b434cc0be5a4e29d5fbc95f474970874ea2236"
+     },
+     {
+       "artifact_id": "task.codex.plan.close.skill",
+       "path": "packages/task/adapters/codex/skills/task-plan-close/SKILL.md",
+       "rendered_hash": "sha256:93cea314425b84b1df1ed02e1acd977cfa14ac5973753ed63df4e123ae2f0000",
+-      "source_hash": "sha256:f0007080e94473330ed354a7168fbca9d5b959f12d20089e63c425b3fe0ee60a"
++      "source_hash": "sha256:65c6c323e09f470eaea4717cddeaa611ac738cbec9f32b3cbb3feb51e2df6e7d"
+     },
+     {
+       "artifact_id": "task.codex.plan.close.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-plan-close/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:1b518a1283c297210798e23e8990fb8694f2803f1a33e8cb99411b0e593ea887"
++      "source_hash": "sha256:8ce6d8c58bf2988bd5b956cc8f442ad00d602e14ec19001804cb2abdb3830ef6"
+     },
+     {
+       "artifact_id": "task.codex.plan.close.runtime",
+       "path": "packages/task/adapters/codex/skills/task-plan-close/command.md",
+       "rendered_hash": "sha256:6cdf797131633633b5d4e2c10c792f48a3b3913031145edca9f20c25e7908abc",
+-      "source_hash": "sha256:6294906376a8b66f3a36048362b1cf125710e1d3a80f9e4e97198512e5cb847d"
++      "source_hash": "sha256:cd3305f1def5730a377fc1dce49af4bba7fa240c541c2d752453fae1f9aeec62"
+     },
+     {
+       "artifact_id": "task.codex.plan.design.skill",
+       "path": "packages/task/adapters/codex/skills/task-plan-design/SKILL.md",
+       "rendered_hash": "sha256:e3d5f96b3056fa657ee5cb0fd6ca7f425ba693aa3a0e97b755160d42cedc8ee6",
+-      "source_hash": "sha256:255ea782ba096af4cd541dc26e18c62e14a48a81de4fb5db2158518cd3075e72"
++      "source_hash": "sha256:18fc94fb7edc1b5be0dad73271d4227ca0736351862c9a16bba599896117d459"
+     },
+     {
+       "artifact_id": "task.codex.plan.design.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-plan-design/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:161d676b4b78d1876c51d444781c88ad9a99e85e2b7534a8e98094545a5e96bc"
++      "source_hash": "sha256:91bb8bdd6ee567736887878e1d2136d6fa1087eb6133a619398d6b86f8d92615"
+     },
+     {
+       "artifact_id": "task.codex.plan.design.runtime",
+       "path": "packages/task/adapters/codex/skills/task-plan-design/command.md",
+       "rendered_hash": "sha256:32144dc8246d3f3216283bac36d1ed00d0608afec4efd7e1aa4c4b1ec757d295",
+-      "source_hash": "sha256:31d1e47dc6ba47977e4b9ab12d05efd92895eabf4c7d06f070ab8c4fbfea5cd1"
++      "source_hash": "sha256:802436ff927fac076b95b225d3503b308fa39fba2be329fb09712182203eff30"
+     },
+     {
+       "artifact_id": "task.codex.plan.exec.skill",
+       "path": "packages/task/adapters/codex/skills/task-plan-exec/SKILL.md",
+       "rendered_hash": "sha256:bc88c630c6067bf74df6fbd67a6230e331001df0f193bd41240a12d85b7bf689",
+-      "source_hash": "sha256:d97720f510293646d2652af3ca2248fa12dcb753ff9261f1b7cca790a8fb90f0"
++      "source_hash": "sha256:7565d8306329ef0ec6d224203c302fbdb31e310391d5066ae5ae393a485ba992"
+     },
+     {
+       "artifact_id": "task.codex.plan.exec.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-plan-exec/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:1c4abe74e96e12b5ef1da652336b064eb83351aee578a42b199f5122d27797ea"
++      "source_hash": "sha256:9c69a7faaf0c985d8135d7f6b4723db68b1481c275533327699159b4f22a36a9"
+     },
+     {
+       "artifact_id": "task.codex.plan.exec.runtime",
+       "path": "packages/task/adapters/codex/skills/task-plan-exec/command.md",
+       "rendered_hash": "sha256:c2102d326a2d463824f57c78984509d9db766655ad7b043c5da900747a8cec5b",
+-      "source_hash": "sha256:e1d2f215a24f5f4e0d58494437f71c35359328115e7050e8bae94a0e617c2aeb"
++      "source_hash": "sha256:d013866caeb9b1875c1cfe576c13294b9cf95dd6c67e1529a9de4ee09195b6ab"
+     },
+     {
+       "artifact_id": "task.codex.plan.run.skill",
+       "path": "packages/task/adapters/codex/skills/task-plan-run/SKILL.md",
+-      "rendered_hash": "sha256:2ac74ad3853e873e1fab50fcad77912d0819fa96e9becb7e0ed8f313b1d89949",
+-      "source_hash": "sha256:5051fc62a21307a487b43ec115c4109c76ef06e22218b9783c758883c94456ec"
++      "rendered_hash": "sha256:13c9337986521d7dba6036089a3d2e3efc3df606c561fddddd040d5328d145d2",
++      "source_hash": "sha256:eb1327f7656985cca0d42fa4df0ee0719c1e6efc200ddd8beacc54a77fac7af9"
+     },
+     {
+       "artifact_id": "task.codex.plan.run.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-plan-run/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:765f4fb4969475b39b2538bf4cec6830ef3b69b5cdfd2347181f7c52c1e65ec0"
++      "source_hash": "sha256:5a87d9ebeb6b9376a3a7b984a8098ccf2fd89441f4a7a77281f7c1a466106a50"
+     },
+     {
+       "artifact_id": "task.codex.plan.run.runtime",
+       "path": "packages/task/adapters/codex/skills/task-plan-run/command.md",
+-      "rendered_hash": "sha256:aab2e57acb355707e1c6c6200f43801782d84ff41cbad5ab7d8c47e4e0c2d831",
+-      "source_hash": "sha256:0e8dcb2704c15e02a8714495e8eb63d0b7e6552a95c5b8a4e2e2ab2e5004abe8"
++      "rendered_hash": "sha256:c7833e65d8c4e38a08fd88da1536987f70ad0be0448ea5d5f6bd8744cac2c4a8",
++      "source_hash": "sha256:bb29221e254747c3e4f7613d511d1fce440363220f21816d6773d29e2e9691a0"
+     },
+     {
+       "artifact_id": "task.codex.research.skill",
+       "path": "packages/task/adapters/codex/skills/task-research/SKILL.md",
+       "rendered_hash": "sha256:70fde4dfa9d827d3f5ae0044013d56505b6c934d4f4d30264bab3a68ab803223",
+-      "source_hash": "sha256:6dd212142c0fe983562194af295bd336724960416a61a0ba80ea502d5d6a6853"
++      "source_hash": "sha256:d9ba8284abd4424c99bcbad571355b66c80096d0c619bc40e5f284b5561f9273"
+     },
+     {
+       "artifact_id": "task.codex.research.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-research/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:82bae17794054518409105b8212a894a396a412f90221b107774a099c631b0e9"
++      "source_hash": "sha256:1e5eecb0ec06d3ed4507881a7a5f35b70875b7bdfd1fa5553d75cb45a4a040ff"
+     },
+     {
+       "artifact_id": "task.codex.research.runtime",
+       "path": "packages/task/adapters/codex/skills/task-research/command.md",
+       "rendered_hash": "sha256:37837aff28dcf001ed2e3fab4886abbdff91efded1a13642b3796d6ceeda5a05",
+-      "source_hash": "sha256:0610221ee423dce2fdc9ae3a3a33df4c81c818a79547456f5d261b33cd32d760"
++      "source_hash": "sha256:cf7d2a81916f8c1d734c519659e44ca8770a6eeb8c075524701a80f079746cb4"
+     },
+     {
+       "artifact_id": "task.codex.review.skill",
+       "path": "packages/task/adapters/codex/skills/task-review/SKILL.md",
+       "rendered_hash": "sha256:5b8e11236c93857c76cbae0bf0ca4aed65cbbddc95338df5b8907d00738909da",
+-      "source_hash": "sha256:acfbdcfe53c0f12b07f0b87b51b6abde61ac6b53142c8ed2ca5ec08e87273e91"
++      "source_hash": "sha256:83fcacb528f145ad57f186aa56350879af4240f57ea903541a7f938c9170f95d"
+     },
+     {
+       "artifact_id": "task.codex.review.invocation-policy",
+       "path": "packages/task/adapters/codex/skills/task-review/agents/openai.yaml",
+       "rendered_hash": "sha256:a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+-      "source_hash": "sha256:177e36c1b68cf7910c2e3ac96c3019174e04e37dfe09d15b577e9d35411eddfc"
++      "source_hash": "sha256:61e3c4f4cf3b8c60812a19437ce0aa4dd3e1b585b40f6d4fd23031c9572a3ce5"
+     },
+     {
+       "artifact_id": "task.codex.review.runtime",
+       "path": "packages/task/adapters/codex/skills/task-review/command.md",
+       "rendered_hash": "sha256:62e150531225d490b595954f308df7445e838ec897baef03eb30288de8b130f5",
+-      "source_hash": "sha256:63ffb49f39754d39ac2d696708805c141d973d106ff92a916bba8a6be8e5b9b1"
++      "source_hash": "sha256:f5a0997f6f0a3bb6d06f9acdcbe777815384c0d71ae4e81082fc53f1cd2e4353"
+     }
+   ],
+   "contract_version": "1.0.0",
+   "publication_unit": "task",
+-  "version": "0.24.11"
++  "version": "0.25.1"
+ }
+diff --git a/packages/task/adapters/codex/skills/task-plan-run/SKILL.md b/packages/task/adapters/codex/skills/task-plan-run/SKILL.md
+index b7d34c51..170c8dfb 100644
+--- a/packages/task/adapters/codex/skills/task-plan-run/SKILL.md
++++ b/packages/task/adapters/codex/skills/task-plan-run/SKILL.md
+@@ -10,7 +10,7 @@ Generated Codex adapter for semantic command `task:plan-run`.
+ - Invocation: `$ task:plan-run <arguments>`
+ - Routing: `inherited-plan -> validate the current session against the selected plan item`
+ - Canonical source: `packages/task/commands/plan-run.md`
+-- Canonical SHA-256: `sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595`
++- Canonical SHA-256: `sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf`
+ - Runtime projection: `command.md` (generated and provenance-locked; never edit it as source)
+ 
+ Activate only when the owner explicitly invokes this Task command or skill. Task is not an
+diff --git a/packages/task/adapters/codex/skills/task-plan-run/command.md b/packages/task/adapters/codex/skills/task-plan-run/command.md
+index 18ed2c3e..a3ea18c9 100644
+--- a/packages/task/adapters/codex/skills/task-plan-run/command.md
++++ b/packages/task/adapters/codex/skills/task-plan-run/command.md
+@@ -1,6 +1,6 @@
+ <!-- Generated Codex runtime projection; do not edit as source.
+ Canonical source: packages/task/commands/plan-run.md
+-Canonical SHA-256: sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595
++Canonical SHA-256: sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf
+ Adapter: task.codex-command/1.0.17
+ -->
+ ## Native Codex launch-block — required only at a real user-facing boundary
+@@ -90,6 +90,11 @@ low-risk выбор выражается один раз:
+ 1. Вызови `scripts/plan-work.py prepare` один раз с `--command plan-run`. Он владеет recovery,
+    batch/route/authority admission, evidence graph, generated carriers, durable start и единым
+    execution snapshot. Повторный запуск продолжает тот же durable run.
++   Для явно разрешённого отдельного повтора terminal solo item передай
++   `--repeat-admission <plan-owned JSON>`: owner decision несёт exact marker
++   `[REPEAT-ADMISSION:<digest>]`; контракт строит `task.plan_repeat.build()`.
++   Он связывает историю, текущий GREEN дизайн и новую run identity; стандартные
++   route/authority/input gates сохраняются. Без grant terminal item не переисполняй.
+ 2. Реализуй только Scope Included. Выбирай порядок чтения и работы самостоятельно. Для обычной
+    обратимой работы достаточно self-check и affected tests. Расширяй validation или независимое
+    review только из-за конкретного риска либо явного требования владельца.
+diff --git a/packages/task/adapters/cursor/publication-lock.json b/packages/task/adapters/cursor/publication-lock.json
+index 6d20f061..0126d4ed 100644
+--- a/packages/task/adapters/cursor/publication-lock.json
++++ b/packages/task/adapters/cursor/publication-lock.json
+@@ -4,136 +4,136 @@
+       "artifact_id": "task.cursor.design.skill",
+       "path": "packages/task/adapters/cursor/skills/task-design/SKILL.md",
+       "rendered_hash": "sha256:2ca92a1ea5f77af17d19931c8bad3980beca49bf71544014b661b453c90f9261",
+-      "source_hash": "sha256:423eb8a695e3146721e2e94cb1a38bde0e2155b4f8f106d6cf793c2d65f590ee"
++      "source_hash": "sha256:a7e4be8a34c77d6001b77f13e4e38df2a3a2bc58b4877c206feb0b120dd06642"
+     },
+     {
+       "artifact_id": "task.cursor.design.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-design/command.md",
+       "rendered_hash": "sha256:2cb58cc9baf3c1dfb50dd8734c0960ad86214fa1acc5e1b3319e55927500ded1",
+-      "source_hash": "sha256:7bebd8bb8075b2305d8e335b7ba6015938c8763756dec4f60e1dd9b86abfc8e0"
++      "source_hash": "sha256:ed39f982a7ff0f6088345251cf9c8f85d7db6452cb86d0756a41f24a29d463af"
+     },
+     {
+       "artifact_id": "task.cursor.dev.skill",
+       "path": "packages/task/adapters/cursor/skills/task-dev/SKILL.md",
+       "rendered_hash": "sha256:55094897f6a8e71a633ef287e06a1e5732dbd82c706212da1145bf7514cf8b36",
+-      "source_hash": "sha256:28ea66a585837fec5281c9bd456106230517a34610d1213cd1d3da32df42fed6"
++      "source_hash": "sha256:f65dda8a66985e832f2c287e745014fcd317abdede0ea4afd3fb116c264a28b3"
+     },
+     {
+       "artifact_id": "task.cursor.dev.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-dev/command.md",
+       "rendered_hash": "sha256:3d28390c3faa8aa77f6941a91528b0d6d031382ba2f48ed78b75d5c1e55b1bf1",
+-      "source_hash": "sha256:d9c8af39841197da18862e4dcd9130afad2c6e2a24de7b05f4351c2896207311"
++      "source_hash": "sha256:3482ef453bdc2004c1b1533a27c54faae180f2bdd42af320b4f6fa2082ebd8a1"
+     },
+     {
+       "artifact_id": "task.cursor.fix.skill",
+       "path": "packages/task/adapters/cursor/skills/task-fix/SKILL.md",
+       "rendered_hash": "sha256:b2bb1ee1a6408e61bdef4fff17bd72a43c39e95c83ab2151659c9f5480497742",
+-      "source_hash": "sha256:e8cba802f2d3a78a62ad1293dc6568310ff848fdf1b40c52bdcdedbc46d253c1"
++      "source_hash": "sha256:14f9651c487b08dbe3dff982b9fe21db58de5d416bf9b41ddd758e5da5b8f212"
+     },
+     {
+       "artifact_id": "task.cursor.fix.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-fix/command.md",
+       "rendered_hash": "sha256:f110c4980539eb53dd6b3757ac4a8355184dab966818b439b9b5d7ca8da3a4f6",
+-      "source_hash": "sha256:9a326274da03e84260dd44b25708cdac3fb196817ad96bf2f6974bf38888215f"
++      "source_hash": "sha256:1aa99bbb6e3eadb27b6c47863b18557f9069b40a21ba0c6d1a0884e4f9b8ef15"
+     },
+     {
+       "artifact_id": "task.cursor.make.workflow.skill",
+       "path": "packages/task/adapters/cursor/skills/task-make-workflow/SKILL.md",
+       "rendered_hash": "sha256:cbf083ec99c13d9816179faa424a342fa1802816a3c675168629d06470168ed9",
+-      "source_hash": "sha256:f20e232e0ea5d74d2e123baab1f46a34837b951c317cddfa3d9abd2ac18a683e"
++      "source_hash": "sha256:7ae8ce79d76ce80dba13f1139a60d06936204ca8c844c5934a240627a004b356"
+     },
+     {
+       "artifact_id": "task.cursor.make.workflow.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-make-workflow/command.md",
+       "rendered_hash": "sha256:0fb3a0bdf4d1fccf0812eb719a3a5f71f1df2e614d03c6d32dc2f7eef294a12d",
+-      "source_hash": "sha256:7b97b7700efa988d7f1ac04edaee11acdfacfe7fd1449c3d167f598fe4dfe655"
++      "source_hash": "sha256:195acb04227f760a81d3a74d965435f6498ec7ccab115ce4d1e8ef42f2f85c42"
+     },
+     {
+       "artifact_id": "task.cursor.plan.audit.skill",
+       "path": "packages/task/adapters/cursor/skills/task-plan-audit/SKILL.md",
+       "rendered_hash": "sha256:21367f2f33d96905940321c7e248449b24c4274b3913c5becc1c745a3eae328c",
+-      "source_hash": "sha256:aea9fc34c756f6056fa4fbe922ea64b72d4604b6a2f1ffc430f9c89e64b1673f"
++      "source_hash": "sha256:45722ab93cfa3f9e71221cfe44fdfc78109988634ff71a311732c022efafa159"
+     },
+     {
+       "artifact_id": "task.cursor.plan.audit.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-plan-audit/command.md",
+       "rendered_hash": "sha256:5719f61f123cb9853b54df4e960b4606a79f3cd75c1d457effdd629077da2083",
+-      "source_hash": "sha256:84cca4a0567af9e5cf01491afe52b6937507d656537b2383adc192a62ef43bef"
++      "source_hash": "sha256:bfe2def05b768381087ef944d254dd7cb9502863b14769bbf3d484a6795b208f"
+     },
+     {
+       "artifact_id": "task.cursor.plan.close.skill",
+       "path": "packages/task/adapters/cursor/skills/task-plan-close/SKILL.md",
+       "rendered_hash": "sha256:838f25eeb9291968df99bffa55d7b270c24048fbf4084b9d488a2013a088ec98",
+-      "source_hash": "sha256:7bf8d639fcb94fbdc97d42cf201750d38afbd689a1166b7a7c7833f1194da5f3"
++      "source_hash": "sha256:a8489de77eba3bcd8a617e0b2b4a366843538f7d337c68f614c763b783cec3d6"
+     },
+     {
+       "artifact_id": "task.cursor.plan.close.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-plan-close/command.md",
+       "rendered_hash": "sha256:3eee024b70964ffde3b9aa6d7b8716a7f462ff78fe28f603ac9ac0c909cc3209",
+-      "source_hash": "sha256:fc019f945a876246c93ab0c12d36187c86d4f2d93eebf07d68644d06c0ec3653"
++      "source_hash": "sha256:fa0bdbe7132d000784939e3df1386e4846b5b82183b2180e1097e2b85936e737"
+     },
+     {
+       "artifact_id": "task.cursor.plan.design.skill",
+       "path": "packages/task/adapters/cursor/skills/task-plan-design/SKILL.md",
+       "rendered_hash": "sha256:b33a77e25b421da47fc53d6b5dc67bc8fef462cc65e5430d03bd71dc61e2e1f9",
+-      "source_hash": "sha256:404fec864c5d7e9aabdffc12a3728c97acaec83d4261d16ff4f6b50961328f03"
++      "source_hash": "sha256:f5865aa3a4e146877e0586043ebb613c396694520fd88172deb03b21b96ae2ad"
+     },
+     {
+       "artifact_id": "task.cursor.plan.design.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-plan-design/command.md",
+       "rendered_hash": "sha256:9887cb0d7b31a156223dea2b8c88eab20ca3889e53cf8bccc28e304bea0c235c",
+-      "source_hash": "sha256:4093dcb77d9f316114ef5a99aff9712201ab23c29f71c572de7442ccf662e805"
++      "source_hash": "sha256:516860e72d62fc7872fb6fdead71d226456a34f55036d16dc088278c1cca41c4"
+     },
+     {
+       "artifact_id": "task.cursor.plan.exec.skill",
+       "path": "packages/task/adapters/cursor/skills/task-plan-exec/SKILL.md",
+       "rendered_hash": "sha256:a2c99c7751ab637794f67c095f7580802929d7f8e9a9f31428f02323549e1f36",
+-      "source_hash": "sha256:9ff90b300f3f4fd73e74cc6a12d9e0e25ec23c1139065a716d5bb01493df1ed4"
++      "source_hash": "sha256:e8302f3809cf79c9f93af382e33a2d419b557ba9e50f45e492dcca410cd99a22"
+     },
+     {
+       "artifact_id": "task.cursor.plan.exec.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-plan-exec/command.md",
+       "rendered_hash": "sha256:1ab622096d81269ccd21cf4f41f60f62bab72dda27b5589f8063b1525f62a028",
+-      "source_hash": "sha256:c401b1c08b219334040690b856b30930cbfe39fe6d35ac48ee6ca699723f6c09"
++      "source_hash": "sha256:a007a046ca753eb64489ec400910ab6b2474cc22dd977b5ef3a48384f8881fad"
+     },
+     {
+       "artifact_id": "task.cursor.plan.run.skill",
+       "path": "packages/task/adapters/cursor/skills/task-plan-run/SKILL.md",
+-      "rendered_hash": "sha256:ec6b9e30ca4a70424e88a8924bb6d524ee5f2b195ce18655ccbd964c0ce263f8",
+-      "source_hash": "sha256:072a2815bb9595a502f4862d6fbb73fd5504091648b576f929ad0a90525fb9fd"
++      "rendered_hash": "sha256:52fe3e3091a09b70a3758aa3bd709fb8789808010920b972c4f8dae6c92dc89e",
++      "source_hash": "sha256:b7dafb2c528b6797dba4d45f0065845f1654f549727ac975faa27c93f17a5294"
+     },
+     {
+       "artifact_id": "task.cursor.plan.run.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-plan-run/command.md",
+-      "rendered_hash": "sha256:a94ea5463493b9863885e5e42631e9ac2b83963d3eb14757c37baa0ac95c1e80",
+-      "source_hash": "sha256:540732f71004c51ff099f4515f93eba3b15dd265ae4e89183f3d6213dc16709d"
++      "rendered_hash": "sha256:ba006df4e0a539cf667e1ed9a8cd90e65fe749adee9ef3198987e5278b3a6568",
++      "source_hash": "sha256:240f1984196f9dff6badcdae45b59a6e0659233e1470650ce432784fb87e36f4"
+     },
+     {
+       "artifact_id": "task.cursor.research.skill",
+       "path": "packages/task/adapters/cursor/skills/task-research/SKILL.md",
+       "rendered_hash": "sha256:8a9e7182a6c016150f06b3e8513a707fd88ef6cd9364d85f80950a74c7e1c17d",
+-      "source_hash": "sha256:2c89775205910a5db386279b2c82a4c9c9d027a9d4a21e1c8fbf7f014305681e"
++      "source_hash": "sha256:350d59f60fbe97860efbac346701e7cb8458d0228695bd8ac1b9dbef7c1a9ed7"
+     },
+     {
+       "artifact_id": "task.cursor.research.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-research/command.md",
+       "rendered_hash": "sha256:b2acec303af2d11fae569d21796bf9bc28682337fb1812a952fac550deb07630",
+-      "source_hash": "sha256:4bb1f0c31602e8618307ec752c392b95680368f5f68305620fc583998da61eed"
++      "source_hash": "sha256:41769b91176230e4f13001cbe078459c6fb6f42ee5440b6af32d6ec764b9fb84"
+     },
+     {
+       "artifact_id": "task.cursor.review.skill",
+       "path": "packages/task/adapters/cursor/skills/task-review/SKILL.md",
+       "rendered_hash": "sha256:2d986da9a162c45b19d1b012b8cd5e0a56ba70a8abaaa10a1a7c7ee734acac19",
+-      "source_hash": "sha256:2596efb2671e0463b42497a80750f935c32753b62a7d0427e2bc3f011b2a541e"
++      "source_hash": "sha256:80c0a92d883b13f5108835963c4bcbd6078ccdcf02be8a8e7b0485155f86ebf5"
+     },
+     {
+       "artifact_id": "task.cursor.review.runtime",
+       "path": "packages/task/adapters/cursor/skills/task-review/command.md",
+       "rendered_hash": "sha256:031215ba8ce584bf5378c89eb5e69178a4d4c24bfdbef02ee2272acc5e140ad9",
+-      "source_hash": "sha256:e79c2de566d20ce56eeadcc3746c78cfd49ecfd77ae87271a58e70361ac6ecf4"
++      "source_hash": "sha256:c7160ad28b7de387aa880331566312fd726a75a52850d6e79a535fac7afcd693"
+     }
+   ],
+   "contract_version": "1.0.0",
+   "publication_unit": "task",
+-  "version": "0.24.11"
++  "version": "0.25.1"
+ }
+diff --git a/packages/task/adapters/cursor/skills/task-plan-run/SKILL.md b/packages/task/adapters/cursor/skills/task-plan-run/SKILL.md
+index 3c896604..8a440164 100644
+--- a/packages/task/adapters/cursor/skills/task-plan-run/SKILL.md
++++ b/packages/task/adapters/cursor/skills/task-plan-run/SKILL.md
+@@ -11,7 +11,7 @@ Generated Cursor adapter for semantic command `task:plan-run`.
+ - Invocation: `task:plan-run <arguments>`
+ - Routing: `inherited-plan -> validate the current session against the selected plan item`
+ - Canonical source: `packages/task/commands/plan-run.md`
+-- Canonical SHA-256: `sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595`
++- Canonical SHA-256: `sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf`
+ - Runtime projection: `command.md` (generated and provenance-locked; never edit it as source)
+ 
+ Read `command.md` completely and execute it with the invocation payload as the user prompt.
+diff --git a/packages/task/adapters/cursor/skills/task-plan-run/command.md b/packages/task/adapters/cursor/skills/task-plan-run/command.md
+index edc2ff0a..06f57adf 100644
+--- a/packages/task/adapters/cursor/skills/task-plan-run/command.md
++++ b/packages/task/adapters/cursor/skills/task-plan-run/command.md
+@@ -1,6 +1,6 @@
+ <!-- Generated Cursor runtime projection; do not edit as source.
+ Canonical source: packages/task/commands/plan-run.md
+-Canonical SHA-256: sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595
++Canonical SHA-256: sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf
+ Adapter: task.cursor-command/1.0.17
+ -->
+ ## Native Cursor launch-block — required only at a real user-facing boundary
+@@ -31,6 +31,11 @@ low-risk выбор выражается один раз:
+ 1. Вызови `scripts/plan-work.py prepare` один раз с `--command plan-run`. Он владеет recovery,
+    batch/route/authority admission, evidence graph, generated carriers, durable start и единым
+    execution snapshot. Повторный запуск продолжает тот же durable run.
++   Для явно разрешённого отдельного повтора terminal solo item передай
++   `--repeat-admission <plan-owned JSON>`: owner decision несёт exact marker
++   `[REPEAT-ADMISSION:<digest>]`; контракт строит `task.plan_repeat.build()`.
++   Он связывает историю, текущий GREEN дизайн и новую run identity; стандартные
++   route/authority/input gates сохраняются. Без grant terminal item не переисполняй.
+ 2. Реализуй только Scope Included. Выбирай порядок чтения и работы самостоятельно. Для обычной
+    обратимой работы достаточно self-check и affected tests. Расширяй validation или независимое
+    review только из-за конкретного риска либо явного требования владельца.
+diff --git a/packages/task/commands/plan-run.md b/packages/task/commands/plan-run.md
+index 9a69bad2..7c737ad9 100644
+--- a/packages/task/commands/plan-run.md
++++ b/packages/task/commands/plan-run.md
+@@ -12,6 +12,11 @@ low-risk выбор выражается один раз:
+ 1. Вызови `scripts/plan-work.py prepare` один раз с `--command plan-run`. Он владеет recovery,
+    batch/route/authority admission, evidence graph, generated carriers, durable start и единым
+    execution snapshot. Повторный запуск продолжает тот же durable run.
++   Для явно разрешённого отдельного повтора terminal solo item передай
++   `--repeat-admission <plan-owned JSON>`: owner decision несёт exact marker
++   `[REPEAT-ADMISSION:<digest>]`; контракт строит `task.plan_repeat.build()`.
++   Он связывает историю, текущий GREEN дизайн и новую run identity; стандартные
++   route/authority/input gates сохраняются. Без grant terminal item не переисполняй.
+ 2. Реализуй только Scope Included. Выбирай порядок чтения и работы самостоятельно. Для обычной
+    обратимой работы достаточно self-check и affected tests. Расширяй validation или независимое
+    review только из-за конкретного риска либо явного требования владельца.
+diff --git a/packages/task/configs/command-routing.json b/packages/task/configs/command-routing.json
+index 275e6502..af09cdc4 100644
+--- a/packages/task/configs/command-routing.json
++++ b/packages/task/configs/command-routing.json
+@@ -1,7 +1,7 @@
+ {
+   "contract_version": "1.0.0",
+   "catalog_version": "1.0.0",
+-  "plugin_version": "0.24.11",
++  "plugin_version": "0.25.1",
+   "commands": [
+     {
+       "command_id": "task:design",
+diff --git a/packages/task/docs/reference/provider-commands.md b/packages/task/docs/reference/provider-commands.md
+index a8c8c9fb..8da748c6 100644
+--- a/packages/task/docs/reference/provider-commands.md
++++ b/packages/task/docs/reference/provider-commands.md
+@@ -16,7 +16,7 @@ Contract: `1.0.0` · Catalog: `1.0.0`
+ | `task:review` | `packages/task/commands/review.md`<br>`sha256:c04416db5b4c7e82a9fc2194453ea1c4c05809ef6fd0f425a1f0f929c315d40c` | `fixed · implementation/high` | `skills.repository`<br>`command.filesystem-read`<br>`command.git-read`<br>`command.external-research`<br>`command.subagents` | `/task:review <arguments>`<br>`sonnet/high` | `$ task:review <arguments>`<br>`gpt-6-sol/high` | `task:review <arguments>`<br>`composer-2.5/high` |
+ | `task:plan-design` | `packages/task/commands/plan-design.md`<br>`sha256:596348032dd0ec0b227dca35acadeb5b430587e382868acfba7b2696c43826bf` | `fixed · frontier/high` | `skills.repository`<br>`command.filesystem-read`<br>`command.filesystem-write`<br>`command.git-read`<br>`command.external-research` | `/task:plan-design <arguments>`<br>`opus/high` | `$ task:plan-design <arguments>`<br>`gpt-6-astra/high` | `task:plan-design <arguments>`<br>`claude-opus-5-thinking-high/high` |
+ | `task:plan-exec` | `packages/task/commands/plan-exec.md`<br>`sha256:9cf2b9df3668132211fa5051765f1a2c870022992f09db15c40cde97e016cdb8` | `fixed · implementation/medium` | `skills.repository`<br>`command.filesystem-read`<br>`command.filesystem-write`<br>`command.git-read`<br>`command.git-write` | `/task:plan-exec <arguments>`<br>`sonnet/medium` | `$ task:plan-exec <arguments>`<br>`gpt-6-sol/medium` | `task:plan-exec <arguments>`<br>`composer-2.5/medium` |
+-| `task:plan-run` | `packages/task/commands/plan-run.md`<br>`sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595` | `inherited-plan · routing-required/routing-required` | `skills.repository`<br>`command.filesystem-read`<br>`command.filesystem-write`<br>`command.git-read`<br>`command.git-write` | `/task:plan-run <arguments>`<br>`routing-required/routing-required` | `$ task:plan-run <arguments>`<br>`routing-required/routing-required` | `task:plan-run <arguments>`<br>`routing-required/routing-required` |
++| `task:plan-run` | `packages/task/commands/plan-run.md`<br>`sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf` | `inherited-plan · routing-required/routing-required` | `skills.repository`<br>`command.filesystem-read`<br>`command.filesystem-write`<br>`command.git-read`<br>`command.git-write` | `/task:plan-run <arguments>`<br>`routing-required/routing-required` | `$ task:plan-run <arguments>`<br>`routing-required/routing-required` | `task:plan-run <arguments>`<br>`routing-required/routing-required` |
+ | `task:plan-close` | `packages/task/commands/plan-close.md`<br>`sha256:03098a126a5da720830263c8e5149e0f082b227c9a02261c107b2fdf20ad386a` | `fixed · implementation/low` | `skills.repository`<br>`command.filesystem-read`<br>`command.filesystem-write`<br>`command.git-read`<br>`command.git-write` | `/task:plan-close <arguments>`<br>`sonnet/low` | `$ task:plan-close <arguments>`<br>`gpt-6-sol/low` | `task:plan-close <arguments>`<br>`composer-2.5/low` |
+ | `task:plan-audit` | `packages/task/commands/plan-audit.md`<br>`sha256:03aec4d7e720de6c50f4c10b7d2ecf8d596cca9077d8b6940e096a255be06f83` | `fixed · frontier/xhigh` | `skills.repository`<br>`command.filesystem-read`<br>`command.filesystem-write`<br>`command.git-read` | `/task:plan-audit <arguments>`<br>`opus/xhigh` | `$ task:plan-audit <arguments>`<br>`gpt-6-astra/xhigh` | `task:plan-audit <arguments>`<br>`claude-opus-5-thinking-high/xhigh` |
+ 
+diff --git a/packages/task/docs/reference/repeat-admission-v1.md b/packages/task/docs/reference/repeat-admission-v1.md
+new file mode 100644
+index 00000000..61d640b8
+--- /dev/null
++++ b/packages/task/docs/reference/repeat-admission-v1.md
+@@ -0,0 +1,21 @@
++# repeat-admission/v1
++
++## Independent terminal-item repeat
++
++A separate owner-requested repeat uses `repeat-admission/v1`, drafted by
++`task.plan_repeat.build()` and bound to an accepted decision marker
++`[REPEAT-ADMISSION:<sha256-of-canonical-contract>]`. The closed contract binds
++plan/item/command, current GREEN design fingerprint and spec digest, exact prior
++terminal head, historically terminal phase/sibling heads and specs, owner-message
++path/digest, new attempt/session/run identity. It applies only to one solo slot.
++Pass its JSON carrier to `plan-work.py prepare --repeat-admission <path>`.
++Current route, authority, recovery order, bundle and evidence checks still apply.
++The durable start consumes the grant and stores it beside the route receipt.
++Resume revalidates it; another run requires another owner grant. New outcomes
++append to history. Terminal delivery authenticates the original consumed grant
++and unchanged sibling contracts; the repeat does not reclose the historical phase.
++No historical outcome is upgraded to contemporary acceptance by this contract.
++
++Phase aggregates retain the authenticated historical phase outcome. Item state
++and item tables expose the current repeat run independently; revoking the owner
++grant invalidates this projection. No status-board design rewrite is required.
+diff --git a/packages/task/lib/task/plan_admission.py b/packages/task/lib/task/plan_admission.py
+index a7238264..4749c18f 100644
+--- a/packages/task/lib/task/plan_admission.py
++++ b/packages/task/lib/task/plan_admission.py
+@@ -39,7 +39,7 @@ class AdmissionError(ValueError):
+     """The public admission contract cannot be applied deterministically."""
+ 
+ 
+-def batch_admission(plan_dir, request, *, receipt=None, routing_config_path=None) -> dict:
++def batch_admission(plan_dir, request, *, receipt=None, routing_config_path=None, repeat_admission=None) -> dict:
+     """Apply the Routing-owned execution-unit gate before journal mutation.
+ 
+     Parsing and digest binding stay in ``task_contract``; this policy module is
+@@ -48,7 +48,8 @@ def batch_admission(plan_dir, request, *, receipt=None, routing_config_path=None
+     from task import task_contract
+ 
+     return task_contract.admit_batch(
+-        plan_dir, request, receipt=receipt, routing_config_path=routing_config_path)
++        plan_dir, request, receipt=receipt, routing_config_path=routing_config_path,
++        repeat_admission=repeat_admission)
+ 
+ 
+ def producer_annotation(entry: str) -> str | None:
+diff --git a/packages/task/lib/task/plan_delivery.py b/packages/task/lib/task/plan_delivery.py
+index 82228440..11a21402 100644
+--- a/packages/task/lib/task/plan_delivery.py
++++ b/packages/task/lib/task/plan_delivery.py
+@@ -660,9 +660,11 @@ def build_terminal_receipt(plan_dir, subject: str) -> dict:
+         terminal = _terminal_journal(plan_dir, subject)
+         if _STATUS_BY_RESULT.get(terminal["result"]) != status:
+             raise DeliveryError("STALE_TERMINAL_RECEIPT", "journal result не совпадает с item state")
++        from task import plan_repeat
++        repeat = plan_repeat.for_run(plan_dir, subject, terminal.get("run_id"))
+         required_next_exact = (
+             _require_completed_phase_before_item_handoff(plan_dir, subject)
+-            if status == _STATUS_BY_RESULT["closed-green"] else None
++            if status == _STATUS_BY_RESULT["closed-green"] and repeat is None else None
+         )
+         phase_id = subject.split(".", 1)[0]
+         return _base_receipt(
+diff --git a/packages/task/lib/task/plan_lint_checks/engine.py b/packages/task/lib/task/plan_lint_checks/engine.py
+index bc1ce162..edf3b108 100644
+--- a/packages/task/lib/task/plan_lint_checks/engine.py
++++ b/packages/task/lib/task/plan_lint_checks/engine.py
+@@ -203,6 +203,11 @@ def _lint_next_runnable_bundle(plan_dir, layout, phases, all_items, diag):
+     """Fail closed when the next executable Layout-v2 item lacks a fresh bundle."""
+     if layout != "v2":
+         return
++    # The journal's owning check applies the D22 soft/hard cutoff.  Without
++    # that carrier there is no execution position to check here; execution
++    # admission still fails closed in plan_recovery.
++    if not (Path(plan_dir) / "journal.jsonl").is_file():
++        return
+     from task import plan_recovery
+     try:
+         ready_items = plan_recovery.design_ready_items(plan_dir)
+@@ -440,6 +445,13 @@ def lint_plan(plan_dir, diag):
+             diag.error(plan_md, None, f"Routing compiler: {exc}")
+ 
+     # --- Status Board согласован с фазами: счётчик 🟢/всего и статус фазы --
++    from task import plan_repeat
++    try:
++        aggregate_statuses = plan_repeat.aggregate_statuses(
++            plan_dir, {iid: info['status'] for iid, info in all_items.items()})
++    except (ValueError, OSError) as exc:
++        diag.error(plan_md, None, str(exc))
++        aggregate_statuses = {iid: info['status'] for iid, info in all_items.items()}
+     board_by_phase = {row.get("Phase"): (row, lineno) for row, lineno in status_board}
+     for pid in phases:
+         row = board_by_phase.get(pid)
+@@ -449,7 +461,7 @@ def lint_plan(plan_dir, diag):
+         phase_item_ids = list(phases[pid].get("items", {}).keys())
+         total = len(phase_item_ids)
+         done = sum(1 for iid in phase_item_ids
+-                   if all_items.get(iid, {}).get("status") == STATUS_DONE)
++                   if aggregate_statuses.get(iid) == STATUS_DONE)
+         items_cell = row_dict.get(STATUS_BOARD_ITEMS_COL, "")
+         m = DONE_TOTAL_RE.match(items_cell)
+         if not m:
+@@ -462,7 +474,7 @@ def lint_plan(plan_dir, diag):
+                        f"≠ фактическому {done}/{total}")
+ 
+         phase_status = row_dict.get("Status", "")
+-        item_statuses = [all_items[iid]["status"] for iid in phase_item_ids if iid in all_items]
++        item_statuses = [aggregate_statuses[iid] for iid in phase_item_ids if iid in all_items]
+         terminal_block_override = plan_gates.terminal_blocked_phase_closure(plan_dir, pid)
+         if (item_statuses and any(s == STATUS_BLOCKED for s in item_statuses)
+                 and phase_status != STATUS_BLOCKED
+diff --git a/packages/task/lib/task/plan_recovery.py b/packages/task/lib/task/plan_recovery.py
+index d05b7003..a2ad036d 100644
+--- a/packages/task/lib/task/plan_recovery.py
++++ b/packages/task/lib/task/plan_recovery.py
+@@ -243,7 +243,7 @@ def start(plan_dir, item_id: str, *, command: str, actor: str, session_id: str,
+           contract: dict, batch_receipt=None, route_evidence=None,
+           evidence_graph=None, bundle_rendered: str | None = None,
+           producer_readiness=None,
+-          return_context: bool = False) -> dict:
++          return_context: bool = False, repeat_admission=None) -> dict:
+     """Admit one durable start; a restarted session reuses the open run identity."""
+     from task import plan_context, task_contract
+ 
+@@ -296,7 +296,9 @@ def start(plan_dir, item_id: str, *, command: str, actor: str, session_id: str,
+                 "code": "RECOVERY_INPUT_CHANGED",
+                 "reason": "producer readiness изменился после admission; повторите prepare",
+             })
++        from task import plan_repeat
+         if verdict["mode"] == "resume":
++            plan_repeat.for_run(root, item_id, verdict["run_id"])
+             if not verdict["run_id"]:
+                 raise RecoveryError({"code": "RECOVERY_RUN_ID_UNAVAILABLE",
+                                      "reason": f"{item_id}: durable start не содержит run_id"})
+@@ -305,6 +307,10 @@ def start(plan_dir, item_id: str, *, command: str, actor: str, session_id: str,
+             attempt = int(positions.get(item_id, {}).get("attempt", 0)) + 1
+             run_id = journal.derive_run_id(plan_id=root.name, item_id=item_id,
+                                            attempt=attempt, session_id=session_id)
++            if repeat_admission is not None:
++                plan_repeat.validate(root, repeat_admission, requested=[item_id], session_id=session_id)
++                if (attempt, run_id) != (repeat_admission["attempt"], repeat_admission["run_id"]):
++                    raise RecoveryError({"code": "REPEAT_IDENTITY_CHANGED", "reason": "identity changed before start"})
+             decision = None
+             if route_evidence is not None:
+                 from task import route_evidence as route_owner
+@@ -312,6 +318,10 @@ def start(plan_dir, item_id: str, *, command: str, actor: str, session_id: str,
+                     plan_id=root.name, item_id=item_id, attempt=attempt,
+                     session_id=session_id, run_id=run_id, evidence=route_evidence)
+                 decision = route_owner.start_decision(receipt)
++            if repeat_admission is not None:
++                if decision is None:
++                    raise RecoveryError({"code": "ROUTE_UNVERIFIABLE", "reason": "repeat требует route receipt"})
++                decision["repeat_admission"] = repeat_admission
+             event = journal.new_entry(plan_id=root.name, item_id=item_id, command=command,
+                                       actor=actor, result="in-progress", session_id=session_id,
+                                       run_id=run_id, attempt=attempt, batch_receipt=batch_receipt,
+diff --git a/packages/task/lib/task/plan_repeat.py b/packages/task/lib/task/plan_repeat.py
+new file mode 100644
+index 00000000..fd67659f
+--- /dev/null
++++ b/packages/task/lib/task/plan_repeat.py
+@@ -0,0 +1,170 @@
++"""Owner-bound admission for one independent repeat of a terminal solo item."""
++from __future__ import annotations
++
++import hashlib
++import json
++from pathlib import Path
++
++from task import journal, plan_decisions, plan_item_state, plan_layout, plan_readiness
++
++FIELDS = frozenset(('schema_version', 'plan_id', 'item_id', 'command', 'decision_id',
++                    'design_fingerprint', 'spec_sha256', 'historical_terminal_sha256',
++                    'phase_sha256', 'phase_terminal_heads', 'sibling_spec_hashes',
++                    'owner_message_path', 'owner_message_sha256', 'attempt',
++                    'session_id', 'run_id'))
++TERMINAL = frozenset(('closed-green', 'closed-deviations'))
++
++
++class RepeatError(ValueError):
++    pass
++
++
++def sha(path):
++    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
++
++
++def digest(record):
++    return hashlib.sha256(json.dumps(record, sort_keys=True, ensure_ascii=False,
++                                     separators=(',', ':')).encode()).hexdigest()
++
++
++def _rows(root):
++    return journal.read_authoritative_entries(root)
++
++
++def _heads(root, rows):
++    items = {p.stem for phase in plan_layout.phase_paths(root)
++             for p in plan_layout.item_spec_paths(root, phase)}
++    return {item: event for item in items if (event := plan_item_state.latest_execution_event(
++        [row for row in rows if row.get('item_id') == item])) is not None}
++
++
++def _event_sha(event):
++    return digest(event)
++
++
++def build(plan_dir, item_id, *, decision_id, owner_message_path, session_id,
++          command='plan-run'):
++    """Draft exact grant bytes; acceptance still requires the owner's decision marker."""
++    root = Path(plan_dir)
++    plan_readiness.validate_execution_design(root)
++    rows = _rows(root)
++    heads = _heads(root, rows)
++    prior = heads.get(item_id, {})
++    phase = item_id.split('.')[0]
++    members = list(plan_layout.item_spec_paths(root, phase))
++    if prior.get('result') not in TERMINAL or any(
++            heads.get(p.stem, {}).get('result') not in TERMINAL for p in members):
++        raise RepeatError('REPEAT_TARGET_NOT_TERMINAL: фаза и item должны быть terminal')
++    message = root / owner_message_path
++    if message.resolve().is_relative_to(root.resolve()) is False or not message.is_file():
++        raise RepeatError('REPEAT_OWNER_MESSAGE_INVALID: нужен plan-local owner message')
++    attempt = prior['attempt'] + 1
++    return {'schema_version': 'repeat-admission/v1', 'plan_id': root.name,
++            'item_id': item_id, 'command': command, 'decision_id': decision_id,
++            'design_fingerprint': plan_readiness.design_snapshot(root)['fingerprint'],
++            'spec_sha256': sha(plan_layout.carrier_path(root, 'item-spec', item_id=item_id)),
++            'historical_terminal_sha256': _event_sha(prior),
++            'phase_sha256': sha(plan_layout.phase_path(root, phase)),
++            'phase_terminal_heads': {p.stem: _event_sha(heads[p.stem]) for p in members},
++            'sibling_spec_hashes': {p.stem: sha(p) for p in members if p.stem != item_id},
++            'owner_message_path': owner_message_path, 'owner_message_sha256': sha(message),
++            'attempt': attempt, 'session_id': session_id,
++            'run_id': journal.derive_run_id(plan_id=root.name, item_id=item_id,
++                                           attempt=attempt, session_id=session_id)}
++
++
++def validate(plan_dir, record, *, requested=None, session_id=None, allow_run=None):
++    root = Path(plan_dir)
++    if not isinstance(record, dict) or set(record) != FIELDS or record['schema_version'] != 'repeat-admission/v1':
++        raise RepeatError('REPEAT_CONTRACT_INVALID: closed schema repeat-admission/v1')
++    item = record['item_id']
++    if record['plan_id'] != root.name or (requested is not None and tuple(requested) != (item,)):
++        raise RepeatError('REPEAT_SCOPE_MISMATCH: только один exact item')
++    if session_id is not None and record['session_id'] != session_id:
++        raise RepeatError('REPEAT_SESSION_MISMATCH: новый grant для другой session')
++    if (record['command'] not in {'plan-run', 'plan-exec'}
++            or not isinstance(record['attempt'], int) or isinstance(record['attempt'], bool)
++            or record['attempt'] < 2
++            or record['run_id'] != journal.derive_run_id(
++                plan_id=root.name, item_id=item, attempt=record['attempt'], session_id=record['session_id'])):
++        raise RepeatError('REPEAT_IDENTITY_INVALID: command/attempt/run identity')
++    decisions = {d.identifier: d for d in plan_decisions.load_decisions(root)}
++    owner = decisions.get(record['decision_id'])
++    if (owner is None or owner.status != 'accepted' or owner.superseded_by is not None
++            or item not in owner.items or f'[REPEAT-ADMISSION:{digest(record)}]' not in owner.body):
++        raise RepeatError('REPEAT_OWNER_GRANT_MISSING: exact accepted owner marker')
++    message = root / record['owner_message_path']
++    if (not message.resolve().is_relative_to(root.resolve()) or not message.is_file()
++            or sha(message) != record['owner_message_sha256']):
++        raise RepeatError('REPEAT_OWNER_MESSAGE_STALE: owner provenance изменён')
++    plan_readiness.validate_execution_design(root)
++    if (plan_readiness.design_snapshot(root)['fingerprint'] != record['design_fingerprint']
++            or sha(plan_layout.carrier_path(root, 'item-spec', item_id=item)) != record['spec_sha256']):
++        raise RepeatError('REPEAT_DESIGN_STALE: design/spec изменён')
++    phase = item.split('.')[0]
++    members = list(plan_layout.item_spec_paths(root, phase))
++    if (set(record['phase_terminal_heads']) != {p.stem for p in members}
++            or record['sibling_spec_hashes'] != {p.stem: sha(p) for p in members if p.stem != item}
++            or sha(plan_layout.phase_path(root, phase)) != record['phase_sha256']):
++        raise RepeatError('REPEAT_PHASE_STALE: историческая фаза изменена')
++    rows = _rows(root)
++    starts = [r for r in rows if (r.get('decision') or {}).get('repeat_admission') == record]
++    if starts and (allow_run != record['run_id'] or any(r.get('run_id') != allow_run for r in starts)):
++        raise RepeatError('REPEAT_ALREADY_CONSUMED: grant уже использован')
++    if starts:
++        index = rows.index(starts[0])
++        historical = _heads(root, rows[:index])
++    else:
++        historical = _heads(root, rows)
++    if (record['phase_terminal_heads'] != {p.stem: _event_sha(historical.get(p.stem, {})) for p in members}
++            or any(historical.get(p.stem, {}).get('result') not in TERMINAL for p in members)
++            or _event_sha(historical.get(item, {})) != record['historical_terminal_sha256']
++            or historical[item]['attempt'] + 1 != record['attempt']):
++        raise RepeatError('REPEAT_HISTORY_STALE: terminal history изменена')
++    current = _heads(root, rows)
++    if any(_event_sha(current.get(p.stem, {})) != record['phase_terminal_heads'][p.stem]
++           for p in members if p.stem != item):
++        raise RepeatError('REPEAT_SIBLING_STALE: sibling outcome изменён')
++    return record
++
++
++def for_run(plan_dir, item_id, run_id):
++    rows = [r for r in _rows(plan_dir) if r.get('item_id') == item_id and r.get('run_id') == run_id]
++    starts = [r for r in rows if r.get('result') == 'in-progress'
++              and (r.get('decision') or {}).get('repeat_admission') is not None]
++    if not starts:
++        return None
++    if len(starts) != 1:
++        raise RepeatError('REPEAT_START_AMBIGUOUS: нужен один durable start')
++    record = starts[0]['decision']['repeat_admission']
++    validate(plan_dir, record, requested=[item_id], allow_run=run_id)
++    return record
++
++
++def aggregate_statuses(plan_dir, statuses):
++    """Keep historical phase outcomes; item tables still show the current run."""
++    root = Path(plan_dir)
++    result = dict(statuses)
++    if not (root / journal.FILENAME).is_file():
++        return result
++    # Ordinary and legacy plans keep their existing projection policy. Only
++    # the additive repeat carrier requires the strict authoritative reader.
++    if '"repeat_admission"' not in (root / journal.FILENAME).read_text():
++        return result
++    rows = _rows(root)
++    heads = _heads(root, rows)
++    for item, event in heads.items():
++        if item not in result:
++            continue
++        starts = [row for row in rows if row.get('item_id') == item
++                  and row.get('run_id') == event.get('run_id')
++                  and (row.get('decision') or {}).get('repeat_admission') is not None]
++        if not starts:
++            continue
++        record = for_run(root, item, event.get('run_id'))
++        index = rows.index(starts[0])
++        prior = _heads(root, rows[:index])[item]
++        result[item] = {'closed-green': '🟢 Done',
++                        'closed-deviations': '🟠 Done with deviations'}[prior['result']]
++    return result
+diff --git a/packages/task/lib/task/plan_status.py b/packages/task/lib/task/plan_status.py
+index d90a20e9..aa017f0c 100644
+--- a/packages/task/lib/task/plan_status.py
++++ b/packages/task/lib/task/plan_status.py
+@@ -186,6 +186,15 @@ def status_model(plan_dir) -> dict:
+                        "status": _phase_status([item["status"] for item in items],
+                                                plan_dir=plan_dir, phase_id=phase_id)})
+     journal = plan_dir / "journal.jsonl"
++    from task import plan_repeat
++    aggregate = plan_repeat.aggregate_statuses(
++        plan_dir, {item['id']: item['status'] for phase in phases for item in phase['items']})
++    for phase in phases:
++        phase['status'] = _phase_status(
++            [aggregate[item['id']] for item in phase['items']],
++            plan_dir=plan_dir, phase_id=phase['id'])
++        for item in phase['items']:
++            item['phase_status'] = aggregate[item['id']]
+     journal_rows, last_updated, item_updated, corrections = _journal_rows(journal)
+     if journal.is_file():
+         input_paths.append(journal)
+@@ -210,7 +219,7 @@ def render_status(plan_dir) -> str:
+     board = []
+     phase_sections = []
+     for phase in model["phases"]:
+-        done = sum(item["status"] == STATUS_DONE for item in phase["items"])
++        done = sum(item["phase_status"] == STATUS_DONE for item in phase["items"])
+         board.append((phase["id"], phase["title"], f"{done}/{len(phase['items'])}", phase["status"]))
+         phase_sections.extend((f"## Phase {phase['id']}", "", _table(
+             _ITEM_COLUMNS, [(item["id"], item["title"], item["status"], item["updated"])
+diff --git a/packages/task/lib/task/plan_work.py b/packages/task/lib/task/plan_work.py
+index 9e02594f..5c53cdbd 100644
+--- a/packages/task/lib/task/plan_work.py
++++ b/packages/task/lib/task/plan_work.py
+@@ -164,7 +164,7 @@ def _execution_sheet(root: Path, routing: dict, *, strict: bool) -> dict:
+ 
+ def prepare(plan_dir, item_id: str, *, command: str, actor: str,
+             session_id: str | None = None, actual_route: dict | None = None,
+-            capabilities=(), request=None, batch_receipt=None) -> dict:
++            capabilities=(), request=None, batch_receipt=None, repeat_admission=None) -> dict:
+     """Admit and durably start one item, exposing only its selected context."""
+     from task import route_evidence
+ 
+@@ -178,8 +178,14 @@ def prepare(plan_dir, item_id: str, *, command: str, actor: str,
+         raise WorkError("PLAN_DESIGN_GATE_BLOCKED", str(exc)) from exc
+     plan_readiness.validate_execution_target(root, (item_id,))
+     plan_recovery.validate_request(root, item_id)
++    if repeat_admission is not None:
++        from task import plan_repeat
++        plan_repeat.validate(root, repeat_admission, requested=request or [item_id],
++                             session_id=session_id)
++        if repeat_admission["command"] != command:
++            raise WorkError("REPEAT_COMMAND_MISMATCH", command)
+     admission = plan_admission.batch_admission(
+-        root, request or [item_id], receipt=batch_receipt)
++        root, request or [item_id], receipt=batch_receipt, repeat_admission=repeat_admission)
+     if admission["verdict"] != "ALLOW":
+         raise WorkError(admission["verdict"], admission)
+     if item_id not in admission["requested"]:
+@@ -204,7 +210,7 @@ def prepare(plan_dir, item_id: str, *, command: str, actor: str,
+             contract=contract, batch_receipt=admission.get("batch_receipt", batch_receipt),
+             route_evidence=actual_route, evidence_graph=graph,
+             bundle_rendered=bundle_rendered, producer_readiness=producer_readiness,
+-            return_context=True)
++            return_context=True, repeat_admission=repeat_admission)
+     except plan_recovery.RecoveryError as exc:
+         if exc.code in {"ROUTE_UNDERSHOOT", "ROUTE_UNVERIFIABLE", "AUTHORITY_BOUNDARY",
+                         "ECONOMY_ROUTE_OVERSHOOT", "CAPABILITY_UNSUPPORTED"}:
+@@ -402,6 +408,7 @@ def main(argv=None) -> int:
+             action.add_argument("--actual-route", type=Path)
+             action.add_argument("--request", nargs="+")
+             action.add_argument("--batch-receipt", type=Path)
++            action.add_argument("--repeat-admission", type=Path)
+             action.add_argument("--capability", action="append", default=[],
+                                 help="JSON capability binding: id и support")
+     args = parser.parse_args(argv)
+@@ -412,7 +419,8 @@ def main(argv=None) -> int:
+                              session_id=args.session_id, request=args.request,
+                              capabilities=[json.loads(value) for value in args.capability],
+                              actual_route=json.loads(args.actual_route.read_text()) if args.actual_route else None,
+-                             batch_receipt=json.loads(args.batch_receipt.read_text()) if args.batch_receipt else None)
++                             batch_receipt=json.loads(args.batch_receipt.read_text()) if args.batch_receipt else None,
++                             repeat_admission=json.loads(args.repeat_admission.read_text()) if args.repeat_admission else None)
+         elif args.action == "design-context":
+             from task import route_evidence
+ 
+diff --git a/packages/task/lib/task/task_contract.py b/packages/task/lib/task/task_contract.py
+index d822bbfb..98cbce40 100644
+--- a/packages/task/lib/task/task_contract.py
++++ b/packages/task/lib/task/task_contract.py
+@@ -1195,7 +1195,7 @@ def _receipt_matches_batch(receipt: dict, batch: dict, membership) -> bool:
+     )
+ 
+ 
+-def admit_batch(plan_dir, request, *, receipt=None, routing_config_path=None) -> dict:
++def admit_batch(plan_dir, request, *, receipt=None, routing_config_path=None, repeat_admission=None) -> dict:
+     """Return the sole pre-mutation batch verdict; this function never mutates state."""
+     try:
+         requested = normalize_batch_request(request)
+@@ -1207,6 +1207,18 @@ def admit_batch(plan_dir, request, *, receipt=None, routing_config_path=None) ->
+         return {"verdict": "BATCH_AMBIGUOUS", "batch": None, "requested": list(requested), "canonical": None}
+     batch = compiled["batches"][owners[0]]
+     exact = tuple(batch["items"])
++    if repeat_admission is not None:
++        from task import plan_repeat
++        try:
++            plan_repeat.validate(plan_dir, repeat_admission, requested=requested)
++        except (ValueError, OSError) as exc:
++            return {"verdict": "REPEAT_ADMISSION_REJECTED", "batch": batch,
++                    "requested": list(requested), "canonical": list(exact), "reason": str(exc)}
++        if batch["batch_id"].lower() != "solo" or requested != exact:
++            return {"verdict": "BATCH_REQUIRED", "batch": batch,
++                    "requested": list(requested), "canonical": list(exact)}
++        return {"verdict": "ALLOW", "batch": batch, "requested": list(requested),
++                "canonical": list(exact), "repeat_admission": repeat_admission}
+     if batch["recommended"]:
+         # Membership/order and the currently runnable frontier are separate
+         # predicates.  Future consumers are checked only after their producers
+diff --git a/packages/task/runtime/plan-protocol/references/plan-layout-v2.md b/packages/task/runtime/plan-protocol/references/plan-layout-v2.md
+index 1541ce21..fa6187cd 100644
+--- a/packages/task/runtime/plan-protocol/references/plan-layout-v2.md
++++ b/packages/task/runtime/plan-protocol/references/plan-layout-v2.md
+@@ -273,3 +273,19 @@ For a v2 item transition, respect these data dependencies. Independent work may
+    digest-input collision or ownership/session boundary may require separate anchors.
+ 
+ Never hand-edit generated carriers. A failure or skipped check is recorded as non-green evidence.
++
++## Independent terminal-item repeat
++
++A separate owner-requested repeat uses `repeat-admission/v1`, drafted by
++`task.plan_repeat.build()` and bound to an accepted decision marker
++`[REPEAT-ADMISSION:<sha256-of-canonical-contract>]`. The closed contract binds
++plan/item/command, current GREEN design fingerprint and spec digest, exact prior
++terminal head, historically terminal phase/sibling heads and specs, owner-message
++path/digest, new attempt/session/run identity. It applies only to one solo slot.
++Pass its JSON carrier to `plan-work.py prepare --repeat-admission <path>`.
++Current route, authority, recovery order, bundle and evidence checks still apply.
++The durable start consumes the grant and stores it beside the route receipt.
++Resume revalidates it; another run requires another owner grant. New outcomes
++append to history. Terminal delivery authenticates the original consumed grant
++and unchanged sibling contracts; the repeat does not reclose the historical phase.
++No historical outcome is upgraded to contemporary acceptance by this contract.
+diff --git a/packages/task/tests/fixtures_data/claude-command-golden/commands/plan-run.md b/packages/task/tests/fixtures_data/claude-command-golden/commands/plan-run.md
+index 9a69bad2..7c737ad9 100644
+--- a/packages/task/tests/fixtures_data/claude-command-golden/commands/plan-run.md
++++ b/packages/task/tests/fixtures_data/claude-command-golden/commands/plan-run.md
+@@ -12,6 +12,11 @@ low-risk выбор выражается один раз:
+ 1. Вызови `scripts/plan-work.py prepare` один раз с `--command plan-run`. Он владеет recovery,
+    batch/route/authority admission, evidence graph, generated carriers, durable start и единым
+    execution snapshot. Повторный запуск продолжает тот же durable run.
++   Для явно разрешённого отдельного повтора terminal solo item передай
++   `--repeat-admission <plan-owned JSON>`: owner decision несёт exact marker
++   `[REPEAT-ADMISSION:<digest>]`; контракт строит `task.plan_repeat.build()`.
++   Он связывает историю, текущий GREEN дизайн и новую run identity; стандартные
++   route/authority/input gates сохраняются. Без grant terminal item не переисполняй.
+ 2. Реализуй только Scope Included. Выбирай порядок чтения и работы самостоятельно. Для обычной
+    обратимой работы достаточно self-check и affected tests. Расширяй validation или независимое
+    review только из-за конкретного риска либо явного требования владельца.
+diff --git a/packages/task/tests/fixtures_data/claude-command-golden/plugin.json b/packages/task/tests/fixtures_data/claude-command-golden/plugin.json
+index 30766de3..7424ea12 100644
+--- a/packages/task/tests/fixtures_data/claude-command-golden/plugin.json
++++ b/packages/task/tests/fixtures_data/claude-command-golden/plugin.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "task",
+-  "version": "0.24.11",
++  "version": "0.25.1",
+   "description": "task — интент-команды постановки задач для Claude Code: /task:design|dev|review|research|fix + plan-протокол /task:plan-design|plan-exec|plan-close|plan-audit|plan-run (исполняемые мастер-планы в plans/ по скиллу plan-protocol: opus проектирует, sonnet исполняет, opus аудитит; plan-run — БЕЗ пина модели, исполняет под моделью сессии). Каждая команда пинит свою модель + reasoning effort + профиль workflow (перебивая настройки сессии), чтобы не помнить про ручное переключение модели/effort/режима. Тонкое лицо над agent-packs/workflow экосистемы academici.",
+   "author": { "name": "Dmitry Vostrikov", "email": "dv.vostrikov@gmail.com" },
+   "homepage": "https://github.com/academici/swissknifeman",
+diff --git a/packages/task/tests/test_plan_repeat.py b/packages/task/tests/test_plan_repeat.py
+new file mode 100644
+index 00000000..f8d560c6
+--- /dev/null
++++ b/packages/task/tests/test_plan_repeat.py
+@@ -0,0 +1,148 @@
++"""A repeat is a fresh owner-bound run; it never rewrites terminal history."""
++import copy
++import json
++import unittest
++from pathlib import Path
++
++try:
++    from . import test_plan_work as work_fixture
++except ImportError:
++    import test_plan_work as work_fixture
++
++from task import (journal, plan_delivery, plan_item_state, plan_readiness,
++                  plan_recovery, plan_repeat, plan_work, terminal_policy, route_evidence)
++
++
++class RepeatTests(unittest.TestCase):
++    def setUp(self):
++        fixture = work_fixture.PlanWorkTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        fixture.add_supporting_artifacts()
++        self.plan, self.actual = fixture.plan, fixture.actual
++        self.actual['invocation'] = 'task:plan-run WORK P1.1'
++        snapshot = plan_readiness.design_snapshot(self.plan)
++        for command, subject, result in [('plan-design', 'finish', 'no-op'),
++                                         ('plan-audit', 'design', 'audit-green')]:
++            journal.append(self.plan, journal.new_entry(
++                plan_id='WORK', item_id=subject, command=command, actor='test',
++                result=result, fingerprint=snapshot['fingerprint']))
++        # Existing historical bytes intentionally predate the modern append policy.
++        historical = journal.new_entry(plan_id='WORK', item_id='P1.1', command='plan-run',
++                                       actor='migration', result='closed-green',
++                                       note='Historical terminal import.')
++        with (self.plan/'journal.jsonl').open('a') as stream:
++            stream.write(json.dumps(historical) + '\n')
++        plan_item_state.build_states(self.plan, item_id='P1.1', materialize_successor=False)
++        (self.plan/'owner.md').write_text('Owner: repeat this item as a separate run.')
++        self.record = plan_repeat.build(self.plan, 'P1.1', decision_id='D1',
++                                        owner_message_path='owner.md', session_id='test-session')
++        self.decision = self.plan/'decisions/D1-repeat.md'
++        self.decision.parent.mkdir(exist_ok=True)
++        self.decision.write_text(f'''---
++id: D1
++date: 2026-09-28
++status: accepted
++item: P1.1
++items: [P1.1]
++supersedes: []
++superseded_by: null
++---
++# Repeat
++## Решение
++[REPEAT-ADMISSION:{plan_repeat.digest(self.record)}]
++## Почему
++Explicit owner instruction.
++''')
++        self.before = (self.plan/'journal.jsonl').read_bytes()
++
++    def prepare(self, **kw):
++        return plan_work.prepare(self.plan, 'P1.1', command='plan-run', actor='test',
++                                 session_id='test-session', actual_route=self.actual, **kw)
++
++    def test_ungranted_historical_repeat_stays_rejected(self):
++        with self.assertRaisesRegex(plan_work.WorkError, 'BATCH_STALE'):
++            self.prepare()
++        self.assertEqual((self.plan/'journal.jsonl').read_bytes(), self.before)
++
++    def test_valid_repeat_creates_attempt_two_and_preserves_route_and_history(self):
++        started = self.prepare(repeat_admission=self.record)
++        self.assertEqual(started['position']['attempt'], 2)
++        self.assertTrue((self.plan/'journal.jsonl').read_bytes().startswith(self.before))
++        receipt = route_evidence.run_receipt_from_journal(self.plan, started['position']['run_id'])
++        self.assertEqual(receipt['evidence']['model_class'], 'implementation')
++        resumed = self.prepare()
++        self.assertEqual(started['position']['run_id'], resumed['position']['run_id'])
++
++    def test_foreign_or_stale_record_never_mutates_journal(self):
++        for field, value in [('plan_id', 'FOREIGN'), ('spec_sha256', '0'*64),
++                             ('historical_terminal_sha256', '0'*64), ('session_id', 'foreign')]:
++            with self.subTest(field=field):
++                bad = dict(self.record, **{field: value})
++                with self.assertRaises(ValueError):
++                    self.prepare(repeat_admission=bad)
++                self.assertEqual((self.plan/'journal.jsonl').read_bytes(), self.before)
++
++    def test_revoked_grant_stays_rejected(self):
++        self.decision.write_text(self.decision.read_text().replace('status: accepted','status: rejected'))
++        with self.assertRaisesRegex(plan_repeat.RepeatError, 'REPEAT_OWNER_GRANT_MISSING'):
++            self.prepare(repeat_admission=self.record)
++
++    def test_route_gate_still_blocks_granted_repeat(self):
++        self.actual['model_class']='economy'
++        with self.assertRaisesRegex(plan_work.WorkError, 'ROUTE_UNDERSHOOT'):
++            self.prepare(repeat_admission=self.record)
++        self.assertEqual((self.plan/'journal.jsonl').read_bytes(), self.before)
++
++    def test_consumed_grant_cannot_start_another_run(self):
++        start = self.prepare(repeat_admission=self.record)
++        decision=terminal_policy.build_decision(self.plan,'P1.1',result='closed-green',validation=[
++            {'carrier':'local check','status':'green','evidence_ids':['test']}])
++        journal.append(self.plan,journal.new_entry(plan_id='WORK',item_id='P1.1',command='plan-run',
++                      actor='test',result='closed-green',run_id=start['position']['run_id'],
++                      session_id='test-session',attempt=2,decision=decision))
++        with self.assertRaisesRegex(plan_repeat.RepeatError, 'REPEAT_ALREADY_CONSUMED'):
++            self.prepare(repeat_admission=self.record)
++        # Repeat terminal handoff authenticates the original grant; no phase re-close.
++        plan_item_state.build_states(self.plan,item_id='P1.1',materialize_successor=False)
++        (self.plan/'handoff.md').write_text('''# HANDOFF — 2026-09-28 — after P1.1
++
++**Next:** waiting: authorized repeat scope complete
++
++| Параметр | Значение |
++|:--|:--|
++| Batch | — |
++| Model | gpt-6-sol |
++| Thinking | medium |
++| Context | continue-root |
++| Суть | Repeat done |
++
++**Done:** repeat complete
++**Remaining:** none
++**Open risks:** none
++''')
++        receipt=plan_delivery.build_terminal_receipt(self.plan,'P1.1')
++        self.assertEqual(receipt['journal']['run_id'],start['position']['run_id'])
++        self.assertTrue((self.plan/'journal.jsonl').read_bytes().startswith(self.before))
++
++    def test_changed_owner_provenance_is_rejected(self):
++        (self.plan/'owner.md').write_text('Changed message')
++        with self.assertRaisesRegex(plan_repeat.RepeatError, 'REPEAT_OWNER_MESSAGE_STALE'):
++            self.prepare(repeat_admission=self.record)
++
++    def test_repeat_keeps_phase_outcome_and_exposes_current_item_status(self):
++        from task import plan_status
++        self.prepare(repeat_admission=self.record)
++        model = plan_status.status_model(self.plan)
++        self.assertEqual(model['phases'][0]['status'], '🟢 Done')
++        self.assertEqual(model['phases'][0]['items'][0]['status'], '🟡 In progress')
++        self.decision.write_text(self.decision.read_text().replace('status: accepted', 'status: rejected'))
++        with self.assertRaisesRegex(ValueError, 'REPEAT_OWNER_GRANT_MISSING'):
++            plan_status.status_model(self.plan)
++
++    def test_changed_phase_is_rejected(self):
++        phase=self.plan/'phases/P1/P1.md'
++        phase.write_text(phase.read_text()+'\nChanged contract.\n')
++        with self.assertRaises(ValueError):
++            self.prepare(repeat_admission=self.record)
++        self.assertEqual((self.plan/'journal.jsonl').read_bytes(),self.before)

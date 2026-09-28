@@ -1,0 +1,16 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/pdp_test.dart
+00:00 +0: P5 live delegation expiry/revoke, parent recheck, role composition and monotone clock
+00:00 +0 -1: P5 live delegation expiry/revoke, parent recheck, role composition and monotone clock [E]
+  Expected: Effect:<Effect.deny>
+    Actual: Effect:<Effect.allow>
+  
+  package:matcher           expect
+  test/pdp_test.dart 160:7  main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/pdp_test.dart: P5 live delegation expiry/revoke, parent recheck, role composition and monotone clock
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

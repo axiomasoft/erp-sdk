@@ -1,0 +1,427 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/temporal/parity_dump_test.dart
+00:00 +0: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +0 -1: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+00:00 +0 -1: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL [E]
+  TemporalWriteError: Interval overlaps active version 00000000000000000000000001
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 108:13  DriftTemporalRepository.supersede.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 519:26               DatabaseConnectionUser.transaction.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12               DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14   DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                 modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/parity_dump_test.dart 28:15                               main.<fn>
+  
+00:01 +0 -2: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953 [E]
+  Falsifying example: [2738, 739, 63, 45138, 60, 4, 559, 2147483647, 55187, 0, 7369, 178, 2, 532, 309, 85294, 707677068, 32, 7076, 3504, 700, 968, 5387, 6, 9525, 36336, 30, 1, 991204587, 2147483647, 7, 266, 2, 13620, 5041, 8597, 48134, 9, 7350, 32496, 4520, 0, 707, 1, 8579, 194, 92531510, 58, 88789, 87, 643101382, 4675, 3987, 88, 4394, 6783, 1359378021, 5073, 10, 98352, 793, 975236720, 1, 7081, 1, 6, 50952, 5591, 2077238044, 3699, 347973914, 841, 384, 1047242931, 18, 20524, 486, 23193, 1148956030, 0, 2, 5, 4495, 8, 82, 30, 92, 40997, 63462, 54, 24749, 21, 75652, 192272206, 574, 855, 12126, 79644, 78751, 49977, 27, 2060213897, 155, 87231, 30, 26440, 475, 89, 43, 4, 23116, 2935, 31329, 2147483647, 9, 1148609173, 24, 73, 0, 4, 1175155949, 7, 85, 59702, 14643, 78359, 27, 381, 66185454, 55283, 94861, 609670522, 5975, 27647, 1437608260, 351, 16, 518, 0, 3, 666, 0, 7272, 98958, 1, 3818, 29, 6947, 39182, 4, 6, 771, 349, 931374299, 82, 693, 54, 307794549, 5941, 1831734622, 45, 33, 207, 7032, 4, 110, 516, 272536739, 26] (seed 260953)
+  Exception: TemporalWriteError: Interval overlaps active version 0000000000000000000000000G
+  Stack trace:
+  #0      DriftTemporalRepository.supersede.<anonymous closure> (package:axioma_data/src/temporal/drift_temporal_repository.dart:108:13)
+  <asynchronous suspension>
+  #1      DatabaseConnectionUser.transaction.<anonymous closure>.<anonymous closure> (package:drift/src/runtime/api/connection_user.dart:519:26)
+  <asynchronous suspension>
+  #2      DatabaseConnectionUser.transaction (package:drift/src/runtime/api/connection_user.dart:510:12)
+  <asynchronous suspension>
+  #3      DriftTemporalRepository.supersede (package:axioma_data/src/temporal/drift_temporal_repository.dart:81:14)
+  <asynchronous suspension>
+  #4      modelRun (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/temporal/property_model.dart:82:22)
+  <asynchronous suspension>
+  #5      main.<anonymous closure>.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/temporal/property_non_overlap_test.dart:27:13)
+  <asynchronous suspension>
+  #6      StatelessProperty.check (package:kiri_check/src/property/property_base.dart:99:9)
+  <asynchronous suspension>
+  #7      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:508:9)
+  <asynchronous suspension>
+  #8      PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+  <asynchronous suspension>
+  #9      PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+  <asynchronous suspension>
+  #10     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+  <asynchronous suspension>
+  #11     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+  <asynchronous suspension>
+  #12     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+  <asynchronous suspension>
+  
+  
+  package:kiri_check/src/property/property_base.dart 151:7  StatelessProperty.check
+  ===== asynchronous gap ===========================
+  package:kiri_check/src/property/property_base.dart 508:9  PropertyTestRunner.run
+  ===== asynchronous gap ===========================
+  package:kiri_check/src/property/property_base.dart 488:5  PropertyTestManager.runTest
+  ===== asynchronous gap ===========================
+  package:kiri_check/src/property/property_base.dart 414:7  PropertyTest.register.body
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+  Channel was closed before receiving a response
+  package:drift/src/remote/communication.dart 118:66                     DriftCommunication.request
+  package:drift/src/remote/client_impl.dart 246:44                       _RemoteTransactionExecutor._openAtServer
+  package:drift/src/remote/client_impl.dart 241:62                       _RemoteTransactionExecutor.ensureOpen
+  package:drift/src/runtime/api/connection_user.dart 517:35              DatabaseConnectionUser.transaction.<fn>.<fn>
+  dart:async                                                             runZoned
+  package:drift/src/runtime/api/connection_user.dart 659:12              DatabaseConnectionUser._runConnectionZoned
+  package:drift/src/runtime/api/connection_user.dart 514:14              DatabaseConnectionUser.transaction.<fn>
+  package:drift/src/runtime/api/connection_user.dart 172:16              DatabaseConnectionUser.doWhenOpened.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12              DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  package:axioma_data/src/temporal/drift_temporal_repository.dart 81:14  DriftTemporalRepository.supersede
+  ===== asynchronous gap ===========================
+  test/temporal/property_model.dart 82:22                                modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/property_non_overlap_test.dart 27:13                     main.<fn>.<fn>.<fn>
+  
+00:01 +0 -2: test/temporal/property_non_overlap_test.dart: pg S1-S8 500 sequences seed 260953
+00:03 +0 -3: test/temporal/property_non_overlap_test.dart: pg S1-S8 500 sequences seed 260953 [E]
+  Falsifying example: [2738, 739, 63, 45138, 60, 4, 559, 2147483647, 55187, 0, 7369, 178, 2, 532, 309, 85294, 707677068, 32, 7076, 3504, 700, 968, 5387, 6, 9525, 36336, 30, 1, 991204587, 2147483647, 7, 266, 2, 13620, 5041, 8597, 48134, 9, 7350, 32496, 4520, 0, 707, 1, 8579, 194, 92531510, 58, 88789, 87, 643101382, 4675, 3987, 88, 4394, 6783, 1359378021, 5073, 10, 98352, 793, 975236720, 1, 7081, 1, 6, 50952, 5591, 2077238044, 3699, 347973914, 841, 384, 1047242931, 18, 20524, 486, 23193, 1148956030, 0, 2, 5, 4495, 8, 82, 30, 92, 40997, 63462, 54, 24749, 21, 75652, 192272206, 574, 855, 12126, 79644, 78751, 49977, 27, 2060213897, 155, 87231, 30, 26440, 475, 89, 43, 4, 23116, 2935, 31329, 2147483647, 9, 1148609173, 24, 73, 0, 4, 1175155949, 7, 85, 59702, 14643, 78359, 27, 381, 66185454, 55283, 94861, 609670522, 5975, 27647, 1437608260, 351, 16, 518, 0, 3, 666, 0, 7272, 98958, 1, 3818, 29, 6947, 39182, 4, 6, 771, 349, 931374299, 82, 693, 54, 307794549, 5941, 1831734622, 45, 33, 207, 7032, 4, 110, 516, 272536739, 26] (seed 260953)
+  Exception: TemporalWriteError: Interval overlaps active version 0000000000000000000000000G
+  Stack trace:
+  #0      DriftTemporalRepository.supersede.<anonymous closure> (package:axioma_data/src/temporal/drift_temporal_repository.dart:108:13)
+  <asynchronous suspension>
+  #1      DatabaseConnectionUser.transaction.<anonymous closure>.<anonymous closure> (package:drift/src/runtime/api/connection_user.dart:519:26)
+  <asynchronous suspension>
+  #2      DatabaseConnectionUser.transaction (package:drift/src/runtime/api/connection_user.dart:510:12)
+  <asynchronous suspension>
+  #3      DriftTemporalRepository.supersede (package:axioma_data/src/temporal/drift_temporal_repository.dart:81:14)
+  <asynchronous suspension>
+  #4      modelRun (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/temporal/property_model.dart:82:22)
+  <asynchronous suspension>
+  #5      main.<anonymous closure>.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/temporal/property_non_overlap_test.dart:27:13)
+  <asynchronous suspension>
+  #6      StatelessProperty.check (package:kiri_check/src/property/property_base.dart:99:9)
+  <asynchronous suspension>
+  #7      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:508:9)
+  <asynchronous suspension>
+  #8      PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+  <asynchronous suspension>
+  #9      PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+  <asynchronous suspension>
+  #10     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+  <asynchronous suspension>
+  #11     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+  <asynchronous suspension>
+  #12     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+  <asynchronous suspension>
+  
+  
+  package:kiri_check/src/property/property_base.dart 151:7  StatelessProperty.check
+  ===== asynchronous gap ===========================
+  package:kiri_check/src/property/property_base.dart 508:9  PropertyTestRunner.run
+  ===== asynchronous gap ===========================
+  package:kiri_check/src/property/property_base.dart 488:5  PropertyTestManager.runTest
+  ===== asynchronous gap ===========================
+  package:kiri_check/src/property/property_base.dart 414:7  PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist detail: It seems to have just been dropped or renamed.
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist detail: It seems to have just been dropped or renamed.
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist detail: It seems to have just been dropped or renamed.
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist detail: It seems to have just been dropped or renamed.
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist detail: It seems to have just been dropped or renamed.
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+  Severity.fatal 3D000: database "axioma_p52_1668817_1790451795395295_test" does not exist
+  package:postgres/src/v3/connection.dart 1568:27            new _AuthenticationProcedure
+  package:postgres/src/v3/connection.dart 552:33             PgConnectionImplementation._startup.<fn>
+  ===== asynchronous gap ===========================
+  package:postgres/src/v3/connection.dart 242:31             PgConnectionImplementation.connect
+  package:postgres/postgres.dart 242:39                      Connection.open
+  test/support/harness.dart 163:47                           Fixture.postgres.<fn>
+  test/temporal/property_non_overlap_test.dart 26:42         main.<fn>.<fn>.<fn>
+  package:kiri_check/src/property/property_base.dart 367:23  ShrinkingContext.shrink
+  package:kiri_check/src/property/property_base.dart 112:39  StatelessProperty.check
+  package:kiri_check/src/property/property_base.dart 508:9   PropertyTestRunner.run
+  package:kiri_check/src/property/property_base.dart 488:5   PropertyTestManager.runTest
+  package:kiri_check/src/property/property_base.dart 414:7   PropertyTest.register.body
+  
+00:04 +0 -3: Some tests failed.
+
+Failing tests:
+  test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+  test/temporal/property_non_overlap_test.dart: pg S1-S8 500 sequences seed 260953
+  test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

@@ -1,0 +1,12 @@
+name: sp1_mcp_dart
+description: Isolated MCP tool registration and validation proof of concept.
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  mcp_dart: ^2.2.2
+
+dev_dependencies:
+  test: ^1.25.0

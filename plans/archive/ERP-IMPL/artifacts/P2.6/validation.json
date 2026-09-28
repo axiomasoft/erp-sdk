@@ -1,0 +1,32 @@
+{
+  "item": "P2.6",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "613a2e5bc201845d799967f66e8914fc708296b65472e36bf33f3caaabd86e48",
+    "head": "b4e9e7aa8354542e12c5315ce67c193328983839",
+    "tree": "633e1e791a4d9516768f679680d81a4f2ecd37cca96643b2ef5351942dd0e690",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E4",
+      "command": "тесты доставки/изоляции/отписки зелёные; mini-report.",
+      "contract_sha256": "58b4c4ed0c6174db3b85903bdaea38a037dbed6bfc99efac5c15418f1c6abb69",
+      "spec_sha256": "613a2e5bc201845d799967f66e8914fc708296b65472e36bf33f3caaabd86e48",
+      "head": "b4e9e7aa8354542e12c5315ce67c193328983839",
+      "tree": "633e1e791a4d9516768f679680d81a4f2ecd37cca96643b2ef5351942dd0e690",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T10:26:15Z"
+    }
+  ],
+  "commands": [
+    "dart pub get --enforce-lockfile",
+    "dart analyze --fatal-infos .",
+    "dart format --output=none --set-exit-if-changed .",
+    "dart test --reporter expanded"
+  ],
+  "tests_passed": 3,
+  "product_commit": "b4e9e7aa8354542e12c5315ce67c193328983839"
+}

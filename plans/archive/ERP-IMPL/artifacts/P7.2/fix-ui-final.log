@@ -1,0 +1,15 @@
+Computing fixes in axioma_ui...
+Applying fixes...
+
+lib/axioma_ui.dart
+  combinators_ordering - 1 fix
+
+lib/theme/generated/ax_tokens.dart
+  sort_constructors_first - 1 fix
+  sort_unnamed_constructors_first - 1 fix
+
+tool/token_compiler.dart
+  sort_constructors_first - 1 fix
+  sort_unnamed_constructors_first - 1 fix
+
+5 fixes made in 3 files.

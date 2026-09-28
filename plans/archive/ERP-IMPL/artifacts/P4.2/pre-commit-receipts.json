@@ -1,0 +1,14 @@
+[
+  {
+    "schema_version": "validation-receipt/v1",
+    "evidence_id": "E8",
+    "command": "`bash packages/axioma_events/tool/check_coverage.sh` → coverage ≥80%; `dart run melos run analyze` → 0 issues; `dart run melos exec --scope=axioma_events -- dart test` → зелено, в выводе группы `EventBusImpl`, `EventTypeRegistry`, `EnvelopeFactory (D76/RV-9)`; `grep -rn \"package:axioma_core\" packages/axioma_events/lib` → пусто (нет обратного ребра); `grep -rn \"StreamController\" packages/axioma_events/lib/src/bus` → пусто либо обосновано строкой в Completion Notes; при закрытом P1.6 — `dart run tools/dep_graph_check/bin/dep_graph_check.dart` → зелено.",
+    "contract_sha256": "5251c2639679eed9b2505c42cfcf502b9b026c16b2de992c569301804beef90c",
+    "spec_sha256": "2d5f65ef6352cd8550b03ef85d903b46f57f4c3c11bc7fc8e8cb9af3cd14ba01",
+    "head": "98815500478db9701b9ea0cce09da97a62c99cd5",
+    "tree": "4555ae980fc9dc9870d9a1a3fd2f854782808c5deb2e2fe00a56c7a2141a51f6",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+    "exit_code": 0,
+    "executed_at": "2026-09-26T16:06:59Z"
+  }
+]

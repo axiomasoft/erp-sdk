@@ -1,0 +1,33 @@
+$ melos exec
+  └> dart test
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_finance:
+Running build hooks...Running build hooks...00:00 +0: loading test/property/ledger_properties_test.dart
+00:00 +0: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+00:00 +1: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+00:00 +2: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+00:00 +3: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+00:00 +4: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+00:00 +5: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+00:00 +6: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+
+00:02 +7: test/ledger_test.dart: PostgreSQL atomic balanced post, retry rights, conflict, version-frozen reversal
+00:02 +8: test/property/ledger_properties_test.dart: SQLite PT-15 reversal frozen version grain: 500 cases seed 710017
+00:03 +9: test/property/ledger_properties_test.dart: SQLite PT-15 reversal frozen version grain: 500 cases seed 710017
+
+00:04 +10: test/ledger_test.dart: PostgreSQL trusted functional ABAC attrs and explicit command boundary
+00:05 +11: test/property/ledger_properties_test.dart: PostgreSQL PT-14 functional multi-currency balance: 500 cases seed 710017
+00:06 +12: test/property/ledger_properties_test.dart: PostgreSQL PT-14 functional multi-currency balance: 500 cases seed 710017
+00:07 +13: test/property/ledger_properties_test.dart: PostgreSQL PT-14 functional multi-currency balance: 500 cases seed 710017
+
+00:37 +14: test/property/ledger_properties_test.dart: PostgreSQL PT-15 reversal frozen version grain: 500 cases seed 710017
+
+01:12 +15: All tests passed!
+axioma_finance: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test
+     └> SUCCESS

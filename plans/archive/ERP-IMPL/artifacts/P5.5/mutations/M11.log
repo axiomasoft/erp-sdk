@@ -1,0 +1,17 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/security_edges_test.dart
+00:00 +0: P7 M11 missing obligation attribute attaches dualControl
+00:00 +0 -1: P7 M11 missing obligation attribute attaches dualControl [E]
+  Expected: contains 'dualControl'
+    Actual: MappedListIterable<Obligation, String>:[]
+     Which: does not contain 'dualControl'
+  
+  package:matcher                     expect
+  test/security_edges_test.dart 29:5  main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/security_edges_test.dart: P7 M11 missing obligation attribute attaches dualControl
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

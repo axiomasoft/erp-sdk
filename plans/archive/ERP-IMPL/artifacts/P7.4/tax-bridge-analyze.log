@@ -1,0 +1,10 @@
+Analyzing tax_bridge...
+
+  error - preparer.dart:118:46 - The getter 'ruleKind' isn't defined for the type 'TaxRule'. Try importing the library that defines 'ruleKind', correcting the name to the name of an existing getter, or defining a getter or field named 'ruleKind'. - undefined_getter
+  error - preparer.dart:119:44 - The getter 'ruleKind' isn't defined for the type 'TaxRule'. Try importing the library that defines 'ruleKind', correcting the name to the name of an existing getter, or defining a getter or field named 'ruleKind'. - undefined_getter
+   info - preparer.dart:62:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - preparer.dart:104:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - preparer.dart:114:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - preparer.dart:231:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+
+6 issues found.

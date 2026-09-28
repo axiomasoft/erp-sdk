@@ -1,0 +1,23 @@
+{
+  "sdkVersion": "10.10.9.0",
+  "status": "passed-no-device",
+  "libraryPath": "/home/vostrikov/soft/atol-sdk-10.10.9.0/10.10.9.0/linux-x64/libfptr10.so",
+  "workerExecutable": "/home/vostrikov/soft/atol-sdk-10.10.9.0/axioma_atol_worker",
+  "workerSha256": "13990e69fcb78bb236015724e0ad8f99f8b299f5cb30bea3b3e2e2e161de9d24",
+  "checks": [
+    "generated official header ABI: version/create/destroy",
+    "actual worker process native initialization/disposal",
+    "child SIGKILL leaves parent alive and fences session",
+    "codec closed cases and identity validation",
+    "repeated bindings generation byte identical"
+  ],
+  "deviceConnectionOpened": false,
+  "fiscalCommandSubmitted": false,
+  "hardwareVerified": false,
+  "carriers": [
+    "atol-sdk.json",
+    "atol-native-test.log",
+    "atol-codegen-check.json",
+    "atol-worker-build.log"
+  ]
+}

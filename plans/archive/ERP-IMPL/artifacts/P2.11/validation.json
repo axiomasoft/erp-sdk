@@ -1,0 +1,43 @@
+{
+  "item": "P2.11",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "b2ffb49785a1b152a1708ac6da6b6e09364bfb081a365eac614023e56abad936",
+    "head": "5fd2b54ffc3cde498604eb81cdd5ee8e34e8deb3",
+    "tree": "52af9aa18a85f392e9a46fce34e7e9b927ddb2d41b2dfd1cd8130f87fca2e6f3",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E9",
+      "command": "p99<10мс на строку чека замерен и задокументирован; резолвер детерминирован; mini-report с методикой замера.",
+      "contract_sha256": "9758519c2d72f935f19472a21cad10e61bd4f7854874ef4cfeed13b9246f8e24",
+      "spec_sha256": "b2ffb49785a1b152a1708ac6da6b6e09364bfb081a365eac614023e56abad936",
+      "head": "5fd2b54ffc3cde498604eb81cdd5ee8e34e8deb3",
+      "tree": "52af9aa18a85f392e9a46fce34e7e9b927ddb2d41b2dfd1cd8130f87fca2e6f3",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-24T12:10:12Z"
+    }
+  ],
+  "pre_mutation": "allow (plan-work prepare)",
+  "pre_final": "allow",
+  "commands": [
+    "dart pub get --enforce-lockfile",
+    "dart analyze --fatal-infos .",
+    "dart test --reporter expanded",
+    "dart format --output=none --set-exit-if-changed lib bin test",
+    "dart run bin/benchmark.dart 10000 3"
+  ],
+  "tests_passed": 7,
+  "rule_count": 24600,
+  "samples_per_run": 10000,
+  "runs": 3,
+  "worst_p99_us": 4.127,
+  "source_loads": 1,
+  "product_commit": "5fd2b54ffc3cde498604eb81cdd5ee8e34e8deb3",
+  "report": "spikes/sp11_resolver_latency/README.md",
+  "benchmark": "spikes/sp11_resolver_latency/benchmark_result.json",
+  "volume_model": "synthetic assumption; P2.14/P2.17 not complete"
+}

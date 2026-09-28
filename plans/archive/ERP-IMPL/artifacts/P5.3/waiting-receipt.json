@@ -1,0 +1,50 @@
+{
+  "adapter_attestation": null,
+  "commit_sha": "099e16006ea0e751b8dd915279be117a3e045ae5",
+  "continuity": {
+    "evidence": [
+      "batch:bcf493b1393047bdc02efe72fe693ce8eac0abf009eaf34114187655f75155e7",
+      "loaded-inputs:reusable",
+      "cold-start-cost:1"
+    ],
+    "outcome": "waiting-owner",
+    "reason": "owner-wait",
+    "runnable": false,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:ba36f24cfe1df08019f7386636dba1efac1608c5e4d95e161aca9617bd6331e0",
+    "plan": "sha256:96cf64d4fbbbb167791ec2f91af42f4f16d8a7e35356ae1688dbd375a6e8ddb0",
+    "state": null
+  },
+  "journal": null,
+  "next_exact": "waiting-owner: принять D42; затем продолжить task:plan-run ERP-IMPL P5.3 в этом чате.",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "D42 proposed: несовместимость буквальных PG generated daterange и немедленного EXCLUDE с INSERT-before-retire. Подробности — findings/P5.3-decision-pending.md. Продуктовый код не менялся, GREEN не заявлен.",
+    "remaining": "P5.3 целиком, начиная с переноса контрактов в существующий typed data facade; затем P5.4–P5.6."
+  },
+  "recommendation": "**Next:** waiting-owner: принять D42; затем продолжить task:plan-run ERP-IMPL P5.3 в этом чате.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo: P5.3 |\n| Model | gpt-6-astra |\n| Thinking | high |\n| Context | waiting-owner |\n| Суть | Решение D42 о переносе исполнимого PG DDL. |\n\n```session-continuity-decision/v1\n{\"outcome\": \"waiting-owner\", \"reason\": \"owner-wait\", \"evidence\": [\"batch:bcf493b1393047bdc02efe72fe693ce8eac0abf009eaf34114187655f75155e7\", \"loaded-inputs:reusable\", \"cold-start-cost:1\"], \"runnable\": false, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo: P5.3",
+    "command": null,
+    "context": "waiting-owner",
+    "continuity": {
+      "evidence": [
+        "batch:bcf493b1393047bdc02efe72fe693ce8eac0abf009eaf34114187655f75155e7",
+        "loaded-inputs:reusable",
+        "cold-start-cost:1"
+      ],
+      "outcome": "waiting-owner",
+      "reason": "owner-wait",
+      "runnable": false,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-astra",
+    "thinking": "high"
+  },
+  "schema_version": "handoff-recommendation-receipt/v1",
+  "status": "handoff-persisted",
+  "subject": "P5.3"
+}

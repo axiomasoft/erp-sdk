@@ -1,0 +1,61 @@
+{
+  "checks": [
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "docs/contracts"
+      ],
+      "exit_code": 0,
+      "log": "plans/ERP-IMPL/artifacts/P7.3/diff-check.log"
+    },
+    {
+      "command": [
+        "git",
+        "show",
+        "--format=",
+        "--check",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "log": "plans/ERP-IMPL/artifacts/P7.3/committed-diff-check.log"
+    },
+    {
+      "command": [
+        "python3",
+        "plans/ERP-IMPL/artifacts/P7.3/check_contracts.py"
+      ],
+      "exit_code": 0,
+      "log": "plans/ERP-IMPL/artifacts/P7.3/structural-check.log"
+    }
+  ],
+  "manual_review": "docs/contracts/it7-review.md",
+  "review_class": "author self-review; documentation only",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "b91fd782f5744c7087270001515290150a361794bf4ef2a2444898a1bb22b4aa",
+    "head": "7010b8e625b2635d4425225932574d9237ac724e",
+    "tree": "9952a8cc1185f8b75269646a2c3f03d4c8352fa76952fec7ea4f38613fe869f8",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E10",
+      "command": "`git diff --check -- docs/contracts` → exit 0; все ссылки it7-index разрешаются; ручная матрица проверки всех H1–H10/P1–P7 записывается в `docs/contracts/it7-review.md` с PASS/FAIL и section evidence. Отдельно пройти сценарии: expired POS session; отозванное устройство; потеря сети после fiscal commit; двойная доставка notification; неуспешный restore; смена tax knowledge в закрытом периоде; interrupted mode migration. Каждый сценарий должен иметь однозначный permitted/denied/recovery и owner. Нет unresolved normative placeholders и конкурирующих копий H9/H10.",
+      "contract_sha256": "2c109b9be0f016401bc3ffd86d3a7b446b261b54a2e4b6d01642285794a84aea",
+      "spec_sha256": "b91fd782f5744c7087270001515290150a361794bf4ef2a2444898a1bb22b4aa",
+      "head": "7010b8e625b2635d4425225932574d9237ac724e",
+      "tree": "9952a8cc1185f8b75269646a2c3f03d4c8352fa76952fec7ea4f38613fe869f8",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-27T11:23:13Z"
+    }
+  ],
+  "pre_mutation": "allow",
+  "pre_final": "allow",
+  "coverage": "17 H/P + 7 required walkthroughs + 5 abuse boundaries",
+  "limitations": "No product runtime/HIL/restore/production evidence; no law or external version revalidation"
+}

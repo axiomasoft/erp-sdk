@@ -1,0 +1,64 @@
+{
+  "schema_version": "plan-terminal-reconciliation/v1",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P8.1",
+  "terminal": {
+    "line": 189,
+    "sha256": "sha256:dc4423d6775273038f3a47b7d0ab0ef2df5d3fae461568c7b7fe3cf6c4423879",
+    "run_id": "9d94e650f53589ee70e78e55274cb0bd25da988ac2fb19faa0188917a455be8a",
+    "result": "closed-green",
+    "command": "plan-run"
+  },
+  "reconciled_items": [
+    "P8.1"
+  ],
+  "next_bundle": null,
+  "receipt": {
+    "schema_version": "terminal-delivery-receipt/v1",
+    "plan_id": "ERP-IMPL",
+    "subject": "P8.1",
+    "status": "🟢 Done",
+    "next_exact": "terminal: план закрыт в принятом scope; отдельный повтор P8.1 завершён.",
+    "recommendation": "**Next:** terminal: план закрыт в принятом scope; отдельный повтор P8.1 завершён.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | — |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | continue-root |\n| Суть | Разрешённый повтор завершён; дополнительных исполнений в scope нет. |",
+    "route": {
+      "batch": "—",
+      "model": "gpt-6-sol",
+      "thinking": "high",
+      "context": "continue-root",
+      "command": null
+    },
+    "continuity": {
+      "outcome": "continue-root",
+      "reason": "compatible-active-work",
+      "evidence": [
+        "persisted-context:continue-root"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "rationale": {
+      "remaining": "В разрешённом scope нет. Числовые нижние bounds сохраняют существующие published pins; major upgrades и remedy новых incompatibilities не выполнялись. D76 proposed — отдельный будущий продуктовый/toolchain scope: analyzer 12.1.0 против drift_dev >=13, Freezed declaration против D39, ограничение локального Flutter baseline.",
+      "open_risks": "OQ-3 ключевая политика и миграция; eligibility/redistribution Syncfusion конкретных участников не принималась; OTel SIG создан, donation SDK открыт. Внешние P7.4–P7.8 product/publisher/hardware/platform outcomes deferred/unaccepted по D64/D68/D70/D71, без новых evidence claims. Документальная пересверка не принимает текущий ERP workspace/build или повторные P1.6 fixture tests."
+    },
+    "commit_sha": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+    "journal": {
+      "line": 189,
+      "sha256": "sha256:dc4423d6775273038f3a47b7d0ab0ef2df5d3fae461568c7b7fe3cf6c4423879",
+      "run_id": "9d94e650f53589ee70e78e55274cb0bd25da988ac2fb19faa0188917a455be8a",
+      "result": "closed-green",
+      "command": "plan-run"
+    },
+    "adapter_attestation": {
+      "package": "task",
+      "version": "0.25.1",
+      "command_id": "task:plan-run",
+      "canonical_command_sha256": "sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf"
+    },
+    "digests": {
+      "plan": "sha256:6a95d06de933c26883924d4209baea39a5860966b27a2d133325dd82a81da556",
+      "handoff": "sha256:65edba5381a78cae58fa26b0cbd8432d772c6d9b96630c4456afce9ab21792c5",
+      "state": "sha256:940be81e2f666b8a00a4d7dfec29598eec0a42b33d0c13320608d9a07f007160",
+      "closure": null
+    }
+  }
+}

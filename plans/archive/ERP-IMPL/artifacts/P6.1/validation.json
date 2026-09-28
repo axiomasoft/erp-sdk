@@ -1,0 +1,122 @@
+{
+  "item": "P6.1",
+  "commit": "1148cc9ed7ecd31e5737236e983e402dfaa3bf76",
+  "validation_context": {
+    "schema_version": "validation-context/v1",
+    "spec_sha256": "8df34b03e082a916978c69a030ea9df5b7135723288a8a52c4c4e8fc99899c7a",
+    "head": "1148cc9ed7ecd31e5737236e983e402dfaa3bf76",
+    "tree": "38381c3cb2c300eaf5ec65edf470672cb200d15cf4c2a405620d1c8b2dc09861",
+    "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82"
+  },
+  "validation_receipts": [
+    {
+      "schema_version": "validation-receipt/v1",
+      "evidence_id": "E7",
+      "command": "`dart run melos run analyze` → 0 issues; `dart run melos run test --scope=axioma_tax` → зелено (группы `resolver`, `schedule_validation`, `applicability`); `grep -rnE \"60_000_000|0\\.06|13\\s*%\" packages/axioma_tax/lib --include=*.dart` → пусто вне комментариев (налоговых констант в коде нет); при закрытом P1.6 — линт `no_tax_literals` включён и зелёный; `dart run packages/axioma_tax/bin/bench_resolver.dart` печатает p99 < 10 мс на строку чека (иначе — Known Deviations с числом и якорем).",
+      "contract_sha256": "52e10c4d11ad6ad642ca78dcad95c37aef863572737cf57c033670e760e1c2c8",
+      "spec_sha256": "8df34b03e082a916978c69a030ea9df5b7135723288a8a52c4c4e8fc99899c7a",
+      "head": "1148cc9ed7ecd31e5737236e983e402dfaa3bf76",
+      "tree": "38381c3cb2c300eaf5ec65edf470672cb200d15cf4c2a405620d1c8b2dc09861",
+      "environment_sha256": "9e0e22f7f5cd39f50daec767afe7203bd360196d471b783e95ee23fe076a9e82",
+      "exit_code": 0,
+      "executed_at": "2026-09-27T05:56:42Z"
+    }
+  ],
+  "gates": {
+    "pre_mutation": "allow",
+    "pre_final": "allow",
+    "reason_codes": {
+      "pre_mutation": null,
+      "pre_final": null
+    }
+  },
+  "checks": {
+    "workspace_analyze": "0 issues; native axioma_lints enabled",
+    "tax_unit": "34 PASS",
+    "tax_full": "47 PASS; 13 SQLite/PostgreSQL integration cases",
+    "data_full": "101 PASS; 500 temporal sequences per dialect",
+    "dependencies": "16 core packages / 5 contracts PASS",
+    "format": "PASS",
+    "boundaries": {
+      "tax_literals": [],
+      "sql_or_drift": [],
+      "domain_io_clock": []
+    },
+    "review": "review.md"
+  },
+  "performance": {
+    "corpus_rules": 5000,
+    "jurisdiction_depth": 3,
+    "winners_per_line": 25,
+    "samples_per_run": 3000,
+    "runs": 3,
+    "p99_ms": [
+      1.608,
+      1.521,
+      1.449
+    ],
+    "read_port_calls": 1,
+    "scope": "warm resolver including ruleset hash; synthetic corpus, no database I/O",
+    "pass": true
+  },
+  "limits": [
+    "Warm synthetic resolver benchmark excludes cold SQL latency.",
+    "Populated legacy ref migration requires explicit host historical mapping.",
+    "Formula/calculation/rounding execution and production content remain P6.2+ and content phase."
+  ],
+  "product_sha256": {
+    "docs/adr/ADR-103.md": "d4b4ddab21c40d6e698c00e01dfbbc304e78128aa1e329e7c89c2f8e3f9a014e",
+    "packages/axioma_data/lib/axioma_data.dart": "5dd857d068983c58fb26cfde666e0170b919bf0c0211eb57afb2d7f0c22bee44",
+    "packages/axioma_data/lib/src/db/axioma_database.dart": "4b53fd8dcdc8563756803efcd9c57b844cc012be3fa1a88a48e394b9b65ab358",
+    "packages/axioma_data/lib/src/db/dialect/data_dialect.dart": "b18680c8d896274d86eea8da9ea9bde6ecf4dc487763989543bd7cfb0d34c89f",
+    "packages/axioma_data/lib/src/db/dialect/tax_content_dialect.dart": "1dd1f6b79f310b8a2e6af6ded3953b79fcb8aa1935007095570558aedfad12e8",
+    "packages/axioma_data/lib/src/migrations/plugin_migrator.dart": "993a34f2d3d4db8ce281deb4e9c3f1b32370250bd79a3a6281f6c688c5e8d0ce",
+    "packages/axioma_data/lib/src/repositories/tax_content.dart": "1b7a009ff147e7118e225b3af9ac1e28ef4a72a675b24a6595a31a4c7f38fb16",
+    "packages/axioma_data/lib/src/schema/ddl_policy.dart": "680d57958d9aa3cc22f7ef109b751c6f7d5d9d080461e9d40d46d94ec256cde2",
+    "packages/axioma_data/lib/src/schema/schema_module.dart": "42a721bfd51ea2f0887054b5265939521f0270ec6b92bc37371eb39939ca709e",
+    "packages/axioma_data/test/tax_content/support.dart": "f611fe53daeab337f891fd160c813e5d1bbcf4ef0c1e33a76a410c3379911df5",
+    "packages/axioma_tax/bin/bench_resolver.dart": "57af0aff3e4dd0276b73b4f0ff380bcb418c0cbde8e27d602797f8558395bd77",
+    "packages/axioma_tax/lib/axioma_tax.dart": "a0af45389197cedb59f5148a71a375c980cfdbaf19d051e71bc4a6bc48be72c5",
+    "packages/axioma_tax/lib/src/application/ruleset_cache.dart": "7ee1ef900afd6e5dd9ec8a56dff6b851d28e0716fba220c0858fbc98a780c213",
+    "packages/axioma_tax/lib/src/application/tax_rule_resolver.dart": "c40253b4447a21bf093e301cf5d7421b9a6ce561d880640003efcbbce9b8213b",
+    "packages/axioma_tax/lib/src/domain/facts.dart": "99a2fd5c98b196561f04633549e0558a7955bbcb968fc8c43da2bff06695785c",
+    "packages/axioma_tax/lib/src/domain/model/activity_set.dart": "ccb2c867085587733dc06fd503ab6566ace850cadce80e75923b6243ef460e2b",
+    "packages/axioma_tax/lib/src/domain/model/applicability.dart": "1cfea4167791fca72a95e48aa98b77c0bd6e3d34d94e79d660c29f0c1dc4c15c",
+    "packages/axioma_tax/lib/src/domain/model/formula.dart": "8ac3f7209938c3e4c71dac035f670bd036d4a49ece3fda646afee6661c93aae9",
+    "packages/axioma_tax/lib/src/domain/model/jurisdiction.dart": "699462b01bcf8dd343c1dc5c4cc9ddc61012c07e622e860011ab297b88deb58a",
+    "packages/axioma_tax/lib/src/domain/model/rate_schedule.dart": "aad667d9780479981acc91b7753b5b0b124af7717ea46ff1da83152f7416feb6",
+    "packages/axioma_tax/lib/src/domain/model/ruleset.dart": "de2cce64b39032fd6722e5417f447fe53f4205def1439050078b0fef2c8beeda",
+    "packages/axioma_tax/lib/src/domain/model/tax_rule.dart": "0cfd712b9be5c65c04dd97f530711a29d3ce2920fed7f6ffd8c751ac33dcf070",
+    "packages/axioma_tax/lib/src/domain/rounding.dart": "84655739f08af020a7b9d6fdee8821e5b8b828b30a2f8ff5c0f83312a9acea91",
+    "packages/axioma_tax/lib/src/infrastructure/repositories/content_decoder.dart": "adaf23e6354adbbe5e3a130e113fab910c1cd2024f769e39223105bae7e18e9b",
+    "packages/axioma_tax/lib/src/infrastructure/repositories/tax_rule_read_repository.dart": "3ae708933280b6b77125c31bbfb7320d9bf94debf740ba78d9b7d0584bda32f8",
+    "packages/axioma_tax/lib/src/infrastructure/repositories/temporal_records.dart": "a37a2796330a6d40bbabc69702db5a3cec8ad47c423f92a1cb5d9ab9d062f4b7",
+    "packages/axioma_tax/lib/src/infrastructure/schema/ref_tax_schema.dart": "a4da1dc5b937541da5db009f8b8fd663692c247681e01bb1a225c2caa6e5f5e2",
+    "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart": "fae15be0312ea97ca6aba212835117bd05bf2b84bb98edd1a9670e27175c0449",
+    "packages/axioma_tax/pubspec.yaml": "1868b610050b3a44feedc39bd839f6c2f969c93f067a0eb2573a78161446761a",
+    "packages/axioma_tax/test/integration/storage_test.dart": "6aba24b6b9fc5734b8377f4fcbb00b1fe1a93148024e72dfd5defa708408fce8",
+    "packages/axioma_tax/test/support/domain.dart": "02cf4b32ae821510654c440ad0590339f9f7b94a7599188e88b32187fdc77dbd",
+    "packages/axioma_tax/test/support/storage.dart": "77bc92a7de94615a648f98d87461818bb8891400371569ef922f7ad43b1809a1",
+    "packages/axioma_tax/test/unit/applicability_test.dart": "bb86df854819c940464db8fab45016fe3e185bb02958375bb0b72e7096d7c454",
+    "packages/axioma_tax/test/unit/resolver_test.dart": "1abe61720bd7f9db0dbdf28fedfa1705bf20cfe5dd02534a4e41aec43580f69c",
+    "packages/axioma_tax/test/unit/schedule_validation_test.dart": "452e6d11ce1d4302eb81b808d0d89f110230ab1501ad008fc9f7d74a10fa9841"
+  },
+  "logs": {
+    "storage-boundary-probe.json": "bd424ffc7b223373e3e9887f13e97d0de5e129bee17bf34a0e94b0aa31c3a35e",
+    "tax-tests.log": "0301a56bb8140d0c819835addd0d4d844c04436301232f0806fc0e0b04444fb1",
+    "boundaries.json": "ceb12722c09a1118fa1c783b8dae1ffe71b69a35b60429e02ead1a2be76c7700",
+    "plugin-cache-refresh.json": "7104581e4467c1f40e348fa85669be550039c5232e3dcb6d9cdf808cb50d4a78",
+    "unit-tests.log": "16e0007e6674eaadf318a5eb967b1fe93b3a0f095885aadafa402d400e5800cf",
+    "task-contract.json": "8178a6bdef0dbce47e60cbf57164728df96466bd4b7732753bf49296c2a911d2",
+    "data-tests.log": "7b9fc0aa704b09383d5988c30e625b471373e0a2a42b70c3fa38b8b87978a983",
+    "analyze.log": "df23835bc70d63414a7c1a2efc3f99b3d5eb30884bf9742b9fa8facfa538383d",
+    "dependencies.log": "5e29ab8445169606c0933185822b4203bd3fcb50859fd75bae30bcf633cc66bb",
+    "format.log": "9b5e74648afd0a174928734782aaf934ccbd34e0cc667735e4dd02b2c93d7b4d",
+    "review.md": "4c6181a79f7c9e5892ada16418e45cb4be7af72b391e004cd5eaf3d44bd8f043",
+    "handoff-before-P6.1.md": "883f43dbe6a79fc7b6066fdfb313849baecc034d79f48c6f1c5fd68785e83084",
+    "diagnostic.json": "6645359ac07df089f03f7ab28b4d6d412b048fd4fd596926bba16fe921be2c17",
+    "benchmark.json": "c24647f9552ae0262efaa8e23a30e93e1879aa78b1d312ada8833be48f2cf678"
+  },
+  "projection_repair": "Converted an unsupported bold Accepted integration field to plain quotation; requirements and tested product tree unchanged.",
+  "next_item_repair": "P6.2 input/read path syntax normalized; removed stale pre-Layout-v2 phase paths. Scope and requirements unchanged; P6.2 not started."
+}

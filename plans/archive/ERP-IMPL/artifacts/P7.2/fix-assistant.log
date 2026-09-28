@@ -1,0 +1,10 @@
+Computing fixes in axioma_assistant...
+Applying fixes...
+
+test/unit/explanation_test.dart
+  directives_ordering - 1 fix
+  prefer_const_constructors - 1 fix
+  unnecessary_lambdas - 1 fix
+  unnecessary_raw_strings - 2 fixes
+
+5 fixes made in 1 file.

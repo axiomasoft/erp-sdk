@@ -1,0 +1,7 @@
+Resolving dependencies...
+Note: meta is pinned to version 1.16.0 by flutter_test from the flutter SDK.
+See https://dart.dev/go/sdk-version-pinning for details.
+
+
+Because axioma_router depends on flutter_test from sdk which depends on meta 1.16.0, meta 1.16.0 is required.
+So, because axioma_cli depends on analyzer 12.1.0 which depends on meta ^1.18.0, version solving failed.

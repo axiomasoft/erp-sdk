@@ -1,0 +1,13 @@
+{
+  "method": "codex plugin add task@swissknifeman",
+  "runtime_root": "/home/vostrikov/.codex/plugins/cache/swissknifeman/task/0.25.0",
+  "version": "0.25.0",
+  "owner_source_matches": {
+    "lib/task/plan_repeat.py": "bd9e1e36e34f767c3068dc0b49b993765e4ff2a0250716eb0c5c277825dc7813",
+    "lib/task/plan_work.py": "8441839106a7473121e01a16d315a2a83e054c9428e653c3f73df577220b4dc6",
+    "lib/task/plan_recovery.py": "4d7bca8c23b456701c5013950ecb297b2da1cd131946c851e99c50760a23d8e0",
+    "lib/task/plan_delivery.py": "d48e74d5a2e6318febdd405e09ce260e5f1106e36b32044628ba36bdbac4cfdb",
+    "lib/task/task_contract.py": "38d38481fb02dcc9559aa7f698f9b89a22084769a1e200b9b4abe8703fe95332",
+    "lib/task/plan_lint_checks/engine.py": "efb233e22c850c25c5c84ab6df853d85947c645b56240feaf6620e59e7868c4c"
+  }
+}

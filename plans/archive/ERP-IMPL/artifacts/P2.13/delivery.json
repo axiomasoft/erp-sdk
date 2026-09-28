@@ -1,0 +1,82 @@
+{
+  "adapter_attestation": {
+    "canonical_command_sha256": "sha256:578abe97a51a07d6cc7f7f75488478458db09104f2b9ffca77539fe6b40cd595",
+    "command_id": "task:plan-run",
+    "package": "task",
+    "version": "0.24.2"
+  },
+  "commit_sha": "5481eda607dfea2286c217bff7463cc6af1cb222",
+  "continuity": {
+    "evidence": [
+      "batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded-inputs:reusable",
+      "cold-start-cost:0",
+      "lifecycle:scope-complete",
+      "checkpoint:journal:631d8f75f06f28db0541a21b9edd06d9c34829fa5376686630fd8d874e5eebed:closed-green"
+    ],
+    "outcome": "continue-root",
+    "reason": "authorized-scope-complete",
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "digests": {
+    "closure": null,
+    "handoff": "sha256:037df161cb1f0b05a127adf8a3fb034a77092c63382dc995b3698c0c5f4f07ab",
+    "plan": "sha256:d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+    "state": "sha256:98594ed20af7d84ba0964fdeaf3cd5fca7a6b7378d9b18133676490e5a120983"
+  },
+  "journal": {
+    "batch_receipt": {
+      "batch_id": "B2AZ",
+      "completed_prefix": [
+        "P2.12",
+        "P2.13"
+      ],
+      "handoff_digest": "48d7ce80ac06027065de89009acef060067ea26dc6c18aa80d90dd3270265bd3",
+      "invocation_digest": "dd0efdaa8e6e7c738bde9566ee0d763496113d1fe69854d27aa50df361cba713",
+      "membership": [
+        "P2.12",
+        "P2.13"
+      ],
+      "routing_digest": "d07e8a2b53be29b8d5fcae86bfa8095480c00fd81e2d19c620ae5e854a2030e4",
+      "schema_version": "batch-receipt/v1",
+      "spec_digest": "8748ed38c087deb73c767c3117e956e12e925a604760a9e5073896e0ec4a7085",
+      "stop_disposition": "continue"
+    },
+    "command": "plan-run",
+    "line": 67,
+    "result": "closed-green",
+    "run_id": "5ec3b6d906afac61baade4e2cd68a50bc4ae1a39b430e5df46c6b48cbbd662e8",
+    "sha256": "sha256:631d8f75f06f28db0541a21b9edd06d9c34829fa5376686630fd8d874e5eebed"
+  },
+  "next_exact": "run-items: task:plan-run ERP-IMPL P2.14 P2.15",
+  "plan_id": "ERP-IMPL",
+  "rationale": {
+    "open_risks": "SP-12/SP-13 — синтетический in-memory/локальный PG PoC; полноценные PEP, рекурсивное делегирование, промышленная доставка RLS/инвалидаций, специализированный closure-backend AXF и мобильное железо не проверены. Общий AST evaluator размещён в SP-12, SP-13 зависит от него (порядок items). SP-11 не проверял интеграционный read port, реальные налоговые правила, cold miss и volume-model; P2.14/P2.17 ещё не завершены. Предложенный D42 адресован P5.3: immutable generated daterange, deferrable EXCLUDE, int4 для клиентского advisory-lock и уточнённый partial-индекс. Дизайн-канон не переписан; UPDATE исторического valid_to нарушает replay, в D7 рекомендован append. PG18/100k NFR/пулинг не проверялись. OQ-9 (локальный Flutter) сохраняется из прежнего handoff.",
+    "remaining": "SP-14–SP-22; SP-17 ещё нужен, R-3 не снят для всего data-слоя. P1.3 и P1.5 остаются 🟠 с историческими отклонениями Layout v2; P1 имеет статус 🟠, поэтому общий IT-0 борд не отмечен завершённым."
+  },
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P2.14 P2.15\n\nАвторизованный batch B2AZ (P2.12–P2.13) завершён. Следующий B2 (P2.14–P2.15) — рекомендация, не авторизация. Его маршрут implementation/high соответствует GPT-6 Sol/high по D36–D38; P2.14 требует локального Linux Flutter и проверки лицензионных условий из item.\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | B2: P2.14–P2.15 |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | continue-root |\n| Суть | SP-14 grid/density/volume-model; SP-15 token codegen. |\n\n```session-continuity-decision/v1\n{\"outcome\": \"continue-root\", \"reason\": \"authorized-scope-complete\", \"evidence\": [\"batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\", \"loaded-inputs:reusable\", \"cold-start-cost:0\", \"lifecycle:scope-complete\", \"checkpoint:journal:631d8f75f06f28db0541a21b9edd06d9c34829fa5376686630fd8d874e5eebed:closed-green\"], \"runnable\": true, \"schema_version\": \"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "B2: P2.14–P2.15",
+    "command": null,
+    "context": "continue-root",
+    "continuity": {
+      "evidence": [
+        "batch:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "loaded-inputs:reusable",
+        "cold-start-cost:0",
+        "lifecycle:scope-complete",
+        "checkpoint:journal:631d8f75f06f28db0541a21b9edd06d9c34829fa5376686630fd8d874e5eebed:closed-green"
+      ],
+      "outcome": "continue-root",
+      "reason": "authorized-scope-complete",
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    },
+    "model": "gpt-6-sol",
+    "thinking": "high"
+  },
+  "schema_version": "terminal-delivery-receipt/v1",
+  "status": "🟢 Done",
+  "subject": "P2.13"
+}

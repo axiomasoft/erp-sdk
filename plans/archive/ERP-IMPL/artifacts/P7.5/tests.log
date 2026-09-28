@@ -1,0 +1,134 @@
+$ melos exec
+  └> dart test test/publisher_acceptance
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_regcontent:
+Running build hooks...Running build hooks...00:00 +0: loading test/publisher_acceptance/receipt_test.dart
+00:00 +0: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+{"status":"evidence-consistent","production_acceptance":"requires owner and subject review; not granted by this tool"}
+00:00 +1: test/publisher_acceptance/receipt_test.dart: missing X5 exits nonzero
+ERROR: {"status":"rejected","reason":"missing/unknown fields: expected X1,X2,X3,X4,X5,X6,X7,X8,SP-21,SP-22,SP-23,SP-31, got X1,X2,X3,X4,X6,X7,X8,SP-21,SP-22,SP-23,SP-31"}
+
+00:00 +2: test/publisher_acceptance/receipt_test.dart: synthetic X5 exits nonzero
+ERROR: {"status":"rejected","reason":"X5 synthetic/dev seed"}
+
+00:00 +3: test/publisher_acceptance/receipt_test.dart: dev-seed X5 exits nonzero
+ERROR: {"status":"rejected","reason":"X5 synthetic/dev seed"}
+
+00:00 +4: test/publisher_acceptance/receipt_test.dart: tampered digest exits nonzero
+ERROR: {"status":"rejected","reason":"artifact digest"}
+
+00:00 +5: test/publisher_acceptance/receipt_test.dart: wrong length exits nonzero
+ERROR: {"status":"rejected","reason":"artifact length"}
+
+00:00 +6: test/publisher_acceptance/receipt_test.dart: failed SP exits nonzero
+ERROR: {"status":"rejected","reason":"SP-21 status"}
+
+00:00 +7: test/publisher_acceptance/receipt_test.dart: failed command exits nonzero
+ERROR: {"status":"rejected","reason":"X1 exit"}
+
+00:00 +8: test/publisher_acceptance/receipt_test.dart: unknown producer exits nonzero
+ERROR: {"status":"rejected","reason":"X2 unknown/unpinned producer"}
+
+00:00 +9: test/publisher_acceptance/receipt_test.dart: stale SDK exits nonzero
+ERROR: {"status":"rejected","reason":"stale SDK build"}
+
+00:00 +10: test/publisher_acceptance/receipt_test.dart: stale nested SDK exits nonzero
+ERROR: {"status":"rejected","reason":"run SDK build"}
+
+00:00 +11: test/publisher_acceptance/receipt_test.dart: no expert review exits nonzero
+ERROR: {"status":"rejected","reason":"missing/unknown fields: expected content_class,package,package_id,version,jurisdiction,channel,scope,legal_anchors,expert_review,runs, got content_class,package,package_id,version,jurisdiction,channel,scope,legal_anchors,runs"}
+
+00:00 +12: test/publisher_acceptance/receipt_test.dart: expert not accepted exits nonzero
+ERROR: {"status":"rejected","reason":"expert review pin"}
+
+00:00 +13: test/publisher_acceptance/receipt_test.dart: expert scope mismatch exits nonzero
+ERROR: {"status":"rejected","reason":"expert review pin"}
+
+00:00 +14: test/publisher_acceptance/receipt_test.dart: untrusted expert pin exits nonzero
+ERROR: {"status":"rejected","reason":"expert review pin"}
+
+00:00 +15: test/publisher_acceptance/receipt_test.dart: expert digest mismatch exits nonzero
+ERROR: {"status":"rejected","reason":"expert review pin"}
+
+00:00 +16: test/publisher_acceptance/receipt_test.dart: missing postgres run exits nonzero
+ERROR: {"status":"rejected","reason":"missing/unknown fields: expected sqlite,postgres, got sqlite"}
+
+00:00 +17: test/publisher_acceptance/receipt_test.dart: not clean DB exits nonzero
+ERROR: {"status":"rejected","reason":"clean database"}
+
+00:00 +18: test/publisher_acceptance/receipt_test.dart: no golden cases exits nonzero
+ERROR: {"status":"rejected","reason":"golden count"}
+
+00:00 +19: test/publisher_acceptance/receipt_test.dart: unknown schema exits nonzero
+ERROR: {"status":"rejected","reason":"schema"}
+
+00:00 +20: test/publisher_acceptance/receipt_test.dart: unknown field exits nonzero
+ERROR: {"status":"rejected","reason":"missing/unknown fields: expected schema_version,contract_sha256,sdk_build,milestones, got schema_version,contract_sha256,sdk_build,milestones,trust_me"}
+
+00:00 +21: test/publisher_acceptance/receipt_test.dart: unknown milestone exits nonzero
+ERROR: {"status":"rejected","reason":"missing/unknown fields: expected X1,X2,X3,X4,X5,X6,X7,X8,SP-21,SP-22,SP-23,SP-31, got X1,X2,X3,X4,X5,X6,X7,X8,SP-21,SP-22,SP-23,SP-31,X9"}
+
+00:00 +22: test/publisher_acceptance/receipt_test.dart: path traversal exits nonzero
+ERROR: {"status":"rejected","reason":"artifact must be a confined relative path"}
+
+00:00 +23: test/publisher_acceptance/receipt_test.dart: absolute path exits nonzero
+ERROR: {"status":"rejected","reason":"artifact must be a confined relative path"}
+
+00:00 +24: test/publisher_acceptance/receipt_test.dart: missing file exits nonzero
+ERROR: {"status":"rejected","reason":"unreadable or malformed evidence"}
+
+00:00 +25: test/publisher_acceptance/receipt_test.dart: missing raw exits nonzero
+ERROR: {"status":"rejected","reason":"expected nonempty list"}
+
+00:00 +26: test/publisher_acceptance/receipt_test.dart: screenshot raw exits nonzero
+ERROR: {"status":"rejected","reason":"raw evidence must be machine-readable logs, not screenshots"}
+
+00:00 +27: test/publisher_acceptance/receipt_test.dart: unresolved limitation exits nonzero
+ERROR: {"status":"rejected","reason":"X1 unresolved limitations"}
+
+00:00 +28: test/publisher_acceptance/receipt_test.dart: missing check exits nonzero
+ERROR: {"status":"rejected","reason":"missing/unknown fields: expected actual_ed25519,old_and_new_root_threshold,sequential_root_chain,rollback_rejected,freeze_rejected,mix_match_rejected,restart_floors,snapshot_targets_binding,target_hash_length,country_channel_isolation,valid_apply,golden_failure_atomic_rollback, got old_and_new_root_threshold,sequential_root_chain,rollback_rejected,freeze_rejected,mix_match_rejected,restart_floors,snapshot_targets_binding,target_hash_length,country_channel_isolation,valid_apply,golden_failure_atomic_rollback"}
+
+00:00 +29: test/publisher_acceptance/receipt_test.dart: failed check exits nonzero
+ERROR: {"status":"rejected","reason":"X7 preserves_rules_and_replay"}
+
+00:00 +30: test/publisher_acceptance/receipt_test.dart: too few eval examples exits nonzero
+ERROR: {"status":"rejected","reason":"200–300 marked examples"}
+
+00:00 +31: test/publisher_acceptance/receipt_test.dart: invalid precision exits nonzero
+ERROR: {"status":"rejected","reason":"ratio in [0,1]"}
+
+00:00 +32: test/publisher_acceptance/receipt_test.dart: auto approve low recall exits nonzero
+ERROR: {"status":"rejected","reason":"auto-approval recall"}
+
+00:00 +33: test/publisher_acceptance/receipt_test.dart: no sandbox authority exits nonzero
+ERROR: {"status":"rejected","reason":"sandbox authority pin"}
+
+00:00 +34: test/publisher_acceptance/receipt_test.dart: live SP-31 exits nonzero
+ERROR: {"status":"rejected","reason":"SP-31 sandbox"}
+
+00:00 +35: test/publisher_acceptance/receipt_test.dart: contract mismatch exits nonzero
+ERROR: {"status":"rejected","reason":"contract"}
+
+00:00 +36: test/publisher_acceptance/receipt_test.dart: changed raw bytes invalidate evidence even with untouched reports
+ERROR: {"status":"rejected","reason":"artifact length"}
+
+00:00 +37: test/publisher_acceptance/receipt_test.dart: symlink escaping evidence directory rejected
+ERROR: {"status":"rejected","reason":"artifact escapes evidence directory"}
+
+00:00 +38: test/publisher_acceptance/receipt_test.dart: low recall is permitted only with all-human approval
+{"status":"evidence-consistent","production_acceptance":"requires owner and subject review; not granted by this tool"}
+00:00 +39: test/publisher_acceptance/receipt_test.dart: missing receipt and malformed JSON fail closed
+ERROR: {"status":"rejected","reason":"unreadable or malformed evidence"}
+
+ERROR: {"status":"rejected","reason":"Unexpected end of input"}
+
+00:00 +40: All tests passed!
+axioma_regcontent: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/publisher_acceptance
+     └> SUCCESS

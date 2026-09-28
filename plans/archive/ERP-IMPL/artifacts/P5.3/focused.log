@@ -1,0 +1,55 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/temporal/temporal_test.dart
+00:00 +0: test/temporal/temporal_test.dart: FNV UTF8 golden signed int4
+00:00 +1: test/temporal/temporal_test.dart: sqlite portable SP-10 goldens unchanged
+00:00 +2: test/temporal/temporal_test.dart: sqlite portable SP-10 goldens unchanged
+00:00 +3: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +4: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +5: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +6: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +7: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +8: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +9: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+00:00 +9 -1: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +9 -1: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL [E]
+  Expected: throws <Instance of 'OverlapViolation'>
+    Actual: <Instance of 'Future<Row>'>
+     Which: emitted <Instance of 'Row'>
+  
+  test/temporal/property_model.dart 70:7     modelRun
+  ===== asynchronous gap ===========================
+  test/temporal/parity_dump_test.dart 28:15  main.<fn>
+  
+00:00 +10 -1: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +11 -1: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +12 -1: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:00 +13 -1: test/temporal/temporal_test.dart: pg portable SP-10 goldens unchanged
+00:00 +14 -1: test/temporal/guards_test.dart: pg EXPLAIN uses current and key-valid indexes; schema has no current UNIQUE
+00:01 +15 -1: test/temporal/guards_test.dart: pg EXPLAIN uses current and key-valid indexes; schema has no current UNIQUE
+00:01 +15 -2: test/temporal/temporal_test.dart: pg frozen/backward clock; asOf ordering and calendar components
+00:01 +15 -2: test/temporal/guards_test.dart: pg EXPLAIN uses current and key-valid indexes; schema has no current UNIQUE [E]
+  Expected: contains 'test_temporal_current'
+    Actual: '[{"QUERY PLAN":[{"Plan":{"Node Type":"Bitmap Heap Scan","Parallel Aware":false,"Async Capable":false,"Relation Name":"test_temporal","Alias":"test_temporal","Startup Cost":4.48,"Total Cost":59.32,"Plan Rows":20,"Plan Width":105,"Recheck Cond":"((rule_key = \'K250\'::text) AND (jurisdiction_id = \'RU\'::text) AND (superseded_by_id IS NULL))","Plans":[{"Node Type":"Bitmap Index Scan","Parent Relationship":"Outer","Parallel Aware":false,"Async Capable":false,"Index Name":"test_temporal_no_overlap","Startup Cost":0.0,"Total Cost":4.48,"Plan Rows":20,"Plan Width":0,"Index Cond":"((rule_key = \'K250\'::text) AND (jurisdiction_id = \'RU\'::text))"}]}}]}]'
+     Which: does not contain 'test_temporal_current'
+  
+  package:matcher                                            expect
+  test/temporal/guards_test.dart 122:17                      main.<fn>.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 519:26  DatabaseConnectionUser.transaction.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  package:drift/src/runtime/api/connection_user.dart 510:12  DatabaseConnectionUser.transaction
+  ===== asynchronous gap ===========================
+  test/temporal/guards_test.dart 113:13                      main.<fn>.<fn>
+  
+00:01 +16 -2: test/temporal/temporal_test.dart: pg S11 nested closure is atomic and rollback restores history
+00:01 +17 -2: test/temporal/guards_test.dart: pg 23P01 maps inside supersede savepoint; outer transaction remains usable
+00:01 +18 -2: test/temporal/temporal_test.dart: pg late insert failure caught inside outer transaction leaves no partial writes
+00:01 +19 -2: test/temporal/temporal_test.dart: pg S9 fifty conflicting pairs on independent connections
+00:02 +20 -2: test/temporal/temporal_test.dart: pg PG placeholders and declarative guard/role checks
+00:02 +21 -2: Some tests failed.
+
+Failing tests:
+  test/temporal/guards_test.dart: pg EXPLAIN uses current and key-valid indexes; schema has no current UNIQUE
+  test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

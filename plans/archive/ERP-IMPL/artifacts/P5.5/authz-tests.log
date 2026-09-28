@@ -1,0 +1,64 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/security_edges_test.dart
+00:00 +0: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +1: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +2: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +3: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +4: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +5: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +6: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +7: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +8: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +9: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +10: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +11: test/rls/rls_test.dart: (setUpAll)
+00:00 +12: test/rls/rls_test.dart: (setUpAll)
+00:00 +13: test/rls/rls_test.dart: (setUpAll)
+00:00 +14: test/rls/rls_test.dart: (setUpAll)
+00:00 +15: test/rls/rls_test.dart: (setUpAll)
+00:00 +16: test/rls/rls_test.dart: (setUpAll)
+00:00 +17: test/rls/rls_test.dart: (setUpAll)
+00:00 +18: test/rls/rls_test.dart: (setUpAll)
+00:00 +19: test/rls/rls_test.dart: (setUpAll)
+00:00 +20: test/rls/rls_test.dart: (setUpAll)
+00:00 +21: test/rls/rls_test.dart: (setUpAll)
+00:00 +22: test/rls/rls_test.dart: (setUpAll)
+00:00 +23: test/rls/rls_test.dart: (setUpAll)
+00:00 +24: test/rls/rls_test.dart: (setUpAll)
+00:00 +25: test/rls/rls_test.dart: (setUpAll)
+00:00 +26: test/rls/rls_test.dart: (setUpAll)
+00:00 +27: test/rls/rls_test.dart: (setUpAll)
+seed=41488
+00:00 +28: test/rls/rls_test.dart: (setUpAll)
+00:00 +29: test/rls/rls_test.dart: (setUpAll)
+00:00 +30: test/rls/rls_test.dart: (setUpAll)
+00:00 +31: test/rls/rls_test.dart: (setUpAll)
+seed=240924
+00:00 +32: test/rls/rls_test.dart: (setUpAll)
+seed=71189532
+00:00 +33: test/rls/rls_test.dart: (setUpAll)
+00:00 +34: test/rls/rls_test.dart: (setUpAll)
+00:00 +35: test/rls/rls_test.dart: (setUpAll)
+00:00 +36: test/rls/rls_test.dart: (setUpAll)
+00:00 +37: test/rls/rls_test.dart: (setUpAll)
+00:00 +38: test/rls/rls_test.dart: (setUpAll)
+00:00 +39: test/rls/rls_test.dart: (setUpAll)
+00:00 +40: test/rls/rls_test.dart: (setUpAll)
+00:00 +41: test/rls/rls_test.dart: (setUpAll)
+00:01 +41: test/storage_test.dart: postgres authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:01 +42: test/rls/rls_test.dart: R1/R2/R8 E1–E3/E5: 40 subjects x 3000 rows, org-wide superset
+seed=41488; comparisons=120000; intentional supersets=31978
+00:01 +43: test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together
+00:02 +44: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:02 +45: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:03 +46: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:04 +47: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:04 +48: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:05 +49: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:05 +50: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:10 +51: test/rls/rls_test.dart: R5 M1 actual owner requires FORCE
+00:10 +52: test/rls/rls_test.dart: R6 M12 transaction-local GUC, empty and missing context
+00:10 +53: test/rls/rls_test.dart: R7 E4 writes reject cross-org, M3 semantic weakening changes result
+00:10 +54: test/rls/rls_test.dart: R7 homogeneous exact scope enforces both write row images
+00:10 +55: test/rls/rls_test.dart: SQL lowering is deterministic and never negates a widened predicate
+00:10 +56: test/rls/rls_test.dart: (tearDownAll)
+00:10 +56: All tests passed!
