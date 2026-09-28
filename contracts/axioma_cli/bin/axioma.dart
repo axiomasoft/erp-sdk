@@ -1,8 +1,7 @@
 import 'dart:io';
 
-void main(List<String> args) {
-  stdout.writeln(
-    'axioma CLI — usage: axioma <command> (заглушка P1.3, наполняет P1.9+)',
-  );
-  exitCode = 64;
+import 'package:axioma_cli/axioma_cli.dart';
+
+Future<void> main(List<String> arguments) async {
+  exitCode = await AxiomaCli().run(arguments);
 }

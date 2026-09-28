@@ -1,5 +1,5 @@
-/// axioma_cli — CLI-контракт (`axioma` бинарь) для dev-инструментов.
-///
-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
+/// Offline module developer tools; submission creates a review artifact.
 library;
+
+export 'src/module_tools.dart';
+export 'src/runner.dart';

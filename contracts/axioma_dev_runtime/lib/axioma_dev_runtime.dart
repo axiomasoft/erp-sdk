@@ -1,6 +1,5 @@
-/// axioma_dev_runtime — рантайм-обвязка для dev-инструментов поверх контрактов
-/// ядра.
-///
-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
+/// Headless, deterministic module host and contract verification.
 library;
+
+export 'src/contract_tests.dart';
+export 'src/fake_context.dart';

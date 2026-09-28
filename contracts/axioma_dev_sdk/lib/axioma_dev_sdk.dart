@@ -1,6 +1,7 @@
-/// axioma_dev_sdk — meta-пакет: реэкспорт четырёх contracts-пакетов одной
-/// точкой (ADR-032).
-///
-/// Единственная точка экспорта пакета: баррел = контракт (канон §3.3).
-/// Публичная поверхность появляется в P2+; до тех пор экспортов нет.
+/// The pinned, public developer kit. No private core imports.
 library;
+
+export 'package:axioma_cli/axioma_cli.dart';
+export 'package:axioma_contracts/axioma_contracts.dart';
+export 'package:axioma_dev_runtime/axioma_dev_runtime.dart';
+export 'package:axioma_module_api/axioma_module_api.dart';

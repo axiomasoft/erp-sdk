@@ -409,6 +409,55 @@ permissions:
       expect(routes.entries, isEmpty);
     },
   );
+  test(
+    'activation refresh removes every contribution and allows cleanup retry',
+    () async {
+      await registry.load(
+        CompiledPlugin(manifest: richManifest(), handlers: richHandlers()),
+      );
+      expect(commands.all, isNotEmpty);
+      store.state = const PluginActivation(installed: true, enabled: false);
+      tools.cleanupFail = true;
+      await expectLater(registry.refreshActivation(), throwsStateError);
+      expect(registry.plugins.single.status, PluginStatus.disabled);
+      expect(registry.plugins.single.reason, 'activation_disabled');
+      expect(commands.all, isEmpty);
+      expect(routes.entries, isEmpty);
+      expect(bus.handlers, isEmpty);
+      tools.cleanupFail = false;
+      await registry.refreshActivation();
+      expect(tools.entries, isEmpty);
+      store.state = const PluginActivation(installed: true, enabled: true);
+      await registry.refreshActivation();
+      expect(registry.plugins.single.status, PluginStatus.disabled);
+      await registry.unload('plg_demo');
+      await registry.load(
+        CompiledPlugin(manifest: richManifest(), handlers: richHandlers()),
+      );
+      expect(registry.plugins.single.status, PluginStatus.active);
+    },
+  );
+  test('compatible N-1 manifest and unknown product remain isolated', () {
+    final loaded = ManifestLoader().load(manifest());
+    expect(
+      CompatGate(
+        manifestVersion: 1,
+        product: 'aifina',
+        sdkVersion: Version.parse('0.2.0'),
+        profile: 'standalone',
+      ).disabledReason(loaded),
+      isNull,
+    );
+    expect(
+      CompatGate(
+        manifestVersion: 1,
+        product: 'unknown',
+        sdkVersion: Version.parse('0.1.0'),
+        profile: 'standalone',
+      ).disabledReason(loaded),
+      'product_target',
+    );
+  });
 }
 
 Map<String, Object?> richManifest() => manifest()

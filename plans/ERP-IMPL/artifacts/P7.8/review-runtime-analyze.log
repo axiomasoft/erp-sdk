@@ -1,0 +1,18 @@
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_dev_runtime:
+Analyzing ....
+
+   info - lib/src/contract_tests.dart:109:9 - Use a string buffer rather than '+' to compose strings. Try writing the parts of a string to a string buffer. - use_string_buffers
+   info - lib/src/contract_tests.dart:122:9 - Use a string buffer rather than '+' to compose strings. Try writing the parts of a string to a string buffer. - use_string_buffers
+
+2 issues found.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> FAILED (in 1 packages)
+        └> axioma_dev_runtime (with exit code 1)

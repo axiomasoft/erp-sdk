@@ -1,9 +1,8 @@
-# example_plugin
+# Example plugin
 
-Skeleton for an Axioma plugin. Its public entrypoint is
-`lib/example_plugin.dart`; it currently exports no plugin implementation.
-The only runtime dependency is `axioma_module_api`.
+Public SDK-only compiled plugin: declared echo command with Tier-0 MCP metadata,
+listener, JSON parameter schema and lifecycle cleanup. Uses axioma_dev_sdk 0.1.0.
 
-This example runs as a pure Dart package. Flutter support can be considered
-after OQ-9 is resolved and the local Flutter SDK supports the workspace's Dart
-SDK constraint. Plugin contract tests belong to a later implementation item.
+Run `dart test` in this directory. Contract tests validate manifest file references;
+unit tests verify caller denial, listener cleanup and preserved sample data.
+This headless example supplies no AXF/migrations and claims no product acceptance.

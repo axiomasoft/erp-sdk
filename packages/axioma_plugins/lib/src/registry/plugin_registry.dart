@@ -129,6 +129,39 @@ final class PluginRegistry {
     _plugins.remove(key);
   });
 
+  /// Re-reads durable flags after a host receives an activation change.
+  /// Security revoke additionally requires host process/worker shutdown; this
+  /// removes SDK contributions and never deletes module data or loads code.
+  /// Re-enabling requires an explicit unload/load on an approved image.
+  Future<void> refreshActivation() => _serial(() async {
+    for (final entry in _plugins.entries.toList()) {
+      if (entry.value.status != PluginStatus.active) continue;
+      final state = await activationStore.read(
+        pluginKey: entry.key,
+        orgId: orgId,
+      );
+      if (entitlementGate.allows(state)) continue;
+      // Mark denied before cleanup. A failing target keeps ownership for retry.
+      _plugins[entry.key] = RegisteredPlugin._(
+        entry.key,
+        PluginStatus.disabled,
+        'activation_disabled',
+        entry.value.manifest,
+      );
+      final owner = _owners[entry.key];
+      if (owner != null) {
+        dispatcher.deactivate(owner);
+        _owners.remove(entry.key);
+      }
+    }
+    // Retry incomplete cleanup from a previous flag refresh.
+    for (final entry in _owners.entries.toList()) {
+      if (_plugins[entry.key]?.status != PluginStatus.disabled) continue;
+      dispatcher.deactivate(entry.value);
+      _owners.remove(entry.key);
+    }
+  });
+
   /// Consumes the build-time catalog without disabling host startup for bad
   /// lanes.
   Future<List<RegisteredPlugin>> loadCompiled(CompiledRegistry registry) async {

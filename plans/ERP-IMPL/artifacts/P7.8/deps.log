@@ -1,0 +1,5 @@
+melos run deps:check
+  └> dart run tools/dep_graph_check/bin/dep_graph_check.dart
+     └> RUNNING
+
+dep_graph_check: 16 core packages, 5 contracts, dependencies OK
