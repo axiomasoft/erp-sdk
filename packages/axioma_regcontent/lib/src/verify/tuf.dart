@@ -262,6 +262,9 @@ String tufCanonical(Object? value) {
     if (value.runes.any((r) => r < 32)) {
       throw const FormatException('TUF control character');
     }
+    if (value.runes.any((r) => r >= 0xd800 && r <= 0xdfff)) {
+      throw const FormatException('TUF unpaired surrogate');
+    }
     return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
   }
   if (value is List) return '[${value.map(tufCanonical).join(',')}]';

@@ -1,0 +1,6 @@
+reporting run 1/5: P95 16451 us
+reporting run 2/5: P95 16828 us
+reporting run 3/5: P95 17088 us
+reporting run 4/5: P95 16423 us
+reporting run 5/5: P95 16655 us
+{"runs":5,"p95_median_us":16655,"p95_min_us":16423,"p95_max_us":17088,"threshold_us":200000,"pass":true}

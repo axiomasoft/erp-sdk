@@ -1,0 +1,46 @@
+{
+  "source_sha256": {
+    "packages/axioma_regcontent/lib/src/verify/tuf.dart": "df9946b624d0ce5da6da11d5a4eb373cb100210a9ecfdde0eae27f5572ab0956",
+    "packages/axioma_regcontent/test/tuf_canonical_test.dart": "9ccc453b76c4bbcbea8eecf0f452c153564eb6d484c6d52e0d55347242398fcd",
+    "contracts/axioma_cli/pubspec.yaml": "75e076accd52005cf8e21dc3d4700aa01c2a81ea427d372c45a99d137038f606",
+    "packages/axioma_mcp/pubspec.yaml": "650f7113f0deebdbffe6373033fd44b39939fbcbfec181981e802b5a71604822"
+  },
+  "checks": {
+    "tuf-surrogate-green": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/tuf-surrogate-green.json",
+      "record_sha256": "d17dbeaaa7f5eb6593cb6c98d247fc33232a78f23afd7910f16b289f1a2ec800",
+      "exit_code": 0
+    },
+    "tuf-canonical-existing": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/tuf-canonical-existing.json",
+      "record_sha256": "4cdd08122cc9521d2f124e5a82894e59217be726cd8a6bbdfbad44e88a256e67",
+      "exit_code": 0
+    },
+    "canonical-money-after": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/canonical-money-after.json",
+      "record_sha256": "3b827f9884a870ef71158205759a132daa3f8777f1f04eb38792c5478159d125",
+      "exit_code": 0
+    },
+    "money-repro": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/money-repro.json",
+      "record_sha256": "ccb829774931dbd8edd5351915fd8e5097717af327b3df0deefff1b6da7cc2f6",
+      "exit_code": 0
+    },
+    "lane-format": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/lane-format.json",
+      "record_sha256": "def9198cd9567951e87e33169832ff14a68020e95ca74169befd4d24716cb061",
+      "exit_code": 0
+    },
+    "lane-analyze": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/lane-analyze.json",
+      "record_sha256": "7543bc6bf55b8597036c5a65eec359b56edfeca0226fa55b5659c7ffbbbcdcfa",
+      "exit_code": 0
+    },
+    "lane-deps-check": {
+      "record": "plans/ERP-IMPL/artifacts/P9.2/lane-deps-check.json",
+      "record_sha256": "61104ef0d540678f8aa96b299871500fc767fa4d64d020259bc5b728cd97db29",
+      "exit_code": 0
+    }
+  },
+  "patch_sha256": "13aee53c7aa4fa09b1826abd7f59c0a01dea26f3137a43bdca2ebda1ef9ff09c"
+}

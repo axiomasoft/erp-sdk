@@ -1,0 +1,18 @@
+{
+  "schema_version": "p92-delta-recheck/v1",
+  "verdict": "PASS",
+  "material_unresolved_defects": [],
+  "verdict_quote": "Material unresolved defects: empty.",
+  "raw_response_sha256": "4fb7e68389e21b815ca90abe1dba0d719c6378e052382f8f46c53602acfe2be3",
+  "proof_sha256": "d1af8505d79e7984a9eed2c73617e69f3f7a9b3eb057702a9b3ceeda3395c811",
+  "provider_session_id": "0fca62e0-50c1-4178-a43f-37e7ad8b725e",
+  "model": "grok-4.7-high",
+  "boundary": "Grok independently read current code; executed tests are root evidence, not reviewer executions.",
+  "finding_verdicts": {
+    "G-1": "withdrawn/no defect",
+    "G-2": "confirmed/fixed",
+    "G-3": "not an adopted defect",
+    "G-4": "documented historical predicate nit",
+    "G-5": "fixed comments"
+  }
+}

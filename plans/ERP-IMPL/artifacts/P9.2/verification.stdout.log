@@ -1,0 +1,3 @@
+{"design_gate": "GREEN", "new_lint_errors": 0, "D72_errors": 5, "views": "fresh", "successor_dry_bundle": "PASS"}
+{"baseline_files": 3529, "source_fixes": 4, "foreign_mutations": []}
+{"acceptance": "PASS", "IDs": 64, "checks": 29, "foreign_mutations": [], "new_lint_errors": 0}

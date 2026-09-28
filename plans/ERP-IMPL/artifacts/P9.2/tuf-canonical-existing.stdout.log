@@ -1,0 +1,3 @@
+00:00 +0: loading packages/axioma_regcontent/test/integration/client_test.dart
+00:00 +0: canonical TUF rejects float/control, preserves unicode and sorts keys
+00:00 +1: All tests passed!

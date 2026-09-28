@@ -1,0 +1,26 @@
+[
+  {
+    "path": "plans/ERP-IMPL/artifacts/P9.2/canary_negative.py",
+    "copied_from": "plans/ERP-IMPL/artifacts/P9.1/canary_negative.py",
+    "source_sha256": "7d5e3bec8225a77162587dda5ecdf33c7bf81618da2be9a10a55ac49b8b46c32",
+    "change": "Byte-identical helper."
+  },
+  {
+    "path": "plans/ERP-IMPL/artifacts/P9.2/golden_pair.py",
+    "copied_from": "plans/ERP-IMPL/artifacts/P9.1/golden_pair.py",
+    "source_sha256": "f43ef8e6fff3d90d9b9aa1d474d1b64ac70e6d756363fb610fa4c8affa0cb703",
+    "change": "Only the golden output directory is relocated to P9.2."
+  },
+  {
+    "path": "plans/ERP-IMPL/artifacts/P9.2/token_generation.py",
+    "copied_from": "plans/ERP-IMPL/artifacts/P9.1/token_generation.py",
+    "source_sha256": "30890adc7cbf5f8e9ff261aefdbe356a0288e47aac39e7596d4f6a99713a57d6",
+    "change": "Byte-identical helper."
+  },
+  {
+    "path": "plans/ERP-IMPL/artifacts/P9.2/pending_gates.py",
+    "copied_from": "plans/ERP-IMPL/artifacts/P9.1/pending_gates.py",
+    "source_sha256": "42b71aa8de806ee2a3e4a1461815a81f234adf0d11761fb02c55df615c6b39c1",
+    "change": "Byte-identical helper."
+  }
+]
