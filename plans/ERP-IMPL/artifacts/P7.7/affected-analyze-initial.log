@@ -1,0 +1,21 @@
+Analyzing productionization, obs, telemetry, telemetry...
+
+warning - packages/axioma_data/test/telemetry/productionization_test.dart:157:20 - The type argument(s) of 'Map' can't be inferred. Use explicit type argument(s) for 'Map'. - inference_failure_on_collection_literal
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:1:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:153:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:191:12 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:193:12 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:195:12 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:197:13 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:202:17 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:252:10 - Don't cast a nullable value to a non-nullable type. Try adding a not-null assertion ('!') to make the type non-nullable. - cast_nullable_to_non_nullable
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:52:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:96:9 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:100:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:132:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_utils/test/obs/observability_test.dart:31:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_utils/test/obs/observability_test.dart:59:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - tool/productionization/harness.dart:5:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - tool/productionization/harness.dart:43:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+
+17 issues found.

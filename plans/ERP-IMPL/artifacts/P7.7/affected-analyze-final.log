@@ -1,0 +1,6 @@
+Analyzing productionization, telemetry, telemetry, obs...
+
+   info - packages/axioma_data/lib/src/telemetry/ring_buffer.dart:653:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:242:11 - Use a raw string to avoid using escapes. Try making the string a raw string and removing the escapes. - use_raw_strings
+
+2 issues found.

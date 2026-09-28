@@ -1,0 +1,11 @@
+Analyzing productionization, telemetry, telemetry, obs...
+
+   info - packages/axioma_data/test/telemetry/productionization_test.dart:154:5 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:52:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:96:9 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_data/test/telemetry/support_bundle_test.dart:100:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_utils/test/obs/observability_test.dart:31:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - packages/axioma_utils/test/obs/observability_test.dart:59:7 - Unnecessary duplication of receiver. Try using a cascade to avoid the duplication. - cascade_invocations
+   info - tool/productionization/harness.dart:14:9 - Uncancelled instance of 'StreamSubscription'. Try invoking 'cancel' in the function in which the 'StreamSubscription' was created. - cancel_subscriptions
+
+7 issues found.

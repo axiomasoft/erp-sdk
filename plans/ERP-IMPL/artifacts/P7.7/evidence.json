@@ -1,0 +1,13 @@
+{
+  "schema_version": "productionization-evidence/v1",
+  "status": "pending",
+  "builds": {
+    "airesto": null,
+    "aifina": null
+  },
+  "milestones": {
+    "R1": null, "R2": null, "R3": null, "R4": null, "R5": null,
+    "F1": null, "F2": null, "F3": null, "F4": null, "F5": null,
+    "SP-28": null, "SP-29": null
+  }
+}

@@ -242,6 +242,8 @@ final class TelemetryRingBuffer extends ObservabilitySink {
   var _scheduled = false;
   var _closed = false;
   var _dropped = 0;
+  var _storeFailed = false;
+  var _purgePending = false;
   var _consentGeneration = 0;
   Future<void> _consentTail = Future.value();
 
@@ -452,6 +454,8 @@ final class TelemetryRingBuffer extends ObservabilitySink {
       _pending.clear();
       return;
     }
+    final batchCount = _pending.length;
+    final priorDropped = _dropped;
     try {
       _db.execute('BEGIN IMMEDIATE');
       while (_pending.isNotEmpty) {
@@ -481,13 +485,15 @@ final class TelemetryRingBuffer extends ObservabilitySink {
       }
       _trim(rowLimit: capacity, byteLimit: maxBytes);
       _db.execute('COMMIT');
+      _storeFailed = false;
     } on Object {
+      _storeFailed = true;
       try {
         _db.execute('ROLLBACK');
       } on Object {
         /* Disposable failure only. */
       }
-      _dropped += _pending.length;
+      _dropped = priorDropped + batchCount;
       _pending.clear();
     }
   }
@@ -577,16 +583,47 @@ final class TelemetryRingBuffer extends ObservabilitySink {
     required DateTime from,
     required DateTime until,
     required String appVersion,
+    Set<String>? selectedCodes,
   }) {
+    if (!enabled) {
+      throw StateError('Support export requires active telemetry consent');
+    }
     if (!from.isUtc ||
         !until.isUtc ||
         from.isAfter(until) ||
+        appVersion.length > 64 ||
+        (selectedCodes != null &&
+            (selectedCodes.isEmpty ||
+                selectedCodes.any(
+                  (code) => !policy.schemas.containsKey(code),
+                ))) ||
         !RegExp(r'^\d+\.\d+\.\d+([+-][a-zA-Z0-9.-]+)?$').hasMatch(appVersion)) {
       throw ArgumentError('Invalid support export window/metadata');
     }
-    final events = export().where(
-      (e) => !e.occurredAt.isBefore(from) && !e.occurredAt.isAfter(until),
-    );
+    flush();
+    if (_storeFailed) throw StateError('Support export storage unavailable');
+    final events = <Object?>[];
+    var omitted = 0;
+    try {
+      for (final row in _db.select(
+        'SELECT payload FROM obs_event WHERE org_id=? '
+        'AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at,id',
+        [orgId, from.millisecondsSinceEpoch, until.millisecondsSinceEpoch],
+      )) {
+        final event = _decode(row['payload']! as String);
+        if (event == null ||
+            (selectedCodes != null && !selectedCodes.contains(event.code)) ||
+            event.occurredAt.isBefore(from) ||
+            event.occurredAt.isAfter(until)) {
+          omitted++;
+        } else {
+          events.add(jsonDecode(_encode(event)));
+        }
+      }
+    } on Object {
+      throw StateError('Support export storage unavailable');
+    }
+    final payload = utf8.encode(CanonicalJson.canonicalize(events));
     final json = CanonicalJson.canonicalize({
       'manifest': {
         'schema': 'axioma-support/1',
@@ -595,10 +632,77 @@ final class TelemetryRingBuffer extends ObservabilitySink {
         'from': from.toIso8601String(),
         'until': until.toIso8601String(),
         'components': ['obs_event'],
+        'selectedCodes': (selectedCodes ?? policy.schemas.keys.toSet()).toList()
+          ..sort(),
+        'redactionPolicy': 'allow-list-first/1',
+        'entries': [
+          {
+            'name': 'obs_event.json',
+            'count': events.length,
+            'length': payload.length,
+            'sha256': sha256Hex(payload),
+          },
+        ],
+        'omittedCount': omitted,
+        'droppedCount': dropped,
       },
-      'events': events.map((e) => jsonDecode(_encode(e))).toList(),
+      'events': events,
     });
     return Uint8List.fromList(gzip.encode(utf8.encode(json)));
+  }
+
+  /// Standard tar.gz for local air-gap delivery, with two fixed safe filenames.
+  /// The JSON/gzip [supportBundle] envelope remains available to existing hosts.
+  /// No upload is performed.
+  /// The host owns user initiation and PDP authorization.
+  Uint8List supportArchive({
+    required DateTime from,
+    required DateTime until,
+    required String appVersion,
+    Set<String>? selectedCodes,
+  }) {
+    final bundle =
+        jsonDecode(
+              utf8.decode(
+                gzip.decode(
+                  supportBundle(
+                    from: from,
+                    until: until,
+                    appVersion: appVersion,
+                    selectedCodes: selectedCodes,
+                  ),
+                ),
+              ),
+            )
+            as Map<String, Object?>;
+    final tar = BytesBuilder();
+    for (final entry in {
+      'manifest.json': bundle['manifest'],
+      'obs_event.json': bundle['events'],
+    }.entries) {
+      final payload = utf8.encode(CanonicalJson.canonicalize(entry.value));
+      final header = Uint8List(512);
+      void field(int offset, String value) =>
+          header.setRange(offset, offset + value.length, ascii.encode(value));
+      field(0, entry.key);
+      field(100, '0000600\u0000');
+      field(108, '0000000\u0000');
+      field(116, '0000000\u0000');
+      field(124, '${payload.length.toRadixString(8).padLeft(11, '0')}\u0000');
+      field(136, '00000000000\u0000');
+      field(148, '        ');
+      field(156, '0');
+      field(257, 'ustar\u0000');
+      field(263, '00');
+      final checksum = header.fold<int>(0, (sum, byte) => sum + byte);
+      field(148, '${checksum.toRadixString(8).padLeft(6, '0')}\u0000 ');
+      tar
+        ..add(header)
+        ..add(payload)
+        ..add(Uint8List((512 - payload.length % 512) % 512));
+    }
+    tar.add(Uint8List(1024));
+    return Uint8List.fromList(gzip.encode(tar.takeBytes()));
   }
 
   /// Disable stops collection immediately and purges queue/disk before
@@ -610,6 +714,12 @@ final class TelemetryRingBuffer extends ObservabilitySink {
     _enabled = false;
     if (!allowed) purge();
     final operation = _consentTail.then((_) async {
+      if (allowed && _purgePending) {
+        purge();
+        if (_purgePending) {
+          throw StateError('Telemetry purge incomplete; collection disabled');
+        }
+      }
       await consent.write(allowed: allowed && !doNotTrack);
       if (!_closed && generation == _consentGeneration) {
         _enabled = allowed && !doNotTrack;
@@ -630,7 +740,9 @@ final class TelemetryRingBuffer extends ObservabilitySink {
     if (_closed) return;
     try {
       _db.execute('DELETE FROM obs_event WHERE org_id=?', [orgId]);
+      _purgePending = false;
     } on Object {
+      _purgePending = true;
       /* A disposable-store failure never changes audit/business state. */
     }
   }

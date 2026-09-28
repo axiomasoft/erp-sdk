@@ -1,0 +1,47 @@
+$ melos exec
+  └> dart test test/telemetry
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_data:
+Running build hooks...Running build hooks...00:00 +0: loading test/telemetry/support_bundle_test.dart
+00:00 +0: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +0: test/telemetry/cipher_test.dart: SQLCipher persists encrypted telemetry; wrong key never erases data
+  Skip: Run tool/it8_cipher_probe.py with the isolated SQLCipher backend
+00:00 +0 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +1 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +2 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +3 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +4 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +5 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +6 ~1: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+00:00 +7 ~1: test/telemetry/ring_buffer_test.dart: opt-in, bounded priority quotas, retention and disable purge
+00:00 +8 ~1: test/telemetry/ring_buffer_test.dart: opt-in, bounded priority quotas, retention and disable purge
+00:00 +9 ~1: test/telemetry/ring_buffer_test.dart: opt-in, bounded priority quotas, retention and disable purge
+00:00 +10 ~1: test/telemetry/ring_buffer_test.dart: opt-in, bounded priority quotas, retention and disable purge
+00:00 +11 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +12 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +13 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +14 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +15 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +16 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +17 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +18 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +19 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +20 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +21 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +22 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +23 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +24 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +25 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +26 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:00 +27 ~1: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+00:01 +28 ~1: test/telemetry/support_bundle_test.dart: locked persistence fails export and recovers after fault
+00:01 +29 ~1: test/telemetry/support_bundle_test.dart: failed opt-out purge cannot resurrect old rows on opt-in
+00:01 +30 ~1: All tests passed!
+axioma_data: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/telemetry
+     └> SUCCESS
