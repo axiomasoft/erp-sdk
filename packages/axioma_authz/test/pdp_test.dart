@@ -2,6 +2,7 @@
 // ignore_for_file: cascade_invocations
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:axioma_authz/axioma_authz.dart';
@@ -10,9 +11,17 @@ import 'package:test/test.dart';
 import 'support/fixtures.dart';
 import 'support/refs.dart';
 
-void main() {
+Future<void> main() async {
+  final library = await Isolate.resolvePackageUri(
+    Uri.parse('package:axioma_authz/axioma_authz.dart'),
+  );
   final vectors =
-      jsonDecode(File('golden_vectors.json').readAsStringSync()) as List;
+      jsonDecode(
+            File(
+              '${File.fromUri(library!).parent.parent.path}/golden_vectors.json',
+            ).readAsStringSync(),
+          )
+          as List;
   for (final raw in vectors) {
     final v = raw as Map<String, dynamic>;
     test('${v['id']} golden ${v['action']}', () {

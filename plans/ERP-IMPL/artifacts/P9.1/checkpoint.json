@@ -1,0 +1,14 @@
+{
+  "schema_version": "p91-post-close-checkpoint/v1",
+  "closed_at": "2026-09-28T17:52:47Z",
+  "item": "P9.1",
+  "run_id": "bbe8c1e85f09c8404b2b78e6104e0fa8911e482495d604d0b3d20c1f6600c3e5",
+  "terminal_sha256": "2f80e8acbeb79a7fb00ed79e90304a90c6b2fce5e5526edcff9527d2c5f5e176",
+  "validation_sha256": "14b3f61f06f6ee0889d24373a07d3ca3cf3ebc7d6b72ff37d6078a8cd7c3882d",
+  "next_exact": "run-items: task:plan-run ERP-IMPL P9.2",
+  "remaining_batch_digest": "7e2fa9a2177cb5942c8ee0f9bf66af896aaca17a612938e5fd75263c7d359e99",
+  "owner_boundary": "D77 / P9-RUNBOOK: P9.2 is a separate new owner session; Grok review not executed.",
+  "toolchain": "/home/vostrikov/.cache/erp-sdk/flutter-3.47.3/bin; use its bundled Dart 3.13.3",
+  "protected_baseline_sha256": "f2286e252b5a1c629ee3f838efef07df52c07721db64633e5cdcd401e0adf4fd",
+  "preservation_sha256": "8b7ca937dfd2e329f97c24e8f269287861933e7bcb9b0bd632b5641d7cb4b862"
+}

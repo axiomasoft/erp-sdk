@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/artifacts/P9.1/merge_coverage.py", line 14, in <module>
+    assert all(r['pass'] for r in results.values()),results
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'axioma_data': {'found': 5027, 'hit': 4539, 'percent': 90.29, 'threshold': 90, 'pass': True}, 'axioma_authz': {'found': 1346, 'hit': 1248, 'percent': 92.72, 'threshold': 90, 'pass': True}, 'axioma_tax': {'found': 1892, 'hit': 1808, 'percent': 95.56, 'threshold': 90, 'pass': True}, 'axioma_finance': {'found': 976, 'hit': 906, 'percent': 92.83, 'threshold': 90, 'pass': True}, 'axioma_fiscal': {'found': 1254, 'hit': 961, 'percent': 76.63, 'threshold': 90, 'pass': False}, 'axioma_receipt': {'found': 165, 'hit': 153, 'percent': 92.73, 'threshold': 90, 'pass': True}}

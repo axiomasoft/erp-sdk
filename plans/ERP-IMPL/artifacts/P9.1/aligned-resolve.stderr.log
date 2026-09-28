@@ -1,0 +1,18 @@
+Note: matcher is pinned to version 0.12.20 by flutter_test from the flutter SDK.
+See https://dart.dev/go/sdk-version-pinning for details.
+
+Note: test_api is pinned to version 0.7.12 by flutter_test from the flutter SDK.
+See https://dart.dev/go/sdk-version-pinning for details.
+
+
+    Because axioma_tax depends on kiri_check ^1.3.1 and no versions of kiri_check match >1.3.1 <2.0.0, kiri_check 1.3.1 is required.
+(1) So, because kiri_check 1.3.1 depends on test ^1.25.2, test ^1.25.2 is required.
+
+    Because no versions of test match >1.31.1 <1.31.2 and test >=1.24.3 <1.25.13 depends on matcher >=0.12.16 <0.12.17, test >=1.24.3 <1.25.13-∞ or >1.31.1 <1.31.2-∞ requires matcher >=0.12.16 <0.12.17.
+    And because test >=1.25.13 <1.28.0 depends on matcher >=0.12.16 <0.12.18 and test >=1.28.0 <1.30.0 depends on matcher >=0.12.16 <0.12.19, test >=1.24.3 <1.30.0-∞ or >1.31.1 <1.31.2-∞ requires matcher >=0.12.16 <0.12.19.
+    And because test >=1.30.0 <1.31.1 depends on matcher >=0.12.16 <0.12.20 and test >=1.31.2 <1.32.0 depends on test_api 0.7.13, test >=1.24.3 <1.31.1-∞ or >1.31.1 <1.32.0-∞ requires test_api 0.7.13 or matcher >=0.12.16 <0.12.20.
+    And because test >=1.32.0 depends on test_api 0.7.14 and every version of flutter_test from sdk depends on matcher 0.12.20, if test >=1.24.3 <1.31.1-∞ or >1.31.1 and flutter_test from sdk then test_api 0.7.13 or 0.7.14.
+    And because axioma_router depends on flutter_test from sdk which depends on test_api 0.7.12, test >=1.24.3 <1.31.1-∞ or >1.31.1 is forbidden.
+    And because test ^1.25.2 is required (1), test 1.31.1 is required.
+    So, because test 1.31.1 depends on analyzer >=8.0.0 <14.0.0 and axioma_cli depends on analyzer 14.4.0, version solving failed.
+Failed to update packages.

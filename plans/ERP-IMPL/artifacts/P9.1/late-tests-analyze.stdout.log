@@ -1,0 +1,22 @@
+$ melos exec
+  └> dart analyze
+     └> RUNNING (in 3 packages)
+
+--------------------------------------------------------------------------------
+[axioma_authz]: Analyzing axioma_authz...
+[axioma_finance]: Analyzing axioma_finance...
+[axioma_fiscal]: Analyzing axioma_fiscal...
+[axioma_fiscal]: 
+[axioma_fiscal]:    info - test/integration/atol_synthetic_abi_test.dart:83:12 - Use 'const' with the constructor to improve performance. Try adding the 'const' keyword to the constructor invocation. - prefer_const_constructors
+[axioma_fiscal]: 
+[axioma_fiscal]: 1 issue found.
+[axioma_authz]: No issues found!
+[axioma_finance]: 
+[axioma_finance]:    info - test/fx_policy_test.dart:6:8 - The import of 'package:axioma_finance/axioma_finance.dart' is unnecessary because all of the used elements are also provided by the import of 'support/fixture.dart'. Try removing the import directive. - unnecessary_import
+[axioma_finance]: 
+[axioma_finance]: 1 issue found.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart analyze
+     └> SUCCESS

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:test/test.dart';
@@ -8,35 +9,39 @@ import '../../../../tool/regcloud_acceptance.dart' as acceptance;
 
 // Synthetic bytes and private test pins exercise only the validator.
 // They never assert real publisher acceptance.
-void main() {
-  final repository = Directory.current.path.endsWith('axioma_regcontent')
-      ? Directory('../..').absolute
-      : Directory.current;
+Future<void> main() async {
+  final library = await Isolate.resolvePackageUri(
+    Uri.parse('package:axioma_regcontent/axioma_regcontent.dart'),
+  );
+  final repository = File.fromUri(library!).parent.parent.parent.parent;
   late _Specimen fixture;
-  late Directory previous;
+  var resultExitCode = 0;
   setUp(() {
-    previous = Directory.current;
-    Directory.current = repository;
     fixture = _Specimen(repository);
   });
   tearDown(() {
-    exitCode = 0;
-    Directory.current = previous;
+    resultExitCode = 0;
     fixture.base.deleteSync(recursive: true);
   });
 
-  void run() => acceptance.main([
-    '--receipt',
-    fixture.receiptFile.path,
-    '--policy',
-    fixture.policyFile.path,
-  ]);
+  void run() {
+    final process = Process.runSync(Platform.resolvedExecutable, [
+      'run',
+      'tool/regcloud_acceptance.dart',
+      '--receipt',
+      fixture.receiptFile.path,
+      '--policy',
+      fixture.policyFile.path,
+    ], workingDirectory: repository.path);
+    resultExitCode = process.exitCode;
+  }
+
   test(
     'complete specimen passes structural checks, not production acceptance',
     () {
       fixture.save();
       run();
-      expect(exitCode, 0);
+      expect(resultExitCode, 0);
     },
   );
   final negatives = <String, void Function(_Specimen)>{
@@ -95,14 +100,14 @@ void main() {
       entry.value(fixture);
       fixture.save();
       run();
-      expect(exitCode, 1);
+      expect(resultExitCode, 1);
     });
   }
   test('changed raw bytes invalidate evidence even with untouched reports', () {
     fixture.save();
     File('${fixture.base.path}/raw.log').writeAsStringSync('tampered');
     run();
-    expect(exitCode, 1);
+    expect(resultExitCode, 1);
   });
   test('symlink escaping evidence directory rejected', () {
     Link(
@@ -111,23 +116,23 @@ void main() {
     fixture.package['path'] = 'escape.atcp';
     fixture.save();
     run();
-    expect(exitCode, 1);
+    expect(resultExitCode, 1);
   });
   test('low recall is permitted only with all-human approval', () {
     fixture.eval['auto_approve'] = false;
     fixture.eval['high_impact_recall'] = 0.8;
     fixture.save();
     run();
-    expect(exitCode, 0);
+    expect(resultExitCode, 0);
   });
   test('missing receipt and malformed JSON fail closed', () {
     fixture.save();
     fixture.receiptFile.deleteSync();
     run();
-    expect(exitCode, 1);
+    expect(resultExitCode, 1);
     fixture.receiptFile.writeAsStringSync('{');
     run();
-    expect(exitCode, 1);
+    expect(resultExitCode, 1);
   });
 }
 

@@ -1,0 +1,11 @@
+--- baseline
++++ extracted
+@@ -421,7 +421,7 @@
+     "packageDependencies": [
+       {
+         "packageName": "analyzer",
+-        "packageVersion": "12.1.0"
++        "packageVersion": "13.3.0"
+       },
+       {
+         "packageName": "archive",

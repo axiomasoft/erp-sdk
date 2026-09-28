@@ -59,6 +59,245 @@ void main() {
       });
       tearDown(() async => fixture.close());
       test(
+        'durable delegated rights revoke immediately and cannot be reissued',
+        () async {
+          await repo.storage.transaction(() async {
+            final ability = (await repo.storage.rows('authz_ability')).single;
+            await repo.storage.save('authz_ability', {
+              ...ability,
+              'id': id(22).toString(),
+              'key': 'doc.document.read.delegate',
+              'action': 'delegate',
+            });
+          });
+          final role = Role(id(31).toString(), {
+            'doc.document.read': [],
+          }, orgId: subject.orgId);
+          final manager = Role(id(32).toString(), {
+            'doc.document.read.delegate': [],
+          }, orgId: subject.orgId);
+          for (final value in [role, manager]) {
+            await repo.saveRole(value, title: 'Test role', actor: subject.id);
+            await repo.assign(
+              subject.id,
+              value.id,
+              actor: subject.id,
+              reason: 'Test',
+            );
+          }
+          await repo.prepare(subject);
+          final recipient = Subject(id(33).toString(), subject.orgId, const []);
+          final target = ResourceRef('doc.document', 'r', subject.orgId);
+          final edge = Delegation(
+            id(34).toString(),
+            keyOf(subject),
+            keyOf(recipient),
+            200,
+            action: 'doc.document.read',
+            resourceId: 'r',
+          );
+          await repo.delegate(
+            edge,
+            issuer: subject,
+            context: AuthzContext(),
+            target: target,
+            reason: 'Temporary read',
+          );
+          await repo.prepare(recipient);
+          expect(
+            pdp
+                .can(recipient, 'doc.document.read', target, AuthzContext())
+                .effect,
+            Effect.allow,
+          );
+          expect(
+            pdp
+                .can(
+                  recipient,
+                  'doc.document.read',
+                  ResourceRef('doc.document', 'other', subject.orgId),
+                  AuthzContext(),
+                )
+                .effect,
+            Effect.deny,
+          );
+          await repo.changeSubject(subject.id, () async {});
+          await repo.revokeDelegation(edge.id, actor: subject.id);
+          expect(
+            pdp
+                .can(recipient, 'doc.document.read', target, AuthzContext())
+                .effect,
+            Effect.deny,
+          );
+          await expectLater(
+            repo.delegate(
+              edge,
+              issuer: subject,
+              context: AuthzContext(),
+              target: target,
+              reason: 'Reuse',
+            ),
+            throwsStateError,
+          );
+          await expectLater(
+            repo.delegate(
+              Delegation(
+                id(35).toString(),
+                keyOf(subject),
+                keyOf(recipient),
+                100,
+                action: 'doc.document.read',
+              ),
+              issuer: subject,
+              context: AuthzContext(),
+              target: target,
+              reason: 'Expired',
+            ),
+            throwsArgumentError,
+          );
+          final roleEdge = Delegation(
+            id(36).toString(),
+            keyOf(subject),
+            keyOf(recipient),
+            200,
+            roleId: role.id,
+          );
+          await repo.delegate(
+            roleEdge,
+            issuer: subject,
+            context: AuthzContext(),
+            target: target,
+            reason: 'Temporary role',
+          );
+          await repo.prepare(recipient);
+          expect(
+            pdp
+                .can(recipient, 'doc.document.read', target, AuthzContext())
+                .effect,
+            Effect.allow,
+          );
+          await repo.archiveRole(role.id);
+          expect(
+            pdp
+                .can(recipient, 'doc.document.read', target, AuthzContext())
+                .effect,
+            Effect.deny,
+          );
+        },
+      );
+
+      test(
+        'resource grants, policy obligations and SoD edits persist atomically',
+        () async {
+          final target = ResourceRef('doc.document', 'r', subject.orgId);
+          final grant = ResourceGrant(
+            id(31).toString(),
+            keyOf(subject),
+            'doc.document.read',
+            'r',
+            expiresAt: 200,
+          );
+          await repo.grant(
+            grant,
+            resourceType: 'doc.document',
+            actor: subject.id,
+            reason: 'Read one document',
+          );
+          await repo.prepare(subject);
+          expect(
+            pdp
+                .can(subject, 'doc.document.read', target, AuthzContext())
+                .effect,
+            Effect.allow,
+          );
+          await repo.savePolicy(
+            Policy(
+              id(32).toString(),
+              'ability',
+              'doc.document.read',
+              const Lit(true),
+              obligation: 'auditRead',
+              orgId: subject.orgId,
+            ),
+          );
+          expect(
+            pdp
+                .can(subject, 'doc.document.read', target, AuthzContext())
+                .obligations,
+            hasLength(1),
+          );
+          await repo.revokeGrant(grant.id);
+          expect(
+            pdp
+                .can(subject, 'doc.document.read', target, AuthzContext())
+                .effect,
+            Effect.deny,
+          );
+          await expectLater(
+            repo.grant(
+              ResourceGrant(
+                id(33).toString(),
+                (orgB.value.toString(), subject.id),
+                'doc.document.read',
+                'r',
+              ),
+              resourceType: 'doc.document',
+              actor: subject.id,
+              reason: 'Foreign',
+            ),
+            throwsArgumentError,
+          );
+          await expectLater(
+            repo.grant(
+              ResourceGrant(
+                id(34).toString(),
+                keyOf(subject),
+                'unknown.read',
+                'r',
+              ),
+              resourceType: 'doc.document',
+              actor: subject.id,
+              reason: 'Unknown',
+            ),
+            throwsArgumentError,
+          );
+          await repo.storage.transaction(() async {
+            final ability = (await repo.storage.rows('authz_ability')).single;
+            await repo.storage.save('authz_ability', {
+              ...ability,
+              'id': id(22).toString(),
+              'key': 'doc.document.update',
+              'action': 'update',
+            });
+          });
+          await repo.saveSodRule(
+            id: id(35).toString(),
+            abilityA: 'doc.document.read',
+            abilityB: 'doc.document.update',
+            severity: 'block',
+            scope: 'same-user',
+            rationale: 'Four eyes',
+          );
+          await repo.saveSodRule(
+            id: id(35).toString(),
+            abilityA: 'doc.document.read',
+            abilityB: 'doc.document.update',
+            severity: 'warn',
+            scope: 'same-user',
+            rationale: 'Review required',
+          );
+          final rules = await repo.storage.transaction(
+            () => repo.storage.rows('authz_sod_rule'),
+          );
+          expect(rules.single['version'], 2);
+          expect(rules.single['severity'], 'warn');
+          await expectLater(
+            repo.prepare(Subject(subject.id, orgB.value.toString(), const [])),
+            throwsArgumentError,
+          );
+        },
+      );
+      test(
         'schema, assignment/revocation, org-policy bump and immutable scope',
         () async {
           final role = Role(id(31).toString(), {

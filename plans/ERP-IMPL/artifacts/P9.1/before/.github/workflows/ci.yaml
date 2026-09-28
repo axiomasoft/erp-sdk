@@ -1,0 +1,196 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'release/**']
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: "lint"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0                 # обязателен для melos --diff
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - name: Resolve workspace (единый pubspec.lock)
+        run: flutter pub get --enforce-lockfile
+      - name: melos bootstrap
+        run: dart run melos bootstrap
+      - name: Selective-фильтр (PR = diff против base, push = полный)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
+          else
+            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
+          fi
+      - name: format check
+        run: dart run melos exec $MELOS_DIFF -c 4 -- dart format --output=none --set-exit-if-changed .
+      - name: analyze (native plugin, very_good_analysis, fatal-infos)
+        run: dart run melos run analyze
+      - name: Native lint fixtures and canary (must emit diagnostics)
+        run: |
+          dart pub get --enforce-lockfile --directory=tools/axioma_lints
+          dart pub get --enforce-lockfile --directory=tools/axioma_lints_fixtures
+          (cd tools/axioma_lints && dart analyze --fatal-infos && dart test)
+      - name: dep_graph_check (matrix and core package count)
+        run: dart run tools/dep_graph_check/bin/dep_graph_check.dart
+
+  test_unit:
+    name: "test:unit"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - name: Resolve workspace (единый pubspec.lock)
+        run: flutter pub get --enforce-lockfile
+      - name: melos bootstrap
+        run: dart run melos bootstrap
+      - name: Selective-фильтр
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
+          else
+            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
+          fi
+      - name: Start data parity PostgreSQL
+        run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
+      - name: unit (dart-пакеты)
+        run: >-
+          dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --no-flutter --
+          dart test --exclude-tags="sqlite,pg,property,golden"
+      - name: unit (flutter-пакеты)
+        run: >-
+          dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --flutter --
+          flutter test --exclude-tags="sqlite,pg,property,golden"
+      - name: property (glados, тег property)
+        run: dart run melos exec $MELOS_DIFF -c 2 --dir-exists=test --no-flutter -- dart test -t property
+
+      - name: Events/contracts coverage >=80% (H10)
+        run: bash packages/axioma_events/tool/check_coverage.sh
+
+  test_sqlite:
+    name: "test:sqlite"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - name: Resolve workspace (единый pubspec.lock)
+        run: flutter pub get --enforce-lockfile
+      - name: melos bootstrap
+        run: dart run melos bootstrap
+      - name: Selective-фильтр
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
+          else
+            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
+          fi
+      - name: интеграционные SQLite (тег sqlite, -c 1)
+        run: dart run melos exec $MELOS_DIFF -c 1 --dir-exists=test -- dart test -t sqlite
+
+  test_pg:
+    name: "test:pg"
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: axioma_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d axioma_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AXIOMA_PG_URL: postgres://postgres:postgres@localhost:5432/axioma_test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/axioma_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - name: Resolve workspace (единый pubspec.lock)
+        run: flutter pub get --enforce-lockfile
+      - name: melos bootstrap
+        run: dart run melos bootstrap
+      - name: Selective-фильтр
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
+          else
+            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
+          fi
+      - name: интеграционные PostgreSQL (тег pg, -c 1 — общая БД)
+        run: dart run melos exec $MELOS_DIFF -c 1 --dir-exists=test -- dart test -t pg
+
+  contract_plugin:
+    name: "contract:plugin"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: наполняется вместе с examples/example_plugin + PluginContractTests на dev_runtime (канон §6.1 лейн 7, блокирующий)"
+          exit 0
+
+  schema_export:
+    name: "schema:export"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: наполняется вместе с tools/schema_export — дамп DDL SQLite+PG -> артефакт + diff в комментарий PR (канон §6.1 лейн 8, информирующий)"
+          exit 0
+
+  utils_backends:
+    name: "utils: native + wasm (int64 only)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.0
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve workspace
+        run: flutter pub get --enforce-lockfile
+      - name: Utils/contracts properties and per-package coverage >=80%
+        run: bash packages/axioma_utils/tool/check_coverage.sh
+      - name: Native/wasm byte parity and dart2js rejection
+        run: bash packages/axioma_utils/tool/check_backends.sh

@@ -1,0 +1,38 @@
+{
+  "ts": "2026-09-28T17:52:47Z",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P9.1",
+  "command": "plan-run",
+  "session_id": "01a0e8dc-867c-7911-a9a6-f62b21374582",
+  "run_id": "bbe8c1e85f09c8404b2b78e6104e0fa8911e482495d604d0b3d20c1f6600c3e5",
+  "attempt": 1,
+  "actor": "gpt-6-sol/high",
+  "friction": [],
+  "result": "closed-green",
+  "cost_usd": null,
+  "num_turns": null,
+  "duration_ms": null,
+  "note": "64 IDs проверены; F001–F010 fixed; binding runbook, affected rechecks и H10 PASS. D78 принят владельцем. Внешние gates pending. write-site: pre_mutation: allow · pre_final: allow",
+  "decision": {
+    "signal_class": "acceptance",
+    "scope_class": "item",
+    "action": "close-green",
+    "recovered": true,
+    "terminal": true,
+    "terminal_evidence": {
+      "schema_version": "terminal-evidence/v1",
+      "spec_sha256": "bc20b6477dd9acad5c3ae8b5fddce8cb9aeea1ec4038dbc3d4340f469fff931a",
+      "validation": [
+        {
+          "carrier": "Выполнить блокирующие команды раздела «Acceptance команд» `plans/ERP-IMPL/P9-RUNBOOK.md` на текущем workspace; все runtime lanes и affected acceptance commands PASS. В `plans/ERP-IMPL/findings/P9.1-sol-audit.md` есть coverage всех 64 P1–P8 IDs, находки, rechecks и явные ограничения; нет unresolved SDK Blocker/Major без принятого owner решения. Fix manifest сопоставляет каждый изменённый файл с finding и пройденным check; baseline доказывает сохранение чужих изменений. Generated Task views свежие, dry bundle выбранного successor корректен; plan-lint не добавил ошибок к пяти D72 historical exceptions. write-site pre_mutation/pre_final allow фиксируются штатно, без самоподписанного acceptance.",
+          "status": "green",
+          "evidence_ids": [
+            "plans/ERP-IMPL/artifacts/P9.1/validation.json",
+            "plans/ERP-IMPL/artifacts/P9.1/verify-acceptance-green.stdout.log"
+          ]
+        }
+      ],
+      "repair_exhausted": null
+    }
+  }
+}

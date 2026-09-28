@@ -1,0 +1,11 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/fx_policy_test.dart
+00:00 +0: FX uses exact-date source and exponents, refuses missing policy/reference
+00:01 +1: All tests passed!
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/atol_synthetic_abi_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: configuration and startup errors remain finite
+00:00 +1: connection, UTF-32, resize, marking, disposal and error isolation
+00:00 +2: open and close failures never expose vendor details
+00:00 +3: bounded queue and deadline fail all pending calls without retry
+00:00 +4: (tearDownAll)
+00:01 +4: All tests passed!

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:axioma_contracts/axioma_contracts.dart';
 
 import 'package:axioma_core/src/commands/middleware/command_middleware.dart';
@@ -38,6 +40,9 @@ final class IdempotencyMiddleware extends CommandMiddleware {
   const IdempotencyMiddleware(this._store);
 
   final IdempotencyStore _store;
+  // Buses sharing a store also share the per-key lock. Durable cross-process
+  // serialization remains the responsibility of the host storage transaction.
+  static final _tails = Expando<Map<(OrgId, String, String), Future<void>>>();
 
   @override
   Future<Result<R>> invoke<R>(
@@ -47,17 +52,30 @@ final class IdempotencyMiddleware extends CommandMiddleware {
     final envelope = context.envelope;
     final key = envelope.idempotencyKey;
     if (key == null) return next();
-    final hit = await _store.find(key, context.spec.key, envelope.orgId);
-    if (hit != null) return hit.asResult<R>();
-    final result = await next();
-    if (result.isOk) {
-      await _store.put(
-        key,
-        context.spec.key,
-        envelope.orgId,
-        StoredResult.of(result),
-      );
+    final identity = (envelope.orgId, context.spec.key, key);
+    final tails = _tails[_store] ??= {};
+    final previous = tails[identity];
+    final finished = Completer<void>();
+    tails[identity] = finished.future;
+    try {
+      if (previous != null) await previous;
+      final hit = await _store.find(key, context.spec.key, envelope.orgId);
+      if (hit != null) return hit.asResult<R>();
+      final result = await next();
+      if (result.isOk) {
+        await _store.put(
+          key,
+          context.spec.key,
+          envelope.orgId,
+          StoredResult.of(result),
+        );
+      }
+      return result;
+    } finally {
+      finished.complete();
+      if (identical(tails[identity], finished.future)) {
+        unawaited(tails.remove(identity));
+      }
     }
-    return result;
   }
 }

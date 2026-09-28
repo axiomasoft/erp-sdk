@@ -1,0 +1,141 @@
+[
+  {
+    "id": "F001",
+    "files": [
+      "pubspec.yaml",
+      "pubspec.lock",
+      "contracts/axioma_contracts/pubspec.yaml",
+      "contracts/axioma_cli/pubspec.yaml",
+      ".github/workflows/ci.yaml",
+      ".github/workflows/golden_tax.yaml"
+    ],
+    "checks": [
+      "aligned-resolve",
+      "workspace-green",
+      "lint-tests",
+      "api-extraction"
+    ]
+  },
+  {
+    "id": "F002",
+    "files": [
+      "pubspec.yaml",
+      ".github/workflows/ci.yaml"
+    ],
+    "checks": [
+      "unit-before",
+      "sqlite-before",
+      "workspace-green",
+      "actionlint"
+    ]
+  },
+  {
+    "id": "F003",
+    "files": [
+      "packages/axioma_core/lib/src/commands/middleware/idempotency_middleware.dart",
+      "packages/axioma_core/test/unit/middleware_chain_test.dart"
+    ],
+    "checks": [
+      "idempotency-red-clean",
+      "core-boundaries-final",
+      "workspace-green"
+    ]
+  },
+  {
+    "id": "F004",
+    "files": [
+      "contracts/axioma_cli/test/cli_test.dart",
+      "packages/axioma_authz/test/pdp_test.dart",
+      "packages/axioma_regcontent/test/publisher_acceptance/receipt_test.dart",
+      "packages/axioma_regcontent/test/publisher_acceptance/p76_receipt_test.dart"
+    ],
+    "checks": [
+      "unit-stable",
+      "coverage-events-fixed",
+      "workspace-green",
+      "coverage-final"
+    ]
+  },
+  {
+    "id": "F005",
+    "files": [
+      ".github/workflows/api_diff.yaml",
+      "tool/api_diff.dart",
+      "tools/api_baselines/axioma_cli-0.1.0.json",
+      "tools/api_baselines/axioma_contracts-0.1.0.json",
+      "tools/api_baselines/index.json"
+    ],
+    "checks": [
+      "cli-red-clean",
+      "api-diff",
+      "api-extraction",
+      "workspace-green",
+      "actionlint"
+    ]
+  },
+  {
+    "id": "F006",
+    "files": [
+      "packages/axioma_core/lib/src/di/providers.dart",
+      "packages/axioma_core/test/unit/composition_root_test.dart"
+    ],
+    "checks": [
+      "core-composition-final",
+      "core-composition-green",
+      "core-boundaries-final",
+      "coverage-final"
+    ]
+  },
+  {
+    "id": "F007",
+    "files": [
+      "packages/axioma_events/tool/check_coverage.sh",
+      "packages/axioma_utils/tool/check_coverage.sh",
+      "packages/axioma_core/test/unit/composition_root_test.dart"
+    ],
+    "checks": [
+      "coverage-events",
+      "coverage-final",
+      "core-boundaries-final"
+    ]
+  },
+  {
+    "id": "F008",
+    "files": [
+      "tools/perf/bin/run.dart"
+    ],
+    "checks": [
+      "reporting-perf-fixed"
+    ]
+  },
+  {
+    "id": "F009",
+    "files": [
+      "pubspec.yaml"
+    ],
+    "checks": [
+      "workspace-green"
+    ]
+  },
+  {
+    "id": "F010",
+    "files": [
+      "packages/axioma_authz/test/storage_test.dart",
+      "packages/axioma_authz/test/builtin_bootstrap_test.dart",
+      "packages/axioma_finance/test/fx_policy_test.dart",
+      "packages/axioma_fiscal/test/integration/atol_marking_test.dart",
+      "packages/axioma_fiscal/test/integration/atol_synthetic_abi_test.dart",
+      "packages/axioma_fiscal/test/fixtures/synthetic_atol.c"
+    ],
+    "checks": [
+      "critical-coverage",
+      "critical-coverage-merged-2",
+      "authz-control-plane",
+      "finance-fx-policy",
+      "fiscal-native-boundary-green",
+      "late-tests-final",
+      "late-analysis-final",
+      "critical-coverage-passing"
+    ]
+  }
+]

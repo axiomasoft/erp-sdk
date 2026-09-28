@@ -1,0 +1,7 @@
+00:00 +0: loading test/unit/composition_root_test.dart
+00:00 +0: composition root requires every security and product adapter
+00:00 +1: assembled command path gates readiness, retries and fresh denial
+00:00 +2: module unload removes its MCP and AXF projections only
+00:00 +3: manifest permissions reject malformed and repeated declarations
+00:00 +4: infrastructure boundary maps exceptions and preserves programming errors
+00:00 +5: All tests passed!

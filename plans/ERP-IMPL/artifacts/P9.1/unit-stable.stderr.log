@@ -1,0 +1,118 @@
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"missing/unknown fields: expected X1,X2,X3,X4,X5,X6,X7,X8,SP-21,SP-22,SP-23,SP-31, got X1,X2,X3,X4,X6,X7,X8,SP-21,SP-22,SP-23,SP-31"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"X5 synthetic/dev seed"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"X5 synthetic/dev seed"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"artifact digest"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"artifact length"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"SP-21 status"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"X1 exit"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"X2 unknown/unpinned producer"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"stale SDK build"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"run SDK build"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"missing/unknown fields: expected content_class,package,package_id,version,jurisdiction,channel,scope,legal_anchors,expert_review,runs, got content_class,package,package_id,version,jurisdiction,channel,scope,legal_anchors,runs"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"expert review pin"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"expert review pin"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"expert review pin"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"expert review pin"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"missing/unknown fields: expected sqlite,postgres, got sqlite"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"clean database"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"golden count"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"schema"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"missing/unknown fields: expected schema_version,contract_sha256,sdk_build,milestones, got schema_version,contract_sha256,sdk_build,milestones,trust_me"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"missing/unknown fields: expected X1,X2,X3,X4,X5,X6,X7,X8,SP-21,SP-22,SP-23,SP-31, got X1,X2,X3,X4,X5,X6,X7,X8,SP-21,SP-22,SP-23,SP-31,X9"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"artifact must be a confined relative path"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"artifact must be a confined relative path"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"unreadable or malformed evidence"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"expected nonempty list"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"raw evidence must be machine-readable logs, not screenshots"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"X1 unresolved limitations"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"missing/unknown fields: expected actual_ed25519,old_and_new_root_threshold,sequential_root_chain,rollback_rejected,freeze_rejected,mix_match_rejected,restart_floors,snapshot_targets_binding,target_hash_length,country_channel_isolation,valid_apply,golden_failure_atomic_rollback, got old_and_new_root_threshold,sequential_root_chain,rollback_rejected,freeze_rejected,mix_match_rejected,restart_floors,snapshot_targets_binding,target_hash_length,country_channel_isolation,valid_apply,golden_failure_atomic_rollback"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"X7 preserves_rules_and_replay"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"200–300 marked examples"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"ratio in [0,1]"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"auto-approval recall"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"sandbox authority pin"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"SP-31 sandbox"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"contract"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"artifact length"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"artifact escapes evidence directory"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"unreadable or malformed evidence"}
+
+
+ERROR: ERROR: [axioma_regcontent]: {"status":"rejected","reason":"Unexpected end of input"}
+
+
+ScriptException: The script test:unit failed to execute.

@@ -1,0 +1,16 @@
+Resolving dependencies...
+Downloading packages...
+  very_good_analysis 10.3.0 (11.0.0 available)
+Got dependencies!
+1 package has newer versions incompatible with dependency constraints.
+Try `dart pub outdated` for more information.
+Analyzing axioma_lints...
+No issues found!
+00:00 +0: loading test/fixtures_smoke_test.dart
+00:00 +0: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
+00:15 +1: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
+00:16 +2: test/data_boundary_test.dart: raw SQL is allowed only under axioma_data/lib/src
+00:16 +3: test/full_battery_test.dart: contracts fixture catches concrete import and matrix edge
+00:18 +4: test/full_battery_test.dart: contracts fixture catches concrete import and matrix edge
+00:31 +5: test/fixtures_smoke_test.dart: root options inheritance enables the same canary
+00:33 +6: All tests passed!

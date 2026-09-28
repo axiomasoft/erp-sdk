@@ -1,0 +1,231 @@
+{
+  "suite": "reporting",
+  "path": "SemanticQuery.run (PDP + SQL + snapshot persistence)",
+  "dataset": {
+    "seed": 42,
+    "rows": 100000,
+    "orgs": 2,
+    "checksum_amount": 4006114337
+  },
+  "method": {
+    "warmup": 10,
+    "iterations": 1000,
+    "percentile": "nearest-rank",
+    "scenario": "warm"
+  },
+  "environment": {
+    "dart": "3.13.3 (stable) (Tue Sep 1 01:07:17 2026 -0700) on \"linux_x64\"",
+    "os": "Linux 7.0.0-34-generic #34~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 15:38:29 UTC 2",
+    "cpu": "model name\t: Intel(R) Core(TM) i7-14700K",
+    "governor": "powersave",
+    "filesystem": "ext2/ext3",
+    "database": {
+      "dialect": "sqlite",
+      "version": {
+        "version": "3.53.4"
+      },
+      "compile_options": [
+        {
+          "compile_options": "ATOMIC_INTRINSICS=1"
+        },
+        {
+          "compile_options": "COMPILER=clang-14.0.6"
+        },
+        {
+          "compile_options": "DEFAULT_AUTOVACUUM"
+        },
+        {
+          "compile_options": "DEFAULT_CACHE_SIZE=-2000"
+        },
+        {
+          "compile_options": "DEFAULT_FILE_FORMAT=4"
+        },
+        {
+          "compile_options": "DEFAULT_JOURNAL_SIZE_LIMIT=-1"
+        },
+        {
+          "compile_options": "DEFAULT_MEMSTATUS=0"
+        },
+        {
+          "compile_options": "DEFAULT_MMAP_SIZE=0"
+        },
+        {
+          "compile_options": "DEFAULT_PAGE_SIZE=4096"
+        },
+        {
+          "compile_options": "DEFAULT_PCACHE_INITSZ=20"
+        },
+        {
+          "compile_options": "DEFAULT_RECURSIVE_TRIGGERS"
+        },
+        {
+          "compile_options": "DEFAULT_SECTOR_SIZE=4096"
+        },
+        {
+          "compile_options": "DEFAULT_SYNCHRONOUS=2"
+        },
+        {
+          "compile_options": "DEFAULT_WAL_AUTOCHECKPOINT=1000"
+        },
+        {
+          "compile_options": "DEFAULT_WAL_SYNCHRONOUS=2"
+        },
+        {
+          "compile_options": "DEFAULT_WORKER_THREADS=0"
+        },
+        {
+          "compile_options": "DIRECT_OVERFLOW_READ"
+        },
+        {
+          "compile_options": "DQS=0"
+        },
+        {
+          "compile_options": "ENABLE_BATCH_ATOMIC_WRITE"
+        },
+        {
+          "compile_options": "ENABLE_DBSTAT_VTAB"
+        },
+        {
+          "compile_options": "ENABLE_FTS5"
+        },
+        {
+          "compile_options": "ENABLE_MATH_FUNCTIONS"
+        },
+        {
+          "compile_options": "ENABLE_PREUPDATE_HOOK"
+        },
+        {
+          "compile_options": "ENABLE_RTREE"
+        },
+        {
+          "compile_options": "ENABLE_SESSION"
+        },
+        {
+          "compile_options": "HAVE_ISNAN"
+        },
+        {
+          "compile_options": "MALLOC_SOFT_LIMIT=1024"
+        },
+        {
+          "compile_options": "MAX_ATTACHED=10"
+        },
+        {
+          "compile_options": "MAX_COLUMN=2000"
+        },
+        {
+          "compile_options": "MAX_COMPOUND_SELECT=500"
+        },
+        {
+          "compile_options": "MAX_DEFAULT_PAGE_SIZE=8192"
+        },
+        {
+          "compile_options": "MAX_EXPR_DEPTH=0"
+        },
+        {
+          "compile_options": "MAX_FUNCTION_ARG=1000"
+        },
+        {
+          "compile_options": "MAX_LENGTH=1000000000"
+        },
+        {
+          "compile_options": "MAX_LIKE_PATTERN_LENGTH=50000"
+        },
+        {
+          "compile_options": "MAX_MMAP_SIZE=0x7fff0000"
+        },
+        {
+          "compile_options": "MAX_PAGE_COUNT=0xfffffffe"
+        },
+        {
+          "compile_options": "MAX_PAGE_SIZE=65536"
+        },
+        {
+          "compile_options": "MAX_SQL_LENGTH=1000000000"
+        },
+        {
+          "compile_options": "MAX_TRIGGER_DEPTH=1000"
+        },
+        {
+          "compile_options": "MAX_VARIABLE_NUMBER=32766"
+        },
+        {
+          "compile_options": "MAX_VDBE_OP=250000000"
+        },
+        {
+          "compile_options": "MAX_WORKER_THREADS=8"
+        },
+        {
+          "compile_options": "MUTEX_PTHREADS"
+        },
+        {
+          "compile_options": "OMIT_AUTHORIZATION"
+        },
+        {
+          "compile_options": "OMIT_DECLTYPE"
+        },
+        {
+          "compile_options": "OMIT_DEPRECATED"
+        },
+        {
+          "compile_options": "OMIT_PROGRESS_CALLBACK"
+        },
+        {
+          "compile_options": "OMIT_SHARED_CACHE"
+        },
+        {
+          "compile_options": "OMIT_TCL_VARIABLE"
+        },
+        {
+          "compile_options": "STRICT_SUBTYPE"
+        },
+        {
+          "compile_options": "SYSTEM_MALLOC"
+        },
+        {
+          "compile_options": "TEMP_STORE=2"
+        },
+        {
+          "compile_options": "THREADSAFE=1"
+        },
+        {
+          "compile_options": "UNTESTABLE"
+        },
+        {
+          "compile_options": "USE_ALLOCA"
+        }
+      ],
+      "pragmas": {
+        "journal_mode": "wal",
+        "synchronous": 1,
+        "foreign_keys": 1,
+        "cache_size": -2000,
+        "temp_store": 0
+      }
+    }
+  },
+  "p50_us": 16025,
+  "p95_us": 16688,
+  "p99_us": 18270,
+  "result_sha256": "8c183e70c1921dec52f8f2c7bfc7e5faf10eee51d8900ec2117514e388e93a7d",
+  "explain": [
+    {
+      "id": 15,
+      "parent": 0,
+      "notused": 36,
+      "detail": "SCAN t1"
+    },
+    {
+      "id": 19,
+      "parent": 0,
+      "notused": 120,
+      "detail": "SEARCH t0 USING INDEX fact_cover (org_id=? AND occurred>? AND occurred<?)"
+    },
+    {
+      "id": 42,
+      "parent": 0,
+      "notused": 0,
+      "detail": "USE TEMP B-TREE FOR GROUP BY"
+    }
+  ],
+  "threshold_p95_us": 200000
+}

@@ -1,0 +1,19 @@
+melos run generate
+  └> dart run melos exec -c 1 --depends-on=build_runner -- dart run build_runner build
+     └> RUNNING
+
+$ melos exec
+  └> dart run build_runner build
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_contracts:
+  0s freezed on 34 inputs; lib/axioma_contracts.dart
+  0s freezed on 34 inputs: 32 skipped, 2 no-op
+  Built with build_runner/aot in 0s; wrote 0 outputs.
+axioma_contracts: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart run build_runner build
+     └> SUCCESS

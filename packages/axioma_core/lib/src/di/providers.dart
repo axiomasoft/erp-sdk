@@ -156,38 +156,49 @@ final schedulerProvider = Provider<Scheduler>((ref) {
 });
 
 /// Command bus with the normative correlation→authz→idempotency→audit order.
-final Provider<CommandBus> commandBusProvider = Provider<CommandBus>((ref) {
-  return CommandBusImpl(
-    registry: ref.watch(commandRegistryProvider),
-    chain: [
-      const CorrelationMiddleware(),
-      AuthzMiddleware(
-        ref.watch(authzDenySinkProvider),
-        resolve: ref.watch(commandAuthzResolverProvider),
-        recordDecision: ref.watch(commandDecisionRecorderProvider),
-        executeObligation: ref.watch(commandObligationExecutorProvider),
-      ),
-      IdempotencyMiddleware(ref.watch(idempotencyStoreProvider)),
-      AuditMiddleware(ref.watch(auditSinkProvider), ref.watch(clockProvider)),
-    ],
-    context: () => ref.read(axiomaContextProvider),
-    readiness: ref.watch(kernelReadinessProvider),
-  );
-});
+final Provider<CommandBus> commandBusProvider = Provider<CommandBus>(
+  (ref) => ref.watch(_commandRuntimeProvider).commands,
+);
 
 /// Fully assembled module context.
-final Provider<AxiomaContext> axiomaContextProvider = Provider<AxiomaContext>((
-  ref,
-) {
-  return AxiomaContextImpl(
-    data: ref.watch(dataAccessProvider),
-    events: ref.watch(eventBusProvider),
-    router: ref.watch(routerRegistryProvider),
-    ui: ref.watch(uiRegistryProvider),
-    mcp: ref.watch(mcpRegistryProvider),
-    commands: ref.watch(commandBusProvider),
-    session: ref.watch(sessionProvider),
-    scheduler: ref.watch(schedulerProvider),
-    authz: ref.watch(authzProvider),
-  );
-});
+final Provider<AxiomaContext> axiomaContextProvider = Provider<AxiomaContext>(
+  (ref) => ref.watch(_commandRuntimeProvider).context,
+);
+
+// Build the mutually referential objects in one composition step. Neither
+// public provider depends back on the other through a dispatch callback.
+final _commandRuntimeProvider =
+    Provider<({CommandBus commands, AxiomaContext context})>((ref) {
+      late final AxiomaContext context;
+      final commands = CommandBusImpl(
+        registry: ref.watch(commandRegistryProvider),
+        chain: [
+          const CorrelationMiddleware(),
+          AuthzMiddleware(
+            ref.watch(authzDenySinkProvider),
+            resolve: ref.watch(commandAuthzResolverProvider),
+            recordDecision: ref.watch(commandDecisionRecorderProvider),
+            executeObligation: ref.watch(commandObligationExecutorProvider),
+          ),
+          IdempotencyMiddleware(ref.watch(idempotencyStoreProvider)),
+          AuditMiddleware(
+            ref.watch(auditSinkProvider),
+            ref.watch(clockProvider),
+          ),
+        ],
+        context: () => context,
+        readiness: ref.watch(kernelReadinessProvider),
+      );
+      context = AxiomaContextImpl(
+        data: ref.watch(dataAccessProvider),
+        events: ref.watch(eventBusProvider),
+        router: ref.watch(routerRegistryProvider),
+        ui: ref.watch(uiRegistryProvider),
+        mcp: ref.watch(mcpRegistryProvider),
+        commands: commands,
+        session: ref.watch(sessionProvider),
+        scheduler: ref.watch(schedulerProvider),
+        authz: ref.watch(authzProvider),
+      );
+      return (commands: commands, context: context);
+    });

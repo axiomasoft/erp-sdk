@@ -1,0 +1,13 @@
+--- baseline
++++ extracted
+@@ -8510,10 +8510,6 @@
+         "packageVersion": "^3.2.4"
+       },
+       {
+-        "packageName": "freezed_annotation",
+-        "packageVersion": "^3.1.0"
+-      },
+-      {
+         "packageName": "meta",
+         "packageVersion": "any"
+       }

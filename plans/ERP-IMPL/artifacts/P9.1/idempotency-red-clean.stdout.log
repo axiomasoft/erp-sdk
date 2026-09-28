@@ -1,0 +1,28 @@
+$ melos exec
+  └> dart test test/unit/middleware_chain_test.dart -n concurrent -r expanded
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_core:
+00:00 +0: loading test/unit/middleware_chain_test.dart
+00:00 +0: command middleware chain concurrent retries across buses execute and audit once
+00:00 +0 -1: command middleware chain concurrent retries across buses execute and audit once [E]
+  Expected: <1>
+    Actual: <2>
+  
+  package:matcher                             expect
+  test/unit/middleware_chain_test.dart 154:7  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/unit/middleware_chain_test.dart: command middleware chain concurrent retries across buses execute and audit once
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test test/unit/middleware_chain_test.dart -n concurrent -r expanded
+     └> FAILED (in 1 packages)
+        └> axioma_core (with exit code 1)

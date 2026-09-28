@@ -1,0 +1,66 @@
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/atol_synthetic_abi_test.dart
+00:00 +0: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +0: test/integration/atol_process_test.dart: real compiled worker loads SDK and disposes without device operations
+  Skip: Set ATOL_DTO_LIBRARY and ATOL_WORKER_EXECUTABLE for native smoke
+00:00 +0 ~1: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +1 ~1: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +2 ~1: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +2 ~1: test/integration/atol_native_test.dart: official ABI: isolated handle/version/dispose without device I/O
+  Skip: Set ATOL_DTO_LIBRARY for no-device native smoke
+00:00 +2 ~2: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +3 ~2: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +4 ~2: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +5 ~2: test/integration/atol_synthetic_abi_test.dart: (setUpAll)
+00:00 +5 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +6 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +7 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +8 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +9 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +10 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +11 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +12 ~2: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +13 ~2: test/golden/ffd_golden_test.dart: G1 resolver → persisted trace → ATOL SQLite
+00:00 +14 ~2: test/integration/atol_synthetic_abi_test.dart: bounded queue and deadline fail all pending calls without retry
+00:00 +15 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner SQLite missing content refuses no-tax fallback; split tenders remain balanced at one minor
+00:00 +16 ~2: test/integration/recovery_test.dart: fiscal SQLite shift lost-response recovery, status and reports are distinct from receipts
+00:00 +17 ~2: test/golden/ffd_golden_test.dart: G2-old resolver → persisted trace → ATOL SQLite
+00:00 +18 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +19 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +20 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +21 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +22 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +23 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +24 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +25 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +26 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +27 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +28 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +29 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +30 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +31 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +32 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +33 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:00 +34 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+00:01 +35 ~2: test/integration/recovery_test.dart: fiscal PG worker never claims another physical registrar binding
+00:01 +36 ~2: test/golden/ffd_golden_test.dart: G1 resolver → persisted trace → ATOL PG
+00:01 +37 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG missing content refuses no-tax fallback; split tenders remain balanced at one minor
+00:02 +38 ~2: test/integration/recovery_test.dart: fiscal PG shift lost-response recovery, status and reports are distinct from receipts
+00:02 +39 ~2: test/golden/ffd_golden_test.dart: G2-old resolver → persisted trace → ATOL PG
+00:02 +40 ~2: test/integration/recovery_test.dart: fiscal PG configured shift policy and marking preflight deny before receipt send
+00:03 +41 ~2: test/golden/ffd_golden_test.dart: G2-new resolver → persisted trace → ATOL PG
+00:03 +42 ~2: test/integration/recovery_test.dart: fiscal PG duplicate submit gives one intent, one preparation, one device document
+00:03 +43 ~2: test/golden/ffd_golden_test.dart: G3 resolver → persisted trace → ATOL PG
+00:04 +44 ~2: test/integration/recovery_test.dart: fiscal PG lost successful response plus service restart never sends again
+00:04 +45 ~2: test/golden/ffd_golden_test.dart: G4 resolver → persisted trace → ATOL PG
+00:04 +46 ~2: test/integration/recovery_test.dart: fiscal PG proven absence allows scheduled identical retry; ambiguity blocks send
+00:05 +47 ~2: test/golden/ffd_golden_test.dart: G5-advance resolver → persisted trace → ATOL PG
+00:05 +48 ~2: test/integration/recovery_test.dart: fiscal PG double authority, wrong tenant, revoked PDP and stale CAS denied
+00:05 +49 ~2: test/golden/ffd_golden_test.dart: G5-offset resolver → persisted trace → ATOL PG
+00:05 +50 ~2: test/golden/ffd_golden_test.dart: G5-offset resolver → persisted trace → ATOL PG
+00:06 +51 ~2: test/golden/ffd_golden_test.dart: G6 resolver → persisted trace → ATOL PG
+00:06 +52 ~2: test/golden/ffd_golden_test.dart: G7 resolver → persisted trace → ATOL PG
+00:07 +53 ~2: test/golden/ffd_golden_test.dart: G8 resolver → persisted trace → ATOL PG
+00:08 +54 ~2: test/golden/ffd_golden_test.dart: G9-exempt resolver → persisted trace → ATOL PG
+00:08 +55 ~2: test/golden/ffd_golden_test.dart: G9-zero resolver → persisted trace → ATOL PG
+00:09 +56 ~2: test/golden/ffd_golden_test.dart: G10 resolver → persisted trace → ATOL PG
+00:11 +57 ~2: All tests passed!

@@ -1,0 +1,16 @@
+{
+  "ts": "2026-09-28T17:58:05Z",
+  "plan_id": "ERP-IMPL",
+  "item_id": "P9.1",
+  "command": "plan-run",
+  "session_id": "01a0e8dc-867c-7911-a9a6-f62b21374582",
+  "run_id": "bbe8c1e85f09c8404b2b78e6104e0fa8911e482495d604d0b3d20c1f6600c3e5",
+  "attempt": 1,
+  "actor": "gpt-6-sol/high",
+  "friction": [],
+  "result": "no-op",
+  "cost_usd": null,
+  "num_turns": null,
+  "duration_ms": null,
+  "note": "Уточнение формата Completion Notes: коды из actual native validation.json вынесены в отдельную строку; terminal/status/run не изменяются.\nwrite-site: pre_mutation: allow · pre_final: allow"
+}

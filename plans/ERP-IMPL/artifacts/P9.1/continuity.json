@@ -1,0 +1,32 @@
+{
+  "work_estimate": {
+    "route_attested": true,
+    "capabilities_attested": true,
+    "capabilities_sufficient": true,
+    "context_attested": true,
+    "context_health": "sufficient",
+    "batch_receipt_valid": true,
+    "remaining_batch_digest": "7e2fa9a2177cb5942c8ee0f9bf66af896aaca17a612938e5fd75263c7d359e99",
+    "loaded_inputs_reusable": false,
+    "cold_start_cost": 8,
+    "lifecycle": "owner-requested-new-session",
+    "isolated_review": false,
+    "reviewer_task": null,
+    "checkpoint": "plans/ERP-IMPL/artifacts/P9.1/checkpoint.json",
+    "external_pause": null,
+    "schema_version": "session-work-estimate/v1"
+  },
+  "decision": {
+    "outcome": "cold-start-root",
+    "reason": "owner-requested-new-session",
+    "evidence": [
+      "batch:7e2fa9a2177cb5942c8ee0f9bf66af896aaca17a612938e5fd75263c7d359e99",
+      "loaded-inputs:not-reusable",
+      "cold-start-cost:8",
+      "checkpoint:plans/ERP-IMPL/artifacts/P9.1/checkpoint.json"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "owner_source": "D77 and P9-RUNBOOK explicitly request separate new sessions"
+}

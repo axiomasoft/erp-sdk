@@ -1,0 +1,92 @@
+00:00 +0: loading packages/axioma_events/test/unit/event_type_registry_test.dart
+00:00 +0: packages/axioma_events/test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+00:00 +0: loading packages/axioma_utils/test/property/money_arithmetic_test.dart
+Warning: A tag was used that wasn't specified in dart_test.yaml.
+  property was used in the suite itself
+
+00:00 +0: loading packages/axioma_utils/test/property/ulid_roundtrip_test.dart
+Warning: A tag was used that wasn't specified in dart_test.yaml.
+  property was used in the suite itself
+
+00:00 +0: loading packages/axioma_utils/test/property/money_allocation_test.dart
+Warning: A tag was used that wasn't specified in dart_test.yaml.
+  property was used in the suite itself
+
+00:00 +1: packages/axioma_utils/test/obs/observability_test.dart: exporter failure cannot change a business operation result
+00:00 +2: packages/axioma_utils/test/obs/observability_test.dart: exporter failure cannot change a business operation result
+00:00 +3: packages/axioma_utils/test/obs/observability_test.dart: exporter failure cannot change a business operation result
+00:00 +4: packages/axioma_events/test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +5: packages/axioma_events/test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +6: packages/axioma_events/test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +7: packages/axioma_events/test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +8: packages/axioma_events/test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +9: packages/axioma_events/test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) outside Zone mints a root with 32 hexadecimal symbols
+00:00 +10: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +11: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +12: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +13: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +14: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +15: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +16: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +17: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +18: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +19: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +20: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +21: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +22: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +23: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +24: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +25: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +26: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +27: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +28: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +29: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +30: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +31: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +32: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +33: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +34: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +35: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +36: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +37: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +38: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +39: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +40: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +41: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +42: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +43: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +44: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +45: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +46: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +47: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +48: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +49: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +50: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +51: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +52: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +53: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +54: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +55: packages/axioma_utils/test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+00:00 +56: packages/axioma_utils/test/property/money_allocation_test.dart: A1–A4: exact sum, determinism, zero weights, quota (2000 cases)
+00:00 +57: packages/axioma_utils/test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +58: packages/axioma_utils/test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+00:00 +59: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +60: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +61: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +62: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +63: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +64: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +65: packages/axioma_utils/test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+00:00 +66: packages/axioma_utils/test/property/money_arithmetic_test.dart: M5: line/document rounding and determinism (2000 cases)
+00:00 +67: packages/axioma_utils/test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+00:00 +68: packages/axioma_utils/test/property/money_arithmetic_test.dart: M7: int64 overflow preserves exact diagnostics
+00:00 +69: packages/axioma_utils/test/property/money_arithmetic_test.dart: M8: all six modes on the normative signed golden table
+00:00 +70: packages/axioma_utils/test/property/money_arithmetic_test.dart: M9: rate roundtrip, precision rejection and overflow (2000 cases)
+00:01 +71: loading contracts/axioma_contracts/test/events_test.dart
+00:02 +71: contracts/axioma_contracts/test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:02 +72: contracts/axioma_contracts/test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+00:02 +73: contracts/axioma_contracts/test/events_test.dart: EventType matches dot boundaries and only a trailing wildcard
+00:02 +74: contracts/axioma_contracts/test/events_test.dart: Initiator retains authenticated provenance
+00:02 +75: All tests passed!
+axioma_events: 89/89 lines, 100.00% >= 80% PASS
+axioma_utils: 405/498 lines, 81.33% >= 80% PASS

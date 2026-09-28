@@ -1,0 +1,10 @@
+00:00 +0: loading test/unit/composition_root_test.dart
+00:00 +0 -1: loading test/unit/composition_root_test.dart [E]
+  Failed to load "test/unit/composition_root_test.dart":
+  test/unit/composition_root_test.dart:12:28: Error: 'ProviderListenable' isn't a type.
+      final ports = <String, ProviderListenable<Object?>>{
+                             ^^^^^^^^^^^^^^^^^^
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/unit/composition_root_test.dart: loading test/unit/composition_root_test.dart

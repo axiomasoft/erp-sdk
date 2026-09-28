@@ -5,7 +5,7 @@
   "packages": {
     "axioma_contracts": {
       "path": "axioma_contracts-0.1.0.json",
-      "sha256": "824002cc2f8713e44d707ad8d8bfa81fcc8e11603174199af1af19d40f033059"
+      "sha256": "4a78624c2e1ef9dd9fa6fb2b78389ecc367f452c191a278762566f1517d060b3"
     },
     "axioma_module_api": {
       "path": "axioma_module_api-0.1.0.json",
@@ -17,7 +17,7 @@
     },
     "axioma_cli": {
       "path": "axioma_cli-0.1.0.json",
-      "sha256": "6d53564ea0b5297a58c196e095e62981c54163595e5e08fc3ef8e70452f6c1b8"
+      "sha256": "ad74770a15e07a65e10ba3e1109c9e7308fa7042c9bc346d2c47fe807091443e"
     },
     "axioma_dev_sdk": {
       "path": "axioma_dev_sdk-0.1.0.json",

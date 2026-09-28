@@ -1,0 +1,63 @@
+{
+  "schema_version": "terminal-delivery-receipt/v1",
+  "plan_id": "ERP-IMPL",
+  "subject": "P9.1",
+  "status": "🟢 Done",
+  "next_exact": "run-items: task:plan-run ERP-IMPL P9.2",
+  "recommendation": "**Next:** run-items: task:plan-run ERP-IMPL P9.2\n\n| Параметр | Значение |\n|:--|:--|\n| Batch | solo |\n| Model | gpt-6-sol |\n| Thinking | high |\n| Context | cold-start-root: owner-requested-new-session |\n| Суть | Независимый Grok-аудит всего SDK; Sol исправляет подтверждённые находки. |\n\n**Native Codex command:**\n\n```bash\ncodex -C /home/vostrikov/projects/packages/erp-sdk -m gpt-6-sol -c 'model_reasoning_effort=\"high\"' -a never -s danger-full-access '$ task:plan-run ERP-IMPL P9.2'\n```\n\n```session-continuity-decision/v1\n{\"outcome\":\"cold-start-root\",\"reason\":\"owner-requested-new-session\",\"evidence\":[\"batch:7e2fa9a2177cb5942c8ee0f9bf66af896aaca17a612938e5fd75263c7d359e99\",\"loaded-inputs:not-reusable\",\"cold-start-cost:8\",\"checkpoint:plans/ERP-IMPL/artifacts/P9.1/checkpoint.json\"],\"runnable\":true,\"schema_version\":\"session-continuity-decision/v1\"}\n```",
+  "route": {
+    "batch": "solo",
+    "model": "gpt-6-sol",
+    "thinking": "high",
+    "context": "cold-start-root: owner-requested-new-session",
+    "command": null,
+    "continuity": {
+      "outcome": "cold-start-root",
+      "reason": "owner-requested-new-session",
+      "evidence": [
+        "batch:7e2fa9a2177cb5942c8ee0f9bf66af896aaca17a612938e5fd75263c7d359e99",
+        "loaded-inputs:not-reusable",
+        "cold-start-cost:8",
+        "checkpoint:plans/ERP-IMPL/artifacts/P9.1/checkpoint.json"
+      ],
+      "runnable": true,
+      "schema_version": "session-continuity-decision/v1"
+    }
+  },
+  "continuity": {
+    "outcome": "cold-start-root",
+    "reason": "owner-requested-new-session",
+    "evidence": [
+      "batch:7e2fa9a2177cb5942c8ee0f9bf66af896aaca17a612938e5fd75263c7d359e99",
+      "loaded-inputs:not-reusable",
+      "cold-start-cost:8",
+      "checkpoint:plans/ERP-IMPL/artifacts/P9.1/checkpoint.json"
+    ],
+    "runnable": true,
+    "schema_version": "session-continuity-decision/v1"
+  },
+  "rationale": {
+    "remaining": "P9.2 independent Grok review, Sol fixes and Grok delta recheck; then P9.3 closure. Do not execute either successor in this root session.",
+    "open_risks": "D64/D67/D68/D70/D71 external product/hardware/publisher/production gates and OQ-3 remain pending; original P8.2–P8.6 owner command remains unverified. Synthetic native ABI tests do not accept vendor SDK/hardware. Initial analyzer SIGBUS incident has no proven permanent upstream remedy; final same-parallelism cold/warm and full native analyze passed. Remote GitHub execution not claimed."
+  },
+  "commit_sha": "313e2a728dcf754512c410e9ea6f6b1c8bb58492",
+  "journal": {
+    "line": 194,
+    "sha256": "sha256:e94e132f68661d50e0811abe6ed38ada3787412d7effe765a00875e6611555e4",
+    "run_id": "bbe8c1e85f09c8404b2b78e6104e0fa8911e482495d604d0b3d20c1f6600c3e5",
+    "result": "closed-green",
+    "command": "plan-run"
+  },
+  "adapter_attestation": {
+    "package": "task",
+    "version": "0.25.2",
+    "command_id": "task:plan-run",
+    "canonical_command_sha256": "sha256:6c420f5f37689d7d76abae710f281ae09fa891a5a86f97ffd9a58c95e682b3cf"
+  },
+  "digests": {
+    "plan": "sha256:b7e133fa47a13f16fd1442569655eba09ffbd744aed5f29b484029df80efc5a5",
+    "handoff": "sha256:ffba6b68e138c87620b9c2b5a53a74f70b6e7a368abc9fa377d38c2694678297",
+    "state": "sha256:df094cd928f3b9d046b371b120fc8c3915cd585bb9065d4c5cece28853cfaf2f",
+    "closure": null
+  }
+}

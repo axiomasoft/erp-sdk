@@ -1,0 +1,38 @@
+melos run format
+  └> dart run melos exec -c 4 -- dart format --output=none --set-exit-if-changed .
+     └> RUNNING
+
+$ melos exec
+  └> dart format --output=none --set-exit-if-changed .
+     └> RUNNING (in 24 packages)
+
+--------------------------------------------------------------------------------
+[axioma_cli]: Formatted 7 files (0 changed) in 0.03 seconds.
+[axioma_assistant]: Formatted 13 files (0 changed) in 0.04 seconds.
+[axioma_contracts]: Formatted 34 files (0 changed) in 0.05 seconds.
+[axioma_dev_runtime]: Formatted 5 files (0 changed) in 0.02 seconds.
+[axioma_core]: Formatted 30 files (0 changed) in 0.04 seconds.
+[axioma_authz]: Formatted 28 files (0 changed) in 0.11 seconds.
+[axioma_dev_sdk]: Formatted 3 files (0 changed) in 0.01 seconds.
+[axioma_events]: Formatted 11 files (0 changed) in 0.02 seconds.
+[axioma_finance]: Formatted 16 files (0 changed) in 0.05 seconds.
+[axioma_mcp]: Formatted 10 files (0 changed) in 0.03 seconds.
+[axioma_module_api]: Formatted 6 files (0 changed) in 0.02 seconds.
+[axioma_fiscal]: Formatted 21 files (0 changed) in 0.09 seconds.
+[axioma_plugins]: Formatted 12 files (0 changed) in 0.03 seconds.
+[axioma_receipt]: Formatted 5 files (0 changed) in 0.02 seconds.
+[axioma_data]: Formatted 83 files (0 changed) in 0.25 seconds.
+[axioma_router]: Formatted 5 files (0 changed) in 0.01 seconds.
+[axioma_regcontent]: Formatted 20 files (0 changed) in 0.06 seconds.
+[axioma_sync]: Formatted 10 files (0 changed) in 0.04 seconds.
+[dep_graph_check]: Formatted 3 files (0 changed) in 0.01 seconds.
+[axioma_ui]: Formatted 21 files (0 changed) in 0.06 seconds.
+[axioma_utils]: Formatted 24 files (0 changed) in 0.04 seconds.
+[axioma_tax]: Formatted 55 files (0 changed) in 0.11 seconds.
+[example_plugin]: Formatted 3 files (0 changed) in 0.01 seconds.
+[playground_app]: Formatted 6 files (0 changed) in 0.01 seconds.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart format --output=none --set-exit-if-changed .
+     └> SUCCESS

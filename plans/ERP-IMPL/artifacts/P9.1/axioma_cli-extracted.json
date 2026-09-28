@@ -1,0 +1,466 @@
+{
+  "missingEntryPoints": [],
+  "packageApi": {
+    "androidPlatformConstraints": null,
+    "executableDeclarations": [
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isStatic": true,
+        "name": "validateModule",
+        "parameters": [
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "directory",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          }
+        ],
+        "relativePath": "lib/src/module_tools.dart",
+        "returnTypeName": "PluginManifest",
+        "type": "method",
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isStatic": true,
+        "name": "validateModuleSources",
+        "parameters": [
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "directory",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          }
+        ],
+        "relativePath": "lib/src/module_tools.dart",
+        "returnTypeName": "void",
+        "type": "method",
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isStatic": true,
+        "name": "packageModule",
+        "parameters": [
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "directory",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          }
+        ],
+        "relativePath": "lib/src/module_tools.dart",
+        "returnTypeName": "ModuleArtifact",
+        "type": "method",
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isStatic": true,
+        "name": "createModule",
+        "parameters": [
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "destination",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          },
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "key",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "String"
+          },
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": true,
+            "isRequired": false,
+            "name": "sdkPath",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "String?"
+          }
+        ],
+        "relativePath": "lib/src/module_tools.dart",
+        "returnTypeName": "void",
+        "type": "method",
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isStatic": true,
+        "name": "checkModuleApi",
+        "parameters": [
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "module",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          },
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": true,
+            "isRequired": true,
+            "name": "host",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "String"
+          },
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": true,
+            "isRequired": true,
+            "name": "sdkRoot",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          },
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": true,
+            "isRequired": true,
+            "name": "baselines",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Directory"
+          }
+        ],
+        "relativePath": "lib/src/module_tools.dart",
+        "returnTypeName": "Future<void>",
+        "type": "method",
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isStatic": true,
+        "name": "canonicalApiModel",
+        "parameters": [
+          {
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isNamed": false,
+            "isRequired": true,
+            "name": "value",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "Object?"
+          }
+        ],
+        "relativePath": "lib/src/module_tools.dart",
+        "returnTypeName": "String",
+        "type": "method",
+        "typeParameterNames": []
+      }
+    ],
+    "fieldDeclarations": [
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isReadable": true,
+        "isStatic": true,
+        "isWriteable": false,
+        "name": "developerSdkVersion",
+        "relativePath": "lib/src/module_tools.dart",
+        "typeName": "String"
+      }
+    ],
+    "interfaceDeclarations": [
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "bytes",
+                "relativePath": "lib/src/module_tools.dart",
+                "typeName": "List<int>"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "sha256",
+                "relativePath": "lib/src/module_tools.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "files",
+                "relativePath": "lib/src/module_tools.dart",
+                "typeName": "List<String>"
+              }
+            ],
+            "relativePath": "lib/src/module_tools.dart",
+            "returnTypeName": "ModuleArtifact",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "bytes",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "List<int>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "sha256",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "files",
+            "relativePath": "lib/src/module_tools.dart",
+            "typeName": "List<String>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "ModuleArtifact",
+        "relativePath": "lib/src/module_tools.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "run",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "arguments",
+                "relativePath": "lib/src/runner.dart",
+                "typeName": "List<String>"
+              }
+            ],
+            "relativePath": "lib/src/runner.dart",
+            "returnTypeName": "Future<int>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "workingDirectory",
+                "relativePath": "lib/src/runner.dart",
+                "typeName": "Directory?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "output",
+                "relativePath": "lib/src/runner.dart",
+                "typeName": "StringSink?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "error",
+                "relativePath": "lib/src/runner.dart",
+                "typeName": "StringSink?"
+              }
+            ],
+            "relativePath": "lib/src/runner.dart",
+            "returnTypeName": "AxiomaCli",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "workingDirectory",
+            "relativePath": "lib/src/runner.dart",
+            "typeName": "Directory"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "output",
+            "relativePath": "lib/src/runner.dart",
+            "typeName": "StringSink"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "error",
+            "relativePath": "lib/src/runner.dart",
+            "typeName": "StringSink"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "AxiomaCli",
+        "relativePath": "lib/src/runner.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      }
+    ],
+    "iosPlatformConstraints": null,
+    "minSdkVersion": "3.12.0",
+    "packageDependencies": [
+      {
+        "packageName": "analyzer",
+        "packageVersion": "13.3.0"
+      },
+      {
+        "packageName": "archive",
+        "packageVersion": "4.3.0"
+      },
+      {
+        "packageName": "args",
+        "packageVersion": "any"
+      },
+      {
+        "packageName": "axioma_contracts",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "axioma_module_api",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "crypto",
+        "packageVersion": "3.0.7"
+      },
+      {
+        "packageName": "meta",
+        "packageVersion": "any"
+      },
+      {
+        "packageName": "pub_semver",
+        "packageVersion": "2.2.1"
+      },
+      {
+        "packageName": "yaml",
+        "packageVersion": "3.1.4"
+      }
+    ],
+    "packageName": "axioma_cli",
+    "packageVersion": "0.1.0",
+    "sdkType": "dart",
+    "semantics": [],
+    "typeAliasDeclarations": []
+  },
+  "version": 3
+}

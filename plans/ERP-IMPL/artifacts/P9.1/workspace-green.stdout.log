@@ -1,0 +1,1889 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (108.0.0 available)
+  analyzer 13.3.0 (14.4.0 available)
+  cli_util 0.5.2 (0.6.0 available)
+  drift 2.34.4 (2.35.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  petitparser 7.0.2 (7.1.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pub_updater 0.5.0 (0.6.0 available)
+  qr 3.0.2 (4.0.0 available)
+  shadcn_ui 0.43.4 (0.57.1 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+  timezone 0.10.1 (0.11.1 available)
+  trina_grid 2.2.2 (2.3.0 available)
+  very_good_analysis 10.3.0 (11.0.0 available)
+  xml 7.0.1 (7.1.0 available)
+Got dependencies!
+19 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+melos run generate
+  └> dart run melos exec -c 1 --depends-on=build_runner -- dart run build_runner build
+     └> RUNNING
+
+$ melos exec
+  └> dart run build_runner build
+     └> RUNNING (in 0 packages)
+
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart run build_runner build
+     └> SUCCESS
+melos run format
+  └> dart run melos exec -c 4 -- dart format --output=none --set-exit-if-changed .
+     └> RUNNING
+
+$ melos exec
+  └> dart format --output=none --set-exit-if-changed .
+     └> RUNNING (in 24 packages)
+
+--------------------------------------------------------------------------------
+[axioma_cli]: Formatted 7 files (0 changed) in 0.02 seconds.
+[axioma_assistant]: Formatted 13 files (0 changed) in 0.04 seconds.
+[axioma_contracts]: Formatted 34 files (0 changed) in 0.05 seconds.
+[axioma_authz]: Formatted 28 files (0 changed) in 0.09 seconds.
+[axioma_dev_runtime]: Formatted 5 files (0 changed) in 0.02 seconds.
+[axioma_core]: Formatted 31 files (0 changed) in 0.05 seconds.
+[axioma_dev_sdk]: Formatted 3 files (0 changed) in 0.01 seconds.
+[axioma_events]: Formatted 11 files (0 changed) in 0.03 seconds.
+[axioma_finance]: Formatted 16 files (0 changed) in 0.06 seconds.
+[axioma_mcp]: Formatted 10 files (0 changed) in 0.02 seconds.
+[axioma_fiscal]: Formatted 21 files (0 changed) in 0.09 seconds.
+[axioma_module_api]: Formatted 6 files (0 changed) in 0.01 seconds.
+[axioma_data]: Formatted 83 files (0 changed) in 0.21 seconds.
+[axioma_receipt]: Formatted 5 files (0 changed) in 0.02 seconds.
+[axioma_plugins]: Formatted 12 files (0 changed) in 0.04 seconds.
+[axioma_router]: Formatted 5 files (0 changed) in 0.01 seconds.
+[axioma_sync]: Formatted 10 files (0 changed) in 0.02 seconds.
+[axioma_regcontent]: Formatted 20 files (0 changed) in 0.07 seconds.
+[axioma_ui]: Formatted 21 files (0 changed) in 0.06 seconds.
+[dep_graph_check]: Formatted 3 files (0 changed) in 0.01 seconds.
+[axioma_tax]: Formatted 55 files (0 changed) in 0.11 seconds.
+[axioma_utils]: Formatted 24 files (0 changed) in 0.06 seconds.
+[example_plugin]: Formatted 3 files (0 changed) in 0.01 seconds.
+[playground_app]: Formatted 6 files (0 changed) in 0.01 seconds.
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart format --output=none --set-exit-if-changed .
+     └> SUCCESS
+melos run analyze
+  └> dart run melos exec -c 4 -- dart analyze --fatal-infos .
+     └> RUNNING
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> RUNNING (in 24 packages)
+
+--------------------------------------------------------------------------------
+[axioma_authz]: Analyzing ....
+[axioma_cli]: Analyzing ....
+[axioma_assistant]: Analyzing ....
+[axioma_contracts]: Analyzing ....
+[axioma_contracts]: No issues found!
+[axioma_core]: Analyzing ....
+[axioma_authz]: No issues found!
+[axioma_cli]: No issues found!
+[axioma_data]: Analyzing ....
+[axioma_dev_runtime]: Analyzing ....
+[axioma_core]: No issues found!
+[axioma_dev_sdk]: Analyzing ....
+[axioma_dev_runtime]: No issues found!
+[axioma_events]: Analyzing ....
+[axioma_events]: No issues found!
+[axioma_finance]: Analyzing ....
+[axioma_dev_sdk]: No issues found!
+[axioma_fiscal]: Analyzing ....
+[axioma_data]: No issues found!
+[axioma_mcp]: Analyzing ....
+[axioma_finance]: No issues found!
+[axioma_module_api]: Analyzing ....
+[axioma_module_api]: No issues found!
+[axioma_fiscal]: No issues found!
+[axioma_plugins]: Analyzing ....
+[axioma_receipt]: Analyzing ....
+[axioma_plugins]: No issues found!
+[axioma_regcontent]: Analyzing ....
+[axioma_receipt]: No issues found!
+[axioma_router]: Analyzing ....
+[axioma_regcontent]: No issues found!
+[axioma_sync]: Analyzing ....
+[axioma_router]: No issues found!
+[axioma_sync]: No issues found!
+[axioma_tax]: Analyzing ....
+[axioma_ui]: Analyzing ....
+[axioma_tax]: No issues found!
+[axioma_utils]: Analyzing ....
+[axioma_utils]: No issues found!
+[dep_graph_check]: Analyzing ....
+[axioma_assistant]: No issues found!
+[axioma_ui]: No issues found!
+[example_plugin]: Analyzing ....
+[axioma_mcp]: No issues found!
+[playground_app]: Analyzing ....
+[dep_graph_check]: No issues found!
+[example_plugin]: No issues found!
+[playground_app]: No issues found!
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart analyze --fatal-infos .
+     └> SUCCESS
+melos run deps:check
+  └> dart run tools/dep_graph_check/bin/dep_graph_check.dart
+     └> RUNNING
+
+dep_graph_check: 16 core packages, 5 contracts, dependencies OK
+melos run test:unit
+  └> set -e
+     dart run melos exec -c 4 --dir-exists=test --no-flutter -- dart test --exclude-tags="sqlite,pg,property,golden"
+     dart run melos exec -c 1 --dir-exists=test --flutter -- flutter test --exclude-tags="sqlite,pg,property,golden"
+     └> RUNNING
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> RUNNING (in 21 packages)
+
+--------------------------------------------------------------------------------
+[axioma_assistant]: Running build hooks...
+[axioma_authz]: Running build hooks...
+[axioma_assistant]: Running build hooks...
+[axioma_authz]: Running build hooks...
+[axioma_assistant]: 00:00 +0: loading test/integration/pending_actions_test.dart
+[axioma_cli]: 00:00 +0: loading test/platform_acceptance_test.dart
+[axioma_contracts]: 00:00 +0: loading test/values/values_test.dart
+[axioma_authz]: 00:00 +0: loading test/security_edges_test.dart
+[axioma_contracts]: 00:00 +0: test/authz_contract_test.dart: authz construction rejects ambiguous scopes and actor tiers
+[axioma_contracts]: 00:00 +1: test/authz_contract_test.dart: authz construction rejects ambiguous scopes and actor tiers
+[axioma_contracts]: 00:00 +2: test/values/values_test.dart: BusinessDate strict parse, leap day and UTC day arithmetic
+[axioma_contracts]: 00:00 +3: test/values/values_test.dart: BusinessDate strict parse, leap day and UTC day arithmetic
+[axioma_contracts]: 00:00 +4: test/values/values_test.dart: BusinessDate strict parse, leap day and UTC day arithmetic
+[axioma_contracts]: 00:00 +5: test/values/values_test.dart: DateRange half-open boundaries, adjacency and unbounded intersection
+[axioma_contracts]: 00:00 +6: test/result_test.dart: Result sealed branches expose outcomes and fold exhaustively
+[axioma_contracts]: 00:00 +7: test/result_test.dart: Result sealed branches expose outcomes and fold exhaustively
+[axioma_contracts]: 00:00 +8: test/result_test.dart: Result composition preserves failure without running continuations
+[axioma_contracts]: 00:00 +9: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+[axioma_contracts]: 00:00 +10: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+[axioma_contracts]: 00:00 +11: test/events_test.dart: CorrelationId preserves all 128 bits across ULID and OTLP wire
+[axioma_contracts]: 00:00 +12: test/events_test.dart: EventType matches dot boundaries and only a trailing wildcard
+[axioma_contracts]: 00:00 +13: test/events_test.dart: Initiator retains authenticated provenance
+[axioma_contracts]: 00:00 +14: All tests passed!
+[axioma_assistant]: 00:00 +0: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_cli]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_cli]: 00:00 +1: test/platform_acceptance_test.dart: pending inventory and renamed PASS without receipts are rejected
+[axioma_authz]: 00:00 +0: test/security_edges_test.dart: P7 M11 missing obligation attribute attaches dualControl
+[axioma_authz]: 00:00 +1: test/security_edges_test.dart: P7 M11 missing obligation attribute attaches dualControl
+[axioma_authz]: 00:00 +2: test/security_edges_test.dart: P5 delegation chain never forwards delegated-only rights
+[axioma_assistant]: 00:00 +1: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_assistant]: 00:00 +2: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +3: test/security_edges_test.dart: P9 separate version counters and immutable decision inputs
+[axioma_authz]: 00:00 +4: test/security_edges_test.dart: P9 high org version cannot hide a subject revocation
+[axioma_authz]: 00:00 +5: test/security_edges_test.dart: declared extension attributes bind and unknown paths reject on save
+[axioma_authz]: 00:00 +6: test/security_edges_test.dart: builtin accountant numeric, unlimited and missing limits
+[axioma_authz]: 00:00 +7: test/pdp_test.dart: G1 golden fin.entry.post
+[axioma_assistant]: 00:00 +3: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +8: test/pdp_test.dart: G1 golden fin.entry.post
+[axioma_assistant]: 00:00 +4: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_assistant]: 00:00 +5: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_assistant]: 00:00 +6: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_assistant]: 00:00 +7: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_assistant]: 00:00 +8: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_assistant]: 00:00 +9: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +9: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +10: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +10: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +11: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +11: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +12: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +12: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +13: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +13: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +14: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +15: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +16: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +14: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +17: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +18: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +15: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +19: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +20: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +21: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_authz]: 00:00 +22: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +16: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +23: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +17: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: 00:00 +24: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +18: test/providers/http_provider_test.dart: response byte budget and whole-operation deadline bound streaming peers
+[axioma_authz]: 00:00 +25: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +19: test/providers/http_provider_test.dart: response byte budget and whole-operation deadline bound streaming peers
+[axioma_authz]: 00:00 +26: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+[axioma_assistant]: 00:00 +20: test/providers/http_provider_test.dart: response byte budget and whole-operation deadline bound streaming peers
+[axioma_authz]: seed=41488
+[axioma_authz]: 00:00 +27: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+[axioma_authz]: 00:00 +28: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+[axioma_authz]: 00:00 +29: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+[axioma_authz]: 00:00 +30: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+[axioma_assistant]: 00:00 +21: test/providers/http_provider_test.dart: response byte budget and whole-operation deadline bound streaming peers
+[axioma_assistant]: 00:00 +22: test/integration/pending_actions_test.dart: assistant PG offline proposal survives facade restart, reconnect requires new inspection
+[axioma_authz]: seed=240924
+[axioma_authz]: seed=436785548
+[axioma_authz]: 00:00 +31: test/pdp_test.dart: P5 live delegation expiry/revoke, parent recheck, role composition and monotone clock
+[axioma_authz]: 00:00 +32: test/pdp_test.dart: P9 address invalidation, org separation and one lookup in canBatch
+[axioma_authz]: 00:00 +33: test/pdp_test.dart: time bounds, subject attributes, resource grants and foreign roles
+[axioma_authz]: 00:00 +34: test/pdp_test.dart: resource_type policy gates all actions and missing NOT never authorizes
+[axioma_authz]: 00:00 +35: test/pdp_test.dart: moving a policy invalidates its old and new org; grants expire
+[axioma_authz]: 00:00 +36: test/pdp_test.dart: P9 org policy bumps the org even when targeting one role
+[axioma_authz]: 00:00 +37: All tests passed!
+[axioma_data]: Running build hooks...
+[axioma_data]: Running build hooks...
+[axioma_assistant]: 00:00 +23: test/integration/pending_actions_test.dart: assistant PG another initiator, revoked PDP and scope expansion never dispatch effects
+[axioma_assistant]: 00:01 +24: All tests passed!
+[axioma_core]: 00:00 +0: loading test/unit/middleware_chain_test.dart
+[axioma_core]: 00:00 +0: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+[axioma_core]: 00:00 +1: test/unit/middleware_chain_test.dart: command middleware chain order is correlation → authz → idempotency → audit → handler
+[axioma_core]: 00:00 +2: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM migration failure is tagged and later stages do not run
+[axioma_core]: 00:00 +3: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM migration failure is tagged and later stages do not run
+[axioma_core]: 00:00 +4: test/unit/middleware_chain_test.dart: command middleware chain authz deny records correlation and skips handler
+[axioma_core]: 00:00 +5: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +6: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +7: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +8: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +9: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +10: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +11: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +12: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+[axioma_core]: 00:00 +13: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +14: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +15: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +16: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +17: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +18: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +19: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +20: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+[axioma_core]: 00:00 +21: test/unit/composition_root_test.dart: assembled command path gates readiness, retries and fresh denial
+[axioma_core]: 00:00 +22: test/unit/composition_root_test.dart: module unload removes its MCP and AXF projections only
+[axioma_core]: 00:00 +23: test/unit/composition_root_test.dart: manifest permissions reject malformed and repeated declarations
+[axioma_core]: 00:00 +24: test/unit/composition_root_test.dart: infrastructure boundary maps exceptions and preserves programming errors
+[axioma_core]: 00:00 +25: All tests passed!
+[axioma_cli]: 00:02 +2: test/cli_test.dart: create, validate, standalone resolution, contract tests and compilation
+[axioma_data]: 00:00 +0: loading test/etl/mode_migration_test.dart
+[axioma_data]: 00:00 +0: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +1: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:147:22)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:00 +2: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +3: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +4: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +5: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +6: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +7: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: 00:00 +8: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:200:18)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:00 +9: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:00 +10: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:303:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:00 +11: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +12: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +13: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +13: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      _pg (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:31:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:147:22)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:00 +14: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +15: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +16: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +17: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +18: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_dev_runtime]: 00:00 +0: loading test/fake_context_test.dart
+[axioma_data]: 00:00 +19: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +20: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +21: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +22: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +23: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +24: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +25: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +26: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +27: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +28: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +29: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +30: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +31: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:00 +32: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_dev_runtime]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_dev_runtime]: 00:00 +1: test/fake_context_test.dart: all facets exist; clock and identities repeat for fresh hosts
+[axioma_data]: 00:01 +33: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +34: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +35: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_dev_runtime]: 00:00 +2: test/fake_context_test.dart: repository live handles deny foreign tenant and revoke; rollback is deep
+[axioma_dev_runtime]: 00:00 +3: test/fake_context_test.dart: core read binding cannot write; missing repository denied
+[axioma_dev_runtime]: 00:00 +4: test/fake_context_test.dart: command requires manifest, grant, tenant, correlation and provenance
+[axioma_dev_runtime]: 00:00 +5: test/fake_context_test.dart: events deny undeclared/foreign, honor priority and owner cancellation
+[axioma_dev_runtime]: 00:00 +6: test/fake_context_test.dart: cancellation prevents queued async event handlers
+[axioma_dev_runtime]: 00:00 +7: test/fake_context_test.dart: scheduler logical time, correlation, owner cleanup and revocation
+[axioma_dev_runtime]: 00:00 +8: test/fake_context_test.dart: PDP records denial evidence; batch and explanations remain deterministic
+[axioma_dev_runtime]: 00:00 +9: test/fake_context_test.dart: contract kit fails residual listeners and missing AXF/migration hooks
+[axioma_dev_runtime]: 00:00 +10: test/fake_context_test.dart: bindings ignore map order and deny permission changes or wrong handlers
+[axioma_data]: 00:01 +36: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_dev_runtime]: 00:00 +11: All tests passed!
+[axioma_data]: 00:01 +37: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +38: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +39: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +40: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +41: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +42: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +43: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +44: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +45: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +46: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_dev_sdk]: 00:00 +0: loading test/exports_test.dart
+[axioma_data]: 00:01 +47: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:01 +48: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_dev_sdk]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_dev_sdk]: 00:00 +1: test/exports_test.dart: one dependency exposes all four public SDK surfaces
+[axioma_dev_sdk]: 00:00 +2: test/exports_test.dart: meta package exact pins and public isolation
+[axioma_dev_sdk]: 00:00 +3: All tests passed!
+[axioma_data]: 00:02 +49: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:02 +50: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:02 +51: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:02 +52: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:02 +53: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:02 +54: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+[axioma_data]: 00:02 +55: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_finance]: Running build hooks...
+[axioma_finance]: Running build hooks...
+[axioma_data]: 00:02 +56: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +57: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +58: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +59: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +59: test/telemetry/cipher_test.dart: SQLCipher persists encrypted telemetry; wrong key never erases data
+[axioma_data]:   Skip: Run tool/it8_cipher_probe.py with the isolated SQLCipher backend
+[axioma_data]: 00:02 +59 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +60 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +61 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +62 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +63 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +64 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +65 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +66 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +67 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +68 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +69 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +70 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +71 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +72 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +73 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +74 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +75 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +76 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +77 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +78 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +79 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      _pg (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:31:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:200:18)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:02 +80 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:02 +81 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +82 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +83 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +84 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +85 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +86 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +87 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +88 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +89 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +90 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +91 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +92 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +93 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +94 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +95 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_events]: 00:00 +0: loading test/unit/event_type_registry_test.dart
+[axioma_data]: 00:03 +96 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +97 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +98 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +99 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +100 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +101 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +102 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +103 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +104 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +105 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +106 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:03 +107 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_events]: 00:00 +0: test/unit/event_type_registry_test.dart: EventTypeRegistry duplicate type registration fails closed
+[axioma_events]: 00:00 +1: test/unit/event_type_registry_test.dart: EventTypeRegistry invalid concrete type rejected
+[axioma_events]: 00:00 +2: test/unit/event_type_registry_test.dart: EventTypeRegistry webhook catalog contains only exposed types
+[axioma_events]: 00:00 +3: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+[axioma_events]: 00:00 +4: test/unit/event_bus_test.dart: EventBusImpl sync subscribers run inline in descending priority and tie order
+[axioma_events]: 00:00 +5: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +6: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +7: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +8: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +9: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +10: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +11: test/unit/event_type_registry_test.dart: EventTypeRegistry AsyncAPI YAML shares catalog payload and escapes summary
+[axioma_events]: 00:00 +12: test/unit/envelope_factory_test.dart: EnvelopeFactory (D76/RV-9) inside bind inherits ambient root without reminting
+[axioma_events]: 00:00 +13: test/unit/event_bus_test.dart: EventBusImpl unsubscribeAll removes every owner subscription and preserves others
+[axioma_events]: 00:00 +14: test/unit/event_bus_test.dart: EventBusImpl unsubscribeAll removes every owner subscription and preserves others
+[axioma_events]: 00:00 +15: test/unit/event_type_registry_test.dart: RecordingEventBus records without delivery; journal no-op accepts events
+[axioma_events]: 00:00 +16: test/unit/event_bus_test.dart: EventBusImpl owner equality also cancels subscriptions
+[axioma_events]: 00:00 +17: test/unit/event_bus_test.dart: EventBusImpl cancel is idempotent and disables queued async delivery
+[axioma_events]: 00:00 +18: test/unit/event_bus_test.dart: EventBusImpl unload during sync delivery cancels snapshot and queued subscribers
+[axioma_events]: 00:00 +19: test/unit/event_bus_test.dart: EventBusImpl subscriber-created events inherit delivered root
+[axioma_events]: 00:00 +20: test/unit/event_bus_test.dart: EventBusImpl unregistered publication fails closed
+[axioma_events]: 00:00 +21: test/unit/event_bus_test.dart: EventBusImpl invalid subscription pattern is a programmer error
+[axioma_events]: 00:00 +22: All tests passed!
+[axioma_fiscal]: Running build hooks...
+[axioma_fiscal]: Running build hooks...
+[axioma_data]: 00:04 +108 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:04 +108 ~1: test/projections/projection_test.dart: projections PG independent PG connections serialize one projection
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/projections/projection_test.dart:117:24)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:04 +109 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:04 +110 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:303:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:04 +111 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:04 +112 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: 00:04 +113 ~1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_finance]: 00:00 +0: loading test/sync_adapters/journal_adapter_test.dart
+[axioma_data]: 00:04 +114 ~1: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_data]: 00:04 +115 ~1: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_finance]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_finance]: 00:00 +1: test/sync_adapters/journal_adapter_test.dart: immutable source replication SQLite preserves exact source and rejects gaps/PDP
+[axioma_finance]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_finance]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_finance]: Here is the stacktrace from when the database was opened a second time:
+[axioma_finance]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_finance]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_finance]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_finance]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_finance]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #6      FinanceFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/support/fixture.dart:113:9)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #7      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/sync_adapters/journal_adapter_test.dart:36:24)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #8      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #9      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #10     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: This warning will only appear on debug builds.
+[axioma_cli]: 00:08 +3: test/cli_test.dart: invalid command or manifest fails without echoing untrusted contents
+[axioma_cli]: 00:08 +4: test/cli_test.dart: archive is stable ZIP with normalized metadata and per-file hashes
+[axioma_finance]: 00:00 +2: test/ledger_test.dart: SQLite atomic balanced post, retry rights, conflict, version-frozen reversal
+[axioma_finance]: 00:00 +3: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+[axioma_cli]: 00:08 +5: test/cli_test.dart: secret/root/binary entries and symlinks are rejected
+[axioma_cli]: 00:08 +6: test/cli_test.dart: public boundary covers comment, raw, conditional and relative imports
+[axioma_finance]: 00:00 +4: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+[axioma_cli]: 00:08 +7: test/cli_test.dart: references cannot traverse directories or symlink to external schemas
+[axioma_cli]: 00:08 +8: test/cli_test.dart: known baseline passes, unknown host and corrupted API baseline fail
+[axioma_data]: 00:05 +116 ~1: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+[axioma_finance]: 00:00 +5: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+[axioma_finance]: 00:00 +6: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+[axioma_finance]: 00:00 +7: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+[axioma_fiscal]: 00:00 +0: loading test/integration/atol_codec_test.dart
+[axioma_data]: 00:06 +116 ~1: test/etl/mode_migration_test.dart: PG -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:147:22)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:200:18)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      _pg (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:31:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:303:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: temporal parity sha256=1bf739344ba18ad99d0c41b0758163275bed17ddd358134c4ba82d7c1ca5908e chars=66754
+[axioma_data]: 00:06 +117 ~1: test/temporal/temporal_test.dart: pg S11 nested closure is atomic and rollback restores history
+[axioma_data]: 00:06 +118 ~1: test/temporal/temporal_test.dart: pg S11 nested closure is atomic and rollback restores history
+[axioma_data]: 00:06 +119 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_fiscal]: 00:00 +0: test/integration/atol_codec_test.dart: resolved frozen facts survive the ATOL numeric wire boundary
+[axioma_fiscal]: 00:00 +1: test/integration/atol_codec_test.dart: correction and marking mapping preserve frozen identity
+[axioma_fiscal]: 00:00 +1: test/integration/atol_process_test.dart: real compiled worker loads SDK and disposes without device operations
+[axioma_fiscal]:   Skip: Set ATOL_DTO_LIBRARY and ATOL_WORKER_EXECUTABLE for native smoke
+[axioma_fiscal]: 00:00 +1 ~1: test/integration/atol_codec_test.dart: correction and marking mapping preserve frozen identity
+[axioma_fiscal]: 00:00 +2 ~1: test/integration/atol_process_test.dart: child SIGKILL fences the session and leaves the parent running
+[axioma_fiscal]: 00:00 +3 ~1: test/integration/atol_process_test.dart: child SIGKILL fences the session and leaves the parent running
+[axioma_fiscal]: 00:00 +4 ~1: test/integration/atol_marking_test.dart: marking allow: exact single-use proof before fiscal submission
+[axioma_fiscal]: 00:00 +4 ~1: test/integration/atol_native_test.dart: official ABI: isolated handle/version/dispose without device I/O
+[axioma_fiscal]:   Skip: Set ATOL_DTO_LIBRARY for no-device native smoke
+[axioma_fiscal]: 00:00 +4 ~2: test/integration/atol_marking_test.dart: marking allow: exact single-use proof before fiscal submission
+[axioma_fiscal]: 00:00 +5 ~2: test/integration/atol_marking_test.dart: marking allow: exact single-use proof before fiscal submission
+[axioma_data]: 00:07 +120 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_data]: 00:07 +121 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_data]: 00:07 +122 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_fiscal]: 00:00 +6 ~2: test/integration/atol_marking_test.dart: marking allow: exact single-use proof before fiscal submission
+[axioma_fiscal]: 00:00 +7 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner SQLite resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +8 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner SQLite resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_data]: 00:07 +123 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_fiscal]: 00:00 +9 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner SQLite resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_finance]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_finance]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_finance]: Here is the stacktrace from when the database was opened a second time:
+[axioma_finance]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_finance]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_finance]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_finance]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_finance]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #6      FinanceFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/support/fixture.dart:113:9)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #7      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/sync_adapters/journal_adapter_test.dart:36:24)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #8      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #9      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: #10     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_finance]: <asynchronous suspension>
+[axioma_finance]: This warning will only appear on debug builds.
+[axioma_fiscal]: 00:00 +10 ~2: test/golden/ffd_golden_test.dart: G1 resolver → persisted trace → ATOL SQLite
+[axioma_fiscal]: 00:00 +11 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner SQLite missing content refuses no-tax fallback; split tenders remain balanced at one minor
+[axioma_fiscal]: 00:00 +12 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner SQLite missing content refuses no-tax fallback; split tenders remain balanced at one minor
+[axioma_fiscal]: 00:00 +13 ~2: test/golden/ffd_golden_test.dart: G2-new resolver → persisted trace → ATOL SQLite
+[axioma_fiscal]: 00:00 +14 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +15 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +16 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +17 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +18 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +19 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +20 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +21 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +22 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +23 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_fiscal]: 00:00 +24 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG resolved content rate and persisted trace are pinned, zero is not no-tax
+[axioma_data]: 00:08 +124 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_data]: 00:08 +124 ~1: test/etl/mode_migration_test.dart: bad manifests/schema/tenant and failed comparison cannot cut over
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:324:22)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:08 +125 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_data]: 00:08 +126 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_data]: 00:08 +127 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_data]: 00:08 +128 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+[axioma_finance]: 00:03 +8: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+[axioma_data]: 00:08 +129 ~1: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_fiscal]: 00:01 +25 ~2: test/golden/ffd_golden_test.dart: G1 resolver → persisted trace → ATOL PG
+[axioma_data]: 00:09 +130 ~1: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_fiscal]: 00:02 +26 ~2: test/integration/tax_bridge_test.dart: FFD actual tax owner PG missing content refuses no-tax fallback; split tenders remain balanced at one minor
+[axioma_fiscal]: 00:02 +27 ~2: test/golden/ffd_golden_test.dart: G2-old resolver → persisted trace → ATOL PG
+[axioma_data]: 00:09 +131 ~1: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_finance]: 00:04 +9: test/ledger_test.dart: PostgreSQL period close/reopen, obligations and no effects on refusals
+[axioma_finance]: 00:05 +10: test/ledger_test.dart: PostgreSQL trusted functional ABAC attrs and explicit command boundary
+[axioma_data]: 00:10 +132 ~1: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_fiscal]: 00:04 +28 ~2: test/golden/ffd_golden_test.dart: G2-new resolver → persisted trace → ATOL PG
+[axioma_data]: 00:11 +133 ~1: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+[axioma_data]: 00:11 +134 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage D58 pin survives publication; facts include a new prefix
+[axioma_finance]: 00:06 +11: test/ledger_test.dart: PostgreSQL concurrent durable retries allocate one prefix
+[axioma_data]: 00:11 +135 ~1: test/reporting/reporting_test.dart: reporting PG SQL residual matches PDP oracle with nullable predicates
+[axioma_fiscal]: 00:05 +29 ~2: test/golden/ffd_golden_test.dart: G3 resolver → persisted trace → ATOL PG
+[axioma_data]: 00:12 +136 ~1: test/reporting/reporting_test.dart: reporting PG SQL residual matches PDP oracle with nullable predicates
+[axioma_data]: 00:12 +137 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage cumulative raw through H; preparation facts cannot drift
+[axioma_fiscal]: 00:05 +30 ~2: test/golden/ffd_golden_test.dart: G4 resolver → persisted trace → ATOL PG
+[axioma_finance]: 00:08 +12: test/ledger_test.dart: PostgreSQL true content resolver calculates exact raw, checkpoints and replay
+[axioma_data]: 00:13 +138 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage cumulative raw through H; preparation facts cannot drift
+[axioma_data]: 00:13 +139 ~1: test/reporting/reporting_test.dart: reporting PG rollup hits only at matching watermark, definitions and authorization
+[axioma_fiscal]: 00:07 +31 ~2: test/golden/ffd_golden_test.dart: G5-advance resolver → persisted trace → ATOL PG
+[axioma_data]: 00:14 +140 ~1: test/unit/parity_test.dart: data parity [postgres] application PG profile opens deployed schema without DDL
+[axioma_data]: 00:14 +141 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage source gap/version corruption fails closed; bad sum never commits
+[axioma_finance]: 00:09 +13: All tests passed!
+[axioma_data]: 00:14 +142 ~1: test/reporting/reporting_test.dart: reporting PG dimension access, version pins and failed PEP are enforced
+[axioma_fiscal]: 00:08 +32 ~2: test/golden/ffd_golden_test.dart: G5-offset resolver → persisted trace → ATOL PG
+[axioma_data]: 00:15 +143 ~1: test/unit/parity_test.dart: data parity [postgres] plugin chain is independent, forward-only and protects core DDL
+[axioma_data]: 00:15 +144 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage separate connections serialize delayed close commit; runtime SQL is protected
+[axioma_fiscal]: 00:09 +33 ~2: test/golden/ffd_golden_test.dart: G6 resolver → persisted trace → ATOL PG
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/finance/finance_storage_test.dart:654:27)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:16 +145 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage separate connections serialize delayed close commit; runtime SQL is protected
+[axioma_data]: 00:16 +146 ~1: test/reporting/reporting_test.dart: reporting PG configured multi-hop path requires every relation ability
+[axioma_fiscal]: 00:09 +34 ~2: test/golden/ffd_golden_test.dart: G7 resolver → persisted trace → ATOL PG
+[axioma_data]: 00:16 +147 ~1: test/finance/finance_storage_test.dart: PostgreSQL storage foreign refs, authorized facet refusal, account interval and close serialization
+[axioma_mcp]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_fiscal]: 00:10 +35 ~2: test/golden/ffd_golden_test.dart: G8 resolver → persisted trace → ATOL PG
+[axioma_mcp]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_data]: 00:17 +148 ~1: test/reporting/reporting_test.dart: reporting PG two restricted PostgreSQL roles, FORCE RLS and tenant isolation
+[axioma_mcp]: 00:00 +1: test/unit/host_registry_test.dart: missing schema/permission/tier execution and duplicates fail registration
+[axioma_mcp]: 00:00 +2: test/unit/host_registry_test.dart: read audit precedes data release; deny and tenant changes cannot call owner
+[axioma_mcp]: 00:00 +3: test/unit/host_registry_test.dart: schema rejects nested unknowns, trusted-actor injection and wrong types
+[axioma_mcp]: 00:00 +4: test/unit/host_registry_test.dart: untrusted tool text cannot change permissions, tier or write scope
+[axioma_mcp]: 00:00 +5: test/unit/host_registry_test.dart: read obligation failure and revocation during audit withhold data
+[axioma_mcp]: 00:00 +6: test/unit/host_registry_test.dart: Tier1 is draft-only and dispatches exclusively through command bus
+[axioma_mcp]: 00:00 +7: test/unit/host_registry_test.dart: ToolTier.operational binds signoff to principal/org/action/args/revision/expiry/policy
+[axioma_mcp]: 00:00 +8: test/unit/host_registry_test.dart: ToolTier.standingPreAuth binds signoff to principal/org/action/args/revision/expiry/policy
+[axioma_mcp]: 00:00 +9: test/unit/host_registry_test.dart: money execution is excluded at every tier
+[axioma_mcp]: 00:00 +10: test/unit/host_registry_test.dart: cancellation during async audit cannot dispatch a later write
+[axioma_mcp]: 00:00 +11: test/unit/host_registry_test.dart: revocation while a read is pending withholds returned rows
+[axioma_mcp]: 00:00 +12: test/unit/host_registry_test.dart: one signoff cannot authorize concurrent distinct steps
+[axioma_mcp]: 00:00 +13: test/unit/host_registry_test.dart: context revocation during audit and nested mutation fail closed
+[axioma_mcp]: 00:00 +14: test/unit/host_registry_test.dart: batch conflict leaves registry intact and unload stops pending reads
+[axioma_mcp]: 00:00 +15: test/unit/host_registry_test.dart: Tier3 standing scope is finite, bound and reviewed after dispatch
+[axioma_mcp]: 00:00 +16: test/unit/host_registry_test.dart: post-hoc delivery failure preserves executed audit and demands reconciliation
+[axioma_mcp]: 00:00 +17: All tests passed!
+[axioma_data]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_data]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_data]: Here is the stacktrace from when the database was opened a second time:
+[axioma_data]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_data]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_data]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_data]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_data]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/reporting/reporting_test.dart:644:23)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: #8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_data]: <asynchronous suspension>
+[axioma_data]: This warning will only appear on debug builds.
+[axioma_data]: 00:18 +149 ~1: test/reporting/reporting_test.dart: reporting PG strict content and request reject injection, cycles, invalid joins
+[axioma_fiscal]: 00:11 +36 ~2: test/golden/ffd_golden_test.dart: G9-exempt resolver → persisted trace → ATOL PG
+[axioma_data]: 00:18 +150 ~1: All tests passed!
+[axioma_fiscal]: 00:11 +37 ~2: test/golden/ffd_golden_test.dart: G9-zero resolver → persisted trace → ATOL PG
+[axioma_fiscal]: 00:12 +38 ~2: test/golden/ffd_golden_test.dart: G10 resolver → persisted trace → ATOL PG
+[axioma_fiscal]: 00:12 +39 ~2: All tests passed!
+[axioma_module_api]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_receipt]: Running build hooks...
+[axioma_receipt]: Running build hooks...
+[axioma_module_api]: 00:00 +0: test/unit/manifest_test.dart: normative schema has a closed structural contribution catalog
+[axioma_module_api]: 00:00 +1: test/unit/manifest_test.dart: normative schema has a closed structural contribution catalog
+[axioma_module_api]: 00:00 +2: test/unit/plugin_contract_test.dart: existing context adapters compile without registration methods
+[axioma_module_api]: 00:00 +3: test/unit/manifest_test.dart: typed JSON/YAML roundtrip and deeply immutable data
+[axioma_module_api]: 00:00 +4: test/unit/manifest_test.dart: unknown fields, unsafe namespace and missing tool tier are rejected
+[axioma_module_api]: 00:00 +5: All tests passed!
+[axioma_regcontent]: Running build hooks...
+[axioma_regcontent]: Running build hooks...
+[axioma_plugins]: 00:00 +0: loading test/unit/smoke_test.dart
+[axioma_plugins]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_plugins]: 00:00 +1: test/unit/plugins_test.dart: strict schema rejects root and nested unknowns and freezes input
+[axioma_plugins]: 00:00 +2: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +3: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +4: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +5: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +6: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +7: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +8: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +9: test/unit/manifest_conformance_test.dart: loader delegates normative acceptance and diagnostics to source owner
+[axioma_plugins]: 00:00 +10: test/unit/plugins_test.dart: contribution collision preserves existing owner and unload isolation
+[axioma_plugins]: 00:00 +11: test/unit/plugins_test.dart: MCP alias cannot bypass the declared tool namespace
+[axioma_plugins]: 00:00 +12: test/unit/plugins_test.dart: failed rollback keeps owner, cleans other targets and retries unload
+[axioma_plugins]: 00:00 +13: test/unit/plugins_test.dart: canonical YAML transport and field values are validated
+[axioma_plugins]: 00:00 +14: test/unit/plugins_test.dart: undeclared MCP tool and mismatched command permission reject activation
+[axioma_plugins]: 00:00 +15: test/unit/plugins_test.dart: activation refresh removes every contribution and allows cleanup retry
+[axioma_plugins]: 00:00 +16: test/unit/plugins_test.dart: compatible N-1 manifest and unknown product remain isolated
+[axioma_plugins]: 00:00 +17: All tests passed!
+[axioma_sync]: Running build hooks...
+[axioma_sync]: Running build hooks...
+[axioma_receipt]: 00:00 +0: loading test/integration/dispatcher_test.dart
+[axioma_regcontent]: 00:00 +0: loading test/integration/subscriptions_test.dart
+[axioma_receipt]: 00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+[axioma_receipt]: 00:00 +1: test/integration/dispatcher_test.dart: wide glyphs require an enrolled width profile and preserve right-aligned totals
+[axioma_receipt]: 00:00 +2: test/integration/dispatcher_test.dart: renderer controls neutralized, right amount wraps safely, exact currency scale
+[axioma_receipt]: 00:00 +3: All tests passed!
+[axioma_tax]: Running build hooks...
+[axioma_tax]: Running build hooks...
+[axioma_regcontent]: 00:00 +0: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +1: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +2: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +3: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +4: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +5: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +6: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +7: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +8: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +9: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +10: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +11: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +12: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +13: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +14: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +15: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +16: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +17: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +18: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +19: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +20: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +21: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +22: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +23: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +24: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +25: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +26: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +27: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +28: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +29: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +30: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +31: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +32: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +33: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +34: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +35: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +36: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +37: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +38: test/integration/subscriptions_test.dart: federal/region entitlement lifetime, tenant isolation and urgent advisory
+[axioma_regcontent]: 00:00 +39: test/integration/client_test.dart: SQLite synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+[axioma_regcontent]: 00:00 +40: test/integration/client_test.dart: SQLite synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+[axioma_regcontent]: 00:00 +41: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_regcontent]: 00:00 +42: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_regcontent]: 00:00 +43: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_regcontent]: 00:00 +44: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_sync]: 00:00 +0: loading test/transport/http_transport_test.dart
+[axioma_regcontent]: 00:00 +45: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_regcontent]: 00:00 +46: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_regcontent]: 00:00 +47: test/publisher_acceptance/receipt_test.dart: complete specimen passes structural checks, not production acceptance
+[axioma_regcontent]: 00:01 +48: test/integration/client_test.dart: PostgreSQL synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+[axioma_sync]: 00:00 +0: test/transport/http_transport_test.dart: real HTTP transport pins endpoint, rotates credentials and never redirects/retries
+[axioma_sync]: 00:00 +1: test/transport/http_transport_test.dart: real HTTP transport pins endpoint, rotates credentials and never redirects/retries
+[axioma_sync]: 00:00 +2: test/integration/it8_test.dart: IT8 SQLite two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +3: test/integration/it8_test.dart: IT8 SQLite two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +4: test/unit/engine_test.dart: parked plugin health is explicit and telemetry inherits original correlation without payload
+[axioma_sync]: 00:00 +5: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +6: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +7: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +8: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +9: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +10: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_sync]: 00:00 +11: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+[axioma_tax]: 00:00 +0: loading test/integration/storage_test.dart
+[axioma_regcontent]: 00:01 +49: test/integration/client_test.dart: PostgreSQL synthetic SDK actual signed ZIP, staged golden, commit, cache/notice, restart/no duplicate
+[axioma_regcontent]: 00:01 +50: test/publisher_acceptance/receipt_test.dart: synthetic X5 exits nonzero
+[axioma_tax]: 00:00 +0: test/unit/resolver_test.dart: resolver changing jurisdiction in an org/date slot reloads candidates
+[axioma_tax]: 00:00 +1: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +2: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +3: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +4: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +5: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +6: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +7: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +8: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +9: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +10: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +11: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +12: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +13: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +14: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +15: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +16: test/unit/payer_state_test.dart: payer_state exact raw, duplicate deltas, retro catch-up and stale facts
+[axioma_tax]: 00:00 +17: test/unit/resolver_test.dart: resolver ruleset hash ignores candidate order, covers values and knowledge
+[axioma_tax]: 00:00 +18: test/unit/payer_state_test.dart: payer_state year/person isolation, unrelated events and arbitrary precision
+[axioma_tax]: 00:00 +19: test/unit/payer_state_test.dart: payer_state reversal is a fold, including negative and zero base
+[axioma_tax]: 00:00 +20: test/unit/payer_state_test.dart: payer_state invalid payload, foreign org, ordering and overflow fail atomically
+[axioma_tax]: 00:00 +21: test/unit/schedule_validation_test.dart: schedule_validation contiguous marginal with decreasing nonnegative rates is monotone
+[axioma_tax]: 00:00 +22: test/unit/schedule_validation_test.dart: schedule_validation gap rejected
+[axioma_tax]: 00:00 +23: test/unit/schedule_validation_test.dart: schedule_validation overlap rejected
+[axioma_tax]: 00:00 +24: test/unit/schedule_validation_test.dart: schedule_validation closed last rejected
+[axioma_tax]: 00:00 +25: test/unit/schedule_validation_test.dart: schedule_validation open intermediate rejected
+[axioma_tax]: 00:00 +26: test/unit/schedule_validation_test.dart: schedule_validation negative rate rejected
+[axioma_tax]: 00:00 +27: test/unit/schedule_validation_test.dart: schedule_validation decreasing switch jump rejected
+[axioma_tax]: 00:00 +28: test/unit/schedule_validation_test.dart: schedule_validation switch caps compared at transition using exact integers
+[axioma_tax]: 00:00 +29: test/unit/schedule_eval_test.dart: schedule_eval marginal versus switch at the exact boundary and retro component
+[axioma_tax]: 00:00 +30: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +31: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +32: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +33: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +34: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +35: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +36: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +37: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +38: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +39: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +40: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +41: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +42: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +43: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +44: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +45: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +46: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +47: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +48: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +49: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +50: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +51: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +52: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +53: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +54: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +55: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +56: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +57: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +58: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +59: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +60: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +61: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +62: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +63: test/unit/trace_test.dart: trace N1: 500 repeatable inputs preserve results, hashes and original facts
+[axioma_tax]: 00:00 +64: test/unit/schedule_eval_test.dart: schedule_eval N3 N4 N5: 500 generated cases, exact telescoping and boundary continuity
+[axioma_tax]: 00:00 +65: test/unit/schedule_eval_test.dart: schedule_eval N3 N4 N5: 500 generated cases, exact telescoping and boundary continuity
+[axioma_tax]: 00:00 +66: test/unit/schedule_eval_test.dart: schedule_eval N3 N4 N5: 500 generated cases, exact telescoping and boundary continuity
+[axioma_tax]: 00:00 +67: test/unit/schedule_eval_test.dart: schedule_eval N3 N4 N5: 500 generated cases, exact telescoping and boundary continuity
+[axioma_regcontent]: 00:02 +51: test/publisher_acceptance/receipt_test.dart: synthetic X5 exits nonzero
+[axioma_regcontent]: 00:03 +52: test/integration/client_test.dart: PostgreSQL synthetic SDK golden failure rolls back rules/floors; failed append preserved separately
+[axioma_tax]: 00:00 +68: All tests passed!
+[axioma_sync]: 00:02 +12: All tests passed!
+[axioma_regcontent]: 00:03 +53: test/publisher_acceptance/receipt_test.dart: dev-seed X5 exits nonzero
+[axioma_regcontent]: 00:04 +54: test/integration/client_test.dart: PostgreSQL synthetic SDK old AND new root threshold, rotation, newer floor and rollback after restart
+[axioma_regcontent]: 00:04 +55: test/publisher_acceptance/receipt_test.dart: tampered digest exits nonzero
+[axioma_regcontent]: 00:04 +56: test/integration/client_test.dart: PostgreSQL synthetic SDK idle scheduling and lapse preserve rules; N-1 and immutable identity
+[axioma_regcontent]: 00:05 +57: test/publisher_acceptance/receipt_test.dart: wrong length exits nonzero
+[axioma_utils]: 00:00 +0: loading test/obs/observability_test.dart
+[axioma_regcontent]: 00:05 +58: test/integration/client_test.dart: PostgreSQL synthetic SDK append-only accepted log rejects mutation
+[axioma_utils]: 00:00 +0: test/obs/observability_test.dart: exporter failure cannot change a business operation result
+[axioma_utils]: 00:00 +1: test/obs/observability_test.dart: async correlation and one-shot spans retain no free text
+[axioma_utils]: 00:00 +2: test/unit/observability_test.dart: same 128 bits produce canonical ULID and 32-hex OTLP id
+[axioma_utils]: 00:00 +3: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +4: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +5: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +6: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +7: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +8: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +9: test/expr/ui_expression_test.dart: pure arithmetic, comparison, sum/round/lookup share explicit dependencies
+[axioma_utils]: 00:00 +10: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +11: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +12: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +13: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[axioma_utils]: 00:00 +14: test/unit/canonical_json_test.dart: C1: recursive map insertion permutations (1000 cases)
+[dep_graph_check]: 00:00 +0: loading test/dep_graph_check_test.dart
+[axioma_utils]: 00:00 +15: test/unit/canonical_json_test.dart: C2: noninteger numbers are rejected at any nesting depth
+[axioma_utils]: 00:00 +16: test/unit/canonical_json_test.dart: C3: nested structures, array order and minimal escaping
+[axioma_utils]: 00:00 +17: test/unit/canonical_json_test.dart: C4: UTF-8 byte order differs from UTF-16 key order
+[axioma_utils]: 00:00 +18: test/unit/canonical_json_test.dart: C5: unpaired surrogates in values and keys are rejected
+[axioma_utils]: 00:00 +19: test/unit/canonical_json_test.dart: C6: unsupported objects and nonstring keys are rejected
+[axioma_utils]: 00:00 +20: test/unit/canonical_json_test.dart: C7: independent golden trace bytes and SHA-256
+[axioma_utils]: 00:00 +21: test/unit/canonical_json_test.dart: constantTimeEquals compares every equal-length input position
+[axioma_utils]: 00:00 +22: All tests passed!
+[dep_graph_check]: 00:00 +0: test/dep_graph_check_test.dart: direct and transitive canonical dependencies pass
+[dep_graph_check]: 00:00 +1: test/dep_graph_check_test.dart: upward dependency fails with its owner and target
+[dep_graph_check]: 00:00 +2: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+[dep_graph_check]: 00:00 +3: test/dep_graph_check_test.dart: integration bridge is excluded from the core matrix and count
+[dep_graph_check]: 00:00 +4: test/dep_graph_check_test.dart: missing core package fails the counter
+[dep_graph_check]: 00:00 +5: test/dep_graph_check_test.dart: extra core package fails the counter and matrix
+[axioma_regcontent]: 00:06 +59: test/publisher_acceptance/receipt_test.dart: failed SP exits nonzero
+[axioma_regcontent]: 00:06 +60: test/publisher_acceptance/receipt_test.dart: failed SP exits nonzero
+[dep_graph_check]: 00:00 +6: test/dep_graph_check_test.dart: same count with wrong package identity cannot pass
+[dep_graph_check]: 00:00 +7: test/dep_graph_check_test.dart: cycles in the matrix are rejected
+[dep_graph_check]: 00:00 +8: All tests passed!
+[axioma_regcontent]: 00:06 +61: test/publisher_acceptance/receipt_test.dart: failed command exits nonzero
+[axioma_regcontent]: 00:07 +62: test/publisher_acceptance/receipt_test.dart: unknown producer exits nonzero
+[example_plugin]: 00:00 +0: loading test/contract_test.dart
+[axioma_regcontent]: 00:08 +63: test/publisher_acceptance/receipt_test.dart: stale SDK exits nonzero
+[example_plugin]: 00:00 +0: test/example_plugin_test.dart: package skeleton smoke
+[example_plugin]: 00:00 +1: test/contract_test.dart: example runs contract kit with real file validator
+[example_plugin]: 00:00 +2: test/contract_test.dart: declared command intersects caller grant; unload keeps sample data
+[example_plugin]: 00:00 +3: All tests passed!
+[axioma_regcontent]: 00:09 +64: test/publisher_acceptance/receipt_test.dart: stale nested SDK exits nonzero
+[axioma_regcontent]: 00:10 +65: test/publisher_acceptance/receipt_test.dart: no expert review exits nonzero
+[axioma_regcontent]: 00:10 +66: test/publisher_acceptance/receipt_test.dart: expert not accepted exits nonzero
+[axioma_cli]: 00:37 +9: All tests passed!
+[axioma_regcontent]: 00:11 +67: test/publisher_acceptance/receipt_test.dart: expert scope mismatch exits nonzero
+[axioma_regcontent]: 00:12 +68: test/publisher_acceptance/receipt_test.dart: untrusted expert pin exits nonzero
+[axioma_regcontent]: 00:13 +69: test/publisher_acceptance/receipt_test.dart: expert digest mismatch exits nonzero
+[axioma_regcontent]: 00:14 +70: test/publisher_acceptance/receipt_test.dart: missing postgres run exits nonzero
+[axioma_regcontent]: 00:14 +71: test/publisher_acceptance/receipt_test.dart: not clean DB exits nonzero
+[axioma_regcontent]: 00:15 +72: test/publisher_acceptance/receipt_test.dart: no golden cases exits nonzero
+[axioma_regcontent]: 00:16 +73: test/publisher_acceptance/receipt_test.dart: unknown schema exits nonzero
+[axioma_regcontent]: 00:17 +74: test/publisher_acceptance/receipt_test.dart: unknown field exits nonzero
+[axioma_regcontent]: 00:18 +75: test/publisher_acceptance/receipt_test.dart: unknown milestone exits nonzero
+[axioma_regcontent]: 00:19 +76: test/publisher_acceptance/receipt_test.dart: path traversal exits nonzero
+[axioma_regcontent]: 00:20 +77: test/publisher_acceptance/receipt_test.dart: absolute path exits nonzero
+[axioma_regcontent]: 00:21 +78: test/publisher_acceptance/receipt_test.dart: missing file exits nonzero
+[axioma_regcontent]: 00:22 +79: test/publisher_acceptance/receipt_test.dart: missing raw exits nonzero
+[axioma_regcontent]: 00:23 +80: test/publisher_acceptance/receipt_test.dart: screenshot raw exits nonzero
+[axioma_regcontent]: 00:24 +81: test/publisher_acceptance/receipt_test.dart: unresolved limitation exits nonzero
+[axioma_regcontent]: 00:25 +82: test/publisher_acceptance/receipt_test.dart: missing check exits nonzero
+[axioma_regcontent]: 00:26 +83: test/publisher_acceptance/receipt_test.dart: failed check exits nonzero
+[axioma_regcontent]: 00:26 +84: test/publisher_acceptance/receipt_test.dart: too few eval examples exits nonzero
+[axioma_regcontent]: 00:27 +85: test/publisher_acceptance/receipt_test.dart: invalid precision exits nonzero
+[axioma_regcontent]: 00:28 +86: test/publisher_acceptance/receipt_test.dart: auto approve low recall exits nonzero
+[axioma_regcontent]: 00:29 +87: test/publisher_acceptance/receipt_test.dart: no sandbox authority exits nonzero
+[axioma_regcontent]: 00:30 +88: test/publisher_acceptance/receipt_test.dart: live SP-31 exits nonzero
+[axioma_regcontent]: 00:30 +89: test/publisher_acceptance/receipt_test.dart: contract mismatch exits nonzero
+[axioma_regcontent]: 00:31 +90: test/publisher_acceptance/receipt_test.dart: changed raw bytes invalidate evidence even with untouched reports
+[axioma_regcontent]: 00:32 +91: test/publisher_acceptance/receipt_test.dart: symlink escaping evidence directory rejected
+[axioma_regcontent]: 00:33 +92: test/publisher_acceptance/receipt_test.dart: low recall is permitted only with all-human approval
+[axioma_regcontent]: 00:33 +93: test/publisher_acceptance/receipt_test.dart: missing receipt and malformed JSON fail closed
+[axioma_regcontent]: 00:35 +94: All tests passed!
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test --exclude-tags=sqlite,pg,property,golden
+     └> SUCCESS
+$ melos exec
+  └> flutter test --exclude-tags=sqlite,pg,property,golden
+     └> RUNNING (in 3 packages)
+
+--------------------------------------------------------------------------------
+axioma_router:
+Resolving dependencies in `/home/vostrikov/projects/packages/erp-sdk`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (108.0.0 available)
+  analyzer 13.3.0 (14.4.0 available)
+  cli_util 0.5.2 (0.6.0 available)
+  drift 2.34.4 (2.35.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  petitparser 7.0.2 (7.1.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pub_updater 0.5.0 (0.6.0 available)
+  qr 3.0.2 (4.0.0 available)
+  shadcn_ui 0.43.4 (0.57.1 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+  timezone 0.10.1 (0.11.1 available)
+  trina_grid 2.2.2 (2.3.0 available)
+  very_good_analysis 10.3.0 (11.0.0 available)
+  xml 7.0.1 (7.1.0 available)
+Got dependencies in `/home/vostrikov/projects/packages/erp-sdk`!
+19 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/vostrikov/projects/packages/erp-sdk/packages/axioma_router/test/unit/smoke_test.dart
+00:00 +0: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_router/test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_router/test/unit/intent_router_test.dart: intent resolution rejects ambiguity and rechecks tenant/PDP/capabilities
+00:00 +2: All tests passed!
+axioma_router: SUCCESS
+--------------------------------------------------------------------------------
+axioma_ui:
+Resolving dependencies in `/home/vostrikov/projects/packages/erp-sdk`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (108.0.0 available)
+  analyzer 13.3.0 (14.4.0 available)
+  cli_util 0.5.2 (0.6.0 available)
+  drift 2.34.4 (2.35.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  petitparser 7.0.2 (7.1.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pub_updater 0.5.0 (0.6.0 available)
+  qr 3.0.2 (4.0.0 available)
+  shadcn_ui 0.43.4 (0.57.1 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+  timezone 0.10.1 (0.11.1 available)
+  trina_grid 2.2.2 (2.3.0 available)
+  very_good_analysis 10.3.0 (11.0.0 available)
+  xml 7.0.1 (7.1.0 available)
+Got dependencies in `/home/vostrikov/projects/packages/erp-sdk`!
+19 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart
+00:00 +0: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: generated tokens have zero drift and contrast passes every mode
+00:00 +1: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: generated tokens have zero drift and contrast passes every mode
+00:00 +2: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: generated tokens have zero drift and contrast passes every mode
+00:00 +3: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: three deploy capability profiles and reactive network state
+00:00 +4: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: three deploy capability profiles and reactive network state
+00:00 +5: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: three deploy capability profiles and reactive network state
+00:00 +6: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: three deploy capability profiles and reactive network state
+00:00 +7: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/theme_shell_test.dart: three deploy capability profiles and reactive network state
+00:00 +8: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +9: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +10: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +11: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +12: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +13: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +14: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +15: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +16: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: numeric input edits retain numeric model and update computation
+00:00 +17: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: capability/runtime changes refresh presentation rules on existing controls
+00:00 +18: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: semantic blocks retain narrative, comparison, ETA and guided next step
+00:00 +19: /home/vostrikov/projects/packages/erp-sdk/packages/axioma_ui/test/unit/axf_test.dart: enabledIf follows current record values and unknown actions stay disabled
+00:00 +20: All tests passed!
+axioma_ui: SUCCESS
+--------------------------------------------------------------------------------
+playground_app:
+Resolving dependencies in `/home/vostrikov/projects/packages/erp-sdk`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (108.0.0 available)
+  analyzer 13.3.0 (14.4.0 available)
+  cli_util 0.5.2 (0.6.0 available)
+  drift 2.34.4 (2.35.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  petitparser 7.0.2 (7.1.0 available)
+  platform 3.1.6 (3.2.0 available)
+  pub_updater 0.5.0 (0.6.0 available)
+  qr 3.0.2 (4.0.0 available)
+  shadcn_ui 0.43.4 (0.57.1 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+  timezone 0.10.1 (0.11.1 available)
+  trina_grid 2.2.2 (2.3.0 available)
+  very_good_analysis 10.3.0 (11.0.0 available)
+  xml 7.0.1 (7.1.0 available)
+Got dependencies in `/home/vostrikov/projects/packages/erp-sdk`!
+19 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/vostrikov/projects/packages/erp-sdk/examples/playground_app/test/playground_app_test.dart
+00:00 +0: /home/vostrikov/projects/packages/erp-sdk/examples/playground_app/test/playground_app_test.dart: package skeleton smoke
+00:00 +1: /home/vostrikov/projects/packages/erp-sdk/examples/playground_app/test/host_semantic_test.dart: SQLite semantic result and PDP denial are identical through human and MCP
+00:00 +2: /home/vostrikov/projects/packages/erp-sdk/examples/playground_app/test/host_semantic_test.dart: human and MCP share actual SemanticRequest decoding and identical rejection
+00:00 +3: All tests passed!
+playground_app: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> flutter test --exclude-tags=sqlite,pg,property,golden
+     └> SUCCESS
+melos run test:sqlite
+  └> dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t sqlite
+     └> RUNNING
+
+$ melos exec
+  └> dart test -t sqlite
+     └> RUNNING (in 5 packages)
+
+--------------------------------------------------------------------------------
+axioma_authz:
+Running build hooks...Running build hooks...00:00 +0: loading test/security_edges_test.dart
+00:00 +0: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +1: test/storage_test.dart: sqlite authz storage SoD role mutation rolls back links and version together
+00:00 +2: test/storage_test.dart: sqlite authz storage org attributes refresh atomically; failed settings roll back
+00:00 +3: test/storage_test.dart: sqlite authz storage durable anchor survives rollback of the wall clock
+00:00 +4: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +5: test/storage_test.dart: sqlite authz storage repository PEP audits before release and refuses audit failure
+00:00 +6: test/storage_test.dart: sqlite authz storage dual control requires distinct authorized approvers and consumes once
+00:00 +7: test/storage_test.dart: sqlite authz storage data and version rollback together; no nested publication
+00:00 +8: All tests passed!
+axioma_authz: SUCCESS
+--------------------------------------------------------------------------------
+axioma_data:
+Running build hooks...Running build hooks...00:00 +0: loading test/etl/mode_migration_test.dart
+00:00 +0: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +1: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+00:00 +2: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+sqlite sequences=100 seed=260953
+sqlite sequences=200 seed=260953
+sqlite sequences=300 seed=260953
+sqlite sequences=400 seed=260953
+sqlite sequences=500 seed=260953
+
+01:31 +3: All tests passed!
+axioma_data: SUCCESS
+--------------------------------------------------------------------------------
+axioma_fiscal:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/atol_codec_test.dart
+00:00 +0: test/integration/recovery_test.dart: fiscal SQLite worker never claims another physical registrar binding
+00:00 +1: test/integration/recovery_test.dart: fiscal SQLite shift lost-response recovery, status and reports are distinct from receipts
+00:00 +2: test/integration/recovery_test.dart: fiscal SQLite configured shift policy and marking preflight deny before receipt send
+00:00 +3: test/integration/recovery_test.dart: fiscal SQLite duplicate submit gives one intent, one preparation, one device document
+00:00 +4: test/integration/recovery_test.dart: fiscal SQLite lost successful response plus service restart never sends again
+00:00 +5: test/integration/recovery_test.dart: fiscal SQLite proven absence allows scheduled identical retry; ambiguity blocks send
+00:00 +6: test/integration/recovery_test.dart: fiscal SQLite double authority, wrong tenant, revoked PDP and stale CAS denied
+00:00 +7: All tests passed!
+axioma_fiscal: SUCCESS
+--------------------------------------------------------------------------------
+axioma_receipt:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/dispatcher_test.dart
+00:00 +0: test/integration/dispatcher_test.dart: receipt SQLite worker never claims another printer binding
+00:00 +1: test/integration/dispatcher_test.dart: receipt SQLite safe retry, duplicate intent and no fiscal/payment dependency
+00:00 +2: test/integration/dispatcher_test.dart: receipt SQLite POS enqueue completes while printer is stalled; revoked rights deny send
+00:00 +3: test/integration/dispatcher_test.dart: receipt SQLite unknown outcome and restart never auto-resend
+00:00 +4: All tests passed!
+axioma_receipt: SUCCESS
+--------------------------------------------------------------------------------
+axioma_tax:
+Running build hooks...Running build hooks...00:00 +0: loading test/property/canon_domain_test.dart
+00:00 +0: test/integration/storage_test.dart: storage sqlite two basis dates, retroactive rule and coefficient replay
+00:00 +1: test/integration/storage_test.dart: storage sqlite version-bound activity items replay independently of rules
+00:00 +2: test/unit/payer_state_storage_test.dart: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +3: test/unit/payer_state_storage_test.dart: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +4: test/unit/payer_state_storage_test.dart: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +5: test/unit/payer_state_storage_test.dart: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +6: test/unit/payer_state_storage_test.dart: payer_state storage SQLite exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:00 +7: test/unit/calculation_storage_test.dart: calculation storage sqlite atomic save, complete replay, tenant isolation and rollback
+00:00 +8: test/unit/calculation_storage_test.dart: calculation storage sqlite atomic save, complete replay, tenant isolation and rollback
+00:00 +9: test/unit/payer_state_storage_test.dart: payer_state storage SQLite retro invalidates old facts and catches up emission
+00:00 +10: test/unit/payer_state_storage_test.dart: payer_state storage SQLite foreign-party FK failure rolls back rows AND advanced checkpoint
+00:00 +11: test/unit/payer_state_storage_test.dart: payer_state storage SQLite incomplete, reordered and foreign journal reads fail closed
+00:00 +12: test/unit/payer_state_storage_test.dart: payer_state storage SQLite replace validates duplicate buckets, exact denomination and fields
+00:00 +13: test/unit/payer_state_storage_test.dart: payer_state storage SQLite combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:340:27)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:347:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:00 +14: test/unit/payer_state_storage_test.dart: payer_state storage SQLite forward raw migration preserves history and rebuilds legacy raw
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:373:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:391:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:00 +15: All tests passed!
+axioma_tax: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test -t sqlite
+     └> SUCCESS
+melos run test:pg
+  └> dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t pg
+     └> RUNNING
+
+$ melos exec
+  └> dart test -t pg
+     └> RUNNING (in 5 packages)
+
+--------------------------------------------------------------------------------
+axioma_authz:
+Running build hooks...Running build hooks...00:00 +0: loading test/security_edges_test.dart
+00:00 +0: test/storage_test.dart: postgres authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +1: test/rls/rls_test.dart: (setUpAll)
+00:00 +1: test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together
+seed=41488; comparisons=120000; intentional supersets=31978
+00:01 +2: test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together
+00:01 +3: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:02 +4: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:02 +5: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:03 +6: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:04 +7: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:04 +8: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:05 +9: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:12 +10: test/rls/rls_test.dart: R5 M1 actual owner requires FORCE
+00:12 +11: test/rls/rls_test.dart: R6 M12 transaction-local GUC, empty and missing context
+00:12 +12: test/rls/rls_test.dart: R7 E4 writes reject cross-org, M3 semantic weakening changes result
+00:12 +13: test/rls/rls_test.dart: R7 homogeneous exact scope enforces both write row images
+00:12 +14: test/rls/rls_test.dart: SQL lowering is deterministic and never negates a widened predicate
+00:12 +15: test/rls/rls_test.dart: (tearDownAll)
+00:12 +15: All tests passed!
+axioma_authz: SUCCESS
+--------------------------------------------------------------------------------
+axioma_data:
+Running build hooks...Running build hooks...00:00 +0: loading test/etl/mode_migration_test.dart
+00:00 +0: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:01 +1: test/temporal/property_non_overlap_test.dart: pg S1-S8 500 sequences seed 260953
+pg sequences=100 seed=260953
+pg sequences=200 seed=260953
+pg sequences=300 seed=260953
+pg sequences=400 seed=260953
+pg sequences=500 seed=260953
+
+03:01 +2: All tests passed!
+axioma_data: SUCCESS
+--------------------------------------------------------------------------------
+axioma_fiscal:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/atol_codec_test.dart
+00:00 +0: test/integration/recovery_test.dart: fiscal PG worker never claims another physical registrar binding
+00:00 +1: test/integration/recovery_test.dart: fiscal PG shift lost-response recovery, status and reports are distinct from receipts
+00:01 +2: test/integration/recovery_test.dart: fiscal PG configured shift policy and marking preflight deny before receipt send
+00:02 +3: test/integration/recovery_test.dart: fiscal PG duplicate submit gives one intent, one preparation, one device document
+00:02 +4: test/integration/recovery_test.dart: fiscal PG lost successful response plus service restart never sends again
+00:03 +5: test/integration/recovery_test.dart: fiscal PG proven absence allows scheduled identical retry; ambiguity blocks send
+00:03 +6: test/integration/recovery_test.dart: fiscal PG double authority, wrong tenant, revoked PDP and stale CAS denied
+00:04 +7: All tests passed!
+axioma_fiscal: SUCCESS
+--------------------------------------------------------------------------------
+axioma_receipt:
+Running build hooks...Running build hooks...00:00 +0: loading test/integration/dispatcher_test.dart
+00:00 +0: test/integration/dispatcher_test.dart: receipt PG worker never claims another printer binding
+00:00 +1: test/integration/dispatcher_test.dart: receipt PG safe retry, duplicate intent and no fiscal/payment dependency
+00:01 +2: test/integration/dispatcher_test.dart: receipt PG POS enqueue completes while printer is stalled; revoked rights deny send
+00:02 +3: test/integration/dispatcher_test.dart: receipt PG unknown outcome and restart never auto-resend
+00:03 +4: All tests passed!
+axioma_receipt: SUCCESS
+--------------------------------------------------------------------------------
+axioma_tax:
+Running build hooks...Running build hooks...00:00 +0: loading test/property/canon_domain_test.dart
+00:00 +0: test/integration/storage_test.dart: storage postgres two basis dates, retroactive rule and coefficient replay
+00:01 +1: test/unit/payer_state_storage_test.dart: payer_state storage PG exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:01 +2: test/unit/payer_state_storage_test.dart: payer_state storage PG exact atomic pair, duplicate catch-up, restart and T-15 rebuild
+00:01 +3: test/integration/storage_test.dart: storage postgres version-bound activity items replay independently of rules
+00:01 +4: test/unit/payer_state_storage_test.dart: payer_state storage PG organizations, retro year, exact raw precision and competing builds
+00:02 +5: test/integration/storage_test.dart: storage postgres special-zone ties fail across real temporal keys
+00:02 +6: test/unit/payer_state_storage_test.dart: payer_state storage PG retro invalidates old facts and catches up emission
+00:03 +7: test/unit/payer_state_storage_test.dart: payer_state storage PG retro invalidates old facts and catches up emission
+00:03 +8: test/integration/storage_test.dart: storage postgres empty legacy ref migration installs temporal schema and tax FK
+00:04 +9: test/unit/payer_state_storage_test.dart: payer_state storage PG foreign-party FK failure rolls back rows AND advanced checkpoint
+00:04 +10: test/integration/storage_test.dart: storage postgres populated legacy migration rejects before changing stored rows
+00:04 +11: test/unit/payer_state_storage_test.dart: payer_state storage PG incomplete, reordered and foreign journal reads fail closed
+00:05 +12: test/integration/storage_test.dart: storage postgres snapshot sees one generation while peer publishes content
+00:05 +13: test/unit/payer_state_storage_test.dart: payer_state storage PG replace validates duplicate buckets, exact denomination and fields
+00:06 +14: test/unit/payer_state_storage_test.dart: payer_state storage PG combined install and raw upgrade across two schema revisions
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:340:27)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:347:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:08 +15: test/unit/payer_state_storage_test.dart: payer_state storage PG forward raw migration preserves history and rebuilds legacy raw
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:373:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:391:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:09 +16: test/unit/payer_state_storage_test.dart: payer_state storage PG independent connections serialize checkpoint and materialization
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/unit/payer_state_storage_test.dart:419:26)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:10 +17: All tests passed!
+axioma_tax: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test -t pg
+     └> SUCCESS
+melos run test:property
+  └> dart run melos exec -c 2 --scope=axioma_data --scope=axioma_finance --scope=axioma_tax --scope=axioma_utils -- dart test -t property
+     └> RUNNING
+
+$ melos exec
+  └> dart test -t property
+     └> RUNNING (in 4 packages)
+
+--------------------------------------------------------------------------------
+[axioma_data]: Running build hooks...
+[axioma_finance]: Running build hooks...
+[axioma_data]: Running build hooks...
+[axioma_finance]: Running build hooks...
+[axioma_finance]: 00:00 +0: loading test/property/ledger_properties_test.dart
+[axioma_data]: 00:00 +0: loading test/etl/mode_migration_test.dart
+[axioma_finance]: 00:00 +0: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+[axioma_data]: 00:00 +0: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+[axioma_finance]: 
+[axioma_finance]: 00:01 +1: test/property/ledger_properties_test.dart: SQLite PT-15 reversal frozen version grain: 500 cases seed 710017
+[axioma_finance]: 
+[axioma_finance]: 00:03 +2: test/property/ledger_properties_test.dart: PostgreSQL PT-14 functional multi-currency balance: 500 cases seed 710017
+[axioma_data]: sqlite sequences=100 seed=260953
+[axioma_finance]: 
+[axioma_finance]: 00:29 +3: test/property/ledger_properties_test.dart: PostgreSQL PT-15 reversal frozen version grain: 500 cases seed 710017
+[axioma_data]: sqlite sequences=200 seed=260953
+[axioma_finance]: 
+[axioma_finance]: 00:55 +4: All tests passed!
+[axioma_tax]: Running build hooks...
+[axioma_tax]: Running build hooks...
+[axioma_tax]: 00:00 +0: loading test/property/canon_domain_test.dart
+[axioma_tax]: 00:00 +0: test/property/canon_domain_test.dart: §9.2 PT-1 Детерминизм
+[axioma_tax]: 00:00 +0: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_tax]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_tax]: Here is the stacktrace from when the database was opened a second time:
+[axioma_tax]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_tax]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_tax]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_tax]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_tax]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_journal_test.dart:47:18)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #7      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #8      PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #9      PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #10     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #11     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #12     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: This warning will only appear on debug builds.
+[axioma_tax]: 00:00 +0: test/property/canon_storage_test.dart: §9.2 PT-2 Диалект-паритет
+[axioma_tax]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_tax]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_tax]: Here is the stacktrace from when the database was opened a second time:
+[axioma_tax]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_tax]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_tax]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_tax]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_tax]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #6      TaxFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/support/storage.dart:206:34)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #7      GoldenHost.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/golden/support.dart:34:15)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #8      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_storage_test.dart:30:16)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #9      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #10     PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #11     PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #12     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #13     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #14     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: This warning will only appear on debug builds.
+[axioma_tax]: 00:00 +0: test/property/canon_domain_test.dart: §9.2 PT-1 Детерминизм
+[axioma_tax]: 
+[axioma_tax]: 00:00 +1: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:01 +1: test/property/canon_domain_test.dart: §9.2 PT-4 Непрерывность шкал
+[axioma_tax]: 
+[axioma_tax]: 00:01 +2: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_data]: sqlite sequences=300 seed=260953
+[axioma_tax]: 00:01 +2: test/property/canon_domain_test.dart: §9.2 PT-5 Switch-шкалы
+[axioma_tax]: 
+[axioma_tax]: 00:01 +3: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 
+[axioma_tax]: 00:01 +4: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:01 +5: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:01 +6: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +6: test/property/canon_domain_test.dart: §9.2 PT-8 Округление
+[axioma_tax]: 
+[axioma_tax]: 00:02 +7: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +7: test/property/canon_domain_test.dart: §9.2 PT-6 Границы дат
+[axioma_tax]: 
+[axioma_tax]: 00:02 +8: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +8: test/property/canon_domain_test.dart: §9.2 PT-7 Дата-семантика
+[axioma_tax]: 
+[axioma_tax]: 00:02 +9: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +9: test/property/canon_domain_test.dart: §9.2 PT-9 Резолвер: детерминированность
+[axioma_tax]: 
+[axioma_tax]: 00:02 +10: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +10: test/property/canon_domain_test.dart: §9.2 PT-10 Резолвер: наследование зон
+[axioma_tax]: 
+[axioma_tax]: 00:02 +11: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +11: test/property/canon_domain_test.dart: §9.2 PT-16 Ничья специфичности
+[axioma_tax]: 
+[axioma_tax]: 00:02 +12: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 00:02 +12: test/property/canon_domain_test.dart: §9.2 PT-17 Свежесть накопителей
+[axioma_tax]: 
+[axioma_tax]: 00:02 +13: test/property/canon_journal_test.dart: §9.2 PT-14 Мультивалютный баланс
+[axioma_tax]: 
+[axioma_tax]: 00:04 +14: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+[axioma_tax]: 00:04 +14: test/property/canon_journal_test.dart: §9.2 PT-15 Сторно на version-грануле
+[axioma_tax]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_tax]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_tax]: Here is the stacktrace from when the database was opened a second time:
+[axioma_tax]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_tax]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_tax]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_tax]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_tax]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_journal_test.dart:93:18)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #7      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #8      PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #9      PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #10     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #11     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #12     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: This warning will only appear on debug builds.
+[axioma_tax]: 
+[axioma_tax]: 00:08 +14: test/property/canon_storage_test.dart: §9.2 PT-2 Диалект-паритет
+[axioma_tax]: 
+[axioma_tax]: 00:08 +15: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+[axioma_tax]: 00:08 +15: test/property/canon_storage_test.dart: §9.2 PT-3 Replay
+[axioma_tax]: WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+[axioma_tax]: Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+[axioma_tax]: Here is the stacktrace from when the database was opened a second time:
+[axioma_tax]: #0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+[axioma_tax]: #1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+[axioma_tax]: #2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+[axioma_tax]: #3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+[axioma_tax]: #4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:70:16)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #6      TaxFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/support/storage.dart:206:34)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #7      GoldenHost.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/golden/support.dart:34:15)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #8      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_tax/test/property/canon_storage_test.dart:44:7)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #9      PropertyTestRunner.run (package:kiri_check/src/property/property_base.dart:498:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #10     PropertyTestManager.runTest (package:kiri_check/src/property/property_base.dart:488:5)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #11     PropertyTest.register.body (package:kiri_check/src/property/property_base.dart:414:7)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #12     Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #13     Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: #14     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+[axioma_tax]: <asynchronous suspension>
+[axioma_tax]: This warning will only appear on debug builds.
+[axioma_tax]: 00:11 +15: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+[axioma_tax]: 
+[axioma_tax]: 00:12 +15: test/property/canon_journal_test.dart: §9.2 PT-15 Сторно на version-грануле
+[axioma_tax]: 
+[axioma_tax]: 00:12 +16: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+[axioma_tax]: 00:19 +16: test/property/canon_storage_test.dart: §9.2 PT-3 Replay
+[axioma_tax]: 
+[axioma_tax]: 00:19 +17: test/property/canon_stateful_test.dart: §9.2 PT-11 Non-overlap
+[axioma_data]: sqlite sequences=400 seed=260953
+[axioma_data]: sqlite sequences=500 seed=260953
+[axioma_data]: 
+[axioma_data]: 01:41 +1: test/temporal/property_non_overlap_test.dart: pg S1-S8 500 sequences seed 260953
+[axioma_tax]: 
+[axioma_tax]: 00:48 +18: test/property/canon_storage_test.dart: §9.2 PT-13 Ретро-нейтральность
+[axioma_tax]: 00:52 +18: test/property/canon_stateful_test.dart: §9.2 PT-12 Накопители
+[axioma_tax]: 
+[axioma_tax]: 00:52 +19: test/property/canon_storage_test.dart: §9.2 PT-13 Ретро-нейтральность
+[axioma_tax]: 
+[axioma_data]: pg sequences=100 seed=260953
+[axioma_data]: pg sequences=200 seed=260953
+[axioma_data]: pg sequences=300 seed=260953
+[axioma_tax]: 
+[axioma_tax]: 03:01 +20: All tests passed!
+[axioma_data]: pg sequences=400 seed=260953
+[axioma_utils]: 00:00 +0: loading test/property/money_arithmetic_test.dart
+[axioma_utils]: 00:00 +0: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +1: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +2: test/property/money_arithmetic_test.dart: M1–M3: arithmetic laws and currency guards (2000 cases)
+[axioma_utils]: 00:00 +3: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+[axioma_utils]: 00:00 +4: test/property/ulid_roundtrip_test.dart: U3: string and byte order equals timestamp order (1000 cases)
+[axioma_utils]: 00:00 +5: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +6: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +7: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +8: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +9: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +10: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +11: test/property/money_arithmetic_test.dart: M4: Decimal bridge differs only at an exact half (2000 cases)
+[axioma_utils]: 00:00 +12: test/property/money_arithmetic_test.dart: M5: line/document rounding and determinism (2000 cases)
+[axioma_utils]: 00:00 +13: test/property/money_arithmetic_test.dart: M6: division error, exactness and signed rounding (2000 cases)
+[axioma_utils]: 00:00 +14: test/property/money_arithmetic_test.dart: M7: int64 overflow preserves exact diagnostics
+[axioma_utils]: 00:00 +15: test/property/money_arithmetic_test.dart: M8: all six modes on the normative signed golden table
+[axioma_utils]: 00:00 +16: test/property/money_arithmetic_test.dart: M9: rate roundtrip, precision rejection and overflow (2000 cases)
+[axioma_utils]: 00:00 +17: All tests passed!
+[axioma_data]: pg sequences=500 seed=260953
+[axioma_data]: 
+[axioma_data]: 04:37 +2: All tests passed!
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test -t property
+     └> SUCCESS
+melos run golden:tax
+  └> dart run melos exec -c 1 --scope="axioma_tax*" -- dart test -t golden
+     └> RUNNING
+
+$ melos exec
+  └> dart test -t golden
+     └> RUNNING (in 1 packages)
+
+--------------------------------------------------------------------------------
+axioma_tax:
+Running build hooks...Running build hooks...00:00 +0: loading test/property/canon_domain_test.dart
+00:00 +0: test/golden/dev_seed_test.dart: illustrative calendar, working week and loader guard
+00:00 +1: test/golden/dev_seed_test.dart: illustrative calendar, working week and loader guard
+00:00 +2: test/golden/dev_seed_test.dart: illustrative calendar, working week and loader guard
+00:00 +3: test/golden/golden_tax_test.dart: sqlite usn-switch
+00:00 +4: test/golden/golden_tax_test.dart: sqlite pit-five-brackets
+00:00 +5: test/golden/golden_tax_test.dart: sqlite insurance-split
+00:00 +6: test/golden/golden_tax_test.dart: sqlite usn-profit-minimum
+00:00 +7: test/golden/golden_tax_test.dart: sqlite usn-region
+00:00 +8: test/golden/golden_tax_test.dart: sqlite patent-formula
+00:00 +9: test/golden/golden_tax_test.dart: sqlite holiday
+00:00 +10: test/golden/golden_tax_test.dart: sqlite npd-freeze
+00:00 +11: test/golden/golden_tax_test.dart: sqlite date-basis
+00:00 +12: test/golden/golden_tax_test.dart: sqlite zero
+00:00 +13: test/golden/golden_tax_test.dart: sqlite half-even
+00:00 +14: test/golden/golden_tax_test.dart: sqlite (tearDownAll)
+00:00 +14: test/golden/golden_tax_test.dart: postgres (setUpAll)
+00:01 +14: test/golden/golden_tax_test.dart: postgres vat-old
+00:01 +15: test/golden/golden_tax_test.dart: postgres vat-new
+00:01 +16: test/golden/golden_tax_test.dart: postgres usn-switch
+00:01 +17: test/golden/golden_tax_test.dart: postgres pit-five-brackets
+00:01 +18: test/golden/golden_tax_test.dart: postgres insurance-split
+00:01 +19: test/golden/golden_tax_test.dart: postgres usn-profit-minimum
+00:01 +20: test/golden/golden_tax_test.dart: postgres usn-region
+00:01 +21: test/golden/golden_tax_test.dart: postgres patent-formula
+00:01 +22: test/golden/golden_tax_test.dart: postgres holiday
+00:01 +23: test/golden/golden_tax_test.dart: postgres npd-freeze
+00:01 +24: test/golden/golden_tax_test.dart: postgres date-basis
+00:01 +25: test/golden/golden_tax_test.dart: postgres zero
+00:01 +26: test/golden/golden_tax_test.dart: postgres half-even
+00:01 +27: test/golden/golden_tax_test.dart: postgres (tearDownAll)
+00:01 +27: test/golden/golden_tax_test.dart: (tearDownAll)
+00:01 +27: All tests passed!
+axioma_tax: SUCCESS
+--------------------------------------------------------------------------------
+
+$ melos exec
+  └> dart test -t golden
+     └> SUCCESS

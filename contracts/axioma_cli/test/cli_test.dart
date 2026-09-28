@@ -1,12 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:axioma_cli/axioma_cli.dart';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
-void main() {
+Future<void> main() async {
+  final library = await Isolate.resolvePackageUri(
+    Uri.parse('package:axioma_cli/axioma_cli.dart'),
+  );
+  final repo = File.fromUri(library!).parent.parent.parent.parent;
   late Directory temp;
   late Directory module;
   late StringBuffer output;
@@ -15,7 +20,7 @@ void main() {
   setUp(() {
     temp = Directory.systemTemp.createTempSync('axioma-cli-test-');
     module = Directory('${temp.path}/plg_demo');
-    createModule(module, 'plg_demo', sdkPath: Directory('..').absolute.path);
+    createModule(module, 'plg_demo', sdkPath: '${repo.path}/contracts');
     output = StringBuffer();
     error = StringBuffer();
     cli = AxiomaCli(workingDirectory: module, output: output, error: error);
@@ -172,7 +177,6 @@ void main() {
   test(
     'known baseline passes, unknown host and corrupted API baseline fail',
     () async {
-      final repo = Directory('../..').absolute;
       final baseline = Directory('${repo.path}/tools/api_baselines');
       final arguments = [
         'api-check',

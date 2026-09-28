@@ -24,7 +24,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.47.3
           cache: true
       - name: Resolve workspace (единый pubspec.lock)
         run: flutter pub get --enforce-lockfile
@@ -59,7 +59,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.47.3
           cache: true
       - name: Resolve workspace (единый pubspec.lock)
         run: flutter pub get --enforce-lockfile
@@ -74,6 +74,8 @@ jobs:
           fi
       - name: Start data parity PostgreSQL
         run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
+      - name: Install pinned API extractor for CLI integration tests
+        run: dart pub global activate dart_apitool 0.23.2
       - name: unit (dart-пакеты)
         run: >-
           dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --no-flutter --
@@ -83,7 +85,7 @@ jobs:
           dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --flutter --
           flutter test --exclude-tags="sqlite,pg,property,golden"
       - name: property (glados, тег property)
-        run: dart run melos exec $MELOS_DIFF -c 2 --dir-exists=test --no-flutter -- dart test -t property
+        run: dart run melos run test:property --no-select
 
       - name: Events/contracts coverage >=80% (H10)
         run: bash packages/axioma_events/tool/check_coverage.sh
@@ -98,7 +100,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.47.3
           cache: true
       - name: Resolve workspace (единый pubspec.lock)
         run: flutter pub get --enforce-lockfile
@@ -112,7 +114,7 @@ jobs:
             echo "MELOS_DIFF=" >> "$GITHUB_ENV"
           fi
       - name: интеграционные SQLite (тег sqlite, -c 1)
-        run: dart run melos exec $MELOS_DIFF -c 1 --dir-exists=test -- dart test -t sqlite
+        run: dart run melos run test:sqlite --no-select
 
   test_pg:
     name: "test:pg"
@@ -121,19 +123,19 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: axioma_test
+          POSTGRES_USER: axioma_test
+          POSTGRES_PASSWORD: axioma_local_test
+          POSTGRES_DB: axioma_data_test
         ports:
-          - 5432:5432
+          - 55452:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d axioma_test"
+          --health-cmd "pg_isready -U axioma_test -d axioma_data_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      AXIOMA_PG_URL: postgres://postgres:postgres@localhost:5432/axioma_test
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/axioma_test
+      AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
+      DATABASE_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
     steps:
       - uses: actions/checkout@v4
         with:
@@ -141,7 +143,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.47.3
           cache: true
       - name: Resolve workspace (единый pubspec.lock)
         run: flutter pub get --enforce-lockfile
@@ -155,16 +157,24 @@ jobs:
             echo "MELOS_DIFF=" >> "$GITHUB_ENV"
           fi
       - name: интеграционные PostgreSQL (тег pg, -c 1 — общая БД)
-        run: dart run melos exec $MELOS_DIFF -c 1 --dir-exists=test -- dart test -t pg
+        run: dart run melos run test:pg --no-select
 
   contract_plugin:
     name: "contract:plugin"
     runs-on: ubuntu-latest
     steps:
-      - name: no-op заглушка (честная)
-        run: |
-          echo "TODO: наполняется вместе с examples/example_plugin + PluginContractTests на dev_runtime (канон §6.1 лейн 7, блокирующий)"
-          exit 0
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.3
+          cache: true
+      - name: Resolve workspace
+        run: flutter pub get --enforce-lockfile
+      - name: SDK plugin lifecycle and contract suite
+        run: >-
+          dart run melos exec -c 1 --scope=axioma_dev_runtime
+          --scope=axioma_plugins --scope=example_plugin -- dart test
 
   schema_export:
     name: "schema:export"
@@ -183,7 +193,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.47.3
           cache: true
       - uses: actions/setup-node@v4
         with:

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/artifacts/P9.1/post_close.py", line 11, in <module>
+    assert plan_delivery.verify_receipt(plan,receipt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/vostrikov/projects/packages/swissknifeman/packages/task/lib/task/plan_delivery.py", line 720, in verify_receipt
+    raise DeliveryError("STALE_TERMINAL_RECEIPT", "receipt digests/state устарели")
+task.plan_delivery.DeliveryError: STALE_TERMINAL_RECEIPT: receipt digests/state устарели

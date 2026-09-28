@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_core/axioma_core.dart';
 import 'package:axioma_utils/axioma_utils.dart';
@@ -122,6 +124,125 @@ void main() {
       expect(calls, 1);
       expect(audit.records, hasLength(1));
       expect(audit.records.single.correlationId, command.correlationId);
+    });
+
+    test('concurrent retries across buses execute and audit once', () async {
+      var calls = 0;
+      final store = MemoryIdempotencyStore();
+      final audit = RecordingAuditSink();
+      CommandBusImpl bus() => _bus(
+        chain: [
+          const CorrelationMiddleware(),
+          testAuthzMiddleware(RecordingDenySink()),
+          IdempotencyMiddleware(store),
+          AuditMiddleware(audit, FixedClock(DateTime.utc(2026, 9, 26))),
+        ],
+        handler: (_, _) async {
+          calls++;
+          return const Result.ok(11);
+        },
+      );
+      final command = envelope(
+        correlationId: CorrelationId.fromUlid(id(4)),
+        idempotencyKey: 'concurrent-retry',
+      );
+
+      final results = await Future.wait([
+        bus().dispatch<Object?, int>(command),
+        bus().dispatch<Object?, int>(command),
+      ]);
+
+      expect(results.map((r) => r.valueOrNull), [11, 11]);
+      expect(calls, 1);
+      expect(audit.records, hasLength(1));
+    });
+
+    test('failed idempotent commands remain retryable', () async {
+      var calls = 0;
+      final bus = _bus(
+        chain: [IdempotencyMiddleware(MemoryIdempotencyStore())],
+        handler: (_, _) async {
+          calls++;
+          return calls == 1
+              ? Result.failure(
+                  InfraFailure(message: 'temporary', retryable: true),
+                )
+              : const Result.ok(11);
+        },
+      );
+      final command = envelope(idempotencyKey: 'failed-retry');
+
+      final results = await Future.wait([
+        bus.dispatch<Object?, int>(command),
+        bus.dispatch<Object?, int>(command),
+      ]);
+      expect(results.first.isErr, isTrue);
+      expect(results.last.valueOrNull, 11);
+      expect(calls, 2);
+      expect((await bus.dispatch<Object?, int>(command)).valueOrNull, 11);
+      expect(calls, 2);
+    });
+
+    test('throwing idempotent handler releases queued retry', () async {
+      var calls = 0;
+      final bus = _bus(
+        chain: [IdempotencyMiddleware(MemoryIdempotencyStore())],
+        handler: (_, _) async {
+          if (++calls == 1) throw StateError('handler defect');
+          return const Result.ok(11);
+        },
+      );
+      final command = envelope(idempotencyKey: 'throwing-retry');
+      final first = expectLater(
+        bus.dispatch<Object?, int>(command),
+        throwsStateError,
+      );
+      final retry = bus.dispatch<Object?, int>(command);
+      await first;
+      expect((await retry).valueOrNull, 11);
+      expect(calls, 2);
+    });
+
+    test('same retry key in another tenant progresses independently', () async {
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final bus = _bus(
+        chain: [IdempotencyMiddleware(MemoryIdempotencyStore())],
+        handler: (context, _) async {
+          if (context.envelope.orgId == tenant) {
+            entered.complete();
+            await release.future;
+            return const Result.ok(1);
+          }
+          return const Result.ok(2);
+        },
+      );
+      final first = bus.dispatch<Object?, int>(
+        envelope(idempotencyKey: 'shared-key'),
+      );
+      await entered.future;
+      final second = CommandEnvelope<Object?>(
+        commandId: id(5),
+        commandKey: 'test.run',
+        payload: null,
+        orgId: OrgId(id(7)),
+        initiator: actor,
+        idempotencyKey: 'shared-key',
+      );
+      try {
+        expect(
+          (await bus
+                  .dispatch<Object?, int>(second)
+                  .timeout(
+                    const Duration(seconds: 2),
+                  ))
+              .valueOrNull,
+          2,
+        );
+      } finally {
+        release.complete();
+      }
+      expect((await first).valueOrNull, 1);
     });
 
     test('property: no executed command lacks correlation_id', () async {

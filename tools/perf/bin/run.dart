@@ -6,7 +6,7 @@ Future<void> main(List<String> args) async {
   if (!args.contains('--suite=reporting')) {
     stderr.writeln(
       'Usage: dart run tools/perf/bin/run.dart --suite=reporting '
-      '[--runs=5] [--rows=100000] [--seed=42] [--iterations=1000]',
+      '[--runs=5] [--rows=100000] [--seed=42] [--iterations=1000] [--out=DIR]',
     );
     exitCode = 64;
     return;
@@ -17,14 +17,19 @@ Future<void> main(List<String> args) async {
   );
   if (runs < 1) throw ArgumentError('runs must be positive');
   final reports = <Map<String, Object?>>[];
-  final output = Directory('plans/ERP-IMPL/artifacts/P5.6/perf')
-    ..createSync(recursive: true);
+  final output = Directory(
+    args.where((a) => a.startsWith('--out=')).firstOrNull?.substring(6) ??
+        'build/semantic_reporting_perf',
+  )..createSync(recursive: true);
   for (var run = 0; run < runs; run++) {
     final process = await Process.run(Platform.resolvedExecutable, [
       'run',
       'packages/axioma_data/test/reporting/perf_runner.dart',
       ...args.where(
-        (a) => !a.startsWith('--suite=') && !a.startsWith('--runs='),
+        (a) =>
+            !a.startsWith('--suite=') &&
+            !a.startsWith('--runs=') &&
+            !a.startsWith('--out='),
       ),
     ]);
     if (process.exitCode != 0) {
