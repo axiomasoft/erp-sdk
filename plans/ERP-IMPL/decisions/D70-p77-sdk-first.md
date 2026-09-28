@@ -26,6 +26,12 @@ builds, 16h hardware soak и actual product restore остаются deferred/un
 Verifier обязан отвергать pending manifest; его ожидаемый exit 1 — локальная
 проверка защиты от ложной приёмки, а не GREEN production evidence.
 
+## Почему
+
+Владелец явно отложил приёмку и поручил сначала разработать пакет. Локальное
+SDK tooling можно завершить без выдуманных product builds и hardware receipts;
+отложенные gates сохраняются и не засчитываются разработческими fixtures.
+
 ## Consequences
 
 Уточняется только executable scope/acceptance P7.7, заданный D56/D65;

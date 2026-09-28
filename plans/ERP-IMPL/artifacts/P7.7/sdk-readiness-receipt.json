@@ -1,0 +1,30 @@
+{
+  "schema_version": "p77-sdk-receipt/v1",
+  "scope": "D70-SDK-only",
+  "sdk_build": "6e4baf1751255fe636bcd35cc358e6439770af15",
+  "sdk_status": "GREEN",
+  "production_status": "pending",
+  "contract_sha256": "c614840aa58c4f03115a0dfd7261cb976d0bd6f4634afa3b70c12508c37c31ac",
+  "validation": {
+    "path": "validation.json",
+    "sha256": "2ddbe50b68cdbb023e9eefa1936e8a523e1a18259a2a4deec90e132fef1cc248"
+  },
+  "external": {
+    "R1": "pending",
+    "R2": "pending",
+    "R3": "pending",
+    "R4": "pending",
+    "R5": "pending",
+    "F1": "pending",
+    "F2": "pending",
+    "F3": "pending",
+    "F4": "pending",
+    "F5": "pending",
+    "SP-28": "pending",
+    "SP-29": "pending",
+    "AiResto-build": "pending",
+    "AiFina-build": "pending",
+    "OQ-3": "pending"
+  },
+  "notes": "32 local tests passed. Synthetic conformance and local collectors do not establish field provenance, real product restore, calibrated SLO or a completed hardware soak."
+}

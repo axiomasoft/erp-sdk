@@ -1,27 +1,38 @@
-# HANDOFF — 2026-09-24 — after P1.6
+# HANDOFF — 2026-09-28 — after P7.7
 
-**Next:** exec-items: task:plan-exec ERP-IMPL P1.7 P1.8
+**Sources of truth:** findings/P7.7-completion.md, decisions/D70-p77-sdk-first.md,
+artifacts/P7.7/validation.json, artifacts/P7.7/sdk-readiness-receipt.json,
+docs/contracts/productionization-acceptance.md.
+
+**Next:** gate: актуальный admission и productionization evidence перед P7.8
 
 | Параметр | Значение |
 |:--|:--|
-| Batch | B1b |
-| Model | gpt-6-sol |
-| Thinking | medium |
+| Batch | P7.7 SDK-only complete; P7.8 не запускать |
+| Model | — |
+| Thinking | — |
 | Context | continue-root |
-| Суть | Рекомендация следующего разрешённого планом workset; запрос этой сессии P1.6 выполнен. |
+| Суть | Для P7.8 нужен productionization gate либо отдельное SDK scope decision. |
 
-```text
-$ task:plan-exec ERP-IMPL P1.7 P1.8
-```
+**Done:** SDK P7.7 GREEN по прямому уточнению владельца D70. Safe support export/
+standard tar.gz, failed consent/purge/storage recovery, offline evidence checker
+и soak/restore collectors. 32 tests PASS; analyze всех 24 packages + tooling,
+format/diff PASS. Pending production manifest отклонён exit 1 ожидаемо.
+Implementation commit 6e4baf1; SDK-only receipt не подтверждает внешнюю приёмку.
 
-**Done:** P1.0–P1.6 и P8.1–P8.6. ГЕЙТ-0 — исход (2): native plugin выдаёт все пять диагностик. P-2 зелёная после исправления Freezed/drift_dev, решения D39/ADR-097. Продуктовые коммиты `76a473a`, `5da3dba`.
+**Remaining:** P7.8 отдельно, не стартовал. R1–R5/F1–F5/SP-28/SP-29 product/field/
+hardware acceptance deferred/unaccepted. Нет законченного 16h product/hardware
+soak, реального product restore или SLO/RPO/RTO/burn-rate calibration. По D70
+сначала разработан SDK; прежние внешние условия сохраняются в contract/evidence.json.
+После D70 прежний whole-plan GREEN исторический: перед следующим execution нужен
+штатный current-fingerprint admission. P7.8 spec пока требует productionization gate.
 
-**Validation:** 17 ожидаемых диагностик/0 ложных; 4 CLI-теста линтов и 8 тестов графа; отрицательные canary/dependency пробы. Workspace analyze/test, bootstrap, реальная Freezed generation и чистый checkout зелёные, включая Flutter 3.47.0/Dart 3.13.0. Полные логи — `artifacts/P1.6/`, Completion Notes — `findings/P1.6-completion.md`.
+**Open risks:** D16/D64/D68/OQ-3 и прежние external gates сохраняются; SQLCipher
+integration test skipped (backend не менялся). Canonical/hash consistency не
+доказывает authenticity/corpus/subject coverage — donor reviewer обязателен.
+Payload/row quotas не включают SQLite/filesystem overhead; host владеет disk reserve.
 
-**Toolchain:** root Dart ^3.13.0, CI Flutter 3.47.0, Freezed ^4.0.2; plugin/analyzer 0.3.23/14.4.0 изолированы вне workspace. Использовать `dart run melos`, встроенный bootstrap без одноимённого script alias. Root lockfile отслеживается, glob `packages/axioma_*` исключает мост.
-
-**Remaining:** B1b (P1.7–P1.8) → P1.9 → P1.10 → P1.11. Продуктовую аннотацию Temporal создаёт P5.3 с этим именем; расширение начального охвата линтов — P2.9 по blueprint.
-
-**Workspace:** чужая незакоммиченная миграция Layout v2 и изменения модулей сохранены. Генерируемые carriers не редактировать руками. Handoff и журнал отражают закрытие P1.6; дальнейшая работа начинается только новым запросом владельца.
-
-**Sources of truth:** `plan.md` · `phases/P1/P1.6.md` · `findings/P1.6-completion.md` · `decisions/D39-p16-toolchain-and-enforcement.md` · `execution-sheet.md`.
+**Workspace:** чужие изменения и shared Layout migration сохранены; commits
+ограничены P7.7. Локальные tests/fixtures не помечены field acceptance. Donor repos,
+production keys/payments/hardware/deploy/push/upload/outbound messages не выполнялись.
+Raw RED logs сохранены; старый handoff — artifacts/P7.7/handoff-before.md.
