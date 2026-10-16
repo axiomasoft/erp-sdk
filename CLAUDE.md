@@ -29,6 +29,6 @@ Project connections: `maind graph --project axiomaerpsdk`.
 
 <!-- swissknifeman:hub:start -->
 <!-- swissknifeman hub: stub — skills and task-commands are connected natively; index and priority rules are not duplicated here. -->
-<!-- swissknifeman:registry sha=7460ec11de67 skills=209 -->
+<!-- swissknifeman:registry sha=4a7f58cd2b84 skills=209 -->
 <!-- Full index: `skiller status` or generate-hub.sh --target <dir> --full-index. -->
 <!-- swissknifeman:hub:end -->
