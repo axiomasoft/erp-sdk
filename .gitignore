@@ -24,3 +24,4 @@ __pycache__/
 
 # Separate local integration; not an SDK workspace member (ERP-IMPL D35).
 /packages/agentools_bridge/
+.grok/config.toml
