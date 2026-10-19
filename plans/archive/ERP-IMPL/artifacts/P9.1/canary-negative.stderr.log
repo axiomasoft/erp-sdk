@@ -1,6 +1,0 @@
-Traceback (most recent call last):
-  File "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/artifacts/P9.1/canary_negative.py", line 12, in <module>
-    assert resolve.returncode==0,resolve.stderr
-           ^^^^^^^^^^^^^^^^^^^^^
-AssertionError: Because axioma_lints_fixtures depends on axioma_fixture_dep from path which doesn't exist (could not find package axioma_fixture_dep at "../axioma_fixture_dep"), version solving failed.
-

@@ -1,7 +1,0 @@
-Resolving dependencies...
-Downloading packages...
-  package_config 2.2.0 (3.0.0 available)
-+ uuid 4.6.0
-Changed 1 dependency!
-1 package has newer versions incompatible with dependency constraints.
-Try `dart pub outdated` for more information.

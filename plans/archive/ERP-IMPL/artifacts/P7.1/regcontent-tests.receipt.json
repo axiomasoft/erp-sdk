@@ -1,9 +1,0 @@
-{
-  "command": "dart run melos exec -c 1 --scope=axioma_regcontent -- dart test",
-  "exit_code": 0,
-  "head": "33865871b7e097c24f4d2bea04e7ddf1c14d47d7",
-  "started_at": "2026-09-27T10:56:15.295787+00:00",
-  "finished_at": "2026-09-27T10:56:19.345747+00:00",
-  "artifact": "plans/ERP-IMPL/artifacts/P7.1/regcontent-tests.log",
-  "sha256": "b2a4beeacd6b90ded1639b1d76112f29b07060a131937a14431058328dc40cdb"
-}

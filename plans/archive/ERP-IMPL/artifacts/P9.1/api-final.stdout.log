@@ -1,5 +1,0 @@
-melos run api:diff
-  └> dart run tool/api_diff.dart
-     └> RUNNING
-
-PASS: public SDK API baseline and example compatibility

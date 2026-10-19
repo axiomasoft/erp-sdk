@@ -1,5 +1,0 @@
-{
-  "first_attempt": "PLAN_RECONCILIATION_INCOMPLETE: delivery: NEXT_ITEM_NOT_READY: unresolvable_entry 01 §9.2 / §9.4",
-  "repair": "P6.4 Inputs expanded to existing repository paths; Required Reads path/selector delimiters normalized. No scope/implementation/validation change.",
-  "terminal_event": "Already durable closed-green P6.3; resume reconciliation, do not append another close or restart prepare."
-}

@@ -1,1 +1,0 @@
-{"final_allowed": true, "observed": [{"item_id": "P7.3", "plan_id": "ERP-IMPL", "run_id": "376e2956c34b165ffc2909bf5b6c57b08083d3146111552ad3fcb0c04bef2190", "state": "closed-green"}], "reason": "NO_OPEN_SESSION_RUN", "worksets": [{"batch_id": "solo", "membership": ["P7.3"], "plan_id": "ERP-IMPL", "remaining": [], "terminal_boundary": null}]}

@@ -1,4 +1,0 @@
-Running build hooks...Running build hooks...00:00 +0: loading test/integration/it8_test.dart
-00:00 +0: IT8 SQLite two stations, one authority, network faults, recovery and isolated printing
-00:00 +1: IT8 PG two stations, one authority, network faults, recovery and isolated printing
-00:06 +2: All tests passed!

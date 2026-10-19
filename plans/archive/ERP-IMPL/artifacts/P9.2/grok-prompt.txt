@@ -1,1 +1,0 @@
-Выполни независимый read-only аудит принятого SDK scope ERP-IMPL P1–P8. Прочитай AGENTS.md, CLAUDE.md, plans/ERP-IMPL/phases/P9/P9.md и раздел «Первый prompt Grok» в plans/ERP-IMPL/P9-RUNBOOK.md. Следуй этому prompt; не меняй файлы и не исполняй Task lifecycle. Верни самостоятельный полный отчёт с coverage и evidence.

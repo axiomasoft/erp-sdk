@@ -1,9 +1,0 @@
-{
-  "command": "dart run melos exec -c 1 --scope=axioma_finance -- dart test",
-  "exit_code": 0,
-  "head": "33865871b7e097c24f4d2bea04e7ddf1c14d47d7",
-  "started_at": "2026-09-27T10:56:15.311910+00:00",
-  "finished_at": "2026-09-27T10:57:31.715585+00:00",
-  "artifact": "plans/ERP-IMPL/artifacts/P7.1/finance-tests.log",
-  "sha256": "73b353285db6829d38cf7464797938e4ac87b31f45a33180c0acbd8a96bb7199"
-}

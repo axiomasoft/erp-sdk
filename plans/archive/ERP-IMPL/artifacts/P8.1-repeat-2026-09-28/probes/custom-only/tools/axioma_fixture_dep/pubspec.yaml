@@ -1,4 +1,0 @@
-name: axioma_fixture_dep
-publish_to: none
-environment:
-  sdk: ^3.12.0

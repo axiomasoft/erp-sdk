@@ -1,8 +1,0 @@
-name: sp27_obs_sink
-description: Vendor-neutral observability and correlation proof.
-publish_to: none
-environment:
-  sdk: ^3.12.0
-dev_dependencies:
-  test: ^1.25.0
-  lints: ^5.1.1

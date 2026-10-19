@@ -1,4 +1,0 @@
-00:00 +0: loading packages/axioma_regcontent/test/tuf_canonical_test.dart
-00:00 +0: TUF rejects malformed UTF-16 in signed values and keys
-00:00 +1: TUF preserves replacement characters and valid surrogate pairs
-00:00 +2: All tests passed!

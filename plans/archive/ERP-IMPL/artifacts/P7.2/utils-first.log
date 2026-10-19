@@ -1,4 +1,0 @@
-Because axioma_router depends on flutter_test from sdk which doesn't exist (the Flutter SDK is not available), version solving failed.
-
-Flutter users should use `flutter pub` instead of `dart pub`.
-

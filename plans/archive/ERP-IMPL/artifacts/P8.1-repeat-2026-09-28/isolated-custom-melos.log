@@ -1,7 +1,0 @@
-Resolving dependencies...
-Because melos >=7.8.2 <8.7.0 depends on cli_util ^0.5.0 and custom_lint >=0.7.1 depends on cli_util ^0.4.2, melos >=7.8.2 <8.7.0 is incompatible with custom_lint >=0.7.1.
-So, because p81_custom_melos depends on both custom_lint 0.8.1 and melos 7.8.2, version solving failed.
-
-
-You can try the following suggestion to make the pubspec resolve:
-* Consider downgrading your constraint on melos: dart pub add dev:melos:^7.8.1

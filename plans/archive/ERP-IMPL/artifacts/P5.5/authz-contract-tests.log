@@ -1,5 +1,0 @@
-00:00 +0: loading contracts/axioma_contracts/test/authz_contract_test.dart
-00:00 +0: authz construction rejects ambiguous scopes and actor tiers
-00:00 +1: decision evidence is nonempty and denied obligations cannot execute
-00:00 +2: nested values are frozen before a trusted input leaves the resolver
-00:00 +3: All tests passed!

@@ -1,7 +1,0 @@
-name: p81_gate_probe
-publish_to: none
-environment:
-  sdk: ^3.13.0
-resolution: workspace
-dev_dependencies:
-  drift_dev: ^2.35.0

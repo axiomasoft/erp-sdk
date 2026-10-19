@@ -1,9 +1,0 @@
-{
-  "P6_scoped_checks": "PASS: item states, closure, status, decisions, terminal receipt and phase gate",
-  "global_plan_lint": "2 outside-scope diagnostics",
-  "diagnostics": [
-    "ERROR: plans/ERP-IMPL/phases/P5/P5.md:15: item P5.3: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)",
-    "ERROR: plans/ERP-IMPL/phases/P7/P7.md: item P7.1: bundle следующего запускаемого item не собирается: unresolvable_entry: v1 §7 эпик F; сначала классифицируй и исправь локальный обратимый носитель в текущем execution attempt, затем запусти plan-views.py bundle --item P7.1; task:plan-design допустим только при доказанном новом material decision surface"
-  ],
-  "P7_classification": "Deliberate pre-existing design skeleton: Scope/Validation/Deliverables are empty, plan.md D25 routes P7.1 through design-phase. No P7 code or bundle is admitted by P6.4."
-}

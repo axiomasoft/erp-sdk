@@ -1,8 +1,0 @@
-00:00 +0: loading test/fixtures_smoke_test.dart
-00:00 +0: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
-00:16 +1: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
-00:17 +2: test/fixtures_smoke_test.dart: fixtures report every expected diagnostic and no extras
-00:17 +3: test/full_battery_test.dart: contracts fixture catches concrete import and matrix edge
-00:19 +4: test/full_battery_test.dart: contracts fixture catches concrete import and matrix edge
-00:33 +5: test/fixtures_smoke_test.dart: root options inheritance enables the same canary
-00:36 +6: All tests passed!

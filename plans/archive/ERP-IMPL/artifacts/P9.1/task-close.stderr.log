@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/artifacts/P9.1/close.py", line 117, in <module>
-    assert task_contract.current_validation_context(plan,'P9.1') == context
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

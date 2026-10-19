@@ -1,1 +1,0 @@
-{"corpus_rules":5000,"jurisdiction_depth":3,"winners_per_line":25,"samples_per_run":3000,"runs":3,"p99_ms":[1.608,1.521,1.449],"read_port_calls":1,"scope":"warm resolver including ruleset hash; synthetic corpus, no database I/O","pass":true}

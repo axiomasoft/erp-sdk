@@ -1,7 +1,0 @@
-Running build hooks...Running build hooks...00:00 +0: loading test/providers
-00:00 +0 -1: loading test/providers [E]
-  Failed to load "test/providers": Does not exist.
-00:00 +0 -1: Some tests failed.
-
-Failing tests:
-  test/providers: loading test/providers

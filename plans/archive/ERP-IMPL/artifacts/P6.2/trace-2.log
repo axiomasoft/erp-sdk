@@ -1,6 +1,0 @@
-00:00 +0: loading packages/axioma_tax/test/unit/trace_test.dart
-00:00 +0: trace N1: 500 repeatable inputs preserve results, hashes and original facts
-00:00 +1: trace N2: maps/sets canonicalize, line order stays meaningful, Decimal normalizes
-00:00 +2: trace full snapshot survives all applicability inputs and hashes their changes
-00:00 +3: trace steps contain ten keys including nulls; metadata is excluded from hash
-00:00 +4: All tests passed!

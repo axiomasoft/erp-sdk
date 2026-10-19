@@ -1,6 +1,0 @@
-Resolving dependencies in `tools/perf`...
-Downloading packages...
-  drift 2.34.4 (2.35.0 available)
-Got dependencies in `tools/perf`!
-1 package has newer versions incompatible with dependency constraints.
-Try `dart pub outdated` for more information.

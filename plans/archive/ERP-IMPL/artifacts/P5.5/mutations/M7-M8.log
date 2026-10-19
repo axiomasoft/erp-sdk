@@ -1,5 +1,0 @@
-Running build hooks...Running build hooks...00:00 +0: loading test/rls/rls_test.dart
-00:00 +0: (setUpAll)
-00:00 +0: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
-00:09 +1: (tearDownAll)
-00:09 +1: All tests passed!

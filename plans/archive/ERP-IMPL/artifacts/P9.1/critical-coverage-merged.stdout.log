@@ -1,6 +1,0 @@
-{"axioma_data": {"found": 5027, "hit": 4525, "percent": 90.01, "threshold": 90, "pass": true}}
-{"axioma_authz": {"found": 1346, "hit": 1045, "percent": 77.64, "threshold": 90, "pass": false}}
-{"axioma_tax": {"found": 1892, "hit": 1808, "percent": 95.56, "threshold": 90, "pass": true}}
-{"axioma_finance": {"found": 976, "hit": 870, "percent": 89.14, "threshold": 90, "pass": false}}
-{"axioma_fiscal": {"found": 1254, "hit": 961, "percent": 76.63, "threshold": 90, "pass": false}}
-{"axioma_receipt": {"found": 165, "hit": 153, "percent": 92.73, "threshold": 90, "pass": true}}

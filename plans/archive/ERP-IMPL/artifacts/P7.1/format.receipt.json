@@ -1,9 +1,0 @@
-{
-  "command": "dart format --output=none --set-exit-if-changed packages/axioma_finance packages/axioma_regcontent packages/axioma_data packages/axioma_tax",
-  "exit_code": 0,
-  "head": "33865871b7e097c24f4d2bea04e7ddf1c14d47d7",
-  "started_at": "2026-09-27T10:56:15.305861+00:00",
-  "finished_at": "2026-09-27T10:56:15.694042+00:00",
-  "artifact": "plans/ERP-IMPL/artifacts/P7.1/format.log",
-  "sha256": "41fb48fb5c809d7188827efe1ffdb9abf1ae1a68a9682bacf1266584745b430f"
-}

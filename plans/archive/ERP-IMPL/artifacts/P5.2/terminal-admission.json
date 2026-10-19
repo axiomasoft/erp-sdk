@@ -1,1 +1,0 @@
-{"final_allowed": true, "observed": [{"item_id": "P5.1", "plan_id": "ERP-IMPL", "run_id": "217648ac6b37c281adf165e5aebd4c91c66a1ce451c869648f88128fa243d89f", "state": "closed-green"}, {"item_id": "P5.2", "plan_id": "ERP-IMPL", "run_id": "b4098bedf6cb4727acc87c499955827cd93215670b56f84724a1cd955ac85d18", "state": "closed-green"}], "reason": "NO_OPEN_SESSION_RUN", "worksets": []}

@@ -1,6 +1,0 @@
-00:00 +0: loading packages/axioma_data/test/ext/migration_test.dart
-00:00 +0: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
-00:00 +1: ext migration SQLite legacy declaration backfill requires an explicit policy; upgrade rolls back
-00:00 +2: ext migration PG upgrade preserves ext values, dependent business rows and constraints
-00:00 +3: ext migration PG legacy declaration backfill requires an explicit policy; upgrade rolls back
-00:01 +4: All tests passed!

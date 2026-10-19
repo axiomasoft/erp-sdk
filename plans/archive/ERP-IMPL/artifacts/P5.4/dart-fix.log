@@ -1,7 +1,0 @@
-Computing fixes in axioma_data...
-Applying fixes...
-
-lib/src/db/dialect/data_dialect.dart
-  curly_braces_in_flow_control_structures - 2 fixes
-
-2 fixes made in 1 file.

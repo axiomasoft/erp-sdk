@@ -1,9 +1,0 @@
-{
-  "command": "dart run melos exec -c 1 --scope=axioma_tax -- dart test",
-  "exit_code": 0,
-  "head": "3c079d201f97d0973a50699d26948fe667366ee2",
-  "started_at": "2026-09-27T10:52:40.450464+00:00",
-  "finished_at": "2026-09-27T10:55:56.358794+00:00",
-  "artifact": "plans/ERP-IMPL/artifacts/P7.1/tax-tests-before-final-d58-test.log",
-  "sha256": "7c9f0fc2586ef51ece26dbf226d0e26e5658ee8c5f9940ed04e0bdd160fba8da"
-}

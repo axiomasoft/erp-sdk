@@ -1,7 +1,0 @@
-Resolving dependencies...
-    Because drift_dev >=2.34.6 depends on analyzer >=13.0.0 <15.0.0 and drift_dev >=2.34.1+1 <2.34.6 depends on analyzer ^13.0.0, drift_dev >=2.34.1+1 requires analyzer >=13.0.0 <15.0.0.
-(1) So, because gate0_probe depends on drift_dev ^2.34.5, analyzer >=13.0.0 <15.0.0 is required.
-
-    Because freezed >=3.2.6-dev.1 <4.0.0-dev.1 depends on analyzer ^12.0.0 and no versions of freezed match >3.2.5 <3.2.6-dev.1, freezed >3.2.5 <4.0.0-dev.1 requires analyzer ^12.0.0.
-    And because axioma_contracts depends on freezed ^3.2.5 and freezed 3.2.5 depends on analyzer >=9.0.0 <11.0.0, analyzer >=9.0.0 <11.0.0 or ^12.0.0 is required.
-    So, because analyzer >=13.0.0 <15.0.0 is required (1), version solving failed.

@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/artifacts/P9.1/pending_gates.py", line 22, in <module>
-    assert 'pending' in (result.stdout + result.stderr).lower(), argv
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: ['dart', 'run', 'tool/regcloud_acceptance.dart', '--receipt', 'plans/ERP-IMPL/artifacts/P7.5/publisher-receipt.json']

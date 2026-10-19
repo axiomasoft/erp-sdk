@@ -1,7 +1,0 @@
-ERROR: plans/ERP-IMPL/phases/P5/P5.md:15: item P5.3: закрыт «🟢 Done» без напечатанных кодов границ pre_mutation/pre_final в Completion Notes (ожидается строка `write-site: pre_mutation: <код> · pre_final: <код>`)
-ERROR: plans/ERP-IMPL/plan.md: read-budget-v1: пункт P5.5: вес 116995 > порога 100000 оценочных токенов (token-estimate-calibration v2.0.0 (codex/gpt-5.6-terra))
-ERROR: plans/ERP-IMPL/plan.md: read-budget-v1: пункт P5.6: обязательный вход '`plans/erp/08_Reporting_Semantic_Layer.md §2–§5`' не проходит D2(b): позиция не приводится к существующему пути — прозой названный вход резолверу недоступен
-ERROR: plans/ERP-IMPL/plan.md: read-budget-v1: пункт P5.6: обязательный вход '`plans/erp/02_Codebase_Architecture.md §2.4.5`' не проходит D2(b): позиция не приводится к существующему пути — прозой названный вход резолверу недоступен
-ERROR: plans/ERP-IMPL/plan.md: read-budget-v1: пункт P5.6: обязательный вход 'plans/ERP-IMPL/phases/P5.md' не проходит D2(b): путь назван, но файла нет ни под каталогом плана, ни под корнем репозитория
-ERROR: plans/ERP-IMPL/plan.md: read-path-v1: пункт P5.5, Required Reads: plans/ERP-IMPL/phases/P4/P4.3.md адресует файл терминальной фазы; допустим только её closure digest
-plan-lint: ПРОВАЛ (1 план(ов), 6 ошибок, 0 предупреждений)

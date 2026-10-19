@@ -1,7 +1,0 @@
-resolve exit 0
-FormatException: Public API baseline changed
-#0      checkModuleApi (package:axioma_cli/src/module_tools.dart:574:9)
-<asynchronous suspension>
-#1      main (file:///home/vostrikov/projects/packages/erp-sdk/plans/ERP-IMPL/artifacts/P9.1/cli_probe.dart:10:3)
-<asynchronous suspension>
-

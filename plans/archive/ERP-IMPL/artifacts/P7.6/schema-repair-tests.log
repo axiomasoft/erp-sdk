@@ -1,4 +1,0 @@
-Running build hooks...Running build hooks...00:00 +0: loading test/finance/finance_storage_test.dart
-00:00 +0: SQLite storage forward install, reopen registry, schema dependencies and protections
-00:00 +1: PostgreSQL storage forward install, reopen registry, schema dependencies and protections
-00:03 +2: All tests passed!

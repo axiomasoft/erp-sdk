@@ -1,6 +1,0 @@
-{
-  "expected_exit": 1,
-  "actual_exit": 1,
-  "sdk_guard_status": "PASS",
-  "production_status": "pending"
-}

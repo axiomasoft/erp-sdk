@@ -1,7 +1,0 @@
-{
-  "url": "https://codeload.github.com/flutter/flutter/tar.gz/refs/tags/3.47.0",
-  "sha256": "e28e80aee4cf438b701993f23407ee534cf9a1383ede37526225c42cc8ce523b",
-  "root": "/tmp/erp-p81-flutter-3.47.0/flutter-3.47.0",
-  "checked_at": "2026-09-28",
-  "scope": "source-only pub solver; no SDK installation or builds"
-}

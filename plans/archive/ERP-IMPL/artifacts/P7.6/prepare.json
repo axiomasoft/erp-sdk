@@ -1,6 +1,0 @@
-{
-  "attempts": 1,
-  "exit_code": 1,
-  "error": "PLAN_DESIGN_GATE_BLOCKED",
-  "detail": "PLAN_DESIGN_FINISH_MISSING"
-}

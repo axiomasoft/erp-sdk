@@ -1,4 +1,0 @@
-Resolving dependencies...
-Because gate0_probe depends on custom_lint ^0.8.1 which depends on cli_util ^0.4.2, cli_util ^0.4.2 is required.
-And because melos 7.8.2 depends on cli_util ^0.5.0, melos 7.8.2 is forbidden.
-So, because no versions of melos match >7.8.2 <8.0.0 and axioma_erp_sdk_workspace depends on melos ^7.8.2, version solving failed.

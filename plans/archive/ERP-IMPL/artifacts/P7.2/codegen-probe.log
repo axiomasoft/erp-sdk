@@ -1,6 +1,0 @@
-  0s freezed on 34 inputs; lib/axioma_contracts.dart
-  0s freezed on 34 inputs: 33 skipped, 1 output
-  Built with build_runner/aot in 0s; wrote 1 output.
-00:00 +0: loading test/p72_codegen_probe_test.dart
-00:00 +0: workspace generator and annotations produce a working immutable model
-00:00 +1: All tests passed!

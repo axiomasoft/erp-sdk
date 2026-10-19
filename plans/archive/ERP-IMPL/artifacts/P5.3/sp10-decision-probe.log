@@ -1,9 +1,0 @@
-Running build hooks...Running build hooks...00:00 +0: loading test/temporal_test.dart
-00:00 +0: test/temporal_test.dart: sqlite late failure after INSERT rolls back the whole supersede
-00:00 +1: test/temporal_test.dart: sqlite O-9 raw overlap, partial exclusion, and restricted role
-00:00 +2: test/temporal_test.dart: pg late failure after INSERT rolls back the whole supersede
-00:00 +3: test/temporal_test.dart: pg O-9 raw overlap, partial exclusion, and restricted role
-00:00 +4: test/temporal_test.dart: pg brief DDL text::date fails immutability; immediate EXCLUDE rejects insert-first
-00:00 +5: test/temporal_test.dart: O-7 SHA-256 byte parity: three property seeds, all goldens, numeric/string ext
-SP10 parity sha256=562465611b73c4f6162941937d2a91741f91ea941fc5a97f1c68119b0eb63e16 bytes=264415
-00:11 +6: All tests passed!

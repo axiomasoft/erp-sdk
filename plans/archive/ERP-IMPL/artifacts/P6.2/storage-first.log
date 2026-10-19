@@ -1,8 +1,0 @@
-00:00 +0: loading packages/axioma_tax/test/unit/calculation_storage_test.dart
-Warning: Tags were used that weren't specified in dart_test.yaml.
-  sqlite was used in the group "calculation storage sqlite"
-  pg was used in the group "calculation storage postgres"
-
-00:00 +0: calculation storage sqlite atomic save, complete replay, tenant isolation and rollback
-00:00 +1: calculation storage postgres atomic save, complete replay, tenant isolation and rollback
-00:00 +2: All tests passed!
