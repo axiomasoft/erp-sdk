@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 
 void main() {
   final root = Directory('../..').absolute.path;
+  final pendingManifest = File('test/fixtures/platform/pending.json').absolute;
   Future<ProcessResult> verify(String path) => Process.run(
     Platform.resolvedExecutable,
     ['run', 'tool/platform_acceptance.dart', '--manifest', path],
@@ -13,19 +14,13 @@ void main() {
   test(
     'pending inventory and renamed PASS without receipts are rejected',
     () async {
-      final pending = await verify(
-        'plans/archive/ERP-IMPL/artifacts/P7.8/evidence.json',
-      );
+      final pending = await verify(pendingManifest.path);
       expect(pending.exitCode, 1);
       expect(pending.stderr, contains('REJECTED'));
       final temp = Directory.systemTemp.createTempSync('platform-evidence-');
       addTearDown(() => temp.deleteSync(recursive: true));
       final source =
-          jsonDecode(
-                File(
-                  '$root/plans/archive/ERP-IMPL/artifacts/P7.8/evidence.json',
-                ).readAsStringSync(),
-              )
+          jsonDecode(pendingManifest.readAsStringSync())
               as Map<String, Object?>;
       source['status'] = 'PASS';
       final file = File('${temp.path}/evidence.json')
