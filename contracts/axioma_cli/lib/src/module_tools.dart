@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:archive/archive.dart';
+import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels;
 import 'package:axioma_module_api/axioma_module_api.dart';
 import 'package:crypto/crypto.dart';
 import 'package:pub_semver/pub_semver.dart';
@@ -530,19 +531,14 @@ Future<void> checkModuleApi(
   if (analysis.exitCode != 0) {
     throw const FormatException('Module uses invalid APIs');
   }
-  final installed = await Process.run(Platform.resolvedExecutable, [
-    'pub',
-    'global',
-    'list',
-  ]);
-  if (installed.exitCode != 0 ||
-      !(installed.stdout as String)
-          .split('\n')
-          .contains('dart_apitool 0.23.2')) {
-    throw const FormatException('Install pinned dart_apitool 0.23.2');
-  }
   final temp = Directory.systemTemp.createTempSync('axioma-api-');
   try {
+    await extractApiModels(
+      sdkRoot: sdkRoot,
+      packageConfig: configFile,
+      packages: packages.keys,
+      output: temp,
+    );
     for (final entry in packages.entries) {
       final row = entry.value! as Map<String, Object?>;
       final baseline = _file(
@@ -554,21 +550,6 @@ Future<void> checkModuleApi(
         throw const FormatException('Baseline digest mismatch');
       }
       final output = File('${temp.path}/${entry.key}.json');
-      final process = await Process.run(Platform.resolvedExecutable, [
-        'pub',
-        'global',
-        'run',
-        'dart_apitool:main',
-        'extract',
-        '--input',
-        '${sdkRoot.path}/${entry.key}',
-        '--output',
-        output.path,
-        '--no-analyze-platform-constraints',
-      ]);
-      if (process.exitCode != 0 || !output.existsSync()) {
-        throw const FormatException('Public API extraction failed');
-      }
       if (canonicalApiModel(jsonDecode(baseline.readAsStringSync())) !=
           canonicalApiModel(jsonDecode(output.readAsStringSync()))) {
         throw const FormatException('Public API baseline changed');

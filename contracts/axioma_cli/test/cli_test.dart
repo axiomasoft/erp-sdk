@@ -175,15 +175,43 @@ Future<void> main() async {
     },
   );
   test(
-    'known baseline passes, unknown host and corrupted API baseline fail',
+    'standalone SDK matches its baseline and rejects contract changes',
     () async {
+      // A standalone consumer resolves this SDK through path dependencies.
+      // Its own package_config is the only package graph in the temp tree.
+      final sdk = Directory('${temp.path}/sdk');
+      for (final package in Directory(
+        '${repo.path}/contracts',
+      ).listSync().whereType<Directory>()) {
+        final copy = Directory(
+          '${sdk.path}/${package.uri.pathSegments.where((s) => s.isNotEmpty).last}',
+        )..createSync(recursive: true);
+        File(
+          '${package.path}/pubspec.yaml',
+        ).copySync('${copy.path}/pubspec.yaml');
+        for (final file in Directory(
+          '${package.path}/lib',
+        ).listSync(recursive: true).whereType<File>()) {
+          final relative = file.path.substring(package.path.length + 1);
+          final target = File('${copy.path}/$relative');
+          target.parent.createSync(recursive: true);
+          file.copySync(target.path);
+        }
+      }
+      final consumer = Directory('${temp.path}/plg_external');
+      createModule(consumer, 'plg_external', sdkPath: sdk.path);
+      final apiCli = AxiomaCli(
+        workingDirectory: consumer,
+        output: output,
+        error: error,
+      );
       final baseline = Directory('${repo.path}/tools/api_baselines');
       final arguments = [
         'api-check',
         '--host',
         '0.1.0',
         '--sdk-root',
-        '${repo.path}/contracts',
+        sdk.path,
         '--baselines',
         baseline.path,
       ];
@@ -191,19 +219,53 @@ Future<void> main() async {
         'pub',
         'get',
         '--offline',
-      ], workingDirectory: module.path);
+      ], workingDirectory: consumer.path);
       expect(resolution.exitCode, 0);
-      expect(await cli.run(arguments), 0, reason: error.toString());
+      expect(await apiCli.run(arguments), 0, reason: error.toString());
       expect(
-        await cli.run([...arguments.take(2), '9.9.9', ...arguments.skip(3)]),
+        await apiCli.run([...arguments.take(2), '9.9.9', ...arguments.skip(3)]),
         1,
       );
-      final invalidApi = File('${module.path}/lib/invalid_api.dart')
+      final invalidApi = File('${consumer.path}/lib/invalid_api.dart')
         ..writeAsStringSync(
           "import 'package:axioma_dev_sdk/axioma_dev_sdk.dart';\nvoid invalid() { Money.doesNotExist(); }\n",
         );
-      expect(await cli.run(arguments), 1);
+      expect(await apiCli.run(arguments), 1);
       invalidApi.deleteSync();
+      final contracts = '${sdk.path}/axioma_contracts/lib/src';
+      for (final (path, original, changed) in [
+        (
+          'events/initiator.dart',
+          'required this.actorKind,',
+          'this.actorKind = ActorKind.system,',
+        ),
+        (
+          'values/business_date.dart',
+          'this.year, this.month, this.day',
+          'this.year, this.day, this.month',
+        ),
+      ]) {
+        final file = File('$contracts/$path');
+        final source = file.readAsStringSync();
+        expect(source, contains(original));
+        file.writeAsStringSync(source.replaceFirst(original, changed));
+        await expectLater(
+          checkModuleApi(
+            consumer,
+            host: '0.1.0',
+            sdkRoot: sdk,
+            baselines: baseline,
+          ),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'reason',
+              'Public API baseline changed',
+            ),
+          ),
+        );
+        file.writeAsStringSync(source);
+      }
       final copy = Directory('${temp.path}/baselines')..createSync();
       for (final file in baseline.listSync().whereType<File>().where(
         (f) => f.path.endsWith('.json'),
@@ -224,7 +286,7 @@ Future<void> main() async {
       entry['sha256'] = sha256.convert(modelFile.readAsBytesSync()).toString();
       indexFile.writeAsStringSync(jsonEncode(index));
       final bad = [...arguments.take(arguments.length - 1), copy.path];
-      expect(await cli.run(bad), 1);
+      expect(await apiCli.run(bad), 1);
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );

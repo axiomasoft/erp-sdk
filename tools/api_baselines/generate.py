@@ -8,13 +8,11 @@ import hashlib
 import json
 import pathlib
 import subprocess
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(__file__).resolve().parent
 PACKAGES = ['axioma_contracts', 'axioma_module_api', 'axioma_dev_runtime', 'axioma_cli', 'axioma_dev_sdk']
-installed = subprocess.run(['dart', 'pub', 'global', 'list'], check=True, capture_output=True, text=True)
-if 'dart_apitool 0.23.2' not in installed.stdout.splitlines():
-    raise SystemExit('Install dart_apitool 0.23.2 before refreshing baselines')
 
 
 def normalize(value):
@@ -26,12 +24,16 @@ def normalize(value):
 
 
 index = {'schema_version': 'axioma-api-baselines/v1', 'host': '0.1.0', 'tool': 'dart_apitool/0.23.2', 'packages': {}}
-for package in PACKAGES:
-    target = OUT / f'{package}-0.1.0.json'
-    result = subprocess.run(['dart', 'pub', 'global', 'run', 'dart_apitool:main', 'extract', '--input', str(ROOT / 'contracts' / package), '--output', str(target), '--no-analyze-platform-constraints'], capture_output=True, text=True)
-    if result.returncode:
-        raise SystemExit(f'API extraction failed for {package}: {result.stderr}')
-    target.write_text(json.dumps(normalize(json.loads(target.read_text())), ensure_ascii=False, indent=2) + '\n')
-    index['packages'][package] = {'path': target.name, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
-    print(f'Extracted {package}', flush=True)
+with tempfile.TemporaryDirectory() as scratch:
+    subprocess.run([
+        'dart', str(ROOT / 'contracts/axioma_cli/lib/src/api_extractor.dart'),
+        str(ROOT / 'contracts'), str(ROOT / '.dart_tool/package_config.json'),
+        scratch, *PACKAGES,
+    ], check=True)
+    for package in PACKAGES:
+        target = OUT / f'{package}-0.1.0.json'
+        model = json.loads((pathlib.Path(scratch) / f'{package}.json').read_text())
+        target.write_text(json.dumps(normalize(model), ensure_ascii=False, indent=2) + '\n')
+        index['packages'][package] = {'path': target.name, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
+        print(f'Extracted {package}', flush=True)
 (OUT / 'index.json').write_text(json.dumps(index, indent=2) + '\n')
