@@ -1,0 +1,21 @@
+name: axioma_dev_sdk
+description: "meta-пакет: реэкспорт четырёх contracts-пакетов одной точкой (ADR-032)"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  axioma_cli: 0.1.0
+  axioma_contracts: 0.1.0
+  axioma_dev_runtime: 0.1.0
+  axioma_module_api: 0.1.0
+
+dev_dependencies:
+  test: any
+  very_good_analysis: ^10.3.0
+
+# D78: native axioma_lints подключён через analysis_options.yaml.
+# Отдельный tool graph/lockfile: tools/axioma_lints.

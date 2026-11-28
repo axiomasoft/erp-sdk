@@ -1,0 +1,26 @@
+name: axioma_data
+description: "единственная точка SQL/Drift-доступа платформы"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  axioma_contracts: ^0.1.0
+  axioma_core: ^0.1.0
+  axioma_utils: ^0.1.0
+  drift: 2.34.4
+  drift_postgres: 1.3.1
+  postgres: ^3.5.12
+  sqlite3: ^3.5.0
+
+dev_dependencies:
+  axioma_authz: ^0.1.0
+  kiri_check: ^1.3.1
+  test: any
+  very_good_analysis: ^10.3.0
+
+# D78: native axioma_lints подключён через analysis_options.yaml.
+# Отдельный tool graph/lockfile: tools/axioma_lints.

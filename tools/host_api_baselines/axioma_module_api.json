@@ -1,0 +1,161 @@
+{
+  "package": "axioma_module_api",
+  "audience": "module SDK",
+  "entrypoints": {
+    "axioma_module_api.dart": {
+      "AxiomaPlugin": {
+        "origin": "package:axioma_module_api/src/plugin/axioma_plugin.dart",
+        "signature": {
+          "header": "/// Compile-time module lifecycle; hosts never download code through this API.",
+          "members": [
+            "/// Creates a compiled plugin.",
+            "/// Normatively parsed, immutable declarations.",
+            "/// Registers only declared contributions through the host context.",
+            "/// Removes owned registrations and listeners; never deletes tenant data."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_module_api/src/module_manifest.dart' ;"
+        ]
+      },
+      "ModuleBinding": {
+        "origin": "package:axioma_module_api/src/plugin/axioma_plugin.dart",
+        "signature": {
+          "header": "/// Associates a validated declaration with its compiled, host-owned handler.",
+          "members": [
+            "/// Keeps declaration identity separate from executable code.",
+            "/// Stable registration identity.",
+            "final ModuleContribution declaration",
+            "final Object handler"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_module_api/src/module_manifest.dart' ;"
+        ]
+      },
+      "ModuleContribution": {
+        "origin": "package:axioma_module_api/src/module_manifest.dart",
+        "signature": {
+          "header": "/// Typed view over a deeply immutable, validated manifest contribution.",
+          "members": [
+            "/// Ability checked at the action boundary.",
+            "/// Declared autonomy tier; absent means no MCP projection.",
+            "/// Host surface class; never an arbitrary widget or placement path.",
+            "/// Optional structural capability or organization entitlement.",
+            "/// Stable identifier used for registration and deterministic ordering.",
+            "final Map<String, Object?> document",
+            "final ModuleContributionKind kind"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' as yaml ;"
+        ]
+      },
+      "ModuleContributionKind": {
+        "origin": "package:axioma_module_api/src/module_manifest.dart",
+        "signature": {
+          "header": "/// Closed extension point vocabulary, independent of any widget vendor.",
+          "members": [
+            "/// Certified report contributions.",
+            "/// Command references available to this compiled screen.",
+            "/// Declarative screen definitions.",
+            "/// Immutable placement lists grouped by stable slot ID.",
+            "/// Merged entity, extension, AXF and user-overlay field metadata.",
+            "/// Navigation contributions.",
+            "/// References to dashboard artifacts."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' as yaml ;"
+        ]
+      },
+      "ModuleManifestParser": {
+        "origin": "package:axioma_module_api/src/module_manifest.dart",
+        "signature": {
+          "header": "/// Parses JSON or decoded YAML and rejects fields outside document 03 §2.1.",
+          "members": [
+            "/// Parses a JSON transport without adding a second manifest syntax.",
+            "/// Parses the canonical manifest.yaml transport.",
+            "/// Validates a decoded manifest. Unknown fields fail closed at every level."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' as yaml ;"
+        ]
+      },
+      "ModuleRegistration": {
+        "origin": "package:axioma_module_api/src/plugin/axioma_plugin.dart",
+        "signature": {
+          "header": "/// Optional host adapter for compiled registration, separate from context /// facets.",
+          "members": [
+            "/// Installs a declaration/handler pair under lifecycle ownership.",
+            "/// Removes the owner's contributions, subscriptions and scheduled work."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_module_api/src/module_manifest.dart' ;"
+        ]
+      },
+      "PluginManifest": {
+        "origin": "package:axioma_module_api/src/module_manifest.dart",
+        "signature": {
+          "header": "/// Immutable declaration parsed from the normative document 03 §2.1. /// Owned by axioma_module_api; JSON/YAML transports share this validator.",
+          "members": [
+            "/// Custom fields declared in the schema section.",
+            "/// Declarative contributions grouped by their host-owned extension point.",
+            "/// Enabled product targets.",
+            "/// Explicit permission declarations; absent permissions grant nothing.",
+            "/// Globally unique module namespace.",
+            "/// Independent manifest compatibility lane.",
+            "/// Module SemVer.",
+            "/// Per-product SDK constraints.",
+            "/// Supported deployment profiles.",
+            "final Map<String, Object?> document"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' as yaml ;"
+        ]
+      },
+      "PluginManifestContributions": {
+        "origin": "package:axioma_module_api/src/module_manifest.dart",
+        "signature": {
+          "header": "/// Typed contributions preserve the immutable transport for existing consumers.",
+          "members": [
+            "/// Typed immutable views of the declared extension points."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' as yaml ;"
+        ]
+      },
+      "PluginRegistration": {
+        "origin": "package:axioma_module_api/src/plugin/axioma_plugin.dart",
+        "signature": {
+          "header": "/// Compatible opt-in registration without changing existing abstract methods.",
+          "members": [
+            "/// Registers against a host supporting the compiled registration adapter.",
+            "/// Releases lifecycle resources through the host adapter."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_module_api/src/module_manifest.dart' ;"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+name: axioma_erp_sdk_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+workspace:
+  - packages/axioma_*
+  - contracts/*
+  - tools/dep_graph_check
+  - tools/schema_export
+  - examples/example_plugin
+  - examples/playground_app
+
+dev_dependencies:
+  melos: ^8.9.0
+  very_good_analysis: ^10.3.0
+
+  axioma_utils: any
+melos:
+  ide:
+    intellij: false
+  command:
+    bootstrap:
+      hooks:
+        post: dart run melos run generate --no-select
+  scripts:
+    generate:
+      description: build_runner в пакетах с генераторами (сейчас отсутствуют, D78)
+      run: dart run melos exec -c 1 --depends-on=build_runner -- dart run build_runner build
+    analyze:
+      description: dart analyze, fatal-infos (паритет с melos 8 default)
+      # Native plugin startup shares an analyzer cache across packages.
+      run: dart run melos exec -c 1 -- dart analyze --fatal-infos .
+    format:
+      description: проверка форматирования (CI) — без записи
+      run: dart run melos exec -c 4 -- dart format --output=none --set-exit-if-changed .
+    test:
+      description: юнит-тесты; compatibility alias для item Validation
+      run: dart run melos run test:unit --no-select
+    "test:unit":
+      description: юнит-тесты всех пакетов с test/
+      run: |
+        set -e
+        dart run melos exec -c 4 --dir-exists=test --no-flutter -- dart test --exclude-tags="sqlite,pg,property,golden"
+        dart run melos exec -c 1 --dir-exists=test --flutter -- flutter test --exclude-tags="sqlite,pg,property,golden"
+    "test:sqlite":
+      description: интеграционные на SQLite (тег sqlite)
+      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_finance --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t sqlite
+    "test:pg":
+      description: интеграционные на PostgreSQL (тег pg; требует поднятый PG)
+      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_finance --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t pg
+      env:
+        AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
+    "test:property":
+      description: генеративные тесты денег, налога, ledger и данных (тег property)
+      run: dart run melos exec -c 2 --scope=axioma_data --scope=axioma_finance --scope=axioma_tax --scope=axioma_utils -- dart test -t property
+    "golden:tax":
+      description: golden-suite налогового движка (тег golden)
+      run: dart run melos exec -c 1 --scope="axioma_tax*" -- dart test -t golden
+    compat:
+      description: pending матрица SDK-продукты (D30, как workflows/compat.yaml)
+      run: echo "PENDING D30 — product SDK releases required; no compatibility acceptance performed"
+    "api:diff":
+      description: проверка SDK API baseline и example compatibility
+      run: dart run tool/api_diff.dart
+    "deps:check":
+      description: pubspec-зависимости ⊆ матрицы §3.1
+      run: dart run tools/dep_graph_check/bin/dep_graph_check.dart

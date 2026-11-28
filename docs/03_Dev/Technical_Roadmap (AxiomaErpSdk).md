@@ -2,12 +2,18 @@
 type: roadmap
 project: AxiomaErpSdk
 created: 2026-06-11
-updated: 2026-06-13
+updated: 2026-07-07
 ---
 
 # Technical Roadmap — AxiomaErpSdk
 
-> Этапы верхнего уровня. Исполнимая карта работ (эпики, задачи, спайки, DoD, Stack Lockfile, вехи) — [[Master_Implementation_Plan (AxiomaErpSdk)]].
+> [!warning] Канон этапов переехал в plans/erp (2026-07-07)
+> Действующая карта — [MASTER PLAN v3](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/00_MASTER_PLAN_V3.md) §8–9: Фазы 0/0.5, Этапы 1/1.5/2/2.5/3/3.5/**X (Regulatory
+> Cloud)**/4, 16 модулей, эпики TAX/AZ, критпуть `utils→events→core→data→tax→finance`.
+> Риски/открытые вопросы — 00 §12. Этот файл — обзор верхнего уровня 4 этапов v1;
+> при конфликте канон — 00.
+
+> Результаты этапов реализации SDK и условия внешней приёмки собраны в [финальном handoff ERP-IMPL](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/handoff.md).
 
 ## Этап 1 — Core Foundation
 

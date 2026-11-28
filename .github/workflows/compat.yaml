@@ -1,0 +1,24 @@
+name: compat
+
+on:
+  pull_request:
+    branches: ['release/**']   # канон §6.1 лейн 5: блокирующий НА RELEASE-ВЕТКЕ
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+
+concurrency:
+  group: compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compat:
+    name: "compat"
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-op заглушка (честная)
+        run: |
+          echo "TODO: compat-матрица «SDK × продуктовый слой» (D30; 00 §8 Фаза 0 строка 0.5):"
+          echo "checkout aifina_sdk/airesto_sdk по тегу их ПОСЛЕДНЕГО релиза, сборка против ТЕКУЩЕГО ядра + их smoke;"
+          echo "заполняется когда существуют продуктовые SDK."
+          exit 0

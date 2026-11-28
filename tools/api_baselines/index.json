@@ -1,0 +1,27 @@
+{
+  "schema_version": "axioma-api-baselines/v1",
+  "host": "0.1.0",
+  "tool": "dart_apitool/0.23.2",
+  "packages": {
+    "axioma_contracts": {
+      "path": "axioma_contracts-0.1.0.json",
+      "sha256": "4a78624c2e1ef9dd9fa6fb2b78389ecc367f452c191a278762566f1517d060b3"
+    },
+    "axioma_module_api": {
+      "path": "axioma_module_api-0.1.0.json",
+      "sha256": "69686012a6542fb4481f566eb400ca599270bd0586a31837acc3788158f8ef2d"
+    },
+    "axioma_dev_runtime": {
+      "path": "axioma_dev_runtime-0.1.0.json",
+      "sha256": "74970afdb8210922ba193886e3830f1441f4a966c56182b1f69851f3885fb847"
+    },
+    "axioma_cli": {
+      "path": "axioma_cli-0.1.0.json",
+      "sha256": "ad74770a15e07a65e10ba3e1109c9e7308fa7042c9bc346d2c47fe807091443e"
+    },
+    "axioma_dev_sdk": {
+      "path": "axioma_dev_sdk-0.1.0.json",
+      "sha256": "11a9a2e9df537bff8e39ce3eac60222006539c09252f69a2b5ccfa3473937f9f"
+    }
+  }
+}

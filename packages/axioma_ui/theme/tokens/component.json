@@ -1,0 +1,34 @@
+{
+  "table": {
+    "light": {
+      "surface": {
+        "$type": "color",
+        "$value": "{semantic.color.light.surface}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{semantic.color.light.onSurface}"
+      }
+    },
+    "dark": {
+      "surface": {
+        "$type": "color",
+        "$value": "{semantic.color.dark.surface}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{semantic.color.dark.onSurface}"
+      }
+    },
+    "highContrast": {
+      "surface": {
+        "$type": "color",
+        "$value": "{semantic.color.light.surface}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{semantic.color.light.onSurface}"
+      }
+    }
+  }
+}

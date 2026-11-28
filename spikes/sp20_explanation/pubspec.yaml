@@ -1,0 +1,11 @@
+name: sp20_explanation
+description: Trace-bound answer contract and adversarial execution-boundary PoC.
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  sp19_orchestration:
+    path: ../sp19_orchestration
+dev_dependencies:
+  crypto: ^3.0.6
+  test: ^1.25.0

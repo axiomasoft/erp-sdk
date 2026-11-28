@@ -1,0 +1,1890 @@
+{
+  "package": "axioma_authz",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axioma_authz.dart": {
+      "Ability": {
+        "origin": "package:axioma_authz/src/policy/model.dart",
+        "signature": {
+          "header": "/// Catalog entry describing one action and its resource type.",
+          "members": [
+            "/// Catalog entry describing one action and its resource type.",
+            "final String key",
+            "final String type",
+            "final bool aiForbidden",
+            "final bool orphaned"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "AbilityKey": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": "/// Ability identifier from the registered catalog.",
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ActorKind": {
+        "origin": "package:axioma_contracts/src/events/initiator.dart",
+        "signature": {
+          "header": "/// Authenticated source of an operation (12 §3.1).",
+          "members": [
+            "/// Authorized assistant executor.",
+            "/// External integration.",
+            "/// Human acting through the application.",
+            "/// Loaded module.",
+            "/// Scheduler or other trusted system job."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "ApprovalRepository": {
+        "origin": "package:axioma_authz/src/audit/obligations.dart",
+        "signature": {
+          "header": "/// Durable two-person approval, executed by the command obligation port.",
+          "members": [
+            "/// Binds approval state to a tenant and the shared PDP.",
+            "/// First authorized approver creates a pending request. A distinct authorized /// second approver consumes it once; retries cannot reuse satisfied /// approvals.",
+            "final Authz authz",
+            "final AuthzStorage storage",
+            "final Clock clock",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/axioma_authz.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "Assignment": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": {
+          "header": "/// Half-open validity interval for a role assignment.",
+          "members": [
+            "/// Half-open validity interval for a role assignment.",
+            "/// Whether the assignment is valid at the supplied logical time.",
+            "final String roleId",
+            "final int from",
+            "final int? to"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "Attr": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Dotted attribute reference.",
+          "members": [
+            "/// References a consumer-declared attribute.",
+            "@ override Iterable < String > get paths",
+            "@ override Map < String , Object ? > toJson ( )",
+            "@ override Object ? eval ( AttrBag bag )",
+            "final String path"
+          ]
+        },
+        "imports": []
+      },
+      "AttrBag": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Attribute lookup supplied by a consumer; evaluation performs no I/O.",
+          "members": [
+            "/// Creates a flattened immutable attribute environment.",
+            "/// Reads a value, preserving missingness through NOT/ternary.",
+            "final List<String> warnings",
+            "final Map<String, Object?> values"
+          ]
+        },
+        "imports": []
+      },
+      "AuditReadObligation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Read audit must be durably recorded before releasing data.",
+          "members": [
+            "/// Creates the read-audit requirement.",
+            "@ override String get kind"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AuthorizedRead": {
+        "origin": "package:axioma_authz/src/audit/audit.dart",
+        "signature": {
+          "header": "/// A read PEP executes auditRead before returning an already scoped repository /// result.",
+          "members": [
+            "/// Rejects unknown obligations and storage failures before data is released.",
+            "/// Uses the sole PDP and its durable read-audit implementation.",
+            "final Authz authz",
+            "final AuthzAudit audit"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "Authz": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// The sole policy decision boundary, with no hot-path I/O.",
+          "members": [
+            "/// Evaluates one decision on a prepared snapshot.",
+            "/// Optimistic composition visibility; final authorization always calls can.",
+            "/// Reads a previously persisted write trace.",
+            "/// Resolves the subject snapshot once for all pairs."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AuthzAudit": {
+        "origin": "package:axioma_authz/src/audit/audit.dart",
+        "signature": {
+          "header": "/// Persisted write traces, hydrated outside the synchronous PDP hot path.",
+          "members": [
+            "/// Binds the audit store to one organization.",
+            "/// Completes sensitive-read evidence before the caller can release rows.",
+            "/// Hydrates a trace from the existing command audit after a process restart.",
+            "/// Writes every command decision; reads never enter the write-trace cache.",
+            "@ override DecisionTrace ? find ( DecisionRef ref )",
+            "final AuthzStorage storage",
+            "final Clock clock",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "AuthzContext": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Trusted entry-point context, including injected logical time.",
+          "members": [
+            "/// Creates validated actor and channel metadata.",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "final Map<String, Object?> attrs",
+            "final String actorKind",
+            "final String channel",
+            "final int aiTier"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AuthzExplanation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Typed explanation outcome, including expired or unknown references.",
+          "members": [
+            "const AuthzExplanation ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AuthzSchemaModule": {
+        "origin": "package:axioma_authz/src/schema/authz_schema.dart",
+        "signature": {
+          "header": "/// Authz-owned portable tables; migrations remain on the host schema lane.",
+          "members": [
+            "/// Registers authz schema and trusted global bootstrap rows.",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;"
+        ]
+      },
+      "AxfExpr": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Serializable expression whitelist shared by authz and UI.",
+          "members": [
+            "/// Compiles once; each call collects its own warnings and fails closed.",
+            "/// Decodes only known AST fields and operations.",
+            "/// Reads only from the supplied attribute bag.",
+            "/// Referenced paths for consumer vocabulary validation.",
+            "/// Rejects undeclared attributes before persistence.",
+            "/// Stable JSON AST; no source code or string parser.",
+            "const AxfExpr ( )"
+          ]
+        },
+        "imports": []
+      },
+      "AxiomaContext": {
+        "origin": "package:axioma_contracts/src/context/axioma_context.dart",
+        "signature": {
+          "header": "/// The sole zero-framework gateway exposed to modules and plugins.",
+          "members": [
+            "/// Authorization decision port.",
+            "/// Creates a context implementation.",
+            "/// Current authenticated session.",
+            "/// Domain event dispatch.",
+            "/// MCP tool contributions.",
+            "/// Scheduled work boundary.",
+            "/// Semantic route contributions.",
+            "/// Single application write path.",
+            "/// Typed data access.",
+            "/// UI slot contributions."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/context/authz.dart' ;",
+          "import 'package:axioma_contracts/src/context/command_bus.dart' ;",
+          "import 'package:axioma_contracts/src/context/event_bus.dart' ;",
+          "import 'package:axioma_contracts/src/context/facets.dart' ;",
+          "import 'package:axioma_contracts/src/context/scheduler.dart' ;",
+          "import 'package:axioma_contracts/src/context/session.dart' ;"
+        ]
+      },
+      "Binary": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Whitelisted comparison or boolean operation.",
+          "members": [
+            "/// Creates an operation, validated before compilation/persistence.",
+            "@ override Iterable < String > get paths",
+            "@ override Map < String , Object ? > toJson ( )",
+            "@ override Object ? eval ( AttrBag bag )",
+            "final AxfExpr left",
+            "final AxfExpr right",
+            "final String op"
+          ]
+        },
+        "imports": []
+      },
+      "BusinessDate": {
+        "origin": "package:axioma_contracts/src/values/business_date.dart",
+        "signature": {
+          "header": "/// Calendar date without a time or timezone; UTC is used for day arithmetic.",
+          "members": [
+            "/// Adds calendar days without daylight-saving transitions.",
+            "/// Constructs a calendar date; input parsers validate external dates.",
+            "/// Parses and validates exactly YYYY-MM-DD, without date normalization.",
+            "/// Takes the calendar components of a UTC instant.",
+            "/// Whether this date follows the other date.",
+            "/// Whether this date precedes the other date.",
+            "/// Whole days since 1970-01-01 UTC.",
+            "@ override String toString ( )",
+            "@ override bool operator == ( Object other )",
+            "@ override int compareTo ( BusinessDate other )",
+            "@ override int get hashCode",
+            "final int day",
+            "final int month",
+            "final int year"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CanonicalDecisionTrace": {
+        "origin": "package:axioma_authz/src/pdp/decision.dart",
+        "signature": {
+          "header": "/// Canonical trace implementation; refs do not influence decision equality.",
+          "members": [
+            "/// Creates a trace from the exact decision content.",
+            "@ override String hash ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "CommandBus": {
+        "origin": "package:axioma_contracts/src/context/command_bus.dart",
+        "signature": {
+          "header": "/// The single write surface shared by UI, API, AXF and MCP callers. // A port object keeps future compatible methods on one evolvable boundary. // ignore: one_member_abstracts",
+          "members": [
+            "/// Creates a command dispatch boundary.",
+            "/// Dispatches an envelope through the normative middleware chain."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/commands/command_envelope.dart' ;",
+          "import 'package:axioma_contracts/src/result/result.dart' ;"
+        ]
+      },
+      "CommandEnvelope": {
+        "origin": "package:axioma_contracts/src/commands/command_envelope.dart",
+        "signature": {
+          "header": "/// Immutable invocation carried by every UI, API, AXF and MCP write path.",
+          "members": [
+            "/// Creates an invocation. A nullable correlation ID lets the bus reject /// hand-built envelopes explicitly instead of crashing while parsing them.",
+            "final CorrelationId? correlationId",
+            "final Initiator initiator",
+            "final OrgId orgId",
+            "final P payload",
+            "final String commandKey",
+            "final String? idempotencyKey",
+            "final Ulid commandId",
+            "final Ulid? causationId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/events/initiator.dart' ;",
+          "import 'package:axioma_contracts/src/values/org_id.dart' ;",
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "CompiledPredicate": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": "/// Prevalidated pure predicate.",
+        "imports": []
+      },
+      "CompiledSource": {
+        "origin": "package:axioma_authz/src/policy/model.dart",
+        "signature": {
+          "header": "/// A source bound to its applicable predicates and policy metadata.",
+          "members": [
+            "/// A source bound to its applicable predicates and policy metadata.",
+            "final List<(String, AxfExpr)> conditions",
+            "final List<Policy> obligations",
+            "final Map<String, CompiledPredicate> obligationPredicates",
+            "final Map<String, CompiledPredicate> predicates",
+            "final Map<String, Policy> policies",
+            "final SourceEntry source"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ConfirmObligation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Structured confirmation must precede execution.",
+          "members": [
+            "/// Creates the confirmation requirement.",
+            "@ override String get kind"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ConflictFailure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Operation conflicts with current state.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final Object? actualVersion",
+            "final Object? expectedVersion"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ConflictPolicy": {
+        "origin": "package:axioma_contracts/src/sync/sync.dart",
+        "signature": {
+          "header": "/// Explicit domain conflict semantics. Financial records are append-only.",
+          "members": [
+            "/// Domain owner supplies a reviewed deterministic resolver.",
+            "/// Explicitly permitted mutable records use the deterministic H9 tuple.",
+            "/// Immutable source: identical repeat is a no-op, divergence is denied."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/src/context/axioma_context.dart' ;",
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "ContentPackRejected": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Regulatory content pack could not be accepted.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final String packId",
+            "final String? reasonCode"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CorrelationId": {
+        "origin": "package:axioma_contracts/src/events/correlation.dart",
+        "signature": {
+          "header": "/// Immutable 128-bit request identity; span IDs remain separate (12 §3.1).",
+          "members": [
+            "/// Parses the OTLP wire representation; malformed input is a format error.",
+            "/// Preserves the ULID's exact bits.",
+            "/// Returns lowercase hexadecimal, suitable for OTLP trace_id.",
+            "/// Returns the same immutable identifier in Crockford form.",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CurrencyMismatchError": {
+        "origin": "package:axioma_contracts/src/values/money.dart",
+        "signature": {
+          "header": "/// Programming error: arithmetic or ordering across currencies.",
+          "members": [
+            "/// Describes the operation and both currencies.",
+            "@ override String toString ( )",
+            "final String left",
+            "final String op",
+            "final String right"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DataAccess": {
+        "origin": "package:axioma_contracts/src/context/facets.dart",
+        "signature": {
+          "header": "/// Typed repository and transaction access implemented by `axioma_data`.",
+          "members": [
+            "/// Creates a data-access implementation.",
+            "/// Executes one application transaction.",
+            "/// Resolves a registered repository contract."
+          ]
+        },
+        "imports": []
+      },
+      "DateRange": {
+        "origin": "package:axioma_contracts/src/values/date_range.dart",
+        "signature": {
+          "header": "/// Half-open calendar interval [from, to); a null end means infinity.",
+          "members": [
+            "/// Adjacent intervals do not overlap.",
+            "/// Rejects empty and reversed intervals.",
+            "/// Returns the common interval, or null when disjoint.",
+            "/// Tests the inclusive start and exclusive end.",
+            "/// Whether the end is unbounded.",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "final BusinessDate from",
+            "final BusinessDate? to"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/values/business_date.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Decision": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Total PDP decision. PEP must satisfy all obligations before proceeding.",
+          "members": [
+            "/// Enforces nonempty evidence and empty obligations on deny in all build /// modes.",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "final DecisionTrace trace",
+            "final Effect effect",
+            "final List<Obligation> obligations",
+            "final String reason"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DecisionRef": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": "/// Durable identity of a decision trace.",
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DecisionTrace": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Trace data contract. Canonical hashing is implemented below contracts in /// authz.",
+          "members": [
+            "/// Creates immutable trace content in deterministic order.",
+            "/// SHA-256 over the closed canonical decision content, excluding ref/time.",
+            "final DecisionRef ref",
+            "final List<String> warnings",
+            "final List<TraceLine> lines"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Delegation": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": {
+          "header": "/// Expiring, non-transitive delegation of a role or ability.",
+          "members": [
+            "/// Creates an expiring edge; resourceId optionally narrows an ability.",
+            "final String id",
+            "final String? action",
+            "final String? resourceId",
+            "final String? roleId",
+            "final SubjectKey from",
+            "final SubjectKey to",
+            "final bool revoked",
+            "final int expiresAt"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "DeliveryMode": {
+        "origin": "package:axioma_contracts/src/context/event_bus.dart",
+        "signature": {
+          "header": "/// Delivery timing relative to the publisher.",
+          "members": [
+            "/// Independent microtask fan-out; publish does not wait for completion.",
+            "/// Ordered inline delivery; publish waits for completion."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/event_envelope.dart' ;"
+        ]
+      },
+      "DualControlObligation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// A distinct authorized principal must approve execution.",
+          "members": [
+            "/// Creates the second-approver requirement.",
+            "@ override String get kind"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Effect": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// The two possible policy decisions.",
+          "members": [
+            "/// At least one source survives all its conditions.",
+            "/// No permitted source remains or a hard boundary rejects the input."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Err": {
+        "origin": "package:axioma_contracts/src/result/result.dart",
+        "signature": {
+          "header": "/// Expected failure branch of the business outcome.",
+          "members": [
+            "/// Stores the expected failure.",
+            "final Failure failure"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure.dart' ;"
+        ]
+      },
+      "EventBus": {
+        "origin": "package:axioma_contracts/src/context/event_bus.dart",
+        "signature": {
+          "header": "/// In-process event facet; implementations extend this contract (02 §2.2).",
+          "members": [
+            "/// Delivers sync subscribers and schedules independent async subscribers.",
+            "/// Removes every subscription owned by a module before unloading it.",
+            "/// Subscribes a module to an exact name or final-segment wildcard."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/event_envelope.dart' ;"
+        ]
+      },
+      "EventEnvelope": {
+        "origin": "package:axioma_contracts/src/events/event_envelope.dart",
+        "signature": {
+          "header": "/// Tenant-bound event; production callers use EnvelopeFactory (D76/RV-9).",
+          "members": [
+            "/// Direct construction is reserved for conformance tests.",
+            "final CorrelationId correlationId",
+            "final DateTime occurredAt",
+            "final EventType type",
+            "final Initiator initiator",
+            "final Map<String, Object?> payload",
+            "final OrgId orgId",
+            "final Ulid eventId",
+            "final Ulid? causationId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/events/initiator.dart' ;",
+          "import 'package:axioma_contracts/src/values/org_id.dart' ;",
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "EventHandler": {
+        "origin": "package:axioma_contracts/src/context/event_bus.dart",
+        "signature": "/// Callback invoked for one subscribed event.",
+        "imports": [
+          "import 'package:axioma_contracts/src/events/event_envelope.dart' ;"
+        ]
+      },
+      "ExplanationNotFound": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// The requested write trace is not present in the audit store.",
+          "members": [
+            "/// Preserves the missing reference.",
+            "final DecisionRef ref"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Failure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// §7.3. Корень sealed → exhaustive switch по категориям. /// Ветви `base` (не final) → уточнение подклассами в пакетах ядра/плагинах = minor. /// Новая ветвь КОРНЯ ломает exhaustive switch потребителей = major.",
+          "members": [
+            "/// Base constructor for the sealed business diagnostic.",
+            "@ override String toString ( )",
+            "final Map<String, Object?> details",
+            "final String code",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "FailureCodes": {
+        "origin": "package:axioma_contracts/src/result/failure_codes.dart",
+        "signature": {
+          "header": "/// Стабильные машинные коды: одна таксономия на REST (RFC 9457 `type`), /// MCP-ошибки и UI. Переименование кода = breaking контракта всех поверхностей.",
+          "members": [
+            "static const  conflict = 'conflict'",
+            "static const  contentPackRejected = 'content_pack_rejected'",
+            "static const  infra = 'infra_failure'",
+            "static const  notFound = 'not_found'",
+            "static const  periodClosed = 'period_closed'",
+            "static const  permission = 'permission_denied'",
+            "static const  pluginIncompatible = 'plugin_incompatible'",
+            "static const  validation = 'validation_failed'",
+            "static const List<String> all = [ validation , notFound , permission , periodClosed , conflict , contentPackRejected , pluginIncompatible , infra , ]"
+          ]
+        },
+        "imports": []
+      },
+      "FieldViolation": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Validation rule violated by one field.",
+          "members": [
+            "/// Identifies the violated field rule.",
+            "final String field",
+            "final String rule",
+            "final String? message"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "FutureResultX": {
+        "origin": "package:axioma_contracts/src/result/result.dart",
+        "signature": {
+          "header": "/// Composition helpers for asynchronous business operations.",
+          "members": [
+            "/// Continues a successful operation asynchronously.",
+            "/// Maps a successful asynchronous operation."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure.dart' ;"
+        ]
+      },
+      "HostSemanticServices": {
+        "origin": "package:axioma_contracts/src/context/semantic_services.dart",
+        "signature": {
+          "header": "/// Host composition seam. The owning data/tax/authz adapters provide these /// callbacks; consumers share it without importing storage or tax runtimes.",
+          "members": [
+            "/// Binds authoritative services, including obligation handling at the owner.",
+            "final Future<Map<String, Object?>> Function() describe",
+            "final Future<Map<String, Object?>> Function(Map<String, Object?> request, Subject subject, AuthzContext context) explainAccess",
+            "final Future<Map<String, Object?>> Function(Map<String, Object?> request, Subject subject, AuthzContext context) explainTax",
+            "final Future<Map<String, Object?>> Function(Map<String, Object?> request, Subject subject, AuthzContext context) run",
+            "final Future<Map<String, Object?>> Function(Map<String, Object?> request, Subject subject, AuthzContext context) validate"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/context/authz.dart' ;"
+        ]
+      },
+      "InfraFailure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Infrastructure diagnostic at the application boundary.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final Object? cause",
+            "final bool retryable"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Initiator": {
+        "origin": "package:axioma_contracts/src/events/initiator.dart",
+        "signature": {
+          "header": "/// Provenance supplied by the authenticated entry point (INV-ASSIST-5).",
+          "members": [
+            "/// Creates immutable operation provenance.",
+            "final ActorKind actorKind",
+            "final String? pluginKey",
+            "final String? sessionId",
+            "final Ulid? userId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "Lit": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Integer, boolean, string or null literal.",
+          "members": [
+            "/// Creates a literal; validation rejects unsupported value types.",
+            "@ override Iterable < String > get paths",
+            "@ override Map < String , Object ? > toJson ( )",
+            "@ override Object ? eval ( AttrBag bag )",
+            "final Object? value"
+          ]
+        },
+        "imports": []
+      },
+      "LocaleContext": {
+        "origin": "package:axioma_contracts/src/context/locale_context.dart",
+        "signature": {
+          "header": "/// Session locale and jurisdiction selection.",
+          "members": [
+            "/// Creates a locale value using BCP-47 and ISO country identifiers.",
+            "/// Returns a copy with the selected values replaced.",
+            "@ override String toString ( )",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "final String formatLocale",
+            "final String jurisdiction",
+            "final String uiLanguage"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "McpRegistry": {
+        "origin": "package:axioma_contracts/src/context/facets.dart",
+        "signature": {
+          "header": "/// MCP tool contribution port. // A port object keeps future compatible methods on one evolvable boundary. // ignore: one_member_abstracts",
+          "members": [
+            "/// Creates an MCP registry implementation.",
+            "/// Registers an opaque typed tool contribution owned by the MCP layer."
+          ]
+        },
+        "imports": []
+      },
+      "Money": {
+        "origin": "package:axioma_contracts/src/values/money.dart",
+        "signature": {
+          "header": "/// Signed minor units and an ISO 4217 alpha-3 currency code.",
+          "members": [
+            "/// Adds amounts of the same currency, rejecting int64 overflow.",
+            "/// Compares amounts within one currency.",
+            "/// Compares amounts within one currency.",
+            "/// Compares amounts within one currency.",
+            "/// Compares amounts within one currency.",
+            "/// Exact integer multiplication, rejecting int64 overflow.",
+            "/// Input boundaries must normalize the currency code to A–Z.",
+            "/// Reverses the sign; minInt64 has no int64 inverse.",
+            "/// Subtracts amounts of the same currency, rejecting int64 overflow.",
+            "/// Whether the amount is negative.",
+            "/// Whether the amount is zero.",
+            "/// Zero in the specified currency.",
+            "@ override String toString ( )",
+            "@ override bool operator == ( Object other )",
+            "@ override int compareTo ( Money other )",
+            "@ override int get hashCode",
+            "final String currencyCode",
+            "final int amountMinor"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "MoneyOverflowError": {
+        "origin": "package:axioma_contracts/src/values/money.dart",
+        "signature": {
+          "header": "/// Mathematical result outside the signed int64 range.",
+          "members": [
+            "/// Preserves the exact result for diagnostics.",
+            "final BigInt value"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Not": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Boolean negation that preserves missing/invalid operands.",
+          "members": [
+            "/// Negates a boolean child.",
+            "@ override Iterable < String > get paths",
+            "@ override Map < String , Object ? > toJson ( )",
+            "@ override Object ? eval ( AttrBag bag )",
+            "final AxfExpr child"
+          ]
+        },
+        "imports": []
+      },
+      "NotFoundFailure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Requested entity is absent.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final String entityId",
+            "final String entityType"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Obligation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// A mandatory PEP action. Equality deduplicates by kind.",
+          "members": [
+            "/// Decodes the closed v1 obligation vocabulary.",
+            "/// Stable obligation discriminator.",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "const Obligation ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ObservabilitySink": {
+        "origin": "package:axioma_contracts/src/obs/observability_sink.dart",
+        "signature": {
+          "header": "/// Adapter boundary for disposable telemetry (never the audit journal). /// /// Implementations extend this base; optional operations have safe defaults.",
+          "members": [
+            "/// Base constructor for sink adapters.",
+            "/// Discards disposable events if supported by the adapter.",
+            "/// Records an already sanitized event.",
+            "/// Returns disposable buffered events if supported by the adapter."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/obs/telemetry_context.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Ok": {
+        "origin": "package:axioma_contracts/src/result/result.dart",
+        "signature": {
+          "header": "/// Successful branch of the business outcome.",
+          "members": [
+            "/// Stores the successful value.",
+            "final T value"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure.dart' ;"
+        ]
+      },
+      "Pagination": {
+        "origin": "package:axioma_contracts/src/data/pagination.dart",
+        "signature": {
+          "header": "/// Bounded list request shared by every repository contract.",
+          "members": [
+            "/// Creates an offset page in a deterministic ordering with an id tie-breaker.",
+            "final int limit",
+            "final int offset"
+          ]
+        },
+        "imports": []
+      },
+      "Pdp": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": {
+          "header": "/// Synchronous deny-by-default policy engine over committed state.",
+          "members": [
+            " int lookups",
+            "/// Authoritative profiles currently loaded into this engine.",
+            "/// Current policy definitions in the committed configuration.",
+            "/// Current role definitions in the committed configuration.",
+            "/// Explicit ability keys and their conjunctive source conditions.",
+            "/// Finds present and future assignees of the given role.",
+            "/// Invalidates organization-wide policy snapshots.",
+            "/// Maximum observed logical clock; wall-clock rollback cannot revive rights.",
+            "/// Publishes an edge and bumps both ends and live descendants.",
+            "/// Publishes one committed storage snapshot without flushing unaffected /// users.",
+            "/// Publishes resolved organization settings and bumps their stamp.",
+            "/// Replaces a policy and invalidates both previous and new scopes.",
+            "/// Replaces a resource grant and invalidates old and new recipients.",
+            "/// Replaces a role and invalidates its holders and their delegates.",
+            "/// Replaces a trusted profile and assignments, invalidating dependants.",
+            "/// Replaces catalog metadata and invalidates affected organizations.",
+            "/// Resolves or recompiles a snapshot by both versions and time boundary.",
+            "/// Revokes a source and invalidates its recipient and delegates.",
+            "/// Synchronous deny-by-default policy engine over committed state.",
+            "@ override AuthzExplanation explain ( DecisionRef ref )",
+            "@ override Decision can ( Subject subject , AbilityKey action , ResourceRef resource , AuthzContext context , )",
+            "@ override List < Decision > canBatch ( Subject subject , List < ( AbilityKey , ResourceRef ) > pairs , AuthzContext context , )",
+            "@ override QueryAuthorization authorizeQuery ( Subject subject , List < ( AbilityKey , ResourceRef ) > targets , AuthzContext context , )",
+            "@ override Set < AbilityKey > effectiveAbilities ( Subject subject , AuthzContext context )",
+            "@ override bool isQueryCurrent ( QueryPermit permit )",
+            "final  compilations = < SubjectKey , int > { }",
+            "final DecisionRef Function() newRef",
+            "final TraceStore? traceStore",
+            "final int Function() clock"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "PeriodClosedFailure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Business period no longer accepts changes.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final String period"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PermissionFailure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Authorization denied the operation.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final String? action",
+            "final String? resource"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PluginIncompatible": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Plugin host contract is incompatible.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final String pluginKey",
+            "final String? requiredHost"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Policy": {
+        "origin": "package:axioma_authz/src/policy/model.dart",
+        "signature": {
+          "header": "/// Validated allow-if condition or obligation; negative policies do not exist.",
+          "members": [
+            "/// Validated allow-if condition or obligation; negative policies do not /// exist.",
+            "/// Whether this policy binds to the current ability/source pair.",
+            "final AxfExpr condition",
+            "final String id",
+            "final String targetKey",
+            "final String targetKind",
+            "final String? obligation",
+            "final String? orgId",
+            "final int priority",
+            "final int version"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PredicateOutcome": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Total boolean result plus diagnostics.",
+          "members": [
+            "/// Freezes evaluator diagnostics. // Value-object positional field order mirrors the evaluator result. // ignore: avoid_positional_boolean_parameters",
+            "final List<String> warnings",
+            "final bool value"
+          ]
+        },
+        "imports": []
+      },
+      "Quantity": {
+        "origin": "package:axioma_contracts/src/values/quantity.dart",
+        "signature": {
+          "header": "/// Signed quantity in billionths of the indicated unit.",
+          "members": [
+            "/// Adds quantities with the same unit, preserving int64 precision.",
+            "/// Constructs a quantity; unit dictionaries belong to the data layer.",
+            "/// Subtracts quantities with the same unit, preserving int64 precision.",
+            "@ override bool operator == ( Object other )",
+            "@ override int compareTo ( Quantity other )",
+            "@ override int get hashCode",
+            "final String unitCode",
+            "final int valueNano"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/values/money.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryAuthorization": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Explicit query denial or a bound, SQL-free authorization result.",
+          "members": [
+            "const QueryAuthorization ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryAuthz": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Optional aggregate authorization implemented by the same policy engine.",
+          "members": [
+            "/// Partially evaluates runtime conditions and preserves exact row predicates.",
+            "/// Rejects a permit after policy changes or a validity boundary expires."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryDenied": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Authorization failed before any aggregate fact access.",
+          "members": [
+            "/// Preserves the policy decision and its diagnostic evidence.",
+            "final Decision decision"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryPermit": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Short-lived, issuer-validated query permit; never accepted in request JSON.",
+          "members": [
+            "/// Freezes all inputs and scopes. Only the issuer can establish freshness.",
+            "final AuthzContext context",
+            "final Decision decision",
+            "final List<QueryScope> scopes",
+            "final Subject subject"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryScope": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// One required ability and its exact residual AXF predicate.",
+          "members": [
+            "/// Copies the closed AST; its decoder is owned by axioma_utils.",
+            "final AbilityKey action",
+            "final Map<String, Object?> predicate",
+            "final ResourceRef resource",
+            "final bool orgWide"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ReasonRequiredObligation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// A nonempty reason must accompany execution.",
+          "members": [
+            "/// Creates the reason requirement.",
+            "@ override String get kind"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RecordedExplanation": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Explanation rendered from recorded evidence, never an LLM inference.",
+          "members": [
+            "/// Binds recorded evidence to its readable rendering.",
+            "final DecisionTrace trace",
+            "final String text"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ResourceGrant": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": {
+          "header": "/// An ability granted on one resource, optionally time bounded.",
+          "members": [
+            "/// An ability granted on one resource, optionally time bounded.",
+            "final String action",
+            "final String id",
+            "final String resourceId",
+            "final SubjectKey subject",
+            "final int? expiresAt"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "ResourceRef": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Immutable authorization target; null org denotes a global resource.",
+          "members": [
+            "/// Constructs a resource or type-level target (null id).",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "final Map<String, Object?> attrs",
+            "final String type",
+            "final String? id",
+            "final String? orgId"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Result": {
+        "origin": "package:axioma_contracts/src/result/result.dart",
+        "signature": {
+          "header": "/// §7.3: typed-исход бизнес-операции. Публичные методы application-слоя /// возвращают `Future<Result<T>>`.",
+          "members": [
+            "/// Base constructor for the sealed outcome.",
+            "/// Continues only successful operations.",
+            "/// Creates a successful business outcome.",
+            "/// Creates an expected business failure.",
+            "/// Explicit failure spelling used by event registry validation.",
+            "/// Failure diagnostic, or null after success.",
+            "/// For outer boundaries only (main, tests, scripts).",
+            "/// Handles both outcomes exhaustively.",
+            "/// Success value, or null after failure.",
+            "/// Transforms the success value, preserving any failure.",
+            "/// Whether this operation returned a business failure.",
+            "/// Whether this operation succeeded."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure.dart' ;"
+        ]
+      },
+      "Role": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": {
+          "header": "/// Immutable role composition; conditions are ANDed per ability.",
+          "members": [
+            "/// Immutable role composition; conditions are ANDed per ability.",
+            "final Map<String, List<AxfExpr>> abilities",
+            "final Set<String> declaredAttributes",
+            "final String id",
+            "final String? orgId",
+            "final int version"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "RoleRepository": {
+        "origin": "package:axioma_authz/src/roles/role_repository.dart",
+        "signature": {
+          "header": "/// Trusted control-plane repository; callers authorize management commands at /// PEP. /// Each mutation commits its affected version stamps atomically.",
+          "members": [
+            "/// Archives a custom role and invalidates its current and future holders.",
+            "/// Assigns a role, checking same-user SoD across future co-active /// assignments.",
+            "/// Binds storage, clocks and trusted subject/profile loaders.",
+            "/// Creates an expiring delegation; issued rows are immutable except /// revocation.",
+            "/// Ends an assignment without deleting its history.",
+            "/// Grants one registered ability on one resource, with optional expiry.",
+            "/// Invalidates authoritative profile changes and live downstream delegations.",
+            "/// Loads one coherent read transaction, then publishes after COMMIT only.",
+            "/// Mutates a custom role and its current ability links atomically.",
+            "/// Retires a resource grant without erasing its attribution.",
+            "/// Revokes an edge permanently; reissuing requires a fresh identity.",
+            "/// Runs declared org-setting changes with their org stamp in one transaction.",
+            "/// Saves a validated SoD pair and invalidates organization policy state.",
+            "/// Validates and saves one org policy, invalidating the org stamp.",
+            "final AuthzStorage storage",
+            "final Future<Map<String, Object?>> Function() loadOrgAttributes",
+            "final Future<Subject> Function(String id) loadSubject",
+            "final Pdp pdp",
+            "final Set<String> declaredAttributes",
+            "final UlidGenerator ids",
+            "final int Function() clock"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_authz/src/pdp/pdp.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "RoundingMode": {
+        "origin": "package:axioma_contracts/src/values/rounding_mode.dart",
+        "signature": {
+          "header": "/// Mechanical rounding; callers must explicitly choose the domain policy.",
+          "members": [
+            "/// Away from zero.",
+            "/// Nearest, with ties away from zero.",
+            "/// Nearest, with ties to the even integer.",
+            "/// Toward negative infinity.",
+            "/// Toward positive infinity.",
+            "/// Toward zero."
+          ]
+        },
+        "imports": []
+      },
+      "RouterRegistry": {
+        "origin": "package:axioma_contracts/src/context/facets.dart",
+        "signature": {
+          "header": "/// Zero-Flutter navigation contribution port. // A port object keeps future compatible methods on one evolvable boundary. // ignore: one_member_abstracts",
+          "members": [
+            "/// Creates a router registry implementation.",
+            "/// Registers an opaque typed route contribution owned by the router layer."
+          ]
+        },
+        "imports": []
+      },
+      "ScheduledTask": {
+        "origin": "package:axioma_contracts/src/context/scheduler.dart",
+        "signature": {
+          "header": "/// A periodic or one-shot task; exactly one schedule form must be present.",
+          "members": [
+            "/// Creates a task definition.",
+            "final DateTime? at",
+            "final Duration? every",
+            "final Future<void> Function(TaskContext context) run",
+            "final OrgId? orgId",
+            "final String key"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/values/org_id.dart' ;"
+        ]
+      },
+      "Scheduler": {
+        "origin": "package:axioma_contracts/src/context/scheduler.dart",
+        "signature": {
+          "header": "/// Scheduling facet exposed by the root application context.",
+          "members": [
+            "/// Cancels a task if it exists.",
+            "/// Creates a scheduler implementation.",
+            "/// Registers one unique task key.",
+            "/// Starts execution after the kernel reaches ready.",
+            "/// Stops execution during kernel shutdown."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/values/org_id.dart' ;"
+        ]
+      },
+      "Session": {
+        "origin": "package:axioma_contracts/src/context/session.dart",
+        "signature": {
+          "header": "/// Authenticated subject and locale active for one context scope.",
+          "members": [
+            "/// Creates a session implementation.",
+            "/// Locale and regulatory jurisdiction.",
+            "/// Provenance forwarded into command envelopes.",
+            "/// Tenant selected for the session.",
+            "/// Whether the entry point authenticated this subject."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/context/locale_context.dart' ;",
+          "import 'package:axioma_contracts/src/events/initiator.dart' ;",
+          "import 'package:axioma_contracts/src/values/org_id.dart' ;"
+        ]
+      },
+      "ShellCapabilities": {
+        "origin": "package:axioma_contracts/src/context/shell.dart",
+        "signature": {
+          "header": "/// Deployment capabilities and organization entitlements, independent of /// network.",
+          "members": [
+            "/// Closed structural names plus explicit entitlement keys.",
+            "/// Products supply the structural axis and organization entitlement set.",
+            "final Set<String> entitlements",
+            "final String licenseKind",
+            "final bool instanceAdmin",
+            "final bool multiOrg",
+            "final bool offlineNative",
+            "final bool remoteSync"
+          ]
+        },
+        "imports": []
+      },
+      "ShellRuntimeState": {
+        "origin": "package:axioma_contracts/src/context/shell.dart",
+        "signature": {
+          "header": "/// Frequently changing connectivity and content state, separate from /// capabilities.",
+          "members": [
+            "/// Creates a validated runtime snapshot.",
+            "final Duration contentStaleness",
+            "final bool connected",
+            "final int syncBacklog"
+          ]
+        },
+        "imports": []
+      },
+      "Snapshot": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": {
+          "header": "/// Compiled sources and direct delegants at a pair of version stamps.",
+          "members": [
+            "/// Compiled sources and direct delegants at a pair of version stamps.",
+            "final List<Delegation> delegations",
+            "final Map<String, List<CompiledSource>> sources",
+            "final Map<SubjectKey, Snapshot> parents",
+            "final Subject subject",
+            "final int orgVersion",
+            "final int subjectVersion",
+            "final int until"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "SourceEntry": {
+        "origin": "package:axioma_authz/src/policy/model.dart",
+        "signature": {
+          "header": "/// One role, grant or delegated source with all its own conditions.",
+          "members": [
+            "/// One role, grant or delegated source with all its own conditions.",
+            "final List<AxfExpr> conditions",
+            "final String id",
+            "final String kind",
+            "final String roleId",
+            "final int version"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "Subject": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// Immutable authenticated principal within exactly one organization.",
+          "members": [
+            "/// Copies principal attributes and role identifiers.",
+            "@ override bool operator == ( Object other )",
+            "@ override int get hashCode",
+            "final List<String> roleIds",
+            "final Map<String, Object?> attrs",
+            "final String id",
+            "final String orgId"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "SubjectKey": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": "/// Organization and user identity used for cache and version keys.",
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "Subscription": {
+        "origin": "package:axioma_contracts/src/context/event_bus.dart",
+        "signature": {
+          "header": "/// Revocable subscription; cancel is idempotent. // ignore: one_member_abstracts",
+          "members": [
+            "/// Prevents future deliveries, including queued fan-out after unload."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/event_envelope.dart' ;"
+        ]
+      },
+      "SyncInboundItem": {
+        "origin": "package:axioma_contracts/src/sync/sync.dart",
+        "signature": {
+          "header": "/// Portable H9 item; retries never replace its identity or business snapshot.",
+          "members": [
+            "/// Complete stable wire representation; queue scheduling is not wire data.",
+            "/// Strict H9 decode; unknown members and wrong primitive types are rejected.",
+            "/// Validates and freezes data before it crosses an asynchronous boundary.",
+            "final DateTime createdAt",
+            "final DateTime entityUpdatedAt",
+            "final Map<String, Object?> payload",
+            "final String aggregateId",
+            "final String correlationId",
+            "final String id",
+            "final String idempotencyKey",
+            "final String itemType",
+            "final String orgId",
+            "final String originDeviceId",
+            "final String originNodeId",
+            "final String originSessionId",
+            "final String? causationId",
+            "final bool tombstone",
+            "final int logicalVersion",
+            "final int schemaVersion"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/src/context/axioma_context.dart' ;",
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "SyncableEntity": {
+        "origin": "package:axioma_contracts/src/sync/sync.dart",
+        "signature": {
+          "header": "/// Owner implements domain application through the current transaction. /// The trusted host supplies the context; wire data cannot select a principal.",
+          "members": [
+            "/// Applies within the same transaction as the receiver inbox insertion.",
+            "/// Declared mutable or immutable semantics.",
+            "/// Latest supported payload version.",
+            "/// Reads the actual domain head, including local writes not yet replicated.",
+            "/// Serializes a local domain snapshot before commit.",
+            "/// Stable namespaced type."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/src/context/axioma_context.dart' ;",
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "TableSpec": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": {
+          "header": "/// Maps a tenant table to its resource type for scope generation.",
+          "members": [
+            "/// Maps a tenant table to its resource type for scope generation.",
+            "final String name",
+            "final String type"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "TaskContext": {
+        "origin": "package:axioma_contracts/src/context/scheduler.dart",
+        "signature": {
+          "header": "/// Context supplied to one scheduled invocation.",
+          "members": [
+            "/// Creates a correlated scheduled invocation.",
+            "final CorrelationId correlationId",
+            "final DateTime tickAt",
+            "final OrgId? orgId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/events/correlation.dart' ;",
+          "import 'package:axioma_contracts/src/values/org_id.dart' ;"
+        ]
+      },
+      "TelemetryContext": {
+        "origin": "package:axioma_contracts/src/obs/telemetry_context.dart",
+        "signature": {
+          "header": "/// Request correlation inherited by logs, metrics and spans.",
+          "members": [
+            "/// OTLP's lowercase 32-hex representation of the same 128 bits.",
+            "/// Requires a validated 128-bit identifier; raw strings parse at the /// boundary.",
+            "final Ulid correlationId",
+            "final Ulid? causationId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/values/ulid.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "TelemetryEvent": {
+        "origin": "package:axioma_contracts/src/obs/observability_sink.dart",
+        "signature": {
+          "header": "/// Structured, sanitized telemetry passed to the product's chosen sink.",
+          "members": [
+            "/// Takes an immutable copy of the fields.",
+            "final DateTime occurredAt",
+            "final Map<String, Object> fields",
+            "final String code",
+            "final TelemetryContext context",
+            "final TelemetryLevel level",
+            "final TelemetrySignal signal"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/obs/telemetry_context.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "TelemetryLevel": {
+        "origin": "package:axioma_contracts/src/obs/observability_sink.dart",
+        "signature": {
+          "header": "/// Priority used by the disposable store's retention policy.",
+          "members": [
+            "/// Diagnostic entry.",
+            "/// Failed operation.",
+            "/// Normal operation."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/obs/telemetry_context.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "TelemetrySignal": {
+        "origin": "package:axioma_contracts/src/obs/observability_sink.dart",
+        "signature": {
+          "header": "/// Disposable signal category; durable business audit is a separate port.",
+          "members": [
+            "/// Completed operation duration.",
+            "/// Integer counter or measurement.",
+            "/// Structured operational log."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/obs/telemetry_context.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "Ternary": {
+        "origin": "package:axioma_utils/src/expr/axf.dart",
+        "signature": {
+          "header": "/// Conditional expression; an invalid condition evaluates neither branch.",
+          "members": [
+            "/// Creates a conditional expression.",
+            "@ override Iterable < String > get paths",
+            "@ override Map < String , Object ? > toJson ( )",
+            "@ override Object ? eval ( AttrBag bag )",
+            "final AxfExpr condition",
+            "final AxfExpr no",
+            "final AxfExpr yes"
+          ]
+        },
+        "imports": []
+      },
+      "TraceLine": {
+        "origin": "package:axioma_contracts/src/context/authz.dart",
+        "signature": {
+          "header": "/// One versioned fact or predicate outcome in a decision.",
+          "members": [
+            "/// Closed representation used by the canonical hash.",
+            "/// Creates a trace line.",
+            "final String kind",
+            "final String refId",
+            "final String step",
+            "final bool? outcome",
+            "final int priority",
+            "final int recordVersion"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "TraceStore": {
+        "origin": "package:axioma_authz/src/pdp/decision.dart",
+        "signature": {
+          "header": "/// Audit-backed trace lookup. Hosts hydrate recorded write traces before use. // A host-owned persistence boundary with multiple implementations. // ignore: one_member_abstracts",
+          "members": [
+            "/// Returns only a previously persisted write trace."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "UiRegistry": {
+        "origin": "package:axioma_contracts/src/context/facets.dart",
+        "signature": {
+          "header": "/// Zero-Flutter UI contribution port. // A port object keeps future compatible methods on one evolvable boundary. // ignore: one_member_abstracts",
+          "members": [
+            "/// Creates a UI registry implementation.",
+            "/// Registers an opaque typed UI contribution owned by the UI layer."
+          ]
+        },
+        "imports": []
+      },
+      "Ulid": {
+        "origin": "package:axioma_contracts/src/values/ulid.dart",
+        "signature": {
+          "header": "/// Immutable 128-bit identifier in strict uppercase Crockford Base32.",
+          "members": [
+            "/// Copies exactly 16 bytes into their canonical textual representation.",
+            "/// Parses 26 symbols; lowercase is accepted, confusable aliases are rejected.",
+            "/// Returns fresh bytes, preserving value immutability.",
+            "/// UTC instant represented by the most significant 48 bits.",
+            "@ override String toString ( )",
+            "@ override bool operator == ( Object other )",
+            "@ override int compareTo ( Ulid other )",
+            "@ override int get hashCode"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "UnitMismatchError": {
+        "origin": "package:axioma_contracts/src/values/quantity.dart",
+        "signature": {
+          "header": "/// Programming error: arithmetic or ordering across units of measure.",
+          "members": [
+            "/// Describes the failed operation and unit codes.",
+            "final String left",
+            "final String op",
+            "final String right"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/values/money.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ValidationFailure": {
+        "origin": "package:axioma_contracts/src/result/failure.dart",
+        "signature": {
+          "header": "/// Input rejected by validation.",
+          "members": [
+            "/// Creates this business failure with its structured diagnostic.",
+            "final List<FieldViolation> violations"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/src/result/failure_codes.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "attributes": {
+        "origin": "package:axioma_authz/src/policy/attr_dictionary.dart",
+        "signature": "/// Closed policy attribute vocabulary (06 §4.2).",
+        "imports": []
+      },
+      "builtinRolePolicies": {
+        "origin": "package:axioma_authz/src/roles/builtin_roles.dart",
+        "signature": "/// Obligations shipped with the builtin role templates.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_authz/src/pdp/pdp.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' show UlidGenerator ;"
+        ]
+      },
+      "builtinRoleSeeds": {
+        "origin": "package:axioma_authz/src/roles/builtin_roles.dart",
+        "signature": "/// Materializes templates as global read-only roles and tenant ability links. /// Include globals once per installation. Other orgs only need their links.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_authz/src/pdp/pdp.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' show UlidGenerator ;"
+        ]
+      },
+      "builtinRoleTemplates": {
+        "origin": "package:axioma_authz/src/roles/builtin_roles.dart",
+        "signature": "/// SDK role templates expanded over the active ability catalog, without /// wildcards.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_authz/src/pdp/pdp.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' show UlidGenerator ;"
+        ]
+      },
+      "checkedToInt": {
+        "origin": "package:axioma_contracts/src/values/money.dart",
+        "signature": "/// Converts an exact integer to int64, rejecting overflow.",
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "commands": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Ability suffix to PostgreSQL command mapping.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "compileRls": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Compiles org-wide conservative source scopes from the same bound PDP /// sources.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "compileSources": {
+        "origin": "package:axioma_authz/src/policy/model.dart",
+        "signature": "/// Binds sorted policies to sorted sources using one canonical path.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "exactSql": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Returns exact SQL for supported expressions; null requires widening.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "identifier": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Quotes a validated SQL identifier.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "keyOf": {
+        "origin": "package:axioma_authz/src/pdp/pdp.dart",
+        "signature": "/// Extracts the tenant-qualified identity of a subject.",
+        "imports": [
+          "import 'package:axioma_authz/src/pdp/decision.dart' ;",
+          "import 'package:axioma_authz/src/policy/attr_dictionary.dart' ;",
+          "import 'package:axioma_authz/src/policy/model.dart' ;"
+        ]
+      },
+      "literal": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Escapes a text literal emitted by the policy compiler.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "policyAttributes": {
+        "origin": "package:axioma_authz/src/policy/attr_dictionary.dart",
+        "signature": "/// Extends the closed vocabulary with host-declared profile/extension fields.",
+        "imports": []
+      },
+      "tables": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Default tenant resource tables covered by the deployment manifest.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      },
+      "widen": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Conservatively replaces unsupported subexpressions with TRUE.",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+        ]
+      }
+    }
+  }
+}

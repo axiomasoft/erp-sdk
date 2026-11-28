@@ -1,0 +1,597 @@
+{
+  "type": "object",
+  "properties": {
+    "manifestVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "plugin_key": {
+      "type": "string",
+      "pattern": "^plg_[a-z][a-z0-9_]*$"
+    },
+    "name": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1
+    },
+    "host": {
+      "type": "object",
+      "properties": {
+        "aifina": {
+          "type": "string",
+          "minLength": 1
+        },
+        "airesto": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "aifina",
+          "airesto"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "standalone",
+          "localServer",
+          "cloud"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "writes_via_commands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "events": {
+          "type": "object",
+          "properties": {
+            "subscribe": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "emit": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "network": {
+          "type": "object",
+          "properties": {
+            "allowedDomains": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "tables_prefix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "migrations": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ext_fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "field_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ref_entity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "indexed": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "entity",
+              "field_key",
+              "value_type"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "contributes": {
+      "type": "object",
+      "properties": {
+        "screens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "axf": {
+                "type": "string",
+                "minLength": 1
+              },
+              "entity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "requiresCapability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetClass": {
+                "enum": [
+                  "screen"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "axf",
+              "entity"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "menu": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "parent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "screen": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "permission": {
+                "type": "string",
+                "minLength": 1
+              },
+              "requiresCapability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetClass": {
+                "enum": [
+                  "nav"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "parent",
+              "screen",
+              "permission"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "axf": {
+                "type": "string",
+                "minLength": 1
+              },
+              "visibleIf": {
+                "type": "string",
+                "minLength": 1
+              },
+              "requiresCapability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetClass": {
+                "enum": [
+                  "tab",
+                  "section",
+                  "field"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "target",
+              "kind",
+              "axf"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "field_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ref_entity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "indexed": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "entity",
+              "field_key",
+              "value_type"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "dashboardWidgets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "size": {
+                "type": "object",
+                "properties": {
+                  "colSpan": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "rowSpan": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "dataSource": {
+                "type": "string",
+                "minLength": 1
+              },
+              "refresh": {
+                "type": "string",
+                "minLength": 1
+              },
+              "axf": {
+                "type": "string",
+                "minLength": 1
+              },
+              "widgetType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "requiresCapability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetClass": {
+                "enum": [
+                  "dashboard-grid"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "dataSource"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "report_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "paramsAxf": {
+                "type": "string",
+                "minLength": 1
+              },
+              "exportFormats": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "requiresCapability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetClass": {
+                "enum": [
+                  "report"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "report_key",
+              "paramsAxf"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "permission": {
+                "type": "string",
+                "minLength": 1
+              },
+              "params": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mcpTool": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "tier"
+                ],
+                "additionalProperties": false
+              },
+              "requiresCapability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "targetClass": {
+                "enum": [
+                  "command",
+                  "command-palette"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "permission",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "l10n": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supported": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "default",
+        "supported",
+        "dir"
+      ],
+      "additionalProperties": false
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "manifestVersion",
+    "plugin_key",
+    "name",
+    "version",
+    "publisher",
+    "host",
+    "targets",
+    "profiles"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:axioma:module-manifest:1",
+  "title": "Axioma module manifest v1",
+  "description": "Structural schema. ModuleManifestParser additionally checks SemVer, namespace ownership, duplicate IDs and cross-field constraints."
+}

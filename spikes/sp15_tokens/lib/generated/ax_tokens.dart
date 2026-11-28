@@ -1,0 +1,197 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND.
+import 'package:flutter/material.dart';
+
+enum AxMode { light, dark }
+
+enum AxDensity { comfortable, compact, dense, touch }
+
+class AxTokens extends ThemeExtension<AxTokens> {
+  const AxTokens({
+    required this.mode,
+    required this.density,
+    required this.rowHeight,
+    required this.surface,
+    required this.surfaceRaised,
+    required this.surfaceSunken,
+    required this.onSurface,
+    required this.onSurfaceMuted,
+    required this.primary,
+    required this.onPrimary,
+    required this.danger,
+    required this.onDanger,
+    required this.finIncome,
+    required this.finExpense,
+    required this.finNegativeAlert,
+    required this.finStorno,
+    required this.finDraftAi,
+    required this.tableSurface,
+    required this.tableText,
+  });
+  final AxMode mode;
+  final AxDensity density;
+  final double rowHeight;
+  final Color surface;
+  final Color surfaceRaised;
+  final Color surfaceSunken;
+  final Color onSurface;
+  final Color onSurfaceMuted;
+  final Color primary;
+  final Color onPrimary;
+  final Color danger;
+  final Color onDanger;
+  final Color finIncome;
+  final Color finExpense;
+  final Color finNegativeAlert;
+  final Color finStorno;
+  final Color finDraftAi;
+  final Color tableSurface;
+  final Color tableText;
+  static AxTokens resolve(AxMode mode, AxDensity density) {
+    return AxTokens(
+      mode: mode,
+      density: density,
+      rowHeight: switch (density) {
+        AxDensity.comfortable => 40.0,
+        AxDensity.compact => 32.0,
+        AxDensity.dense => 28.0,
+        AxDensity.touch => 48.0,
+      },
+      surface: switch (mode) {
+        AxMode.light => const Color(0xFFFFFFFF),
+        AxMode.dark => const Color(0xFF0F172A),
+      },
+      surfaceRaised: switch (mode) {
+        AxMode.light => const Color(0xFFF8FAFC),
+        AxMode.dark => const Color(0xFF334155),
+      },
+      surfaceSunken: switch (mode) {
+        AxMode.light => const Color(0xFFF1F5F9),
+        AxMode.dark => const Color(0xFF020617),
+      },
+      onSurface: switch (mode) {
+        AxMode.light => const Color(0xFF0F172A),
+        AxMode.dark => const Color(0xFFFFFFFF),
+      },
+      onSurfaceMuted: switch (mode) {
+        AxMode.light => const Color(0xFF475569),
+        AxMode.dark => const Color(0xFFCBD5E1),
+      },
+      primary: switch (mode) {
+        AxMode.light => const Color(0xFF2563EB),
+        AxMode.dark => const Color(0xFF60A5FA),
+      },
+      onPrimary: switch (mode) {
+        AxMode.light => const Color(0xFFFFFFFF),
+        AxMode.dark => const Color(0xFF020617),
+      },
+      danger: switch (mode) {
+        AxMode.light => const Color(0xFFB91C1C),
+        AxMode.dark => const Color(0xFFF87171),
+      },
+      onDanger: switch (mode) {
+        AxMode.light => const Color(0xFFFFFFFF),
+        AxMode.dark => const Color(0xFF020617),
+      },
+      finIncome: switch (mode) {
+        AxMode.light => const Color(0xFF15803D),
+        AxMode.dark => const Color(0xFF4ADE80),
+      },
+      finExpense: switch (mode) {
+        AxMode.light => const Color(0xFF334155),
+        AxMode.dark => const Color(0xFF94A3B8),
+      },
+      finNegativeAlert: switch (mode) {
+        AxMode.light => const Color(0xFFDC2626),
+        AxMode.dark => const Color(0xFFF87171),
+      },
+      finStorno: switch (mode) {
+        AxMode.light => const Color(0xFFB91C1C),
+        AxMode.dark => const Color(0xFFF87171),
+      },
+      finDraftAi: switch (mode) {
+        AxMode.light => const Color(0xFF7C3AED),
+        AxMode.dark => const Color(0xFFA78BFA),
+      },
+      tableSurface: switch (mode) {
+        AxMode.light => const Color(0xFFFFFFFF),
+        AxMode.dark => const Color(0xFF0F172A),
+      },
+      tableText: switch (mode) {
+        AxMode.light => const Color(0xFF0F172A),
+        AxMode.dark => const Color(0xFFFFFFFF),
+      },
+    );
+  }
+
+  @override
+  AxTokens copyWith({
+    AxMode? mode,
+    AxDensity? density,
+    double? rowHeight,
+    Color? surface,
+    Color? surfaceRaised,
+    Color? surfaceSunken,
+    Color? onSurface,
+    Color? onSurfaceMuted,
+    Color? primary,
+    Color? onPrimary,
+    Color? danger,
+    Color? onDanger,
+    Color? finIncome,
+    Color? finExpense,
+    Color? finNegativeAlert,
+    Color? finStorno,
+    Color? finDraftAi,
+    Color? tableSurface,
+    Color? tableText,
+  }) => AxTokens(
+    mode: mode ?? this.mode,
+    density: density ?? this.density,
+    rowHeight: rowHeight ?? this.rowHeight,
+    surface: surface ?? this.surface,
+    surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+    surfaceSunken: surfaceSunken ?? this.surfaceSunken,
+    onSurface: onSurface ?? this.onSurface,
+    onSurfaceMuted: onSurfaceMuted ?? this.onSurfaceMuted,
+    primary: primary ?? this.primary,
+    onPrimary: onPrimary ?? this.onPrimary,
+    danger: danger ?? this.danger,
+    onDanger: onDanger ?? this.onDanger,
+    finIncome: finIncome ?? this.finIncome,
+    finExpense: finExpense ?? this.finExpense,
+    finNegativeAlert: finNegativeAlert ?? this.finNegativeAlert,
+    finStorno: finStorno ?? this.finStorno,
+    finDraftAi: finDraftAi ?? this.finDraftAi,
+    tableSurface: tableSurface ?? this.tableSurface,
+    tableText: tableText ?? this.tableText,
+  );
+  @override
+  AxTokens lerp(covariant ThemeExtension<AxTokens>? other, double t) {
+    if (other is! AxTokens) return this;
+    return AxTokens(
+      mode: t < 0.5 ? mode : other.mode,
+      density: t < 0.5 ? density : other.density,
+      rowHeight: rowHeight + (other.rowHeight - rowHeight) * t,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceRaised: Color.lerp(surfaceRaised, other.surfaceRaised, t)!,
+      surfaceSunken: Color.lerp(surfaceSunken, other.surfaceSunken, t)!,
+      onSurface: Color.lerp(onSurface, other.onSurface, t)!,
+      onSurfaceMuted: Color.lerp(onSurfaceMuted, other.onSurfaceMuted, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      onDanger: Color.lerp(onDanger, other.onDanger, t)!,
+      finIncome: Color.lerp(finIncome, other.finIncome, t)!,
+      finExpense: Color.lerp(finExpense, other.finExpense, t)!,
+      finNegativeAlert: Color.lerp(
+        finNegativeAlert,
+        other.finNegativeAlert,
+        t,
+      )!,
+      finStorno: Color.lerp(finStorno, other.finStorno, t)!,
+      finDraftAi: Color.lerp(finDraftAi, other.finDraftAi, t)!,
+      tableSurface: Color.lerp(tableSurface, other.tableSurface, t)!,
+      tableText: Color.lerp(tableText, other.tableText, t)!,
+    );
+  }
+}

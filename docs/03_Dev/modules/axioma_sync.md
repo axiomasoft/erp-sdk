@@ -33,16 +33,10 @@ eventBus.on<PaymentProcessedEvent>().listen((event) {
 
 ## B. Идемпотентность
 
-```dart
-class SyncItem {
-  final String idempotencyKey;   // uuid, фиксируется при enqueue
-  final String entityType;       // 'payment', 'order', 'stock_movement'
-  final Map<String, dynamic> payload;
-  final int attempt;
-}
-```
-
-`idempotencyKey` — защита от дублей: повторная отправка после обрыва сети не создаёт вторую проводку на принимающей стороне. Приёмник ([[AiFina]]) хранит окно обработанных ключей и отвечает идемпотентно.
+Формат `SyncItem` (поля конверта), гарантия идемпотентности и версионирование
+схемы — единый контракт [[Payment_Queue_Contract]]. Здесь — поведение очереди:
+`idempotencyKey` фиксируется при `enqueue` и не меняется между ретраями; элемент
+покидает очередь только после `markSynced`, ошибка → `retry` с backoff.
 
 ## C. SyncStrategy
 

@@ -1,0 +1,11 @@
+name: sp8_llm_provider
+description: GigaChat and YandexGPT adapter normalization proof.
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  http: ^1.6.0
+  uuid: ^4.5.3
+dev_dependencies:
+  test: ^1.25.0
+  very_good_analysis: ^10.3.0

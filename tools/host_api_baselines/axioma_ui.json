@@ -1,0 +1,1322 @@
+{
+  "package": "axioma_ui",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axf/action_dispatcher.dart": {
+      "UiActionDispatcher": {
+        "origin": "package:axioma_ui/axf/action_dispatcher.dart",
+        "signature": {
+          "header": "/// Actions resolve registered commands and dispatch through the existing PDP /// middleware. Session provenance is read at the click boundary, never cached.",
+          "members": [
+            "/// Builds authenticated provenance at click time and invokes the command bus.",
+            "/// Creates a ui action dispatcher from host inputs.",
+            "final AxiomaContext context",
+            "final CommandEnvelopeFactory envelopes",
+            "final CommandRegistry registry"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;"
+        ]
+      }
+    },
+    "axf/blocks.dart": {
+      "AxfAsyncData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Explicit async progress rather than an unbounded spinner.",
+          "members": [
+            "/// Freezes the host operation history alongside its localized ETA.",
+            "final List<String> history",
+            "final String eta",
+            "final String status"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfBlock": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Declarative binding reference; only the host resolves authoritative values.",
+          "members": [
+            "/// Detaches and freezes metadata from the module declaration.",
+            "final AxfBlockKind kind",
+            "final Map<String, Object?> binding",
+            "final String id"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfBlockData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Host-resolved, already localized and access-filtered presentation values.",
+          "members": [
+            "const AxfBlockData ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfBlockKind": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Finite semantic blocks; authored markup and vendor widgets are absent.",
+          "members": [
+            "/// A business message and next step.",
+            "/// A certified value and its comparison binding.",
+            "/// A compact certified metric.",
+            "/// A governed chart series with an accessible label.",
+            "/// A guided decision for an empty view.",
+            "/// An authoritative anomaly and comparison.",
+            "/// Authoritative what/why/check explanation.",
+            "/// Status, localized ETA and operation history.",
+            "const AxfBlockKind ( this . nodeName )",
+            "final String nodeName"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfGuidanceData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Guided empty/error decision, with an explicitly registered next action.",
+          "members": [
+            "/// Binds business text and the next step supplied by the host.",
+            "final String action",
+            "final String message",
+            "final String nextStep",
+            "final String title"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfNarrativeData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Structured explanation assembled from authoritative traces by the host.",
+          "members": [
+            "/// Requires what, why and check sections together.",
+            "final String check",
+            "final String what",
+            "final String why"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfSeriesData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Governed chart input behind the vendor-independent catalog facade.",
+          "members": [
+            "/// Detaches the series and its host-localized accessible label.",
+            "final List<CatalogPoint> points",
+            "final String label"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfSignalData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Certified signal values; strings are formatted by the governed host catalog.",
+          "members": [
+            "/// Requires the comparison alongside the value.",
+            "final String comparison",
+            "final String label",
+            "final String value"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      }
+    },
+    "axf/compiler.dart": {
+      "AxfCompiler": {
+        "origin": "package:axioma_ui/axf/compiler.dart",
+        "signature": {
+          "header": "/// AXF v1 parser and reactive-form compiler over the shared pure evaluator.",
+          "members": [
+            "/// Creates a axf compiler from host inputs.",
+            "/// Decodes authoring YAML into a detached AXF v1 JSON document.",
+            "/// Merges metadata and compiles reactive controls using the shared evaluator."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:collection/collection.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "AxfFooter": {
+        "origin": "package:axioma_ui/axf/compiler.dart",
+        "signature": {
+          "header": "/// A table footer computed by the same pure expression evaluator.",
+          "members": [
+            "/// Binds a localized label to a validated projection expression.",
+            "final AxfUiExpression expression",
+            "final Object? label"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:collection/collection.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "CompiledAxf": {
+        "origin": "package:axioma_ui/axf/compiler.dart",
+        "signature": {
+          "header": "/// Owned reactive form tree and evaluated presentation rules.",
+          "members": [
+            "/// Action availability; unregistered command references remain disabled.",
+            "/// Computes a table footer against current reactive form values.",
+            "/// Evaluates declared rules against current form values and a row context.",
+            "/// Evaluates the current field visibility policy.",
+            "/// Refreshes host-owned capability/runtime attributes without rebuilding controls.",
+            "/// Releases the rule subscription and owned control tree.",
+            "/// Starts the owned reactive rule subscription.",
+            "/// Whether the current presentation rules make a field read-only.",
+            "final FormGroup form",
+            "final List<AxfBlock> blocks",
+            "final List<String> fallbacks",
+            "final Map<String, List<AxfFooter>> footers",
+            "final Map<String, Map<String, Map<String, Object?>>> tables",
+            "final Map<String, Map<String, Object?>> fields",
+            "final Map<String, Object?> ruleValues",
+            "final Map<String, String> actionRoles"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:collection/collection.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      }
+    },
+    "axf/view.dart": {
+      "AxfFormView": {
+        "origin": "package:axioma_ui/axf/view.dart",
+        "signature": {
+          "header": "/// Semantic form controls over host-owned state. Unknown nodes retain the /// screen.",
+          "members": [
+            "/// Renders an owned compilation with product localization and action /// handling.",
+            "@ override Widget build ( BuildContext context )",
+            "final AxfLabelResolver resolveLabel",
+            "final CompiledAxf compiled",
+            "final Future<void> Function(String action) onAction",
+            "final Map<String, AxfBlockData> blockData",
+            "final Map<String, Object?> actionLabels",
+            "final String Function(String node) unknownNodeLabel"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_ui/axf/compiler.dart' ;",
+          "import 'package:axioma_ui/catalog/adapters/chart_fl.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;"
+        ]
+      },
+      "AxfLabelResolver": {
+        "origin": "package:axioma_ui/axf/view.dart",
+        "signature": "/// Product-owned localization; AXF labels are locale maps, not Dart callbacks.",
+        "imports": [
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_ui/axf/compiler.dart' ;",
+          "import 'package:axioma_ui/catalog/adapters/chart_fl.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;"
+        ]
+      }
+    },
+    "axioma_ui.dart": {
+      "AxChartAdapter": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Vendor-independent rendering seam for a semantic chart series. // A chart facade keeps the vendor widget vocabulary private. // ignore: one_member_abstracts",
+          "members": [
+            "/// Renders the semantic input through this vendor-isolated adapter."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "AxDensity": {
+        "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
+        "signature": {
+          "header": "enum AxDensity",
+          "members": [
+            "comfortable",
+            "compact",
+            "dense",
+            "touch"
+          ]
+        },
+        "imports": [
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxExportAdapter": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Explicit CSV and injected OS-print capabilities.",
+          "members": [
+            "/// Delegates the selected page to the injected platform print operation.",
+            "/// Exports safe RFC 4180 cells with spreadsheet formula neutralization."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "AxGridAdapter": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Vendor-independent rendering seam for a governed table page. // Vendor adapters expose one rendering operation through the catalog facade. // ignore: one_member_abstracts",
+          "members": [
+            "/// Renders the semantic input through this vendor-isolated adapter."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "AxMode": {
+        "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
+        "signature": {
+          "header": "enum AxMode",
+          "members": [
+            "dark",
+            "highContrast",
+            "light"
+          ]
+        },
+        "imports": [
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxTokens": {
+        "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
+        "signature": {
+          "header": "class AxTokens extends ThemeExtension < AxTokens >",
+          "members": [
+            "@ override AxTokens copyWith ( { AxMode ? mode , AxDensity ? density , double ? rowHeight , double ? navigationWidth , double ? chartHeight , Color ? surface , Color ? surfaceRaised , Color ? surfaceSunken , Color ? onSurface , Color ? onSurfaceMuted , Color ? primary , Color ? onPrimary , Color ? danger , Color ? onDanger , Color ? finIncome , Color ? finExpense , Color ? finNegativeAlert , Color ? finStorno , Color ? finDraftAi , Color ? tableSurface , Color ? tableText , } )",
+            "@ override AxTokens lerp ( covariant ThemeExtension < AxTokens > ? other , double t )",
+            "const AxTokens ( { required this . mode , required this . density , required this . rowHeight , required this . navigationWidth , required this . chartHeight , required this . surface , required this . surfaceRaised , required this . surfaceSunken , required this . onSurface , required this . onSurfaceMuted , required this . primary , required this . onPrimary , required this . danger , required this . onDanger , required this . finIncome , required this . finExpense , required this . finNegativeAlert , required this . finStorno , required this . finDraftAi , required this . tableSurface , required this . tableText , } )",
+            "factory AxTokens . resolve ( AxMode mode , AxDensity density )",
+            "final AxDensity density",
+            "final AxMode mode",
+            "final Color danger",
+            "final Color finDraftAi",
+            "final Color finExpense",
+            "final Color finIncome",
+            "final Color finNegativeAlert",
+            "final Color finStorno",
+            "final Color onDanger",
+            "final Color onPrimary",
+            "final Color onSurface",
+            "final Color onSurfaceMuted",
+            "final Color primary",
+            "final Color surface",
+            "final Color surfaceRaised",
+            "final Color surfaceSunken",
+            "final Color tableSurface",
+            "final Color tableText",
+            "final double chartHeight",
+            "final double navigationWidth",
+            "final double rowHeight"
+          ]
+        },
+        "imports": [
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxfAsyncData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Explicit async progress rather than an unbounded spinner.",
+          "members": [
+            "/// Freezes the host operation history alongside its localized ETA.",
+            "final List<String> history",
+            "final String eta",
+            "final String status"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfBlock": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Declarative binding reference; only the host resolves authoritative values.",
+          "members": [
+            "/// Detaches and freezes metadata from the module declaration.",
+            "final AxfBlockKind kind",
+            "final Map<String, Object?> binding",
+            "final String id"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfBlockData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Host-resolved, already localized and access-filtered presentation values.",
+          "members": [
+            "const AxfBlockData ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfBlockKind": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Finite semantic blocks; authored markup and vendor widgets are absent.",
+          "members": [
+            "/// A business message and next step.",
+            "/// A certified value and its comparison binding.",
+            "/// A compact certified metric.",
+            "/// A governed chart series with an accessible label.",
+            "/// A guided decision for an empty view.",
+            "/// An authoritative anomaly and comparison.",
+            "/// Authoritative what/why/check explanation.",
+            "/// Status, localized ETA and operation history.",
+            "const AxfBlockKind ( this . nodeName )",
+            "final String nodeName"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfCompiler": {
+        "origin": "package:axioma_ui/axf/compiler.dart",
+        "signature": {
+          "header": "/// AXF v1 parser and reactive-form compiler over the shared pure evaluator.",
+          "members": [
+            "/// Creates a axf compiler from host inputs.",
+            "/// Decodes authoring YAML into a detached AXF v1 JSON document.",
+            "/// Merges metadata and compiles reactive controls using the shared evaluator."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:collection/collection.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "AxfFooter": {
+        "origin": "package:axioma_ui/axf/compiler.dart",
+        "signature": {
+          "header": "/// A table footer computed by the same pure expression evaluator.",
+          "members": [
+            "/// Binds a localized label to a validated projection expression.",
+            "final AxfUiExpression expression",
+            "final Object? label"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:collection/collection.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "AxfFormView": {
+        "origin": "package:axioma_ui/axf/view.dart",
+        "signature": {
+          "header": "/// Semantic form controls over host-owned state. Unknown nodes retain the /// screen.",
+          "members": [
+            "/// Renders an owned compilation with product localization and action /// handling.",
+            "@ override Widget build ( BuildContext context )",
+            "final AxfLabelResolver resolveLabel",
+            "final CompiledAxf compiled",
+            "final Future<void> Function(String action) onAction",
+            "final Map<String, AxfBlockData> blockData",
+            "final Map<String, Object?> actionLabels",
+            "final String Function(String node) unknownNodeLabel"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_ui/axf/compiler.dart' ;",
+          "import 'package:axioma_ui/catalog/adapters/chart_fl.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;"
+        ]
+      },
+      "AxfGuidanceData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Guided empty/error decision, with an explicitly registered next action.",
+          "members": [
+            "/// Binds business text and the next step supplied by the host.",
+            "final String action",
+            "final String message",
+            "final String nextStep",
+            "final String title"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfLabelResolver": {
+        "origin": "package:axioma_ui/axf/view.dart",
+        "signature": "/// Product-owned localization; AXF labels are locale maps, not Dart callbacks.",
+        "imports": [
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_ui/axf/compiler.dart' ;",
+          "import 'package:axioma_ui/catalog/adapters/chart_fl.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;"
+        ]
+      },
+      "AxfNarrativeData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Structured explanation assembled from authoritative traces by the host.",
+          "members": [
+            "/// Requires what, why and check sections together.",
+            "final String check",
+            "final String what",
+            "final String why"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfSeriesData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Governed chart input behind the vendor-independent catalog facade.",
+          "members": [
+            "/// Detaches the series and its host-localized accessible label.",
+            "final List<CatalogPoint> points",
+            "final String label"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxfSignalData": {
+        "origin": "package:axioma_ui/axf/blocks.dart",
+        "signature": {
+          "header": "/// Certified signal values; strings are formatted by the governed host catalog.",
+          "members": [
+            "/// Requires the comparison alongside the value.",
+            "final String comparison",
+            "final String label",
+            "final String value"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "AxiomaShell": {
+        "origin": "package:axioma_ui/shell/shell_view.dart",
+        "signature": {
+          "header": "/// One workspace for all capability profiles. Runtime signals update regions /// continuously; persona and PDP-filtered contributions are supplied by host.",
+          "members": [
+            "/// Creates a axioma shell from host inputs.",
+            "@ override Widget build ( BuildContext context , )",
+            "final ComposedLayout layout",
+            "final Map<String, String> contributionLabels",
+            "final ShellCapabilities capabilities",
+            "final ShellLabels labels",
+            "final String aiBanner",
+            "final ValueChanged<String> onNavigate",
+            "final ValueListenable<ShellRuntimeState> runtime",
+            "final VoidCallback onAskAi",
+            "final Widget workspace",
+            "final Widget? instanceAdministration",
+            "final Widget? notifications",
+            "final Widget? organizationSwitcher"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_ui/slots/composition.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/foundation.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "CatalogColumn": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// A semantic table cell, already localized and masked by the query boundary.",
+          "members": [
+            "/// Creates a catalog column from host inputs.",
+            "final String key",
+            "final String label",
+            "final bool numeric"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "CatalogPoint": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// One numeric point from an authoritative series.",
+          "members": [
+            "/// Creates a catalog point from host inputs.",
+            "final double x",
+            "final double y"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "CatalogTable": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Validated page of a governed result; vendor types cannot escape.",
+          "members": [
+            "/// Creates a catalog table from host inputs.",
+            "final List<CatalogColumn> columns",
+            "final List<Map<String, String>> rows",
+            "final int offset",
+            "final int totalRows"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "CompiledAxf": {
+        "origin": "package:axioma_ui/axf/compiler.dart",
+        "signature": {
+          "header": "/// Owned reactive form tree and evaluated presentation rules.",
+          "members": [
+            "/// Action availability; unregistered command references remain disabled.",
+            "/// Computes a table footer against current reactive form values.",
+            "/// Evaluates declared rules against current form values and a row context.",
+            "/// Evaluates the current field visibility policy.",
+            "/// Refreshes host-owned capability/runtime attributes without rebuilding controls.",
+            "/// Releases the rule subscription and owned control tree.",
+            "/// Starts the owned reactive rule subscription.",
+            "/// Whether the current presentation rules make a field read-only.",
+            "final FormGroup form",
+            "final List<AxfBlock> blocks",
+            "final List<String> fallbacks",
+            "final Map<String, List<AxfFooter>> footers",
+            "final Map<String, Map<String, Map<String, Object?>>> tables",
+            "final Map<String, Map<String, Object?>> fields",
+            "final Map<String, Object?> ruleValues",
+            "final Map<String, String> actionRoles"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_ui/axf/blocks.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:collection/collection.dart' ;",
+          "import 'package:reactive_forms/reactive_forms.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "ComposedLayout": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Stable placement references; overflow stays discoverable in the catalog.",
+          "members": [
+            "/// Creates a composed layout from host inputs.",
+            "/// Visible contribution IDs in deterministic placement order.",
+            "final List<SlotContribution> catalog",
+            "final Map<String, List<SlotContribution>> slots"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "ContributionTarget": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Closed destination vocabulary shared by the two registries.",
+          "members": [
+            "/// Screen dashboard region.",
+            "/// Screen extension-field region.",
+            "/// Screen report region.",
+            "/// Screen section region.",
+            "/// Screen tab region.",
+            "/// Semantic operation on the object.",
+            "/// Shell command palette.",
+            "/// Shell navigation region."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "CsvPrintAdapter": {
+        "origin": "package:axioma_ui/catalog/adapters/export_csv.dart",
+        "signature": {
+          "header": "/// RFC 4180 cells; spreadsheet formula markers are neutralized on export.",
+          "members": [
+            "/// Creates a csv print adapter from host inputs.",
+            "@ override Future < void > print ( CatalogTable page )",
+            "@ override String csv ( CatalogTable page )",
+            "final Future<void> Function(CatalogTable page) osPrint"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      },
+      "FlChartAdapter": {
+        "origin": "package:axioma_ui/catalog/adapters/chart_fl.dart",
+        "signature": {
+          "header": "/// OSS chart backend isolated behind the semantic catalog interface.",
+          "members": [
+            "/// Creates a fl chart adapter from host inputs.",
+            "@ override Widget build ( List < CatalogPoint > points , { required String semanticLabel } )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:fl_chart/fl_chart.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "HostUiRegistry": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Two typed registries and a deterministic, deny-by-default composer.",
+          "members": [
+            "/// Creates a registry with host-curated priorities keyed by contribution ID.",
+            "/// Filters a fresh PDP batch and deterministically applies persona and /// density budgets.",
+            "/// Publishes a unique typed slot; invalid target classes fail immediately.",
+            "/// Registers host-owned chrome before exposing the registry to modules.",
+            "/// Removes a host slot after all contributions have been cleaned up.",
+            "/// Removes one owner's contribution during idempotent module cleanup.",
+            "@ override void contribute ( Object contribution )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SemanticCatalogClient": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Thin human-drill facade over the same services registered as MCP tools.",
+          "members": [
+            "/// Creates a semantic catalog client from host inputs.",
+            "/// Invokes the same governed query callback as MCP and preserves explicit /// rejections.",
+            "/// Reads the shared certified semantic catalog.",
+            "/// Validates the request under the current authenticated actor.",
+            "final HostSemanticServices services"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "ShellLabels": {
+        "origin": "package:axioma_ui/shell/shell_view.dart",
+        "signature": {
+          "header": "/// Product localized text and host-rendered regions; no plugin render tree.",
+          "members": [
+            "/// Creates a shell labels from host inputs.",
+            "final String administration",
+            "final String askAi",
+            "final String home",
+            "final String offline",
+            "final String organization",
+            "final String stale",
+            "final String sync"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_ui/slots/composition.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/foundation.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "ShellPersona": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Visibility presets; personas never grant authorization.",
+          "members": [
+            "/// Accounting work-queue view.",
+            "/// Administration view.",
+            "/// Business-owner signal view.",
+            "/// Operational station view."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SlotContribution": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Immutable reference contributed to a published typed slot.",
+          "members": [
+            "/// Creates a slot contribution from host inputs.",
+            "final ContributionTarget target",
+            "final ResourceRef resource",
+            "final Set<ShellPersona> personas",
+            "final String ability",
+            "final String artifactId",
+            "final String id",
+            "final String slotId",
+            "final String? requiredCapability",
+            "final int depth",
+            "final int order"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SlotDefinition": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Host-owned target vocabulary and cardinality contract.",
+          "members": [
+            "/// Creates a slot definition from host inputs.",
+            "final Set<ContributionTarget> targets",
+            "final SlotRegistryKind registry",
+            "final String id",
+            "final bool single",
+            "final int capacity"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SlotRegistryKind": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Registry classes are intentionally disjoint.",
+          "members": [
+            "/// A screen-owned content surface.",
+            "/// Host chrome and navigation."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "TrinaGridAdapter": {
+        "origin": "package:axioma_ui/catalog/adapters/grid_trina.dart",
+        "signature": {
+          "header": "/// Vendor types remain entirely inside this adapter.",
+          "members": [
+            "/// Creates a trina grid adapter from host inputs.",
+            "@ override Widget build ( CatalogTable page , { required ValueChanged < int > onOpen , required ValueChanged < int > onPage , } )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:trina_grid/trina_grid.dart' ;"
+        ]
+      },
+      "UiActionDispatcher": {
+        "origin": "package:axioma_ui/axf/action_dispatcher.dart",
+        "signature": {
+          "header": "/// Actions resolve registered commands and dispatch through the existing PDP /// middleware. Session provenance is read at the click boundary, never cached.",
+          "members": [
+            "/// Builds authenticated provenance at click time and invokes the command bus.",
+            "/// Creates a ui action dispatcher from host inputs.",
+            "final AxiomaContext context",
+            "final CommandEnvelopeFactory envelopes",
+            "final CommandRegistry registry"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;"
+        ]
+      },
+      "axColorScheme": {
+        "origin": "package:axioma_ui/theme/generated/color_scheme.dart",
+        "signature": "ColorScheme axColorScheme ( AxMode mode )",
+        "imports": [
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      }
+    },
+    "catalog/adapters/chart_fl.dart": {
+      "FlChartAdapter": {
+        "origin": "package:axioma_ui/catalog/adapters/chart_fl.dart",
+        "signature": {
+          "header": "/// OSS chart backend isolated behind the semantic catalog interface.",
+          "members": [
+            "/// Creates a fl chart adapter from host inputs.",
+            "@ override Widget build ( List < CatalogPoint > points , { required String semanticLabel } )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:fl_chart/fl_chart.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      }
+    },
+    "catalog/adapters/export_csv.dart": {
+      "CsvPrintAdapter": {
+        "origin": "package:axioma_ui/catalog/adapters/export_csv.dart",
+        "signature": {
+          "header": "/// RFC 4180 cells; spreadsheet formula markers are neutralized on export.",
+          "members": [
+            "/// Creates a csv print adapter from host inputs.",
+            "@ override Future < void > print ( CatalogTable page )",
+            "@ override String csv ( CatalogTable page )",
+            "final Future<void> Function(CatalogTable page) osPrint"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;"
+        ]
+      }
+    },
+    "catalog/adapters/grid_trina.dart": {
+      "TrinaGridAdapter": {
+        "origin": "package:axioma_ui/catalog/adapters/grid_trina.dart",
+        "signature": {
+          "header": "/// Vendor types remain entirely inside this adapter.",
+          "members": [
+            "/// Creates a trina grid adapter from host inputs.",
+            "@ override Widget build ( CatalogTable page , { required ValueChanged < int > onOpen , required ValueChanged < int > onPage , } )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:trina_grid/trina_grid.dart' ;"
+        ]
+      }
+    },
+    "catalog/data_catalog.dart": {
+      "AxChartAdapter": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Vendor-independent rendering seam for a semantic chart series. // A chart facade keeps the vendor widget vocabulary private. // ignore: one_member_abstracts",
+          "members": [
+            "/// Renders the semantic input through this vendor-isolated adapter."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "AxExportAdapter": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Explicit CSV and injected OS-print capabilities.",
+          "members": [
+            "/// Delegates the selected page to the injected platform print operation.",
+            "/// Exports safe RFC 4180 cells with spreadsheet formula neutralization."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "AxGridAdapter": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Vendor-independent rendering seam for a governed table page. // Vendor adapters expose one rendering operation through the catalog facade. // ignore: one_member_abstracts",
+          "members": [
+            "/// Renders the semantic input through this vendor-isolated adapter."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "CatalogColumn": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// A semantic table cell, already localized and masked by the query boundary.",
+          "members": [
+            "/// Creates a catalog column from host inputs.",
+            "final String key",
+            "final String label",
+            "final bool numeric"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "CatalogPoint": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// One numeric point from an authoritative series.",
+          "members": [
+            "/// Creates a catalog point from host inputs.",
+            "final double x",
+            "final double y"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "CatalogTable": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Validated page of a governed result; vendor types cannot escape.",
+          "members": [
+            "/// Creates a catalog table from host inputs.",
+            "final List<CatalogColumn> columns",
+            "final List<Map<String, String>> rows",
+            "final int offset",
+            "final int totalRows"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
+      "SemanticCatalogClient": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Thin human-drill facade over the same services registered as MCP tools.",
+          "members": [
+            "/// Creates a semantic catalog client from host inputs.",
+            "/// Invokes the same governed query callback as MCP and preserves explicit /// rejections.",
+            "/// Reads the shared certified semantic catalog.",
+            "/// Validates the request under the current authenticated actor.",
+            "final HostSemanticServices services"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      }
+    },
+    "shell/shell_view.dart": {
+      "AxiomaShell": {
+        "origin": "package:axioma_ui/shell/shell_view.dart",
+        "signature": {
+          "header": "/// One workspace for all capability profiles. Runtime signals update regions /// continuously; persona and PDP-filtered contributions are supplied by host.",
+          "members": [
+            "/// Creates a axioma shell from host inputs.",
+            "@ override Widget build ( BuildContext context , )",
+            "final ComposedLayout layout",
+            "final Map<String, String> contributionLabels",
+            "final ShellCapabilities capabilities",
+            "final ShellLabels labels",
+            "final String aiBanner",
+            "final ValueChanged<String> onNavigate",
+            "final ValueListenable<ShellRuntimeState> runtime",
+            "final VoidCallback onAskAi",
+            "final Widget workspace",
+            "final Widget? instanceAdministration",
+            "final Widget? notifications",
+            "final Widget? organizationSwitcher"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_ui/slots/composition.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/foundation.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "ShellLabels": {
+        "origin": "package:axioma_ui/shell/shell_view.dart",
+        "signature": {
+          "header": "/// Product localized text and host-rendered regions; no plugin render tree.",
+          "members": [
+            "/// Creates a shell labels from host inputs.",
+            "final String administration",
+            "final String askAi",
+            "final String home",
+            "final String offline",
+            "final String organization",
+            "final String stale",
+            "final String sync"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_ui/slots/composition.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/foundation.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      }
+    },
+    "slots/composition.dart": {
+      "ComposedLayout": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Stable placement references; overflow stays discoverable in the catalog.",
+          "members": [
+            "/// Creates a composed layout from host inputs.",
+            "/// Visible contribution IDs in deterministic placement order.",
+            "final List<SlotContribution> catalog",
+            "final Map<String, List<SlotContribution>> slots"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "ContributionTarget": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Closed destination vocabulary shared by the two registries.",
+          "members": [
+            "/// Screen dashboard region.",
+            "/// Screen extension-field region.",
+            "/// Screen report region.",
+            "/// Screen section region.",
+            "/// Screen tab region.",
+            "/// Semantic operation on the object.",
+            "/// Shell command palette.",
+            "/// Shell navigation region."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "HostUiRegistry": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Two typed registries and a deterministic, deny-by-default composer.",
+          "members": [
+            "/// Creates a registry with host-curated priorities keyed by contribution ID.",
+            "/// Filters a fresh PDP batch and deterministically applies persona and /// density budgets.",
+            "/// Publishes a unique typed slot; invalid target classes fail immediately.",
+            "/// Registers host-owned chrome before exposing the registry to modules.",
+            "/// Removes a host slot after all contributions have been cleaned up.",
+            "/// Removes one owner's contribution during idempotent module cleanup.",
+            "@ override void contribute ( Object contribution )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "ShellPersona": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Visibility presets; personas never grant authorization.",
+          "members": [
+            "/// Accounting work-queue view.",
+            "/// Administration view.",
+            "/// Business-owner signal view.",
+            "/// Operational station view."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SlotContribution": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Immutable reference contributed to a published typed slot.",
+          "members": [
+            "/// Creates a slot contribution from host inputs.",
+            "final ContributionTarget target",
+            "final ResourceRef resource",
+            "final Set<ShellPersona> personas",
+            "final String ability",
+            "final String artifactId",
+            "final String id",
+            "final String slotId",
+            "final String? requiredCapability",
+            "final int depth",
+            "final int order"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SlotDefinition": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Host-owned target vocabulary and cardinality contract.",
+          "members": [
+            "/// Creates a slot definition from host inputs.",
+            "final Set<ContributionTarget> targets",
+            "final SlotRegistryKind registry",
+            "final String id",
+            "final bool single",
+            "final int capacity"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "SlotRegistryKind": {
+        "origin": "package:axioma_ui/slots/composition.dart",
+        "signature": {
+          "header": "/// Registry classes are intentionally disjoint.",
+          "members": [
+            "/// A screen-owned content surface.",
+            "/// Host chrome and navigation."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      }
+    },
+    "theme/generated/ax_tokens.dart": {
+      "AxDensity": {
+        "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
+        "signature": {
+          "header": "enum AxDensity",
+          "members": [
+            "comfortable",
+            "compact",
+            "dense",
+            "touch"
+          ]
+        },
+        "imports": [
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxMode": {
+        "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
+        "signature": {
+          "header": "enum AxMode",
+          "members": [
+            "dark",
+            "highContrast",
+            "light"
+          ]
+        },
+        "imports": [
+          "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxTokens": {
+        "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
+        "signature": {
+          "header": "class AxTokens extends ThemeExtension < AxTokens >",
+          "members": [
+            "@ override AxTokens copyWith ( { AxMode ? mode , AxDensity ? density , double ? rowHeight , double ? navigationWidth , double ? chartHeight , Color ? surface , Color ? surfaceRaised , Color ? surfaceSunken , Color ? onSurface , Color ? onSurfaceMuted , Color ? primary , Color ? onPrimary , Color ? danger , Color ? onDanger , Color ? finIncome , Color ? finExpense , Color ? finNegativeAlert , Color ? finStorno , Color ? finDraftAi , Color ? tableSurface , Color ? tableText , } )",
+            "@ override AxTokens lerp ( covariant ThemeExtension < AxTokens > ? other , double t )",
+            "const AxTokens ( { required this . mode , required this . density , required this . rowHeight , required this . navigationWidth , required this . chartHeight , required this . surface , required this . surfaceRaised , required this . surfaceSunken , required this . onSurface , required this . onSurfaceMuted , required this . primary , required this . onPrimary , required this . danger , required this . onDanger , required this . finIncome , required this . finExpense , required this . finNegativeAlert , required this . finStorno , required this . finDraftAi , required this . tableSurface , required this . tableText , } )",
+            "factory AxTokens . resolve ( AxMode mode , AxDensity density )",
+            "final AxDensity density",
+            "final AxMode mode",
+            "final Color danger",
+            "final Color finDraftAi",
+            "final Color finExpense",
+            "final Color finIncome",
+            "final Color finNegativeAlert",
+            "final Color finStorno",
+            "final Color onDanger",
+            "final Color onPrimary",
+            "final Color onSurface",
+            "final Color onSurfaceMuted",
+            "final Color primary",
+            "final Color surface",
+            "final Color surfaceRaised",
+            "final Color surfaceSunken",
+            "final Color tableSurface",
+            "final Color tableText",
+            "final double chartHeight",
+            "final double navigationWidth",
+            "final double rowHeight"
+          ]
+        },
+        "imports": [
+          "import 'package:flutter/material.dart' ;"
+        ]
+      }
+    },
+    "theme/generated/color_scheme.dart": {
+      "axColorScheme": {
+        "origin": "package:axioma_ui/theme/generated/color_scheme.dart",
+        "signature": "ColorScheme axColorScheme ( AxMode mode )",
+        "imports": [
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;"
+        ]
+      }
+    }
+  }
+}

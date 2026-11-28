@@ -1,0 +1,1318 @@
+{
+  "missingEntryPoints": [],
+  "packageApi": {
+    "androidPlatformConstraints": null,
+    "executableDeclarations": [],
+    "fieldDeclarations": [],
+    "interfaceDeclarations": [
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "validateFiles",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "Future<void> Function()?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "validateAxf",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "Future<void> Function()?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "validateMigrations",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "Future<void> Function()?"
+              }
+            ],
+            "relativePath": "lib/src/contract_tests.dart",
+            "returnTypeName": "PluginContractHooks",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "validateFiles",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "Future<void> Function()?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "validateAxf",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "Future<void> Function()?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "validateMigrations",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "Future<void> Function()?"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PluginContractHooks",
+        "relativePath": "lib/src/contract_tests.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "checks",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "Iterable<String>"
+              }
+            ],
+            "relativePath": "lib/src/contract_tests.dart",
+            "returnTypeName": "PluginContractReport",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "checks",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "Set<String>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PluginContractReport",
+        "relativePath": "lib/src/contract_tests.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "run",
+            "parameters": [],
+            "relativePath": "lib/src/contract_tests.dart",
+            "returnTypeName": "Future<PluginContractReport>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "createPlugin",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "AxiomaPlugin Function()"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "createContext",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "FakeAxiomaContext Function(PluginManifest)"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "hooks",
+                "relativePath": "lib/src/contract_tests.dart",
+                "typeName": "PluginContractHooks"
+              }
+            ],
+            "relativePath": "lib/src/contract_tests.dart",
+            "returnTypeName": "PluginContractTests",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "createPlugin",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "AxiomaPlugin Function()"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "createContext",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "FakeAxiomaContext Function(PluginManifest)"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "hooks",
+            "relativePath": "lib/src/contract_tests.dart",
+            "typeName": "PluginContractHooks"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PluginContractTests",
+        "relativePath": "lib/src/contract_tests.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "nextId",
+            "parameters": [],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Ulid",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "command",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "key",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "payload",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Object?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId?"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "CommandEnvelope<Object?>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "event",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "type",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "payload",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Map<String, Object?>"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "EventEnvelope",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "advance",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "by",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Duration"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Future<void>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "require",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "capability",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "key",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId?"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "void",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "revoke",
+            "parameters": [],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Future<void>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "manifest",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "PluginManifest"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "now",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "DateTime?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "abilities",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Set<String>"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeAxiomaContext",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "manifest",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "PluginManifest"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "now",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "DateTime"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "active",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "bindings",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "List<ModuleBinding>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeAxiomaContext",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "AxiomaContext",
+          "Object",
+          "ModuleRegistration"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "key",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeSession",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "isAuthenticated",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "locale",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "LocaleContext"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeSession",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "Session",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "bind",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "entity",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "factory",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "R Function(FakeRepository)"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "readOnly",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "bool"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "void",
+            "type": "method",
+            "typeParameterNames": [
+              "R"
+            ]
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeDataAccess",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "snapshot",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "Map<String, Object?>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeDataAccess",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "DataAccess",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "read",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "id",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId?"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Map<String, Object?>?",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "write",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "id",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "row",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Map<String, Object?>"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "orgId",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "OrgId?"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "void",
+            "type": "method",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "entity",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "readOnly",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "bool"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeRepository",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "deliver",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "envelope",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "EventEnvelope"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Future<void>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "drain",
+            "parameters": [],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Future<void>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeEventBus",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "listenerCount",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "int"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeEventBus",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "EventBus",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeRouterRegistry",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeRouterRegistry",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "RouterRegistry",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeUiRegistry",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeUiRegistry",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "UiRegistry",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeMcpRegistry",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeMcpRegistry",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "McpRegistry",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "bind",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "key",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "ability",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "handler",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Future<Result<Object?>> Function(Object?)"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "void",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeCommandBus",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeCommandBus",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "CommandBus",
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "revokeAbility",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "ability",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "String"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "void",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "abilities",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Set<String>"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeAuthz",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeAuthz",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "Object",
+          "Authz"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "registerOwned",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "task",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "ScheduledTask"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "owner",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "Object"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Future<void>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "tick",
+            "parameters": [],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "Future<void>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "_context",
+                "relativePath": "lib/src/fake_context.dart",
+                "typeName": "FakeAxiomaContext"
+              }
+            ],
+            "relativePath": "lib/src/fake_context.dart",
+            "returnTypeName": "FakeScheduler",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "taskCount",
+            "relativePath": "lib/src/fake_context.dart",
+            "typeName": "int"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FakeScheduler",
+        "relativePath": "lib/src/fake_context.dart",
+        "superTypeNames": [
+          "Scheduler",
+          "Object"
+        ],
+        "typeParameterNames": []
+      }
+    ],
+    "iosPlatformConstraints": null,
+    "minSdkVersion": "3.12.0",
+    "packageDependencies": [
+      {
+        "packageName": "axioma_contracts",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "axioma_module_api",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "collection",
+        "packageVersion": "1.19.1"
+      },
+      {
+        "packageName": "crypto",
+        "packageVersion": "3.0.7"
+      },
+      {
+        "packageName": "meta",
+        "packageVersion": "any"
+      }
+    ],
+    "packageName": "axioma_dev_runtime",
+    "packageVersion": "0.1.0",
+    "sdkType": "dart",
+    "semantics": [],
+    "typeAliasDeclarations": [
+      {
+        "aliasedTypeName": "Future<Result<Object?>> Function(Object?)",
+        "entryPoints": [
+          "axioma_dev_runtime.dart"
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "name": "FakeCommandHandler",
+        "relativePath": "lib/src/fake_context.dart"
+      }
+    ]
+  },
+  "version": 3
+}

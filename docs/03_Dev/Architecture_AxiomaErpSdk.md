@@ -65,7 +65,7 @@ axioma_erp_sdk/
 └── pubspec.yaml
 ```
 
-Спецификации: [[05 - Projects/03 - OpenSource/AxiomaErpSdk/docs/03_Dev/modules/_index|modules/]].
+Спецификации: [[05-Projects/03-Packages/AxiomaErpSdk/docs/03_Dev/modules/_index|modules/]].
 
 ## 4. Граф зависимостей модулей
 

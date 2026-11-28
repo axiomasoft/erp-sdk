@@ -1,0 +1,35 @@
+axf: 1
+screen: {id: plg_wms.goods_receipt_form, kind: form, entity: plg_wms_goods_receipt}
+layout:
+  - section:
+      id: header
+      children:
+        - field: {id: date, bind: doc_date, widget: date, required: true}
+        - field: {id: supplier, bind: supplier_id, widget: ref}
+        - field: {id: receipt_kind, bind: receipt_kind, widget: enum}
+  - tabs:
+      id: body
+      pages:
+        - page:
+            id: lines_page
+            children:
+              - table:
+                  id: lines
+                  bind: lines
+                  columns:
+                    - field: {id: qty, bind: qty, widget: quantity}
+                    - field: {id: price, bind: price, widget: money}
+        - page:
+            id: extra_page
+            children:
+              - slot: {id: ext_fields}
+              - vendor_widget: {id: future_panel}
+  - section:
+      id: footer
+      children:
+        - action_button: {action: save}
+rules:
+  - rule: {id: visible_if_po, deps: [record.receipt_kind], visibleIf: "record.receipt_kind == 'by_order'"}
+  - rule: {id: line_amount, scope: lines, deps: [row.qty, row.price], compute: "round(row.qty * row.price, 2)"}
+actions:
+  - action: {id: save, command: core.saveDocument}

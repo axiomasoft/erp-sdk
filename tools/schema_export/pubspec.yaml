@@ -1,0 +1,18 @@
+name: schema_export
+description: Compose the full SDK storage profile for the CI schema diff.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  axioma_assistant: ^0.1.0
+  axioma_authz: ^0.1.0
+  axioma_data: ^0.1.0
+  axioma_finance: ^0.1.0
+  axioma_fiscal: ^0.1.0
+  axioma_receipt: ^0.1.0
+  axioma_regcontent: ^0.1.0
+  axioma_sync: ^0.1.0
+  axioma_tax: ^0.1.0

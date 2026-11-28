@@ -1,0 +1,20 @@
+include: ../../analysis_options.yaml
+
+# Flutter pub get materializes these exclusions in each local options file.
+analyzer:
+  exclude:
+    - '**/*.g.dart'
+    - '**/*.freezed.dart'
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+
+linter:
+  rules:
+    public_member_api_docs: false
+    one_member_abstracts: false
+    lines_longer_than_80_chars: false

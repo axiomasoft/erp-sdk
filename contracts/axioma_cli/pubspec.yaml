@@ -1,0 +1,30 @@
+name: axioma_cli
+description: "CLI-контракт (`axioma` бинарь) для dev-инструментов"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+executables:
+  axioma: axioma
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  analyzer: 13.3.0
+  archive: 4.3.0
+  args: any
+  axioma_contracts: ^0.1.0
+  axioma_module_api: ^0.1.0
+  crypto: 3.0.7
+  meta: any
+  pub_semver: 2.2.1
+  yaml: 3.1.4
+
+dev_dependencies:
+  test: any
+  very_good_analysis: ^10.3.0
+
+# D39/D78: native axioma_lints подключается через analysis_options.yaml.
+# custom_lint здесь не используется; CLI и автономный native plugin
+# сохраняют совместимые собственные analyzer/lockfile graphs.

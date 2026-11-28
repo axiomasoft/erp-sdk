@@ -63,7 +63,7 @@ axioma_module_example/
 - Идентификаторы — строковые (ULID), не auto-increment.
 - Денежные поля — `{ amountMinorUnits: int, currency: "RUB" }`, никогда не float ([[ADR-008 Money Type]]).
 - Даты — ISO 8601 UTC; локальное время — забота представления.
-- Контракт очереди синхронизации: `SyncItem { idempotencyKey, schemaVersion, type, payload, occurredAt }`; принимающая сторона поддерживает текущую и предыдущую мажорные схемы ([[ADR-009 Versioning Policy]]).
+- Контракт очереди синхронизации (формат `SyncItem`, идемпотентность, версионирование схемы) — [[Payment_Queue_Contract]]. Принимающая сторона поддерживает текущую и предыдущую мажорные схемы ([[ADR-009 Versioning Policy]]).
 
 ## 6. UI-контракты
 

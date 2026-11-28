@@ -1,0 +1,162 @@
+{
+  "package": "axioma_cli",
+  "audience": "module SDK",
+  "entrypoints": {
+    "axioma_cli.dart": {
+      "AxiomaCli": {
+        "origin": "package:axioma_cli/src/runner.dart",
+        "signature": {
+          "header": "/// CLI with injected streams and working directory for repeatable tests.",
+          "members": [
+            "/// Defaults to caller streams and current directory.",
+            "/// Executes locally. Returns 64 for usage, 1 for validation failure.",
+            "final Directory workingDirectory",
+            "final StringSink error",
+            "final StringSink output"
+          ]
+        },
+        "imports": [
+          "import 'dart:io' ;",
+          "import 'package:args/args.dart' ;",
+          "import 'package:axioma_cli/src/module_tools.dart' ;"
+        ]
+      },
+      "ModuleArtifact": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": {
+          "header": "/// Review artifact; uploading and release signing are external operations.",
+          "members": [
+            "/// Retains only deterministic metadata and archive bytes.",
+            "final List<String> files",
+            "final List<int> bytes",
+            "final String sha256"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "canonicalApiModel": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// Stable dart_apitool model representation, excluding machine-local package /// path.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "checkModuleApi": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// Checks only an explicitly known SDK host baseline. Equality is conservative: /// any public model drift requires baseline review, including additive changes.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "createModule": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// Creates a minimal headless plugin and executable contract test. /// sdkPath opts into local public-package overrides for the unpublished SDK.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "developerSdkVersion": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// SDK package train; product host baselines require their own receipts.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "packageModule": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// Packs only reviewed sources. No network operation is performed.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "validateModule": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// Reads the normative parser, resolves safe file references and checks /// schemas.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "validateModuleSources": {
+        "origin": "package:axioma_cli/src/module_tools.dart",
+        "signature": "/// Narrow source policy, deliberately conservative. RegHub still owns the full /// dependency/CVE/security review; local source scans are not an OS sandbox.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:archive/archive.dart' ;",
+          "import 'package:axioma_cli/src/api_extractor.dart' show extractApiModels ;",
+          "import 'package:axioma_module_api/axioma_module_api.dart' ;",
+          "import 'package:crypto/crypto.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;",
+          "import 'package:yaml/yaml.dart' ;"
+        ]
+      }
+    }
+  }
+}

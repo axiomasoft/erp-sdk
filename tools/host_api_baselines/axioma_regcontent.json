@@ -1,0 +1,404 @@
+{
+  "package": "axioma_regcontent",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axioma_regcontent.dart": {
+      "ArchiveEntry": {
+        "origin": "package:axioma_regcontent/src/format/content_pack.dart",
+        "signature": {
+          "header": "/// One named archive entry delivered by a provider adapter; no filesystem path.",
+          "members": [
+            "/// Copies bytes immediately; stream adapters own compressed-byte accounting.",
+            "/// Detached byte copy; consumers cannot modify a parsed archive.",
+            "final String name",
+            "final bool isSymlink",
+            "final int archiveBytes"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;"
+        ]
+      },
+      "ArchiveReader": {
+        "origin": "package:axioma_regcontent/src/format/content_pack.dart",
+        "signature": {
+          "header": "/// Provider boundary; P7.6 supplies ZIP decoding, RC1–RC3 does not claim it. // ignore: one_member_abstracts",
+          "members": [
+            "/// Named decompressed entries with actual encoded byte accounting."
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;"
+        ]
+      },
+      "BoundedZipReader": {
+        "origin": "package:axioma_regcontent/src/format/bounded_zip.dart",
+        "signature": {
+          "header": "/// ZIP reader with bounded *actual* inflation, duplicate/local-header checks, /// no extraction, and independent CRC/size verification.",
+          "members": [
+            "/// Copies encoded ZIP bytes and enforces the host resource budget.",
+            "@ override Stream < ArchiveEntry > read ( )",
+            "final ParserLimits limits"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:archive/archive.dart' as zip ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;"
+        ]
+      },
+      "ContentManifest": {
+        "origin": "package:axioma_regcontent/src/format/manifest.dart",
+        "signature": {
+          "header": "/// Typed data-pack manifest, independent from signature verification.",
+          "members": [
+            "/// Detached manifest JSON suitable for a future verifier.",
+            "/// Strictly decodes the v1 manifest keys, before payload processing or /// writes.",
+            "final DateTime createdAt",
+            "final List<String> supersedes",
+            "final Map<String, Object?> scope",
+            "final Map<String, String> hashes",
+            "final Map<String, int> itemCounts",
+            "final String channel",
+            "final String packageId",
+            "final String version",
+            "final Version minSdkVersion",
+            "final int contentSchemaVersion"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;"
+        ]
+      },
+      "ContentManifestScope": {
+        "origin": "package:axioma_regcontent/src/application/regulatory_client.dart",
+        "signature": {
+          "header": "/// Repository and geographic scope for update entitlement.",
+          "members": [
+            "/// Freezes the parser-owned scope and repository identity.",
+            "final Map<String, Object?> scope",
+            "final String channel",
+            "final String jurisdiction"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_regcontent/src/application/content_pack_service.dart' ;",
+          "import 'package:axioma_regcontent/src/format/bounded_zip.dart' ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;",
+          "import 'package:axioma_regcontent/src/format/rule_change.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_regcontent/src/verify/tuf.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ContentPackParser": {
+        "origin": "package:axioma_regcontent/src/application/content_pack_service.dart",
+        "signature": {
+          "header": "/// RC2 named-entry parser; ZIP decoding and TUF verification belong to P7.6.",
+          "members": [
+            "/// Parses untrusted data without writes or a signature/trust assertion.",
+            "/// Requires explicit resource and compatibility lanes from the host.",
+            "final ParserLimits limits",
+            "final PayloadValidator validator",
+            "final Version sdkVersion",
+            "final int contentSchemaVersion"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/payload_validator.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;"
+        ]
+      },
+      "ContentPackService": {
+        "origin": "package:axioma_regcontent/src/application/content_pack_service.dart",
+        "signature": {
+          "header": "/// RC3 orchestration boundary. No default verifier/apply implementation exists.",
+          "members": [
+            "/// Applies content and golden validation atomically; implemented in P7.6.",
+            "/// Reports golden checks on the exact candidate applied state.",
+            "/// Validates references/non-overlap against an authorized local content /// state.",
+            "/// Verifies the TUF chain and target; never upgrades parsing into trust /// alone."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/payload_validator.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;"
+        ]
+      },
+      "ContentStaleness": {
+        "origin": "package:axioma_regcontent/src/application/regulatory_client.dart",
+        "signature": {
+          "header": "/// Advisory freshness of the last successful local application.",
+          "members": [
+            "/// Captures local age without claiming online freshness.",
+            "/// Offline age cannot prove publisher freshness.",
+            "final DateTime? lastAppliedAt",
+            "final bool warning"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_regcontent/src/application/content_pack_service.dart' ;",
+          "import 'package:axioma_regcontent/src/format/bounded_zip.dart' ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;",
+          "import 'package:axioma_regcontent/src/format/rule_change.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_regcontent/src/verify/tuf.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ParsedPack": {
+        "origin": "package:axioma_regcontent/src/format/content_pack.dart",
+        "signature": {
+          "header": "/// Parsed data pack; structurally valid does not mean verified or applied.",
+          "members": [
+            "/// Freezes the entry map and immutable byte wrappers.",
+            "final ContentManifest manifest",
+            "final Map<String, ArchiveEntry> entries"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;"
+        ]
+      },
+      "ParserLimits": {
+        "origin": "package:axioma_regcontent/src/format/content_pack.dart",
+        "signature": {
+          "header": "/// Explicit injected resource budget; no unbounded default parser exists.",
+          "members": [
+            "/// Every positive boundary is enforced before retaining decoded content.",
+            "final int archiveBytes",
+            "final int files",
+            "final int jsonDepth",
+            "final int lineBytes",
+            "final int lines",
+            "final int uncompressedBytes"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;"
+        ]
+      },
+      "PayloadValidator": {
+        "origin": "package:axioma_regcontent/src/validate/payload_validator.dart",
+        "signature": {
+          "header": "/// Strict portable row validation; full dry-run references/non-overlap in P7.6.",
+          "members": [
+            "/// Builds the finite current field/type registry from owning schema modules.",
+            "/// Rejects unknown payload fields/types before a future write adapter is /// called."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_regcontent/src/format/rule_change.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;"
+        ]
+      },
+      "RegcSchemaModule": {
+        "origin": "package:axioma_regcontent/src/registry/regc_schema.dart",
+        "signature": {
+          "header": "/// Registry and per-role trust metadata. Fresh deployment module; existing /// populated P7.1 scaffolds require a host migration before adopting this /// layout.",
+          "members": [
+            "/// Optional forward deployment position and host bootstrap package /// references.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables",
+            "final int? installAt"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;"
+        ]
+      },
+      "RegulatoryClient": {
+        "origin": "package:axioma_regcontent/src/application/regulatory_client.dart",
+        "signature": {
+          "header": "/// Verified transport -> staged content -> golden -> accepted state, /// atomically. /// The host owns trust bootstrap, entitlement and SQLite scheduling.",
+          "members": [
+            "/// Advisory freshness only. Existing historical content is never deleted.",
+            "/// An authenticated urgent target is due but has not been applied. Advisory /// only; the product chooses its dialog and idle scheduling.",
+            "/// Binds trusted host policy to one content repository.",
+            "/// Raw ZIP and target metadata are bound before exposing VerifiedPack.",
+            "@ override Future < Result < VerifiedPack > > verify ( ParsedPack pack )",
+            "@ override Future < Result < void > > apply ( VerifiedPack candidate )",
+            "@ override Future < Result < void > > golden ( VerifiedPack candidate )",
+            "@ override Future < Result < void > > validate ( VerifiedPack candidate )",
+            "final AxiomaDatabase database",
+            "final Clock clock",
+            "final ContentPackParser parser",
+            "final Future<bool> Function() idle",
+            "final Future<bool> Function(ContentManifestScope scope) entitled",
+            "final Future<void> Function(String packageId) notify",
+            "final RulesetCache cache",
+            "final TufVerifier verifier",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_regcontent/src/application/content_pack_service.dart' ;",
+          "import 'package:axioma_regcontent/src/format/bounded_zip.dart' ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;",
+          "import 'package:axioma_regcontent/src/format/rule_change.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_regcontent/src/verify/tuf.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "RegulatorySubscriptions": {
+        "origin": "package:axioma_regcontent/src/application/subscriptions.dart",
+        "signature": {
+          "header": "/// Trusted billing projection: entitlement gates updates, preserves old /// content.",
+          "members": [
+            "/// Binds the trusted billing projection to storage and UTC time.",
+            "/// Every requested federal/region scope needs a current subscription.",
+            "/// Host diagnostics contain no secret key material.",
+            "/// Upserts the canonical identity, including the unique federal NULL scope.",
+            "final Clock clock",
+            "final RegcontentStorage storage",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_regcontent/src/application/regulatory_client.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "RuleChange": {
+        "origin": "package:axioma_regcontent/src/format/rule_change.dart",
+        "signature": {
+          "header": "/// Append/supersede temporal instruction; a parsed change carries no trust /// claim.",
+          "members": [
+            "/// Detached data object; changing it cannot change the parsed instruction.",
+            "/// Rejects unknown operation/fields, invalid interval and absent legal /// anchor.",
+            "final BusinessDate validFrom",
+            "final BusinessDate? validTo",
+            "final List<String> supersedes",
+            "final String jurisdiction",
+            "final String legalSource",
+            "final String operation",
+            "final String ruleKey"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;"
+        ]
+      },
+      "TufCandidate": {
+        "origin": "package:axioma_regcontent/src/verify/tuf.dart",
+        "signature": {
+          "header": "/// Immutable transport metadata; bootstrap root is injected separately.",
+          "members": [
+            "/// Copies transport bytes; none of these fields grants trust.",
+            "/// Detached copy of the original ZIP bytes.",
+            "final List<String> roots",
+            "final String snapshot",
+            "final String targetPath",
+            "final String targets",
+            "final String timestamp"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:cryptography_plus/cryptography_plus.dart' ;"
+        ]
+      },
+      "TufVerifier": {
+        "origin": "package:axioma_regcontent/src/verify/tuf.dart",
+        "signature": {
+          "header": "/// Client-supported four-role TUF profile, without delegated targets.",
+          "members": [
+            "/// Pins host-provisioned trust independently from the candidate.",
+            "/// Reads persisted role floors derived from accepted append-only evidence.",
+            "/// Reads signed target custom fields after caller verification.",
+            "final String bootstrapRoot",
+            "final String channel",
+            "final String jurisdiction",
+            "final int maxRootUpdates",
+            "final int metadataBytes"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:cryptography_plus/cryptography_plus.dart' ;"
+        ]
+      },
+      "VerifiedPack": {
+        "origin": "package:axioma_regcontent/src/application/content_pack_service.dart",
+        "signature": {
+          "header": "/// Verification evidence is supplied only by the future trusted verifier /// adapter.",
+          "members": [
+            "/// Original immutable parsed target bound by verification evidence.",
+            "/// Verifiable digest of the TUF/target evidence, not an empty trust flag."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_regcontent/src/format/content_pack.dart' ;",
+          "import 'package:axioma_regcontent/src/format/manifest.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/payload_validator.dart' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:pub_semver/pub_semver.dart' ;"
+        ]
+      },
+      "tufCanonical": {
+        "origin": "package:axioma_regcontent/src/verify/tuf.dart",
+        "signature": "/// TUF canonical JSON (signed integers, sorted keys, UTF-8 strings).",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_regcontent/src/validate/strict_json.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:cryptography_plus/cryptography_plus.dart' ;"
+        ]
+      }
+    }
+  }
+}

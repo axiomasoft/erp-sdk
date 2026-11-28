@@ -1,0 +1,8 @@
+{
+  "sdkVersionDeclared": "10.10.9.0",
+  "headerSha256": "ad6ef2c4244808080d4d59612e5d62103944b74532e619bc285adc74824166b4",
+  "generator": "ffigen 20.1.1",
+  "generatedSha256": "cc21a4a7ca60168da3f51787caa45ea6de32fecc78157220b2b178cac801de58",
+  "nativeAbiVerified": false,
+  "hardwareVerified": false
+}
