@@ -110,10 +110,26 @@ Generate a fresh fixture to measure the new index layout. Existing fixtures
 still return the same amounts.
 
 The seed-42 comparison used 100,000 lines per organization, 67,010 selected
-lines, SQLite 3.53.4, Dart 3.13.7 and the shared i7-14700K host. During
-concurrent workspace validation the five-run median Q3 p95 fell from 20.256
-to 19.019 ms. Q4 moved from 1.655 to 1.629 ms. The previous report gives
-the historical reference. [September SP-17 results](../../spikes/sp17_semantic_perf/README.md)
+lines and checksum `c91184e4c1fa9448c0a6b48c32ef638bb2da7f27b3c84939b98f374410363670`.
+With the project's other validation jobs idle, five pairs of fresh processes
+alternated old/new and new/old order. Each of the ten processes ran all four
+warm queries on its own database copy, with ten warmups and 1,000 measured
+iterations per query. Both versions used SQLite 3.53.4, Dart 3.13.7 and the
+same i7-14700K host, Linux 7.0.0-44, powersave governor and SQLite PRAGMAs.
+Annual live p95 fell **15.8%** in the paired comparison. The September baseline
+used Dart 3.13.4 and Linux 7.0.0-31. [September SP-17 results](../../spikes/sp17_semantic_perf/README.md)
+
+| Annual live p95 (ms) | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median |
+|---|---:|---:|---:|---:|---:|---:|
+| September reference | 18.928 | 18.780 | 18.921 | 18.686 | 18.764 | 18.780 |
+| Previous implementation | 18.847 | 20.821 | 20.458 | 20.478 | 21.153 | 20.478 |
+| Covering expressions and range aggregation | 17.147 | 17.245 | 17.945 | 17.528 | 17.240 | 17.245 |
+
+In the same pairs, median monthly p95 moved from 1.640 to 1.603 ms, rollup
+read p95 from 6.883 to 6.927 ms and raw SQLite annual p95 from 20.764 to
+17.449 ms. The initial R5 series during concurrent workspace validation
+measured 20.256 and 19.019 ms for annual live p95. The intermediate version
+with the index alone measured 20.292 ms under that load.
 
 Single-run sensitivity checks used separate copies of the fresh dataset for
 each scenario. Connection-cold Q3 p95 moved from 23.231 to 26.152 ms and
