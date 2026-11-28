@@ -27,6 +27,8 @@ final class _Table extends StatelessWidget {
       children: [
         Expanded(
           child: TrinaGrid(
+            // TrinaGrid initializes its rows and columns once per state.
+            key: ObjectKey(page),
             columns: [
               for (final c in page.columns)
                 TrinaColumn(
