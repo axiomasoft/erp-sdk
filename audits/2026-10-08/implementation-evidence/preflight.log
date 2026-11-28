@@ -1,8 +1,0 @@
-Dart 3.13.5; required ^3.13.0
-Flutter 3.35.7; workflow pin 3.47.3
-FAIL: Flutter differs from CI pin
-FAIL: Flutter bundled Dart outside workspace constraint
-FAIL: Resolved package missing: flutter (/home/vostrikov/.cache/erp-sdk/flutter-3.47.3/packages/flutter)
-FAIL: Resolved package missing: flutter_localizations (/home/vostrikov/.cache/erp-sdk/flutter-3.47.3/packages/flutter_localizations)
-FAIL: Resolved package missing: flutter_test (/home/vostrikov/.cache/erp-sdk/flutter-3.47.3/packages/flutter_test)
-FAIL: Resolved package missing: sky_engine (/home/vostrikov/.cache/erp-sdk/flutter-3.47.3/bin/cache/pkg/sky_engine)

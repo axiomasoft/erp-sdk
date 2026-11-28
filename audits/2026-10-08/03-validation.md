@@ -15,29 +15,29 @@
 | Analyzer graphs | CLI/workspace 13.3.0, отдельный native lint plugin 14.4.0 |
 | API extractor | Установленный dart_apitool 0.23.2; запуск остановился на Flutter dependency resolution |
 
-Фактическая OS, missing roots, image ID и версия сервера сохранены в [environment.json](evidence/environment.json). Native suites использовали только тестовые fixtures: они создают свои БД/roles и очищают их. Production БД не использовалась. После проверки контейнер остановлен: [postgres-stop.json](evidence/postgres-stop.json). Попытка удаления была отклонена до исполнения hook-ом `security.safe-dirs`: [cleanup-status.json](evidence/cleanup-status.json).
+Фактическая OS, missing roots, image ID и версия сервера сохранены в [environment.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/environment.json). Native suites использовали только тестовые fixtures: они создают свои БД/roles и очищают их. Production БД не использовалась. После проверки контейнер остановлен: [postgres-stop.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/postgres-stop.json). Попытка удаления была отклонена до исполнения hook-ом `security.safe-dirs`: [cleanup-status.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/cleanup-status.json).
 
-Обычный `dart test` из core завершился exit 65 из-за Flutter SDK dependency: [core-tests.log](evidence/core-tests.log). Поэтому для native suites использован существующий resolved runner. Это позволяет проверять их поведение без изменения root dependencies, но **не эквивалентно locked resolve и полному CI на закреплённом Flutter**.
+Обычный `dart test` из core завершился exit 65 из-за Flutter SDK dependency: [core-tests.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/core-tests.log). Поэтому для native suites использован существующий resolved runner. Это позволяет проверять их поведение без изменения root dependencies, но **не эквивалентно locked resolve и полному CI на закреплённом Flutter**.
 
 ## 2. Статические проверки
 
 | Проверка | Результат | Evidence |
 |:--|:--|:--|
-| Canonical package dependencies | PASS, 16 core + 5 contracts | [deps-check.log](evidence/deps-check.log) |
-| AST import/export graph | 52 ребра, 0 циклов; parse diagnostics отсутствуют | [imports-ast.json](evidence/imports-ast.json), [architecture-signals.json](evidence/architecture-signals.json) |
-| Analyze core | PASS, `--fatal-infos` | [analyze.log](evidence/analyze.log) |
-| Analyze ещё 18 native SDK packages | Все PASS, `--fatal-infos` | [static-suite.json](evidence/static-suite.json), отдельные `analyze-*.log` |
-| Format SDK + tool + dep_graph_check | PASS, 434 файла, 0 изменений | [format-tracked-scope.log](evidence/format-tracked-scope.log) |
-| Native lint tests и canary | 6 PASS | [lint-suite.log](evidence/lint-suite.log) |
-| Export-aware lint probe | Подтверждён пропуск экспортируемой declaration | [lint-export-probe.log](evidence/lint-export-probe.log) |
+| Canonical package dependencies | PASS, 16 core + 5 contracts | [deps-check.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/deps-check.log) |
+| AST import/export graph | 52 ребра, 0 циклов; parse diagnostics отсутствуют | [imports-ast.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/imports-ast.json), [architecture-signals.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/architecture-signals.json) |
+| Analyze core | PASS, `--fatal-infos` | [analyze.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/analyze.log) |
+| Analyze ещё 18 native SDK packages | Все PASS, `--fatal-infos` | [static-suite.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/static-suite.json), отдельные `analyze-*.log` |
+| Format SDK + tool + dep_graph_check | PASS, 434 файла, 0 изменений | [format-tracked-scope.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/format-tracked-scope.log) |
+| Native lint tests и canary | 6 PASS | [lint-suite.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/lint-suite.log) |
+| Export-aware lint probe | Подтверждён пропуск экспортируемой declaration | [lint-export-probe.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/lint-export-probe.log) |
 
 AST scanner учитывает primary URI настоящих `ImportDirective`/`ExportDirective`, исключает suffix-generated files. Он не делает semantic resolution и не разворачивает conditional alternatives. `pubspec`-граф дополнительно проверяет существующий dependency gate. Текстовый шаблон CLI не считается исполняемым import.
 
-Первый широкий format-check включил ignored `packages/agentools_bridge` и показал 19 отличий: [format.log](evidence/format.log). Использовался `--output=none`, поэтому файлы не менялись. Повторный scope ограничен tracked SDK. Ошибки локального ignored bridge не перенесены в реестр замечаний SDK.
+Первый широкий format-check включил ignored `packages/agentools_bridge` и показал 19 отличий: [format.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/format.log). Использовался `--output=none`, поэтому файлы не менялись. Повторный scope ограничен tracked SDK. Ошибки локального ignored bridge не перенесены в реестр замечаний SDK.
 
 ## 3. Существующие тесты
 
-Сводка сформирована из итоговых строк логов: [validation-summary.json](evidence/validation-summary.json). Основные suites дают **772 успешных выполнения**, **1 failure**, **3 skip**. Дополнительные golden/subset прогоны и аудиторские probes в это число не входят. Это не процент покрытия и не число доказанных требований.
+Сводка сформирована из итоговых строк логов: [validation-summary.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/validation-summary.json). Основные suites дают **772 успешных выполнения**, **1 failure**, **3 skip**. Дополнительные golden/subset прогоны и аудиторские probes в это число не входят. Это не процент покрытия и не число доказанных требований.
 
 | SDK package | PASS | SKIP | FAIL | Примечание |
 |:--|--:|--:|--:|:--|
@@ -66,15 +66,15 @@ UI и router, а также Flutter playground не исполнялись. Stat
 
 | Дополнительный основной suite | PASS | Evidence |
 |:--|--:|:--|
-| tools/dep_graph_check | 8 | [suite-dep_graph_check.log](evidence/suite-dep_graph_check.log) |
-| examples/example_plugin | 3 | [suite-example_plugin.log](evidence/suite-example_plugin.log) |
-| tools/axioma_lints | 6 | [lint-suite.log](evidence/lint-suite.log) |
-| tools/perf | 7 | [perf-harness-tests.log](evidence/perf-harness-tests.log) |
+| tools/dep_graph_check | 8 | [suite-dep_graph_check.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/suite-dep_graph_check.log) |
+| examples/example_plugin | 3 | [suite-example_plugin.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/suite-example_plugin.log) |
+| tools/axioma_lints | 6 | [lint-suite.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/lint-suite.log) |
+| tools/perf | 7 | [perf-harness-tests.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/perf-harness-tests.log) |
 | **Subtotal** | **24** | 748 + 24 = 772 |
 
-Пакетные commands, working directory, начало, длительность и реальные exit codes находятся в [native-suite.json](evidence/native-suite.json) и соседних `suite-*.json`. Выбор выполнялся по всем default tests выбранного пакета, `--concurrency 1`, без исключения sqlite/postgres/property/golden tags. Core запускался отдельно без принудительного изменения его стандартной concurrency.
+Пакетные commands, working directory, начало, длительность и реальные exit codes находятся в [native-suite.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/native-suite.json) и соседних `suite-*.json`. Выбор выполнялся по всем default tests выбранного пакета, `--concurrency 1`, без исключения sqlite/postgres/property/golden tags. Core запускался отдельно без принудительного изменения его стандартной concurrency.
 
-Самостоятельный API extractor воспроизвёл ту же причину CLI failure: [api-extractor.log](evidence/api-extractor.log). В нём явно указана невозможность разрешить `flutter_test from sdk`. [api-diagnostic.log](evidence/api-diagnostic.log) подтверждает стадию failure. Это не доказательство API incompatibility, stale baseline или поломки удалённого GitHub CI.
+Самостоятельный API extractor воспроизвёл ту же причину CLI failure: [api-extractor.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/api-extractor.log). В нём явно указана невозможность разрешить `flutter_test from sdk`. [api-diagnostic.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/api-diagnostic.log) подтверждает стадию failure. Это не доказательство API incompatibility, stale baseline или поломки удалённого GitHub CI.
 
 ## 4. Дополнительные DB и golden проверки
 
@@ -86,7 +86,7 @@ UI и router, а также Flutter playground не исполнялись. Stat
 | `cmp` сохранённых golden JSON | Exit 0 | Побайтовая идентичность результатов двух диалектов |
 | Perf harness correctness | 7 PASS | Seed, exact amounts, FK, index gate, watermarks, rollback, rollup parity |
 
-Логи: [data-sqlite-tests.log](evidence/data-sqlite-tests.log), [golden-sqlite.log](evidence/golden-sqlite.log), [golden-postgres.log](evidence/golden-postgres.log), [golden-parity.json](evidence/golden-parity.json). Сравнивались [golden-result-sqlite.json](evidence/golden-result-sqlite.json) и [golden-result-postgres.json](evidence/golden-result-postgres.json), а не metadata команды.
+Логи: [data-sqlite-tests.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/data-sqlite-tests.log), [golden-sqlite.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/golden-sqlite.log), [golden-postgres.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/golden-postgres.log), [golden-parity.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/golden-parity.json). Сравнивались [golden-result-sqlite.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/golden-result-sqlite.json) и [golden-result-postgres.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/golden-result-postgres.json), а не metadata команды.
 
 Environment golden запусков: `DIALECT=sqlite` или `postgres`, `AXIOMA_GOLDEN_OUTPUT` указывал на соответствующий `golden-result-*.json`. Для perf tests `PERF_PG_URL` указывал на временный fixture с тестовыми credentials из harness. Полный environment и сторонние секреты не выгружались.
 
@@ -94,7 +94,7 @@ Correctness suite `tools/perf` не является новым измерени
 
 ## 5. Воспроизводимые архитектурные дефекты
 
-Исходник: [architecture_probes_test.dart](evidence/architecture_probes_test.dart). Лог: [architecture-probes.log](evidence/architecture-probes.log). Все **9 probes PASS**: они намеренно фиксируют текущее неправильное поведение. Для regression tests исправлений ожидания нужно инвертировать; переносить нынешний PASS как целевую гарантию нельзя.
+Исходник: [architecture_probes_test.dart](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/architecture_probes_test.dart). Лог: [architecture-probes.log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/architecture-probes.log). Все **9 probes PASS**: они намеренно фиксируют текущее неправильное поведение. Для regression tests исправлений ожидания нужно инвертировать; переносить нынешний PASS как целевую гарантию нельзя.
 
 | ID | Контролируемый сценарий | Наблюдаемый результат |
 |:--|:--|:--|
@@ -108,34 +108,15 @@ Correctness suite `tools/perf` не является новым измерени
 | AUD-06 | Offline operational action, queue sink отсутствует | Возвращён queuedReconfirmation без persistence |
 | AUD-07 | У первого print job отозван actor; второй разрешён | Два drain подряд падают на первом, второй не передан printer |
 
-У AUD-09 отдельный fixture: [lint_export_probe](evidence/lint_export_probe/pubspec.yaml). В barrel объявлен inline `dynamic` positive control и сделан export аналогичной declaration из `src/model.dart`. Analyzer выдаёт две AXIOMA_NO_DYNAMIC_PUBLIC diagnostics только для inline control; exported declaration пропущена. Exit 3 здесь ожидается из-за positive control и **не** означает, что export-aware lint работает.
+У AUD-09 отдельный fixture: [lint_export_probe](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/lint_export_probe/pubspec.yaml). В barrel объявлен inline `dynamic` positive control и сделан export аналогичной declaration из `src/model.dart`. Analyzer выдаёт две AXIOMA_NO_DYNAMIC_PUBLIC diagnostics только для inline control; exported declaration пропущена. Exit 3 здесь ожидается из-за positive control и **не** означает, что export-aware lint работает.
 
 ## 6. Как воспроизвести
 
-Основной поддерживаемый путь проекта — установить закреплённую пару Flutter/Dart и использовать commands из действующего `pubspec.yaml`. Ниже зафиксирован конкретный обходной путь этого аудита с уже resolved local cache. Он зависит от наличия указанного test runner и не является новой инструкцией установки SDK:
-
-```bash
-dart --packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json \
-  /home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart \
-  audits/2026-10-08/evidence/architecture_probes_test.dart \
-  --reporter expanded --concurrency 1
-```
-
-Из корня репозитория:
-
-```bash
-python3 audits/2026-10-08/evidence/collect_inventory.py
-python3 audits/2026-10-08/evidence/run_static_suite.py
-python3 audits/2026-10-08/evidence/run_native_suite.py
-```
-
-`run_native_suite.py` требует запущенный **выделенный тестовый** PostgreSQL fixture, совместимый с `packages/axioma_data/test/support/harness.dart`; он не запускает контейнер сам. Harness выполняет DDL над своими тестовыми БД/roles, поэтому production endpoint здесь недопустим. Скрипты перезаписывают одноимённые evidence-файлы при повторе: для нового аудита следует скопировать их в новую датированную папку и сохранить исходные receipts.
-
-Для lint probe использовать отдельный его package graph: `dart pub get --offline`, затем `dart analyze --format=machine .` из `evidence/lint_export_probe`. Ожидается exit 3 и diagnostics только inline declaration. Это проверка обнаруженного пропуска.
+Для текущего SDK используются закреплённый Flutter и [команды репозитория](../../README.md). Команды и пути, применённые 8 октября к прежнему состоянию SDK, сохранены в [исторической инструкции](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/03-validation.md#6-как-воспроизвести).
 
 ## 7. Сохранность и пределы
 
-Digest 622 source/config файлов до и после совпадает: [source-preservation.json](evidence/source-preservation.json). Scope: `packages`, `contracts`, `tools`, `tool`, `examples`, `.github`; `.dart/.yaml/.sh/.py`, без build/cache directories. Tracked status до аудита содержал только чужие изменения `.gitignore`, `CLAUDE.md`, untracked `.grok/`; по завершении добавилась папка `audits/`.
+Digest 622 source/config файлов до и после совпадает: [source-preservation.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/source-preservation.json). Scope: `packages`, `contracts`, `tools`, `tool`, `examples`, `.github`; `.dart/.yaml/.sh/.py`, без build/cache directories. Tracked status до аудита содержал только чужие изменения `.gitignore`, `CLAUDE.md`, untracked `.grok/`; по завершении добавилась папка `audits/`.
 
 Этот аудит не заявляет:
 

@@ -10,15 +10,13 @@ updated: 2026-07-07
 # Risk Register — AxiomaErpSdk
 
 > [!warning] Канон рисков переехал в plans/erp (2026-07-07)
-> Действующий реестр — [[00_MASTER_PLAN_V3|MASTER PLAN v3]] §12.1
-> (`05-Projects/03-Packages/AxiomaErpSdk/plans/erp/00_MASTER_PLAN_V3.md`): R-1..R-8 действуют с правками (⚠️ номер R-3
+> Действующий реестр — [MASTER PLAN v3](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/00_MASTER_PLAN_V3.md) §12.1: R-1..R-8 действуют с правками (⚠️ номер R-3
 > переиспользован — «MCP SDK незрел» снят, теперь R-3 = Drift+PostgreSQL), добавлены
 > R-9..R-15 (content-ops, юр. ответственность, регуляторный lag, ресурс, ключи подписи).
 > Открытые вопросы — 00 §12.2, реестр [UNVERIFIED] — 00 §12.3. Этот файл — исторический слой.
 
 > Единый источник истины по техническим/поставочным рискам ядра и экосистемы.
-> Опирается на [[Master_Implementation_Plan (AxiomaErpSdk)]] (карта работ, этапы,
-> митигации) и [[Technical_Roadmap (AxiomaErpSdk)]]. Открытые вопросы — §7 плана.
+> Историческая карта этапов — [[Technical_Roadmap (AxiomaErpSdk)]]. Открытые вопросы собраны в §12.2 дизайн-канона.
 
 | # | Риск | Вер. | Влияние | Митигация |
 |:---|:---|:---:|:---:|:---|
@@ -33,5 +31,5 @@ updated: 2026-07-07
 
 ## Связи
 
-- [[Master_Implementation_Plan (AxiomaErpSdk)]] — карта работ, спайки риска (SP-1..9), этапы
+- [Спайки SDK](../../spikes/) — реализации и измерения по техническим рискам
 - [[Technical_Roadmap (AxiomaErpSdk)]] — 4 этапа, критпуть экосистемы

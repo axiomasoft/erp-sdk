@@ -2,9 +2,8 @@
 
 Приватное Dart/Flutter SDK; AiFina и AiResto — его конфигурации.
 
-- Канон: `plans/erp/`; старые `docs/03_Dev/modules/` не нормативны.
-  Инварианты — `01_Data_Model_and_Tax_Engine.md §9`, зависимости и lint —
-  `02_Codebase_Architecture.md §3`. Архрешения фиксируй в `docs/adr/`.
+- В дизайн-каноне §9 задаёт [инварианты модели данных](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/01_Data_Model_and_Tax_Engine.md), а §3 описывает [зависимости и lint](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/02_Codebase_Architecture.md).
+  Архитектурные решения фиксируй в [docs/adr/](docs/adr/).
 - Пины и команды — `pubspec.yaml`, version lanes — `versions.yaml`.
 - Деньги — int minor, ставки — nano; SQL только в `axioma_data`;
   temporal-запись только через `supersede()`. Tenant isolation обязательна.

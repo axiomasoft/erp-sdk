@@ -1,4 +1,0 @@
-00:00 +0: loading test/finance/finance_storage_test.dart
-00:00 +0: SQLite storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
-00:00 +1: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
-00:03 +2: All tests passed!

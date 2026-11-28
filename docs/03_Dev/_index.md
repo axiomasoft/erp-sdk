@@ -7,19 +7,18 @@ updated: 2026-07-07
 
 # 03_Dev: AxiomaErpSdk
 
-> Дизайн-программа v3 — канон поверх этой папки: [[00_MASTER_PLAN_V3|MASTER PLAN v3]]
-> (`05-Projects/03-Packages/AxiomaErpSdk/plans/erp/`, фазы 00–07 ✅ reviewed; запуски — [[RUNBOOK_LAUNCHES|RUNBOOK]]).
+> Дизайн-программа описана в [MASTER PLAN v3](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/00_MASTER_PLAN_V3.md), итоговая приёмка SDK — в [handoff ERP-IMPL](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/handoff.md).
 
 | Файл | Содержание |
 |:---|:---|
 | [[Glossary (AxiomaErpSdk)]] | Технические термины ядра и экосистемы |
 | [[Architecture_AxiomaErpSdk]] | SDK-first, 5 слоёв, AxiomaContext, граф зависимостей, контуры cloud/local |
-| [[Master_Implementation_Plan (AxiomaErpSdk)]] | ⚠️ частично superseded (00 v3): действуют Stack Lockfile и регуляторные вердикты; состав/порядок — 00 §8 |
+| [Контракты SDK](../contracts/) | Действующие контракты исполнения и приёмки |
 | [[Risk_Register (AxiomaErpSdk)]] | ⚠️ superseded: канон рисков — 00 §12.1 (R-1..R-15) |
 | [[Tech_Reference (AxiomaErpSdk)]] | Внешние референсы и решения по стеку (что брать / что не брать) |
-| [[05-Projects/03-Packages/AxiomaErpSdk/docs/03_Dev/modules/_index\|modules/]] | Спецификации 16 модулей ядра (13 полных + 3 stub → канон в plans/erp) |
+| [modules/](modules/_index.md) | Спецификации 16 модулей ядра (13 полных + 3 stub → канон в plans/erp) |
 | [[API_Standards (AxiomaErpSdk)]] | Стандарт модуля, data layer, события, MCP-tools, REST-конверт, UI-контракты |
-| [[Payment_Queue_Contract]] | Контракт очереди оплат: формат `SyncItem`, идемпотентность, версионирование схемы (блокер Этапа 3) |
+| [Payment Queue Contract](../contracts/payment-queue.md) | Идентификаторы, идемпотентность и восстановление очереди оплат |
 | [[Security_Design (AxiomaErpSdk)]] | Инварианты, модель угроз, права, данные, AI-специфика |
 | [[Test_Strategy (AxiomaErpSdk)]] | Пирамида, инвариант-тесты, контракт-тесты, hardware-стенд |
 | [[Development_Process (AxiomaErpSdk)]] | AI-dev режим, правила агентов, AI code-review модулей, CI/CD |
@@ -43,4 +42,4 @@ updated: 2026-07-07
 | [[ADR-010 AI Write Tiers]] | Tier 0 read-only / 1 draft-write / 2 operational-write | accepted |
 | [[ADR-011 Hardware via FFI]] | ККТ и принтеры через dart:ffi, изоляция в isolate; АТОЛ tier-1 | accepted |
 | [[ADR-012 AI Interaction and Provider Strategy]] | Каналы text/voice, провайдер-агностичность (рос. LLM + SpeechKit), Anthropic = dev-only | accepted |
-| ADR-013..062 | Живут в plans/erp: реестр — [[00_MASTER_PLAN_V3\|00 MASTER]] §3.3 + per-phase таблицы 02–07; формализация в `ADR/` — ADR-раундами с IT-0 | draft |
+| [ADR SDK](../adr/) | Принятые архитектурные решения по модулям и контрактам | см. статус каждого ADR |

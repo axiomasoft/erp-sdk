@@ -7,9 +7,9 @@
 
 ## Документация
 
-- **Канон SDK:** [plans/erp/](plans/erp/)
-- **Архив реализации:** [ERP-IMPL](plans/archive/ERP-IMPL/ARCHIVE.md)
-- **Архитектура и зависимости:** [канон](plans/erp/02_Codebase_Architecture.md)
+- **Канон SDK:** [дизайн-канон](https://github.com/axiomasoft/erp-sdk/tree/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp)
+- **Архив реализации:** [ERP-IMPL](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/ARCHIVE.md)
+- **Архитектура и зависимости:** [канон](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/02_Codebase_Architecture.md)
 - **ADR:** [docs/adr/](docs/adr/)
 - **Контракты исполнения и проверки:** [docs/contracts/](docs/contracts/)
 - **Аудит и исправления:** [audits/2026-10-08/implementation.md](audits/2026-10-08/implementation.md)
@@ -50,6 +50,6 @@ python3 tools/coverage/check.py            # все уровни, 21 пакет;
 
 ## Статус
 
-ERP-IMPL завершён в принятом SDK scope и архивирован 2026-09-28: 67 items, 9 фаз, итоговая приёмка P9.3. Внешние продуктовые и production обязательства остаются pending; их границы описаны в [финальном handoff](plans/archive/ERP-IMPL/handoff.md). Порядок чтения для AI-исполнителей — [CLAUDE.md](CLAUDE.md).
+ERP-IMPL завершён в принятом SDK scope и архивирован 2026-09-28: 67 items, 9 фаз, итоговая приёмка P9.3. Внешние продуктовые и production обязательства остаются pending; их границы описаны в [финальном handoff](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/handoff.md). Порядок чтения для AI-исполнителей — [CLAUDE.md](CLAUDE.md).
 
 > Приватное ядро. Не для публичного распространения.

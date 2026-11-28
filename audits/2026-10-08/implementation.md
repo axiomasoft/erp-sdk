@@ -2,8 +2,8 @@
 
 Работа выполнена по команде владельца «исполняй его», 2026-10-08, поверх
 `c554ffc72494da3a49b6a0c4f0d3eddc96f92ed9`. Исправления находятся в рабочем дереве;
-commit, push, release и deployment не выполнялись. Исходный аудит и `evidence/`
-сохраняют состояние **до** исправлений. Новое evidence — `implementation-evidence/`.
+commit, push, release и deployment не выполнялись. Исходный аудит и [замеры](https://github.com/axiomasoft/erp-sdk/tree/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence)
+сохраняют состояние **до** исправлений. [Результаты повторных проверок](https://github.com/axiomasoft/erp-sdk/tree/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence) зафиксированы после исправлений.
 
 Изменены гарантии выполнения команд, lifecycle, capabilities и очередей;
 разделены внутренние обязанности data; добавлены CI-контроли и актуальная
@@ -119,7 +119,7 @@ flowchart LR
 Общая storage library: **7 522 → 5 074 строки** (−32,5%), 28 файлов в обоих
 снимках: вместо domain protocol parts остаются SQL adapter parts. Измеряется
 область общей приватности, а не количество файлов ради количества файлов.
-[Метрики](implementation-evidence/data-library-size.json).
+[Метрики](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/data-library-size.json).
 Reporting/job protocols больше не имеют общего private namespace с Drift.
 Deployment сохраняет существующий host callback rebuild API; это не обещание
 полного отсутствия Dart import cycles во внутренних библиотеках.
@@ -174,9 +174,9 @@ Loader импортирует каждую библиотеку `lib/`; real-VM 
 коллекторы разделены, потерянные hits не используются как доказательство приёмки.
 Промежуточный прогон также обнаружил изменение исходников во время работы:
 guard правильно запрещает принять такой snapshot. Итоговое evidence —
-[`h10-current-source`](implementation-evidence/h10-current-source.json),
+[`h10-current-source`](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/h10-current-source.json),
 выполненный после остановки правок SDK-кода. В
-[`summary.json`](implementation-evidence/h10-current/summary.json)
+[`summary.json`](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/h10-current/summary.json)
 `unchanged_sources=true`; сохранены logs и перечень непокрытых строк.
 
 | Критический пакет | Покрыто / строк | Процент | Порог |
@@ -220,7 +220,7 @@ ZIP, golden и полный apply latency в эксперимент не вхо�
 | SQLite | 100 000 | 781,621 | 8,366 |
 | PostgreSQL | 100 000 | 953,645 | 35,759 |
 
-[Сводка измерений](implementation-evidence/regcontent-writer-summary.json) и
+[Сводка измерений](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/regcontent-writer-summary.json) и
 `regcontent-writer-*.log`. Linux x86_64, Dart 3.13.5, PG 17.10, локальный test
 container. На хосте параллельно выполнялись validation workloads; CPU/governor
 и disk cache не изолировались. Это диагностическое evidence снижения пересылки
@@ -235,19 +235,19 @@ EXPLAIN сохраняет scan/parallel scan: новый индекс/мигр�
 
 | Проверка | Итог | Evidence |
 |:--|:--|:--|
-| 19 native SDK suites, все tags, оба DB | 809 PASS, 19 loader PASS, 1 environment FAIL, 3 skip | [counts](implementation-evidence/h10-current/test-counts.json), [logs](implementation-evidence/h10-current/) |
-| Native analyze, fatal infos | PASS | [log](implementation-evidence/analyze-native-final.log) |
-| AXF compiler/blocks analyze | PASS; полная Flutter UI не проверена | [log](implementation-evidence/ui-compiler-analysis.log) |
-| Native lint/API inventory fixtures | 7 PASS, tool analyze PASS | [tests](implementation-evidence/lint-final.log), [analyze](implementation-evidence/analyze-tools-final.log) |
-| Selection/matrix/tag contracts | 15 PASS | [log](implementation-evidence/ci-selection-final.log) |
-| H10 policy + реальный VM denominator | 4 PASS | [log](implementation-evidence/coverage-policy.log) |
-| Dependency matrix/package count gate | PASS, 16+5 | [log](implementation-evidence/dependency-gate-final.log) |
-| Host API inventory check | PASS, 21 baseline | [log](implementation-evidence/host-api-final.log) |
-| Example plugin lifecycle/contract | 3 PASS | [log](implementation-evidence/example-plugin.log) |
-| FX sqlite canary | Ожидаемый тестовый FAIL обнаружен; проверка PASS | [log](implementation-evidence/fx-tag-canary.log) |
+| 19 native SDK suites, все tags, оба DB | 809 PASS, 19 loader PASS, 1 environment FAIL, 3 skip | [counts](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/h10-current/test-counts.json), [logs](https://github.com/axiomasoft/erp-sdk/tree/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/h10-current) |
+| Native analyze, fatal infos | PASS | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/analyze-native-final.log) |
+| AXF compiler/blocks analyze | PASS; полная Flutter UI не проверена | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/ui-compiler-analysis.log) |
+| Native lint/API inventory fixtures | 7 PASS, tool analyze PASS | [tests](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/lint-final.log), [analyze](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/analyze-tools-final.log) |
+| Selection/matrix/tag contracts | 15 PASS | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/ci-selection-final.log) |
+| H10 policy + реальный VM denominator | 4 PASS | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/coverage-policy.log) |
+| Dependency matrix/package count gate | PASS, 16+5 | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/dependency-gate-final.log) |
+| Host API inventory check | PASS, 21 baseline | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/host-api-final.log) |
+| Example plugin lifecycle/contract | 3 PASS | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/example-plugin.log) |
+| FX sqlite canary | Ожидаемый тестовый FAIL обнаружен; проверка PASS | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/fx-tag-canary.log) |
 | Formatting изменённых Dart files | 87 файлов, 0 изменений | `dart format --output=none --set-exit-if-changed` |
 | Workflow YAML, local Markdown links, diff whitespace | PASS | Локальная parse/link проверка, `git diff --check` |
-| Pinned toolchain preflight | FAIL: отсутствующие Flutter roots/неверный системный Flutter | [log](implementation-evidence/preflight.log) |
+| Pinned toolchain preflight | FAIL: отсутствующие Flutter roots/неверный системный Flutter | [log](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/implementation-evidence/preflight.log) |
 
 Повторные targeted suites перечислены в соответствующих разделах и не
 прибавляются повторно к итоговому счётчику native SDK. Skip принадлежат data (1)

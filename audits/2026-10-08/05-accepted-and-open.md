@@ -2,7 +2,7 @@
 
 ## 1. Как читать этот аудит вместе с ERP-IMPL
 
-ERP-IMPL завершён. Основные исторические источники: [handoff](../../plans/archive/ERP-IMPL/handoff.md) и [P9 final SDK acceptance](../../plans/archive/ERP-IMPL/findings/P9-final-sdk-acceptance.md). Текущий аудит запрошен отдельно, исследует рабочее дерево на 2026-10-08 и не переоткрывает исполненный план автоматически. Приоритет P1 в новом реестре не является задним числом изменённым вердиктом исторического P9.
+ERP-IMPL завершён. Основные исторические источники: [handoff](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/handoff.md) и [P9 final SDK acceptance](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/findings/P9-final-sdk-acceptance.md). Текущий аудит запрошен отдельно, исследует рабочее дерево на 2026-10-08 и не переоткрывает исполненный план автоматически. Приоритет P1 в новом реестре не является задним числом изменённым вердиктом исторического P9.
 
 | Пересечение с P9 | Что принято тогда | Что установлено сейчас |
 |:--|:--|:--|
@@ -21,7 +21,7 @@ ERP-IMPL завершён. Основные исторические источ�
 |:--|:--|:--|
 | 16 core + 5 contracts, направленные dependencies | Canonical gate проходит; package graph ацикличен, consumer ownership понятен | При появлении двух реальных потребителей нового самостоятельного модуля и доказанном выигрыше от extraction |
 | SQL только в data | Централизует tenant predicates, temporal guards, dialects и migration ownership | Разделять внутренние обязанности; вынос SQL в domain callers не рекомендуется |
-| Typed runtime SchemaModule / отсутствие Freezed builders | Явно принято [D78](../../plans/archive/ERP-IMPL/decisions/D78-p91-compatible-stable-toolchain.md); текущих моделей, нуждающихся в таком codegen, не было | При конкретном повторяющемся codec/model случае, измеримом сокращении ошибок и проверяемом generated output |
+| Typed runtime SchemaModule / отсутствие Freezed builders | Явно принято [D78](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/decisions/D78-p91-compatible-stable-toolchain.md); текущих моделей, нуждающихся в таком codegen, не было | При конкретном повторяющемся codec/model случае, измеримом сокращении ошибок и проверяемом generated output |
 | Два analyzer dependency graphs | Ограничение совместимости принятых CLI и native lint toolchain | После подтверждения совместимого resolve; общая матрица dependencies не требует их немедленного объединения |
 | int minor / nano и bounded arithmetic | Денежные инварианты и отсутствие тихого округления | Native и Wasm контракты проверять на их target; dart2js не объявлять поддерживаемым без изменения принятой модели |
 | Temporal supersede и append-only history | Обеспечивает knowledge-time, auditability и воспроизводимость | Оптимизировать queries/storage, сохраняя наблюдаемую историю и запрет destructive updates |
@@ -44,7 +44,7 @@ ERP-IMPL завершён. Основные исторические источ�
 | D68 / production RC/ETL/AiFina | Реальный production content и product ETL acceptance | [p76-external-acceptance](../../docs/backlog/p76-external-acceptance.md) |
 | D70 / R/F/SP, soak/restore | Реальные drills, 16h soak, restore и calibration на продуктовых средах | [productionization-acceptance](../../docs/contracts/productionization-acceptance.md) |
 | D71 / platform donors | Приёмка в owning products/repos: marketplace, billing и vertical donors | [platform-expansion-acceptance](../../docs/contracts/platform-expansion-acceptance.md) |
-| OQ-3 / standalone encryption | Отдельное решение по продуктовой модели шифрования | [архив open questions](../../plans/archive/ERP-IMPL/open-questions.md), P9 handoff |
+| OQ-3 / standalone encryption | Отдельное решение по продуктовой модели шифрования | [архив open questions](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/archive/ERP-IMPL/open-questions.md), P9 handoff |
 
 Текущие skips относятся к Cipher и двум native smoke tests официального ATOL SDK без операций с устройством; hardware/HIL отдельно остаётся вне текущего запуска. Linux SQLite probe не доказывает установку всех desktop/mobile FFI binaries. Unit-тест signed synthetic regulatory pack не удостоверяет правовую актуальность его production аналога. Privacy model следует сверять с фактическим продуктовым deployment, юрисдикциями и составом данных в отдельной задаче.
 

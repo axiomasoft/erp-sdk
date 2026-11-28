@@ -26,7 +26,7 @@
 | [03-validation.md](03-validation.md) | Окружение, исполненные проверки, результаты по пакетам, воспроизведение и ограничения |
 | [04-roadmap.md](04-roadmap.md) | Порядок исправлений, зависимости работ, failure matrix и критерии завершения |
 | [05-accepted-and-open.md](05-accepted-and-open.md) | Принятые решения, связь с P9, внешние pending gates и вопросы для будущих ADR |
-| [evidence/README.md](evidence/README.md) | Навигация по исходным логам, JSON-результатам, измерениям и исполняемым probes |
+| [evidence/README.md](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/README.md) | Навигация по исходным логам, JSON-результатам, измерениям и исполняемым probes |
 
 ## Что подтверждено запуском
 
@@ -42,4 +42,4 @@
 
 База: HEAD `c554ffc72494da3a49b6a0c4f0d3eddc96f92ed9`, ветка `docs/canon-and-implementation-plan`, рабочее дерево на 2026-10-08. Изначальные изменения `.gitignore`, `CLAUDE.md` и `.grok/` сохранены. Добавления этого аудита находятся в `audits/`; исходники SDK, канон, ADR, активный план и архив не изменялись.
 
-Контрольный digest 622 source/config файлов до и после совпадает: [source-preservation.json](evidence/source-preservation.json). Это проверка указанного scope, а не всех файлов машины. Проверки создавали временные тестовые БД и build/cache outputs. Временный PostgreSQL-контейнер `erp-sdk-audit-20261008` остановлен; его удаление заблокировано автоматическим hook `security.safe-dirs`, контейнер и его volume остались локально.
+Контрольный digest 622 source/config файлов до и после совпадает: [source-preservation.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/source-preservation.json). Это проверка указанного scope, а не всех файлов машины. Проверки создавали временные тестовые БД и build/cache outputs. Временный PostgreSQL-контейнер `erp-sdk-audit-20261008` остановлен; его удаление заблокировано автоматическим hook `security.safe-dirs`, контейнер и его volume остались локально.

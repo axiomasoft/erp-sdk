@@ -23,7 +23,7 @@
 | Data library с общим private namespace | 28 файлов / 7 522 строки | Основной файл и 27 `part` |
 | Всего lib в data | 51 файл / 11 165 строк | Около 28% измеренного lib-кода основных пакетов |
 
-Исходные данные: [inventory.json](evidence/inventory.json), [imports-ast.json](evidence/imports-ast.json), [architecture-signals.json](evidence/architecture-signals.json). Парсер analyzer не обнаружил синтаксических diagnostics в анализируемых файлах. Conditional URI alternatives отдельно не разворачивались; dependency gate проверяет допустимость pubspec edges.
+Исходные данные: [inventory.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/inventory.json), [imports-ast.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/imports-ast.json), [architecture-signals.json](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/architecture-signals.json). Парсер analyzer не обнаружил синтаксических diagnostics в анализируемых файлах. Conditional URI alternatives отдельно не разворачивались; dependency gate проверяет допустимость pubspec edges.
 
 AST использован намеренно: регулярное выражение первоначально увидело ложное ребро CLI → dev_sdk внутри шаблона генерируемого плагина. После проверки настоящих directives оно исключено. Вывод о циклах сделан по AST, а не по текстовому grep.
 

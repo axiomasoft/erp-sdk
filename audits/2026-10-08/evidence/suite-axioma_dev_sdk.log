@@ -1,6 +1,0 @@
-00:00 +0: loading test/exports_test.dart
-00:00 +0: test/exports_test.dart: one dependency exposes all four public SDK surfaces
-00:00 +1: test/exports_test.dart: meta package exact pins and public isolation
-00:00 +2: loading test/unit/smoke_test.dart
-00:00 +2: test/unit/smoke_test.dart: skeleton smoke
-00:00 +3: All tests passed!

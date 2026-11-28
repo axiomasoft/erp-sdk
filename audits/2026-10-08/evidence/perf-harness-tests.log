@@ -1,9 +1,0 @@
-Running build hooks...Running build hooks...00:00 +0: loading test/perf_test.dart
-00:00 +0: test/perf_test.dart: nearest-rank and discarded warmup
-00:00 +1: test/perf_test.dart: seed determinism and changed seed, exact balanced per-org volume
-00:00 +2: test/perf_test.dart: SQLite exact large minor units and tenant FK
-00:00 +3: test/perf_test.dart: SQLite index gate, watermark, rollback, fallback, idempotence
-00:00 +4: test/perf_test.dart: PG exact large minor units and tenant FK
-00:00 +5: test/perf_test.dart: PG index gate, watermark, rollback, fallback, idempotence
-00:02 +6: test/perf_test.dart: SQLite and PostgreSQL exact multi-hop metric and rollup parity
-00:03 +7: All tests passed!

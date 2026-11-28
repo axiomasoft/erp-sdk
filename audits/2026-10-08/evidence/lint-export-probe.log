@@ -1,2 +1,0 @@
-ERROR|STATIC_WARNING|AXIOMA_NO_DYNAMIC_PUBLIC|/home/vostrikov/projects/packages/erp-sdk/audits/2026-10-08/evidence/lint_export_probe/lib/axioma_export_probe.dart|4|1|7|Public barrel signatures cannot use dynamic.
-ERROR|STATIC_WARNING|AXIOMA_NO_DYNAMIC_PUBLIC|/home/vostrikov/projects/packages/erp-sdk/audits/2026-10-08/evidence/lint_export_probe/lib/axioma_export_probe.dart|4|23|13|Public barrel signatures cannot use dynamic.

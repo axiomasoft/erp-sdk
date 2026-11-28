@@ -1,9 +1,0 @@
-Analyzing axioma_lints...
-
-   info - lib/src/no_dynamic_public.dart:53:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
-   info - lib/src/no_dynamic_public.dart:66:13 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
-   info - lib/src/no_dynamic_public.dart:69:13 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
-   info - lib/src/no_dynamic_public.dart:105:5 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
-   info - lib/src/no_dynamic_public.dart:130:7 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
-
-5 issues found.

@@ -1,7 +1,7 @@
 ---
 type: contract
 project: AxiomaErpSdk
-status: active
+status: superseded
 tags: [axioma, sync, idempotency, payment-queue, contract]
 created: 2026-06-22
 updated: 2026-06-22
@@ -9,16 +9,14 @@ updated: 2026-06-22
 
 # Payment Queue Contract — AxiomaErpSdk
 
-> Единый источник истины по контракту очереди синхронизации оплат: формат
+> Исторический проект очереди синхронизации оплат: формат
 > `SyncItem`, гарантия идемпотентности, версионирование схемы. Поток —
 > локальный контур [[AiResto]] → облачный контур [[AiFina]].
 > Архитектурное решение: [[ADR-007 Offline-First Sync]]. Реализация очереди и
 > стратегий — модуль [[axioma_sync]]. Сетевой конверт — [[API_Standards (AxiomaErpSdk)]] §5.
 
-> [!warning] Блокер Этапа 3
-> Контракт **фиксируется в Этапе 2** (M2.5 [[Master_Implementation_Plan (AxiomaErpSdk)]])
-> и является блокером старта облака AiFina. До фиксации формат `SyncItem` ниже —
-> рабочая спецификация, требующая согласования (см. §5 «Открытые вопросы»).
+> Контракт SDK v1 задаёт идентификаторы, состояния и правила восстановления [очереди оплат](../contracts/payment-queue.md).
+> Формат обмена и повторную доставку описывает [протокол синхронизации](../contracts/sync-protocol.md).
 
 ## 1. Формат `SyncItem`
 
@@ -94,4 +92,4 @@ class SyncItem {
 - [[ADR-007 Offline-First Sync]] — архитектурное решение
 - [[axioma_sync]] — реализация очереди, стратегий, резолвера
 - [[API_Standards (AxiomaErpSdk)]] — сетевой конверт и версионирование
-- [[Master_Implementation_Plan (AxiomaErpSdk)]] — фиксация в Этапе 2 (блокер Этапа 3)
+- [SDK Payment Queue Contract](../contracts/payment-queue.md) — принятый контракт P7.4

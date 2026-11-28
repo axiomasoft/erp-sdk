@@ -32,7 +32,7 @@
 
 Внешняя идемпотентность делает `find → next → put`. Внутри `next` аудит делает `handler → sink.record`. Если handler уже зафиксировал изменение, а sink упал, receipt не сохраняется. Повтор с тем же ключом снова вызывает handler. Аналогичное окно существует при сбое `put` после успешного handler и аудита. Блокировка через `Expando` сериализует одновременные вызовы в одном процессе, но не закрывает эти окна.
 
-**Доказательство:** `AUD-01` в [architecture_probes_test.dart](evidence/architecture_probes_test.dart) моделирует отказ sink после эффекта. Первый dispatch завершается ошибкой; повтор увеличивает счётчик эффектов до двух. Это проверка общего контракта middleware, а не доказательство двойной финансовой проводки: `Ledger` дополнительно защищает собственный журнал ключом и хэшем внутри транзакции.
+**Доказательство:** `AUD-01` в [architecture_probes_test.dart](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/architecture_probes_test.dart) моделирует отказ sink после эффекта. Первый dispatch завершается ошибкой; повтор увеличивает счётчик эффектов до двух. Это проверка общего контракта middleware, а не доказательство двойной финансовой проводки: `Ledger` дополнительно защищает собственный журнал ключом и хэшем внутри транзакции.
 
 **Последствие:** новый handler может правильно следовать интерфейсу `CommandBus`, но оказаться небезопасным при повторе. Каждый продукт вынужден самостоятельно восстанавливать скрытый транзакционный протокол. README core обещает подключение реальных adapters, однако общего исполнимого host-adapter для такого протокола в SDK не обнаружено.
 
@@ -118,7 +118,7 @@ Authorized-фасад запрещает `finance`, `sync`, tax storage и autho
 
 ## AUD-08 — data имеет одну чрезмерно широкую область приватности
 
-**Где:** [27 part directives](../../packages/axioma_data/lib/src/db/axioma_database.dart#L25), [метрики](evidence/inventory.json).
+**Где:** [27 part directives](../../packages/axioma_data/lib/src/db/axioma_database.dart#L25), [метрики](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/inventory.json).
 
 28 файлов и 7 522 строки разделяют одну Dart library и доступ ко всем `_private` именам. В ней одновременно находятся schema lowering, migrations, tenant repositories, finance/tax storage, sync и durable jobs, reporting, projections и ETL. Весь data содержит 11 165 строк `lib`; текущая композиция связывает большую их часть. За последние 100 коммитов data barrel менялся 12 раз, основной facade — 11. Частота изменений — сигнал места для рассмотрения, не измерение числа инцидентов.
 
@@ -134,7 +134,7 @@ Authorized-фасад запрещает `finance`, `sync`, tax storage и autho
 
 Линт `axioma_no_dynamic_public` проверяет declaration только тогда, когда declaration физически находится в `lib/<package>.dart`. Основные баррелы SDK состоят из `export`, поэтому типы и методы в `src/` обходят эту проверку. Публичные `Map<String, dynamic>` и `CommandSpec<dynamic, dynamic>` уже существуют.
 
-**Доказательство:** [lint_export_probe](evidence/lint_export_probe/lib/axioma_export_probe.dart) содержит положительный контроль прямо в барреле и аналогичный dynamic в реэкспортированном `src/model.dart`. [Вывод анализатора](evidence/lint-export-probe.log) содержит два diagnostics только для inline-контроля, ни одного для экспортированного объявления. Шесть штатных lint-тестов при этом проходят.
+**Доказательство:** [lint_export_probe](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/lint_export_probe/lib/axioma_export_probe.dart) содержит положительный контроль прямо в барреле и аналогичный dynamic в реэкспортированном `src/model.dart`. [Вывод анализатора](https://github.com/axiomasoft/erp-sdk/blob/c739fba5278cf709e0fa90efafd5becd76ffdb87/audits/2026-10-08/evidence/lint-export-probe.log) содержит два diagnostics только для inline-контроля, ни одного для экспортированного объявления. Шесть штатных lint-тестов при этом проходят.
 
 **Рекомендация:** анализировать экспортированное namespace через analyzer elements с учётом show/hide и транзитивных exports. Не запрещать dynamic глобально во внутренних codec/FFI участках. Уточнить принятые исключения публичной AXF authoring surface; текущий канон абсолютнее реализации.
 
@@ -186,7 +186,7 @@ H10 требует per-package ≥80%, для data/authz/tax/finance/fiscal/rece
 
 ## AUD-14 — публичный host interface шире заявленного
 
-**Где:** [канон §3.3](../../plans/erp/02_Codebase_Architecture.md#33-public-api-surface-пакетов), [core barrel](../../packages/axioma_core/lib/axioma_core.dart), [data barrel](../../packages/axioma_data/lib/axioma_data.dart), [API baseline index](../../tools/api_baselines/index.json).
+**Где:** [канон §3.3](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/02_Codebase_Architecture.md#33-public-api-surface-пакетов), [core barrel](../../packages/axioma_core/lib/axioma_core.dart), [data barrel](../../packages/axioma_data/lib/axioma_data.dart), [API baseline index](../../tools/api_baselines/index.json).
 
 Канон перечисляет context implementation/middleware, dialect mechanics и внутренние схемы как закрытые детали. Реальные баррелы экспортируют `AxiomaContextImpl`, отдельные middleware, schema modules/policies и множество host storage типов; UI экспортирует compiler и конкретные adapters. Часть расширений оправдана нынешним composition root, но новая фактическая host surface не собрана в единый перечень обещаний. API baseline содержит только пять contracts-пакетов; для 16 private host packages аналогичного обозримого diff нет.
 
@@ -210,7 +210,7 @@ README упоминает Dart 3.12+/Flutter 3.44 и Melos 7; workspace и CI и
 
 ## AUD-16 — матрица слоёв имеет несколько ручных реализаций
 
-**Где:** [kAllowedDirect](../../tools/dep_graph_check/lib/dep_graph_check.dart#L9), [_direct в IDE lint](../../tools/axioma_lints/lib/src/dep_matrix.dart#L12), [канон §3.1](../../plans/erp/02_Codebase_Architecture.md#31-нормативный-граф-пакетов).
+**Где:** [kAllowedDirect](../../tools/dep_graph_check/lib/dep_graph_check.dart#L9), [_direct в IDE lint](../../tools/axioma_lints/lib/src/dep_matrix.dart#L12), [канон §3.1](https://github.com/axiomasoft/erp-sdk/blob/73cf647462003aee38d9df15b08326fa71d16c4b/plans/erp/02_Codebase_Architecture.md#31-нормативный-граф-пакетов).
 
 Текущие копии согласованы, executable graph check проходит. Однако следующее изменение требует независимо синхронизировать таблицу, CLI checker и analyzer plugin, находящиеся в разных dependency graphs. Расхождение приведёт к разным решениям IDE и CI. Текущий дрейф не заявляется.
 

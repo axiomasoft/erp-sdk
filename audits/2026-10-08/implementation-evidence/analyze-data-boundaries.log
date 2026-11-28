@@ -1,8 +1,0 @@
-Analyzing axioma_data...
-
-   info - lib/axioma_data.dart:38:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
-   info - lib/src/db/axioma_database.dart:12:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
-   info - lib/src/db/axioma_database.dart:16:1 - Sort directive sections alphabetically. Try sorting the directives. - directives_ordering
-   info - lib/src/migrations/drift_deployment_persistence.dart:33:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
-
-4 issues found.
