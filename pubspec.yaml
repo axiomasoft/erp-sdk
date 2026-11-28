@@ -30,7 +30,8 @@ melos:
       run: dart run melos exec -c 1 --depends-on=build_runner -- dart run build_runner build
     analyze:
       description: dart analyze, fatal-infos (паритет с melos 8 default)
-      run: dart run melos exec -c 4 -- dart analyze --fatal-infos .
+      # Native plugin startup shares an analyzer cache across packages.
+      run: dart run melos exec -c 1 -- dart analyze --fatal-infos .
     format:
       description: проверка форматирования (CI) — без записи
       run: dart run melos exec -c 4 -- dart format --output=none --set-exit-if-changed .
