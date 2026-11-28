@@ -148,6 +148,20 @@ void main() {
           expect(() => assertIndexedPlan([], pg: pg), throwsStateError);
           final plan = await db.explain(month: true);
           expect(() => assertIndexedPlan(plan, pg: pg), throwsStateError);
+          if (!pg) {
+            await db.customStatement(
+              'CREATE INDEX idx_jl_cover ON fin_journal_line(entry_id)',
+            );
+            final nonCovering = await db.explain(month: true);
+            expect(
+              nonCovering.toString(),
+              contains('USING INDEX idx_jl_cover'),
+            );
+            expect(
+              () => assertIndexedPlan(nonCovering, pg: false),
+              throwsStateError,
+            );
+          }
         } finally {
           await fixture.close();
         }
@@ -163,6 +177,20 @@ void main() {
         final b = await generate(pg.db, const GenConfig(rows: 20000));
         expect(a, b);
         expect(jsonEncode(await sq.metric()), jsonEncode(await pg.db.metric()));
+        // The annual SQLite path partitions the caller's half-open interval.
+        // Check short spans (repeated boundaries), an empty interval and a
+        // non-aligned range against PostgreSQL's single live aggregation.
+        for (final (from, until) in [
+          ('2025-03-01', '2025-03-02'),
+          ('2025-03-01', '2025-03-01'),
+          ('2025-01-09', '2025-10-18'),
+        ]) {
+          final args = [2, 2, 3, from, until];
+          expect(
+            await sq.rows(sq.metricSql(), args),
+            await pg.db.rows(pg.db.metricSql(), args),
+          );
+        }
         await sq.refresh();
         await pg.db.refresh();
         expect(

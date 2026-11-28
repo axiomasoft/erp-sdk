@@ -98,6 +98,32 @@ bench/nearestRank; `fixture.dart` is a test utility. No SDK package export chang
 Working thresholds, not approved product SLOs: warm 200ms, connection-cold 500ms,
 writer 250ms, refresh 10k ≤1s. Rollup remains optional where live passes.
 
+## Annual live-query measurement, November 2026
+
+SQLite's covering line index stores the integer debit and credit expressions
+consumed by the aggregate. The annual live query divides its half-open period
+into four adjacent ranges. SQLite groups each range by account, then sums the
+partial totals in the same statement and snapshot. This limits the size of the
+temporary sorts. EXPLAIN shows a covering seek on both the entry and line indexes
+for each range. The monthly query and PostgreSQL use one live aggregation.
+Generate a fresh fixture to measure the new index layout. Existing fixtures
+still return the same amounts.
+
+The seed-42 comparison used 100,000 lines per organization, 67,010 selected
+lines, SQLite 3.53.4, Dart 3.13.7 and the shared i7-14700K host. During
+concurrent workspace validation the five-run median Q3 p95 fell from 20.256
+to 19.019 ms. Q4 moved from 1.655 to 1.629 ms. The previous report gives
+the historical reference. [September SP-17 results](../../spikes/sp17_semantic_perf/README.md)
+
+Single-run sensitivity checks used separate copies of the fresh dataset for
+each scenario. Connection-cold Q3 p95 moved from 23.231 to 26.152 ms and
+concurrent-writer Q3 p95 from 20.763 to 17.250 ms. Refreshing 10,000 new
+lines took 20.534 and 32.916 ms respectively. Both refreshes produced exactly
+the full-recomputation result. A separate paired append check alternated
+the old and new schemas using identical seeds. With five warmups and 100
+measured transactions of 100 lines each, append p50 moved from 409 to 402 µs
+and p95 from 4,661 to 4,544 µs.
+
 ## Checks and downstream
 
 ```bash

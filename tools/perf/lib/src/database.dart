@@ -4,6 +4,10 @@ import 'package:drift/native.dart';
 import 'package:drift_postgres/drift_postgres.dart';
 import 'package:postgres/postgres.dart' as pg;
 
+// SQLite can read these two exact aggregate inputs from the covering index.
+const _debit = "CASE WHEN side='D' THEN base_amount_minor ELSE 0 END";
+const _credit = "CASE WHEN side='C' THEN base_amount_minor ELSE 0 END";
+
 /// Isolated PoC schema, not the production financial schema or SDK API.
 class PerfDb extends GeneratedDatabase {
   PerfDb(super.executor);
@@ -93,8 +97,9 @@ class PerfDb extends GeneratedDatabase {
     await customStatement(
       'CREATE INDEX idx_je_pdp_period ON fin_journal_entry(org_id,branch_id,occurred_on,id)',
     );
+    final amounts = isPg ? 'side,base_amount_minor' : '$_debit,$_credit';
     await customStatement(
-      'CREATE INDEX idx_jl_cover ON fin_journal_line(entry_id,account_id,side,base_amount_minor)',
+      'CREATE INDEX idx_jl_cover ON fin_journal_line(entry_id,account_id,$amounts)',
     );
     await analyze();
   }
@@ -105,19 +110,51 @@ class PerfDb extends GeneratedDatabase {
   }
 
   /// A real multi-hop path: entries -> lines -> accounts -> groups.
-  String metricSql({bool rollup = false, String? predicate}) {
+  String metricSql({
+    bool rollup = false,
+    bool month = false,
+    String? predicate,
+  }) {
     final where =
         predicate ?? 'e.org_id=${p(1)} AND e.branch_id IN (${p(2)},${p(3)})';
-    final source = rollup
-        ? '''SELECT e.account_id, CAST(SUM(e.debit_minor) AS BIGINT) AS debit_minor,
-          CAST(SUM(e.credit_minor) AS BIGINT) AS credit_minor FROM rpt_turnover_daily e
-          WHERE $where AND e.day>=${p(4)} AND e.day<${p(5)} GROUP BY e.account_id'''
-        : '''SELECT l.account_id,
-          CAST(SUM(CASE WHEN l.side='D' THEN l.base_amount_minor ELSE 0 END) AS BIGINT) AS debit_minor,
-          CAST(SUM(CASE WHEN l.side='C' THEN l.base_amount_minor ELSE 0 END) AS BIGINT) AS credit_minor
-          FROM fin_journal_entry e JOIN fin_journal_line l ON l.entry_id=e.id
-          WHERE $where AND e.occurred_on>=${p(4)} AND e.occurred_on<${p(5)} GROUP BY l.account_id''';
-    return '''WITH agg AS ($source)
+    final start = p(4), end = p(5);
+    String live(String from, String until) =>
+        '''SELECT l.account_id,
+      CAST(SUM($_debit) AS BIGINT) AS debit_minor,
+      CAST(SUM($_credit) AS BIGINT) AS credit_minor
+      FROM fin_journal_entry e JOIN fin_journal_line l ON l.entry_id=e.id
+      WHERE ($where) AND e.occurred_on>=$from AND e.occurred_on<$until
+      GROUP BY l.account_id''';
+
+    final String aggregates;
+    if (rollup) {
+      aggregates =
+          '''agg AS (SELECT e.account_id,
+        CAST(SUM(e.debit_minor) AS BIGINT) AS debit_minor,
+        CAST(SUM(e.credit_minor) AS BIGINT) AS credit_minor
+        FROM rpt_turnover_daily e WHERE ($where) AND e.day>=$start AND e.day<$end
+        GROUP BY e.account_id)''';
+    } else if (isPg || month) {
+      aggregates = 'agg AS (${live(start, end)})';
+    } else {
+      // SQLite sorts live rows for GROUP BY. On a year of journal lines,
+      // four smaller sorts cost less than one large sort. Each partial emits
+      // at most one row per selected account, all within the same statement.
+      final bounds = [
+        start,
+        for (var i = 1; i < 4; i++)
+          'date(julianday($start) + (julianday($end) - julianday($start)) * $i / 4)',
+        end,
+      ];
+      final parts = [
+        for (var i = 0; i < bounds.length - 1; i++)
+          live(bounds[i], bounds[i + 1]),
+      ];
+      aggregates = '''partial AS (${parts.join(' UNION ALL ')}),
+        agg AS (SELECT account_id, SUM(debit_minor) AS debit_minor,
+        SUM(credit_minor) AS credit_minor FROM partial GROUP BY account_id)''';
+    }
+    return '''WITH $aggregates
       SELECT a.id AS account_id,g.label,agg.debit_minor,agg.credit_minor
       FROM agg JOIN ref_account a ON a.id=agg.account_id
       JOIN ref_account_group g ON g.id=a.group_id ORDER BY a.id''';
@@ -134,13 +171,13 @@ class PerfDb extends GeneratedDatabase {
   Future<List<Map<String, Object?>>> metric({
     bool rollup = false,
     bool month = false,
-  }) => rows(metricSql(rollup: rollup), metricArgs(month: month));
+  }) => rows(metricSql(rollup: rollup, month: month), metricArgs(month: month));
 
   Future<List<Map<String, Object?>>> explain({
     bool rollup = false,
     bool month = false,
   }) => rows(
-    '${isPg ? 'EXPLAIN (FORMAT JSON)' : 'EXPLAIN QUERY PLAN'} ${metricSql(rollup: rollup)}',
+    '${isPg ? 'EXPLAIN (FORMAT JSON)' : 'EXPLAIN QUERY PLAN'} ${metricSql(rollup: rollup, month: month)}',
     metricArgs(month: month),
   );
 
@@ -160,8 +197,7 @@ class PerfDb extends GeneratedDatabase {
       );
       await customStatement('''INSERT INTO rpt_turnover_daily
       SELECT e.org_id,e.branch_id,e.occurred_on,l.account_id,
-        SUM(CASE WHEN l.side='D' THEN l.base_amount_minor ELSE 0 END),
-        SUM(CASE WHEN l.side='C' THEN l.base_amount_minor ELSE 0 END)
+        SUM($_debit), SUM($_credit)
       FROM fin_journal_line l JOIN fin_journal_entry e ON e.id=l.entry_id
       WHERE l.id>$old AND l.id<=$high GROUP BY e.org_id,e.branch_id,e.occurred_on,l.account_id
       ON CONFLICT(org_id,branch_id,day,account_id) DO UPDATE SET
@@ -211,7 +247,10 @@ void assertIndexedPlan(
     // Acceptance is an unforced indexed tenant/period access path. PostgreSQL
     // can cost a hash join + sequential line scan below random index probes;
     // preserve that plan rather than disabling seqscan to manufacture parity.
-    for (final index in ['idx_je_pdp_period', if (!pg) 'idx_jl_cover']) {
+    for (final index in [
+      'idx_je_pdp_period',
+      if (!pg) 'USING COVERING INDEX idx_jl_cover',
+    ]) {
       if (!text.contains(index)) throw StateError('Missing $index: $text');
     }
   }
