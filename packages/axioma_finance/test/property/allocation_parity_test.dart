@@ -36,7 +36,9 @@ Future<List<List<(PostingSide, Money, int)>>> _postAllocations({
     final random = Random(seed);
     for (var trial = 0; trial < 32; trial++) {
       final total = Money(
-        trial == 0 ? 9007199254740993 : random.nextInt(1000000) + 100,
+        trial == 0
+            ? int.parse('9007199254740993')
+            : random.nextInt(1000000) + 100,
         'RUB',
       );
       final parts = total.allocate([

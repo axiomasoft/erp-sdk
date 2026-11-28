@@ -49,7 +49,8 @@ void main() {
       expect(dumps[0], dumps[1]);
       expect(hashes[0], hashes[1]);
       stdout.writeln(
-        'temporal parity seed=$seed sha256=${hashes[0]} chars=${dumps[0].length}',
+        'temporal parity seed=$seed sha256=${hashes[0]} '
+        'chars=${dumps[0].length}',
       );
     },
     timeout: const Timeout(Duration(minutes: 3)),

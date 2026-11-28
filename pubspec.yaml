@@ -8,6 +8,7 @@ workspace:
   - packages/axioma_*
   - contracts/*
   - tools/dep_graph_check
+  - tools/schema_export
   - examples/example_plugin
   - examples/playground_app
 
@@ -51,7 +52,7 @@ melos:
       env:
         AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
     "test:property":
-      description: property-тесты glados (тег property)
+      description: генеративные тесты денег, налога, ledger и данных (тег property)
       run: dart run melos exec -c 2 --scope=axioma_data --scope=axioma_finance --scope=axioma_tax --scope=axioma_utils -- dart test -t property
     "golden:tax":
       description: golden-suite налогового движка (тег golden)

@@ -10,8 +10,8 @@ import 'package:test/test.dart';
 
 import '../../../../tool/test/property_seed.dart';
 
-final _seed = propertyTestSeed(630073);
-final _lineSeed = propertyTestSeed(630074);
+final int _seed = propertyTestSeed(630073);
+final int _lineSeed = propertyTestSeed(630074);
 const _cases = 500;
 final Decimal _scale = Decimal.parse('0.0001');
 
