@@ -8,11 +8,14 @@ import 'package:axioma_utils/axioma_utils.dart';
 import 'package:decimal/decimal.dart';
 import 'package:test/test.dart';
 
+import '../../../../tool/test/property_seed.dart';
+
 void main() {
+  final seed = propertyTestSeed(630099);
   test(
-    'payer_state N9: 500 journals with retro, reversal and replay seed=630099',
+    'payer_state N9: 500 journals with retro, reversal and replay seed=$seed',
     () {
-      final random = Random(630099);
+      final random = Random(seed);
       for (var sample = 0; sample < 500; sample++) {
         final journal = <PayerPosting>[];
         final expected = <String, BigInt>{};

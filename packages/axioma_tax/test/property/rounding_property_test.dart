@@ -8,7 +8,10 @@ import 'package:axioma_utils/axioma_utils.dart';
 import 'package:decimal/decimal.dart';
 import 'package:test/test.dart';
 
-const _seed = 630073;
+import '../../../../tool/test/property_seed.dart';
+
+final _seed = propertyTestSeed(630073);
+final _lineSeed = propertyTestSeed(630074);
 const _cases = 500;
 final Decimal _scale = Decimal.parse('0.0001');
 
@@ -65,7 +68,7 @@ void main() {
     });
 
     test('N8: idempotence and per-line bound across every scope', () {
-      final random = Random(_seed + 1);
+      final random = Random(_lineSeed);
       for (var sample = 0; sample < _cases; sample++) {
         final rawLines = List.generate(
           1 + random.nextInt(50),
@@ -91,7 +94,7 @@ void main() {
                     currencyCode: 'XXX',
                   ),
                   rounded,
-                  reason: 'seed=${_seed + 1} sample=$sample',
+                  reason: 'seed=$_lineSeed sample=$sample',
                 );
                 rawTotal += raw;
                 lineTotal += rounded.amountMinor;

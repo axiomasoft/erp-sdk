@@ -8,9 +8,11 @@ import 'dart:typed_data';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:test/test.dart';
 
+import '../../../../tool/test/property_seed.dart';
+
 void main() {
   test('U1–U2: byte/string roundtrip and lowercase (2000 cases)', () {
-    final random = Random(20260719);
+    final random = Random(propertyTestSeed(20260719));
     for (var i = 0; i < 2000; i++) {
       final bytes = Uint8List.fromList(
         List.generate(16, (_) => random.nextInt(256)),

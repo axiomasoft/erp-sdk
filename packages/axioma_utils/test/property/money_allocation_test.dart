@@ -7,11 +7,13 @@ import 'dart:math';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:test/test.dart';
 
+import '../../../../tool/test/property_seed.dart';
 import 'generators.dart';
 
 void main() {
   test('A1–A4: exact sum, determinism, zero weights, quota (2000 cases)', () {
-    final random = Random(20260712);
+    final seed = propertyTestSeed(20260712);
+    final random = Random(seed);
     for (var trial = 0; trial < 2000; trial++) {
       final amount = sampleAmount(random);
       final weights = sampleWeights(random);
@@ -20,7 +22,7 @@ void main() {
       expect(
         parts,
         money.allocate(weights),
-        reason: 'seed 20260712 trial $trial',
+        reason: 'seed $seed trial $trial',
       );
       expect(parts.length, weights.length);
       expect(
@@ -55,7 +57,7 @@ void main() {
   });
 
   test('A6: sign antisymmetry (2000 cases)', () {
-    final random = Random(20260713);
+    final random = Random(propertyTestSeed(20260713));
     for (var trial = 0; trial < 2000; trial++) {
       final amount = sampleAmount(random).abs();
       final weights = sampleWeights(random);

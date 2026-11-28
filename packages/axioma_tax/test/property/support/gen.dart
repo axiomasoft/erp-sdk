@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:axioma_tax/axioma_tax.dart';
 import 'package:kiri_check/kiri_check.dart';
 
-final int propertySeed = int.parse(
-  Platform.environment['AXIOMA_PROPERTY_SEED'] ?? '640017',
-);
+import '../../../../../tool/test/property_seed.dart';
+
+final int propertySeed = propertyTestSeed(640017);
 final int propertyExamples = int.parse(
   Platform.environment['AXIOMA_PROPERTY_EXAMPLES'] ?? '500',
 );

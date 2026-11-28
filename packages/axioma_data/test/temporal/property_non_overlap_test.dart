@@ -2,10 +2,13 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:kiri_check/kiri_check.dart' as kiri;
 import 'package:test/test.dart';
+
+import '../../../../tool/test/property_seed.dart';
 import 'property_model.dart';
 import 'support.dart';
 
 void main() {
+  final seed = propertyTestSeed(260953);
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   for (final postgres in [false, true]) {
     group(postgres ? 'pg' : 'sqlite', () {
@@ -16,7 +19,7 @@ void main() {
       });
       tearDown(() => fixture.close());
       kiri.property(
-        'S1-S8 500 sequences seed 260953',
+        'S1-S8 500 sequences seed $seed',
         () {
           kiri.forAll(
             kiri.list(
@@ -31,11 +34,11 @@ void main() {
               if (sequences % 100 == 0) {
                 stdout.writeln(
                   '${postgres ? 'pg' : 'sqlite'} sequences=$sequences '
-                  'seed=260953',
+                  'seed=$seed',
                 );
               }
             },
-            seed: 260953,
+            seed: seed,
             maxExamples: 500,
           );
         },

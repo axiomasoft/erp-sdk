@@ -3,14 +3,13 @@
 from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[4]
-canon = (root / 'plans/erp/01_Data_Model_and_Tax_Engine.md').read_text()
-section = canon.split('### 9.2 ')[1].split('### 9.3 ')[0]
-properties = re.findall(r'^\| \*\*([^*]+)\*\*', section, re.M)
-found = []
+contract = (root / 'docs/contracts/test-perf-strategy.md').read_text()
+properties = re.findall(r'^\| PT-(\d+) \| \*\*([^*]+)\*\*', contract, re.M)
+declared = []
 for path in (root / 'packages/axioma_tax/test/property').glob('*_test.dart'):
-    found += re.findall(r"property\('§9\.2 PT-(\d+) [^']+'", path.read_text())
-assert len(properties) == len(found) == 17, (properties, found)
-assert sorted(map(int, found)) == list(range(1, 18)), found
+    declared += re.findall(r"property\('§9\.2 PT-(\d+) ([^']+)'", path.read_text())
+assert [int(number) for number, _ in properties] == list(range(1, 18)), properties
+assert sorted(declared) == sorted(properties), (declared, properties)
 lib = root / 'packages/axioma_tax/lib'
 # Check every production carrier, including the public barrel and indirect
 # helper imports. No production library can reach the demo tree.
@@ -24,4 +23,4 @@ for path in lib.rglob('*.dart'):
             assert 'dev_seed' not in (path.parent / target).resolve().parts, (path, target)
 for path in (lib / 'src/dev_seed').glob('*'):
     assert 'не является налоговым контентом' in path.read_text(), path
-print(f'§9.2 coverage: {len(found)}/{len(properties)}; dev_seed isolation PASS')
+print(f'§9.2 coverage: {len(declared)}/{len(properties)}; dev_seed isolation PASS')

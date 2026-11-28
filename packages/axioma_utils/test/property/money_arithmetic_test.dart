@@ -8,11 +8,12 @@ import 'package:axioma_utils/axioma_utils.dart';
 import 'package:decimal/decimal.dart';
 import 'package:test/test.dart';
 
+import '../../../../tool/test/property_seed.dart';
 import 'generators.dart';
 
 void main() {
   test('M1–M3: arithmetic laws and currency guards (2000 cases)', () {
-    final random = Random(20260714);
+    final random = Random(propertyTestSeed(20260714));
     for (var i = 0; i < 2000; i++) {
       final a = Money(ordinaryAmount(random), 'RUB');
       final b = Money(ordinaryAmount(random), 'RUB');
@@ -41,7 +42,7 @@ void main() {
   });
 
   test('M4: Decimal bridge differs only at an exact half (2000 cases)', () {
-    final random = Random(20260715);
+    final random = Random(propertyTestSeed(20260715));
     for (var i = 0; i < 2000; i++) {
       final a = sampleAmount(random);
       final mantissa = ordinaryAmount(random) ~/ 1000;
@@ -90,7 +91,7 @@ void main() {
   });
 
   test('M5: line/document rounding and determinism (2000 cases)', () {
-    final random = Random(20260716);
+    final random = Random(propertyTestSeed(20260716));
     for (var i = 0; i < 2000; i++) {
       final lines = List.generate(
         1 + random.nextInt(20),
@@ -110,7 +111,7 @@ void main() {
   });
 
   test('M6: division error, exactness and signed rounding (2000 cases)', () {
-    final random = Random(20260717);
+    final random = Random(propertyTestSeed(20260717));
     for (var i = 0; i < 2000; i++) {
       final n = BigInt.from(sampleAmount(random));
       final d = BigInt.from(1 + random.nextInt(1000000000));
@@ -207,7 +208,7 @@ void main() {
   });
 
   test('M9: rate roundtrip, precision rejection and overflow (2000 cases)', () {
-    final random = Random(20260718);
+    final random = Random(propertyTestSeed(20260718));
     for (var i = 0; i < 2000; i++) {
       final rate = random.nextInt(100001) * 100000 - 5000000000;
       expect(rateNanoFromDecimal(rateFromNano(rate)), rate);

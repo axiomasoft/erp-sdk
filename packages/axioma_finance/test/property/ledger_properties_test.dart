@@ -4,17 +4,20 @@ library;
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:kiri_check/kiri_check.dart';
 import 'package:test/test.dart';
+
+import '../../../../tool/test/property_seed.dart';
 import '../../../axioma_data/test/finance/seeds.dart';
 import '../support/fixture.dart';
 
 void main() {
+  final seed = propertyTestSeed(710017);
   for (final pg in [false, true]) {
     for (final name in [
       'PT-14 functional multi-currency balance',
       'PT-15 reversal frozen version grain',
     ]) {
       property(
-        '${pg ? "PostgreSQL" : "SQLite"} $name: 500 cases seed 710017',
+        '${pg ? "PostgreSQL" : "SQLite"} $name: 500 cases seed $seed',
         () async {
           final f = await FinanceFixture.open(postgres: pg);
           addTearDown(f.close);
@@ -108,7 +111,7 @@ void main() {
                 expect((await ledger.payer.rebuild()).watermark, 1000);
               }
             },
-            seed: 710017,
+            seed: seed,
             maxExamples: 500,
             shrinkingPolicy: ShrinkingPolicy.full,
           );
