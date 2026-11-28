@@ -1,0 +1,18 @@
+00:00 +0: loading /tmp/erp-fx-selector-sh0kwj4n/fx_canary_test.dart
+00:00 +0: FX lane canary must fail
+00:00 +0 -1: FX lane canary must fail [E]
+  Expected: <2>
+    Actual: <1>
+  
+  package:matcher                                         expect
+  /tmp/erp-fx-selector-sh0kwj4n/fx_canary_test.dart 4:53  main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /tmp/erp-fx-selector-sh0kwj4n/fx_canary_test.dart: FX lane canary must fail
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.
+
+PASS: sqlite selects and rejects deliberate FX failure

@@ -1,0 +1,16 @@
+00:00 +0: loading test/fake_context_test.dart
+00:00 +0: test/fake_context_test.dart: all facets exist; clock and identities repeat for fresh hosts
+00:00 +1: test/fake_context_test.dart: repository live handles deny foreign tenant and revoke; rollback is deep
+00:00 +2: test/fake_context_test.dart: core read binding cannot write; missing repository denied
+00:00 +3: test/fake_context_test.dart: command requires manifest, grant, tenant, correlation and provenance
+00:00 +4: test/fake_context_test.dart: events deny undeclared/foreign, honor priority and owner cancellation
+00:00 +5: test/fake_context_test.dart: cancellation prevents queued async event handlers
+00:00 +6: test/fake_context_test.dart: scheduler logical time, correlation, owner cleanup and revocation
+00:00 +7: test/fake_context_test.dart: PDP records denial evidence; batch and explanations remain deterministic
+00:00 +8: test/fake_context_test.dart: contract kit fails residual listeners and missing AXF/migration hooks
+00:00 +9: test/fake_context_test.dart: bindings ignore map order and deny permission changes or wrong handlers
+00:00 +10: loading test/unit/smoke_test.dart
+00:00 +10: test/unit/smoke_test.dart: skeleton smoke
+00:00 +11: loading .dart_tool/h10_load_test.dart
+00:00 +11: .dart_tool/h10_load_test.dart: coverage library loading
+00:00 +12: All tests passed!

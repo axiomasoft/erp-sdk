@@ -1,0 +1,17 @@
+00:00 +0: loading test/transport/http_transport_test.dart
+00:00 +0: test/transport/http_transport_test.dart: real HTTP transport pins endpoint, rotates credentials and never redirects/retries
+00:00 +1: loading test/integration/it8_test.dart
+00:00 +1: test/integration/it8_test.dart: IT8 SQLite two stations, one authority, network faults, recovery and isolated printing
+00:00 +2: test/integration/it8_test.dart: IT8 PG two stations, one authority, network faults, recovery and isolated printing
+00:01 +3: loading test/unit/smoke_test.dart
+00:01 +3: test/unit/smoke_test.dart: skeleton smoke
+00:01 +4: loading test/unit/engine_test.dart
+00:01 +4: test/unit/engine_test.dart: seeded LWW permutations converge over actual tenant preference storage and always signal conflict
+00:02 +5: test/unit/engine_test.dart: parked plugin health is explicit and telemetry inherits original correlation without payload
+00:02 +6: test/unit/engine_test.dart: real domain/inbox rollback then duplicate and immutable conflict
+00:02 +7: test/unit/engine_test.dart: transactional outbox, lost ack, recovery, no-network offline
+00:02 +8: test/unit/engine_test.dart: parking/replay, N-1, foreign tenant and revoked session denial
+00:02 +9: test/unit/engine_test.dart: durable restart restores sending claim and original key
+00:02 +10: test/unit/engine_test.dart: seeded duplicate/drop/reorder trajectories produce one effect per key
+00:02 +11: test/unit/engine_test.dart: strict frozen protocol and version gate before item decode
+00:02 +12: All tests passed!

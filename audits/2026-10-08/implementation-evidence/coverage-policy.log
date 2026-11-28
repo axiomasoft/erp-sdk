@@ -1,0 +1,10 @@
+test_all_sdk_packages_and_critical_thresholds (test_policy.PolicyTest.test_all_sdk_packages_and_critical_thresholds) ... ok
+test_empty_artifact_cannot_pass_functional_package (test_policy.PolicyTest.test_empty_artifact_cannot_pass_functional_package) ... ok
+test_real_vm_counts_never_called_import (test_policy.PolicyTest.test_real_vm_counts_never_called_import)
+Regression for forceCompile + loader; a hit-only LCOV cannot pass. ... ok
+test_union_does_not_double_denominator_and_retains_zero_hits (test_policy.PolicyTest.test_union_does_not_double_denominator_and_retains_zero_hits) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 5.739s
+
+OK

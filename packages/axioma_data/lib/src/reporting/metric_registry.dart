@@ -1,9 +1,9 @@
-part of '../db/axioma_database.dart';
+part of 'reporting.dart';
 
 /// Host-owned content registry. Modules contribute JSON, never SQL callbacks.
 final class MetricRegistry {
-  MetricRegistry._(this._database);
-  final AxiomaDatabase _database;
+  MetricRegistry._(this._store);
+  final ReportingPersistence _store;
 
   /// Atomically appends reviewed definitions and supersedes previous versions.
   /// Unknown fields, cycles, unsafe identifiers and invalid joins fail closed.
@@ -13,10 +13,10 @@ final class MetricRegistry {
     return _register(frozen);
   }
 
-  Future<void> _register(Map<String, Object?> bundle) => _database.transaction(
+  Future<void> _register(Map<String, Object?> bundle) => _store.transaction(
     () async {
       _fields(bundle, {'models', 'dimensions', 'metrics'});
-      await _database._db._dialectAdapter.lockPlugin('reporting:registry');
+      await _store.lockRegistry();
       final before = await _load();
       final models = _objects(bundle['models']);
       final dimensions = _objects(bundle['dimensions']);
@@ -25,16 +25,14 @@ final class MetricRegistry {
         [...before.models.values, ...models],
         [...before.dimensions.values, ...dimensions],
         [...before.metrics.values, ...metrics],
-      ).validate(_database._db);
+      ).validate(_store.schema);
       for (final (table, items, keyColumn) in [
         ('rpt_semantic_model', models, 'model_key'),
         ('rpt_dimension', dimensions, 'dim_key'),
         ('rpt_metric', metrics, 'metric_key'),
       ]) {
         for (final content in items) {
-          final priorRows = await _database._db
-              .select(_database._db._table(table))
-              .get();
+          final priorRows = await _store.definitions(table);
           final prior = priorRows
               .where(
                 (r) =>
@@ -89,26 +87,20 @@ final class MetricRegistry {
               'format_role': content['formatRole'],
             },
           };
-          await _database._db._dialectAdapter.insert(
-            _database._db._table(table),
-            values,
-          );
+          await _store.insert(table, values);
           if (prior != null) {
-            final t = _database._db._table(table);
-            await (_database._db.update(
-              t,
-            )..where((t) => t.columnsByName['id']!.equals(prior['id']!))).write(
-              _database._db._dialectAdapter._row(t, {
-                'superseded_by_id': content['id'],
-              }),
+            await _store.supersedeDefinition(
+              table,
+              prior['id']! as String,
+              content['id']! as String,
             );
           }
         }
       }
       for (final metric in metrics) {
         for (final dependency in _dependencies(metric).toSet()) {
-          await _database._db._dialectAdapter.insert(
-            _database._db._table('rpt_metric_dependency'),
+          await _store.insert(
+            'rpt_metric_dependency',
             {
               'id': '${metric['id']}:$dependency',
               'metric_id': metric['id'],
@@ -122,8 +114,7 @@ final class MetricRegistry {
 
   Future<_Catalog> _load() async {
     Future<List<Map<String, Object?>>> read(String table) async => [
-      for (final row
-          in await _database._db.select(_database._db._table(table)).get())
+      for (final row in await _store.definitions(table))
         jsonDecode(row['content']! as String) as Map<String, Object?>,
     ];
     return _Catalog(
@@ -235,7 +226,7 @@ final class _Catalog {
     return output.values.toList();
   }
 
-  void validate(StorageDatabase db) {
+  void validate(SchemaTable Function(String) tableSchema) {
     const common = {'id', 'key', 'owner', 'version'};
     for (final group in [models, dimensions, metrics]) {
       final unique = <String>{};
@@ -270,7 +261,7 @@ final class _Catalog {
           throw ArgumentError('Invalid model governance');
         }
       }
-      final table = db._table(_string(m, 'relation')).definition;
+      final table = tableSchema(_string(m, 'relation'));
       if (!table.tenant) {
         throw ArgumentError('Reporting requires tenant relations');
       }
@@ -291,7 +282,7 @@ final class _Catalog {
         _fields(j, {'targetModel', 'localColumn', 'targetColumn'});
         final target = models[j['targetModel']];
         if (target == null) throw ArgumentError('Unknown join model');
-        final t = db._table(_string(target, 'relation')).definition;
+        final t = tableSchema(_string(target, 'relation'));
         final uniqueKeys = [
           t.primaryKey,
           ['org_id', 'id'],
@@ -328,12 +319,9 @@ final class _Catalog {
       if (m == null || !{'time', 'categorical'}.contains(d['kind'])) {
         throw ArgumentError('Invalid dimension');
       }
-      final column = db
-          ._table(_string(m, 'relation'))
-          .definition
-          .columns
-          .where((c) => c.name == d['column'])
-          .firstOrNull;
+      final column = tableSchema(
+        _string(m, 'relation'),
+      ).columns.where((c) => c.name == d['column']).firstOrNull;
       if (column == null || column.type.name != d['dataType']) {
         throw ArgumentError('Dimension type mismatch');
       }
@@ -379,12 +367,9 @@ final class _Catalog {
           throw ArgumentError('Invalid measure');
         }
         if (expr['op'] != 'count') {
-          final col = db
-              ._table(_string(model, 'relation'))
-              .definition
-              .columns
-              .where((c) => c.name == expr['column'])
-              .firstOrNull;
+          final col = tableSchema(
+            _string(model, 'relation'),
+          ).columns.where((c) => c.name == expr['column']).firstOrNull;
           if (col?.type != StorageType.int64) {
             throw ArgumentError('Measure must be integer');
           }

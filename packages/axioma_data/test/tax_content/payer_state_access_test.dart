@@ -27,7 +27,7 @@ void main() {
           auditRead: (_) async {},
         ),
       );
-      expect(() => user.taxPayerStates, throwsStateError);
+      expect(user, isNot(isA<OrgDataAccess>()));
       expect(host.taxPayerStates.orgId, orgA);
     },
     tags: ['sqlite'],

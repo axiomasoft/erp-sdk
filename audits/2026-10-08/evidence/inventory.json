@@ -1,0 +1,1266 @@
+{
+  "head": "c554ffc72494da3a49b6a0c4f0d3eddc96f92ed9",
+  "branch": "docs/canon-and-implementation-plan",
+  "status": " M .gitignore\n M CLAUDE.md\n?? .grok/\n?? audits/\n",
+  "source_digest_sha256": "32f9c931520e61aa6cc1f417b8a8c4f8fc1b67820a3b066b8069ce477cda70e4",
+  "hashed_files": 622,
+  "packages": [
+    {
+      "name": "axioma_assistant",
+      "path": "packages/axioma_assistant",
+      "lib_files": 6,
+      "lib_loc": 1264,
+      "test_files": 7,
+      "test_loc": 972,
+      "largest_files": [
+        {
+          "lines": 389,
+          "path": "packages/axioma_assistant/lib/src/orchestration/explanation.dart"
+        },
+        {
+          "lines": 337,
+          "path": "packages/axioma_assistant/lib/src/providers/async_provider.dart"
+        },
+        {
+          "lines": 292,
+          "path": "packages/axioma_assistant/lib/src/orchestration/orchestration.dart"
+        },
+        {
+          "lines": 191,
+          "path": "packages/axioma_assistant/lib/src/queue/pending_actions.dart"
+        },
+        {
+          "lines": 47,
+          "path": "packages/axioma_assistant/lib/src/llm_provider.dart"
+        }
+      ],
+      "imports": {
+        "axioma_assistant": 2,
+        "axioma_data": 1,
+        "axioma_mcp": 2,
+        "axioma_utils": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_authz",
+      "path": "packages/axioma_authz",
+      "lib_files": 13,
+      "lib_loc": 3152,
+      "test_files": 12,
+      "test_loc": 2391,
+      "largest_files": [
+        {
+          "lines": 786,
+          "path": "packages/axioma_authz/lib/src/roles/role_repository.dart"
+        },
+        {
+          "lines": 677,
+          "path": "packages/axioma_authz/lib/src/pdp/pdp.dart"
+        },
+        {
+          "lines": 381,
+          "path": "packages/axioma_authz/lib/src/schema/authz_schema.dart"
+        },
+        {
+          "lines": 242,
+          "path": "packages/axioma_authz/lib/src/roles/builtin_roles.dart"
+        },
+        {
+          "lines": 219,
+          "path": "packages/axioma_authz/lib/src/pdp/query_authorization.dart"
+        }
+      ],
+      "imports": {
+        "axioma_data": 6,
+        "axioma_authz": 11,
+        "axioma_utils": 7,
+        "axioma_contracts": 4
+      },
+      "parts": [
+        [
+          "packages/axioma_authz/lib/src/pdp/pdp.dart",
+          "query_authorization.dart"
+        ]
+      ]
+    },
+    {
+      "name": "axioma_core",
+      "path": "packages/axioma_core",
+      "lib_files": 24,
+      "lib_loc": 1836,
+      "test_files": 7,
+      "test_loc": 1295,
+      "largest_files": [
+        {
+          "lines": 269,
+          "path": "packages/axioma_core/lib/src/lifecycle/kernel_bootstrap.dart"
+        },
+        {
+          "lines": 204,
+          "path": "packages/axioma_core/lib/src/di/providers.dart"
+        },
+        {
+          "lines": 151,
+          "path": "packages/axioma_core/lib/src/commands/middleware/authz_middleware.dart"
+        },
+        {
+          "lines": 145,
+          "path": "packages/axioma_core/lib/src/licensing/offline_lease.dart"
+        },
+        {
+          "lines": 104,
+          "path": "packages/axioma_core/lib/src/commands/command_registry.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 18,
+        "axioma_core": 30,
+        "axioma_events": 3,
+        "axioma_utils": 6,
+        "riverpod": 5,
+        "cryptography_plus": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_data",
+      "path": "packages/axioma_data",
+      "lib_files": 51,
+      "lib_loc": 11165,
+      "test_files": 32,
+      "test_loc": 6725,
+      "largest_files": [
+        {
+          "lines": 852,
+          "path": "packages/axioma_data/lib/src/repositories/sync.dart"
+        },
+        {
+          "lines": 758,
+          "path": "packages/axioma_data/lib/src/telemetry/ring_buffer.dart"
+        },
+        {
+          "lines": 737,
+          "path": "packages/axioma_data/lib/src/etl/mode_migration.dart"
+        },
+        {
+          "lines": 494,
+          "path": "packages/axioma_data/lib/src/schema/modules/ref_schema.dart"
+        },
+        {
+          "lines": 472,
+          "path": "packages/axioma_data/lib/src/repositories/finance.dart"
+        }
+      ],
+      "imports": {
+        "axioma_data": 28,
+        "axioma_contracts": 3,
+        "axioma_core": 1,
+        "axioma_utils": 2,
+        "drift": 3,
+        "drift_postgres": 1,
+        "postgres": 2,
+        "sqlite3": 3
+      },
+      "parts": [
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../ext/ext_field_registry.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../ext/settings_repository.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../migrations/plugin_migrator.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../projections/projection_builder.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/repositories.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/tax_content.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/regcontent.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../etl/mode_migration.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/tax_calculations.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/finance.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/sync.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "dialect/finance_dialect.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../repositories/tax_payer_state.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../reporting/metric_registry.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../reporting/query_compiler.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../reporting/semantic_query.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../reporting/rollup_builder.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "dialect/reporting_dialect.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../rls/bootstrap_rls.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../schema/drift_table.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../temporal/drift_temporal_repository.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "../tenancy/org_data_access.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "connection/connect.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "dialect/data_dialect.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "dialect/tax_content_dialect.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "dialect/ext_dialect.dart"
+        ],
+        [
+          "packages/axioma_data/lib/src/db/axioma_database.dart",
+          "dialect/temporal_dialect.dart"
+        ]
+      ]
+    },
+    {
+      "name": "axioma_events",
+      "path": "packages/axioma_events",
+      "lib_files": 7,
+      "lib_loc": 319,
+      "test_files": 4,
+      "test_loc": 484,
+      "largest_files": [
+        {
+          "lines": 106,
+          "path": "packages/axioma_events/lib/src/bus/event_bus_impl.dart"
+        },
+        {
+          "lines": 95,
+          "path": "packages/axioma_events/lib/src/registry/event_type_registry.dart"
+        },
+        {
+          "lines": 36,
+          "path": "packages/axioma_events/lib/src/envelope/envelope_factory.dart"
+        },
+        {
+          "lines": 28,
+          "path": "packages/axioma_events/lib/src/testing/recording_event_bus.dart"
+        },
+        {
+          "lines": 21,
+          "path": "packages/axioma_events/lib/axioma_events.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 7,
+        "axioma_events": 3,
+        "axioma_utils": 2
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_finance",
+      "path": "packages/axioma_finance",
+      "lib_files": 11,
+      "lib_loc": 2272,
+      "test_files": 6,
+      "test_loc": 767,
+      "largest_files": [
+        {
+          "lines": 543,
+          "path": "packages/axioma_finance/lib/src/application/ledger.dart"
+        },
+        {
+          "lines": 379,
+          "path": "packages/axioma_finance/lib/src/application/vat_facade.dart"
+        },
+        {
+          "lines": 293,
+          "path": "packages/axioma_finance/lib/src/domain/journal.dart"
+        },
+        {
+          "lines": 214,
+          "path": "packages/axioma_finance/lib/src/infrastructure/schema/fin_schema.dart"
+        },
+        {
+          "lines": 204,
+          "path": "packages/axioma_finance/lib/src/application/period_close.dart"
+        }
+      ],
+      "imports": {
+        "axioma_data": 9,
+        "axioma_utils": 7,
+        "axioma_contracts": 7,
+        "axioma_finance": 9,
+        "axioma_tax": 3,
+        "decimal": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_fiscal",
+      "path": "packages/axioma_fiscal",
+      "lib_files": 11,
+      "lib_loc": 3020,
+      "test_files": 9,
+      "test_loc": 1476,
+      "largest_files": [
+        {
+          "lines": 773,
+          "path": "packages/axioma_fiscal/lib/src/application/service.dart"
+        },
+        {
+          "lines": 471,
+          "path": "packages/axioma_fiscal/lib/src/domain/fiscal.dart"
+        },
+        {
+          "lines": 341,
+          "path": "packages/axioma_fiscal/lib/src/adapters/ru_ffd/drivers/atol/driver.dart"
+        },
+        {
+          "lines": 304,
+          "path": "packages/axioma_fiscal/lib/src/adapters/ru_ffd/drivers/atol/native_session.dart"
+        },
+        {
+          "lines": 271,
+          "path": "packages/axioma_fiscal/lib/src/adapters/ru_ffd/tax_bridge/preparer.dart"
+        }
+      ],
+      "imports": {
+        "axioma_data": 2,
+        "axioma_utils": 7,
+        "axioma_fiscal": 15,
+        "axioma_tax": 1,
+        "ffi": 1,
+        "axioma_contracts": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_mcp",
+      "path": "packages/axioma_mcp",
+      "lib_files": 7,
+      "lib_loc": 1025,
+      "test_files": 3,
+      "test_loc": 630,
+      "largest_files": [
+        {
+          "lines": 840,
+          "path": "packages/axioma_mcp/lib/src/host_registry.dart"
+        },
+        {
+          "lines": 66,
+          "path": "packages/axioma_mcp/lib/src/axioma_mcp_server.dart"
+        },
+        {
+          "lines": 55,
+          "path": "packages/axioma_mcp/lib/src/semantic_tools.dart"
+        },
+        {
+          "lines": 33,
+          "path": "packages/axioma_mcp/lib/src/axioma_tool.dart"
+        },
+        {
+          "lines": 12,
+          "path": "packages/axioma_mcp/lib/src/human_initiator.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 2,
+        "axioma_utils": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_plugins",
+      "path": "packages/axioma_plugins",
+      "lib_files": 9,
+      "lib_loc": 617,
+      "test_files": 3,
+      "test_loc": 620,
+      "largest_files": [
+        {
+          "lines": 214,
+          "path": "packages/axioma_plugins/lib/src/contributions/dispatcher.dart"
+        },
+        {
+          "lines": 182,
+          "path": "packages/axioma_plugins/lib/src/registry/plugin_registry.dart"
+        },
+        {
+          "lines": 88,
+          "path": "packages/axioma_plugins/lib/src/permissions/enforcement.dart"
+        },
+        {
+          "lines": 38,
+          "path": "packages/axioma_plugins/lib/src/manifest/compat_gate.dart"
+        },
+        {
+          "lines": 35,
+          "path": "packages/axioma_plugins/lib/src/registry/compiled_registry.dart"
+        }
+      ],
+      "imports": {
+        "axioma_plugins": 11,
+        "axioma_contracts": 2,
+        "axioma_core": 2,
+        "pub_semver": 1,
+        "axioma_module_api": 2
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_receipt",
+      "path": "packages/axioma_receipt",
+      "lib_files": 3,
+      "lib_loc": 439,
+      "test_files": 2,
+      "test_loc": 274,
+      "largest_files": [
+        {
+          "lines": 219,
+          "path": "packages/axioma_receipt/lib/src/receipt.dart"
+        },
+        {
+          "lines": 212,
+          "path": "packages/axioma_receipt/lib/src/dispatcher.dart"
+        },
+        {
+          "lines": 8,
+          "path": "packages/axioma_receipt/lib/axioma_receipt.dart"
+        }
+      ],
+      "imports": {
+        "axioma_utils": 2,
+        "axioma_data": 1,
+        "axioma_receipt": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_regcontent",
+      "path": "packages/axioma_regcontent",
+      "lib_files": 12,
+      "lib_loc": 2109,
+      "test_files": 9,
+      "test_loc": 1490,
+      "largest_files": [
+        {
+          "lines": 679,
+          "path": "packages/axioma_regcontent/lib/src/application/regulatory_client.dart"
+        },
+        {
+          "lines": 287,
+          "path": "packages/axioma_regcontent/lib/src/verify/tuf.dart"
+        },
+        {
+          "lines": 204,
+          "path": "packages/axioma_regcontent/lib/src/application/content_pack_service.dart"
+        },
+        {
+          "lines": 200,
+          "path": "packages/axioma_regcontent/lib/src/validate/payload_validator.dart"
+        },
+        {
+          "lines": 146,
+          "path": "packages/axioma_regcontent/lib/src/registry/regc_schema.dart"
+        }
+      ],
+      "imports": {
+        "axioma_regcontent": 16,
+        "axioma_utils": 4,
+        "cryptography_plus": 1,
+        "axioma_data": 4,
+        "archive": 1,
+        "axioma_tax": 4,
+        "pub_semver": 2,
+        "axioma_contracts": 3
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_router",
+      "path": "packages/axioma_router",
+      "lib_files": 2,
+      "lib_loc": 140,
+      "test_files": 3,
+      "test_loc": 101,
+      "largest_files": [
+        {
+          "lines": 133,
+          "path": "packages/axioma_router/lib/src/intent_router.dart"
+        },
+        {
+          "lines": 7,
+          "path": "packages/axioma_router/lib/axioma_router.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_sync",
+      "path": "packages/axioma_sync",
+      "lib_files": 5,
+      "lib_loc": 981,
+      "test_files": 5,
+      "test_loc": 946,
+      "largest_files": [
+        {
+          "lines": 545,
+          "path": "packages/axioma_sync/lib/src/engine.dart"
+        },
+        {
+          "lines": 174,
+          "path": "packages/axioma_sync/lib/src/protocol.dart"
+        },
+        {
+          "lines": 147,
+          "path": "packages/axioma_sync/lib/src/http_transport.dart"
+        },
+        {
+          "lines": 102,
+          "path": "packages/axioma_sync/lib/src/schema.dart"
+        },
+        {
+          "lines": 13,
+          "path": "packages/axioma_sync/lib/axioma_sync.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 3,
+        "axioma_data": 2,
+        "axioma_sync": 2,
+        "axioma_utils": 2
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_tax",
+      "path": "packages/axioma_tax",
+      "lib_files": 25,
+      "lib_loc": 4568,
+      "test_files": 29,
+      "test_loc": 4626,
+      "largest_files": [
+        {
+          "lines": 436,
+          "path": "packages/axioma_tax/lib/src/domain/calculate.dart"
+        },
+        {
+          "lines": 411,
+          "path": "packages/axioma_tax/lib/src/infrastructure/schema/tax_schema.dart"
+        },
+        {
+          "lines": 367,
+          "path": "packages/axioma_tax/lib/src/application/payer_state.dart"
+        },
+        {
+          "lines": 299,
+          "path": "packages/axioma_tax/lib/src/domain/trace.dart"
+        },
+        {
+          "lines": 263,
+          "path": "packages/axioma_tax/lib/src/domain/model/applicability.dart"
+        }
+      ],
+      "imports": {
+        "axioma_data": 6,
+        "axioma_tax": 54,
+        "axioma_utils": 17,
+        "axioma_contracts": 1,
+        "decimal": 7,
+        "meta": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_ui",
+      "path": "packages/axioma_ui",
+      "lib_files": 13,
+      "lib_loc": 2044,
+      "test_files": 6,
+      "test_loc": 647,
+      "largest_files": [
+        {
+          "lines": 618,
+          "path": "packages/axioma_ui/lib/axf/compiler.dart"
+        },
+        {
+          "lines": 303,
+          "path": "packages/axioma_ui/lib/slots/composition.dart"
+        },
+        {
+          "lines": 226,
+          "path": "packages/axioma_ui/lib/theme/generated/ax_tokens.dart"
+        },
+        {
+          "lines": 210,
+          "path": "packages/axioma_ui/lib/axf/view.dart"
+        },
+        {
+          "lines": 173,
+          "path": "packages/axioma_ui/lib/axf/blocks.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 4,
+        "axioma_ui": 14,
+        "flutter": 8,
+        "fl_chart": 1,
+        "trina_grid": 1,
+        "axioma_core": 1,
+        "reactive_forms": 2,
+        "axioma_utils": 1,
+        "collection": 1,
+        "yaml": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_utils",
+      "path": "packages/axioma_utils",
+      "lib_files": 14,
+      "lib_loc": 1163,
+      "test_files": 9,
+      "test_loc": 1044,
+      "largest_files": [
+        {
+          "lines": 342,
+          "path": "packages/axioma_utils/lib/src/expr/ui_expression.dart"
+        },
+        {
+          "lines": 266,
+          "path": "packages/axioma_utils/lib/src/expr/axf.dart"
+        },
+        {
+          "lines": 128,
+          "path": "packages/axioma_utils/lib/src/obs/observability.dart"
+        },
+        {
+          "lines": 92,
+          "path": "packages/axioma_utils/lib/src/json/canonical_json.dart"
+        },
+        {
+          "lines": 57,
+          "path": "packages/axioma_utils/lib/src/money/allocation.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 10,
+        "axioma_utils": 7,
+        "crypto": 1,
+        "decimal": 2,
+        "uuid": 2,
+        "expressions": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_cli",
+      "path": "contracts/axioma_cli",
+      "lib_files": 3,
+      "lib_loc": 751,
+      "test_files": 3,
+      "test_loc": 280,
+      "largest_files": [
+        {
+          "lines": 592,
+          "path": "contracts/axioma_cli/lib/src/module_tools.dart"
+        },
+        {
+          "lines": 154,
+          "path": "contracts/axioma_cli/lib/src/runner.dart"
+        },
+        {
+          "lines": 5,
+          "path": "contracts/axioma_cli/lib/axioma_cli.dart"
+        }
+      ],
+      "imports": {
+        "args": 1,
+        "axioma_cli": 1,
+        "analyzer": 2,
+        "archive": 1,
+        "axioma_module_api": 1,
+        "crypto": 1,
+        "pub_semver": 1,
+        "yaml": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_contracts",
+      "path": "contracts/axioma_contracts",
+      "lib_files": 29,
+      "lib_loc": 2191,
+      "test_files": 5,
+      "test_loc": 386,
+      "largest_files": [
+        {
+          "lines": 467,
+          "path": "contracts/axioma_contracts/lib/src/context/authz.dart"
+        },
+        {
+          "lines": 221,
+          "path": "contracts/axioma_contracts/lib/src/sync/sync.dart"
+        },
+        {
+          "lines": 169,
+          "path": "contracts/axioma_contracts/lib/src/result/failure.dart"
+        },
+        {
+          "lines": 147,
+          "path": "contracts/axioma_contracts/lib/src/values/money.dart"
+        },
+        {
+          "lines": 95,
+          "path": "contracts/axioma_contracts/lib/src/result/result.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 35,
+        "meta": 11
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_dev_runtime",
+      "path": "contracts/axioma_dev_runtime",
+      "lib_files": 3,
+      "lib_loc": 878,
+      "test_files": 2,
+      "test_loc": 424,
+      "largest_files": [
+        {
+          "lines": 668,
+          "path": "contracts/axioma_dev_runtime/lib/src/fake_context.dart"
+        },
+        {
+          "lines": 205,
+          "path": "contracts/axioma_dev_runtime/lib/src/contract_tests.dart"
+        },
+        {
+          "lines": 5,
+          "path": "contracts/axioma_dev_runtime/lib/axioma_dev_runtime.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 2,
+        "axioma_module_api": 2,
+        "collection": 2,
+        "crypto": 1,
+        "axioma_dev_runtime": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_dev_sdk",
+      "path": "contracts/axioma_dev_sdk",
+      "lib_files": 1,
+      "lib_loc": 7,
+      "test_files": 2,
+      "test_loc": 61,
+      "largest_files": [
+        {
+          "lines": 7,
+          "path": "contracts/axioma_dev_sdk/lib/axioma_dev_sdk.dart"
+        }
+      ],
+      "imports": {
+        "axioma_cli": 1,
+        "axioma_contracts": 1,
+        "axioma_dev_runtime": 1,
+        "axioma_module_api": 1
+      },
+      "parts": []
+    },
+    {
+      "name": "axioma_module_api",
+      "path": "contracts/axioma_module_api",
+      "lib_files": 3,
+      "lib_loc": 468,
+      "test_files": 3,
+      "test_loc": 163,
+      "largest_files": [
+        {
+          "lines": 397,
+          "path": "contracts/axioma_module_api/lib/src/module_manifest.dart"
+        },
+        {
+          "lines": 66,
+          "path": "contracts/axioma_module_api/lib/src/plugin/axioma_plugin.dart"
+        },
+        {
+          "lines": 5,
+          "path": "contracts/axioma_module_api/lib/axioma_module_api.dart"
+        }
+      ],
+      "imports": {
+        "axioma_contracts": 1,
+        "axioma_module_api": 1,
+        "pub_semver": 1,
+        "yaml": 1
+      },
+      "parts": []
+    }
+  ],
+  "import_edges": [
+    {
+      "from": "axioma_assistant",
+      "to": "axioma_data",
+      "directives": 1
+    },
+    {
+      "from": "axioma_assistant",
+      "to": "axioma_mcp",
+      "directives": 2
+    },
+    {
+      "from": "axioma_assistant",
+      "to": "axioma_utils",
+      "directives": 1
+    },
+    {
+      "from": "axioma_authz",
+      "to": "axioma_data",
+      "directives": 6
+    },
+    {
+      "from": "axioma_authz",
+      "to": "axioma_utils",
+      "directives": 7
+    },
+    {
+      "from": "axioma_authz",
+      "to": "axioma_contracts",
+      "directives": 4
+    },
+    {
+      "from": "axioma_core",
+      "to": "axioma_contracts",
+      "directives": 18
+    },
+    {
+      "from": "axioma_core",
+      "to": "axioma_events",
+      "directives": 3
+    },
+    {
+      "from": "axioma_core",
+      "to": "axioma_utils",
+      "directives": 6
+    },
+    {
+      "from": "axioma_data",
+      "to": "axioma_contracts",
+      "directives": 3
+    },
+    {
+      "from": "axioma_data",
+      "to": "axioma_core",
+      "directives": 1
+    },
+    {
+      "from": "axioma_data",
+      "to": "axioma_utils",
+      "directives": 2
+    },
+    {
+      "from": "axioma_events",
+      "to": "axioma_contracts",
+      "directives": 7
+    },
+    {
+      "from": "axioma_events",
+      "to": "axioma_utils",
+      "directives": 2
+    },
+    {
+      "from": "axioma_finance",
+      "to": "axioma_data",
+      "directives": 9
+    },
+    {
+      "from": "axioma_finance",
+      "to": "axioma_utils",
+      "directives": 7
+    },
+    {
+      "from": "axioma_finance",
+      "to": "axioma_contracts",
+      "directives": 7
+    },
+    {
+      "from": "axioma_finance",
+      "to": "axioma_tax",
+      "directives": 3
+    },
+    {
+      "from": "axioma_fiscal",
+      "to": "axioma_data",
+      "directives": 2
+    },
+    {
+      "from": "axioma_fiscal",
+      "to": "axioma_utils",
+      "directives": 7
+    },
+    {
+      "from": "axioma_fiscal",
+      "to": "axioma_tax",
+      "directives": 1
+    },
+    {
+      "from": "axioma_fiscal",
+      "to": "axioma_contracts",
+      "directives": 1
+    },
+    {
+      "from": "axioma_mcp",
+      "to": "axioma_contracts",
+      "directives": 2
+    },
+    {
+      "from": "axioma_mcp",
+      "to": "axioma_utils",
+      "directives": 1
+    },
+    {
+      "from": "axioma_plugins",
+      "to": "axioma_contracts",
+      "directives": 2
+    },
+    {
+      "from": "axioma_plugins",
+      "to": "axioma_core",
+      "directives": 2
+    },
+    {
+      "from": "axioma_plugins",
+      "to": "axioma_module_api",
+      "directives": 2
+    },
+    {
+      "from": "axioma_receipt",
+      "to": "axioma_utils",
+      "directives": 2
+    },
+    {
+      "from": "axioma_receipt",
+      "to": "axioma_data",
+      "directives": 1
+    },
+    {
+      "from": "axioma_regcontent",
+      "to": "axioma_utils",
+      "directives": 4
+    },
+    {
+      "from": "axioma_regcontent",
+      "to": "axioma_data",
+      "directives": 4
+    },
+    {
+      "from": "axioma_regcontent",
+      "to": "axioma_tax",
+      "directives": 4
+    },
+    {
+      "from": "axioma_regcontent",
+      "to": "axioma_contracts",
+      "directives": 3
+    },
+    {
+      "from": "axioma_router",
+      "to": "axioma_contracts",
+      "directives": 1
+    },
+    {
+      "from": "axioma_sync",
+      "to": "axioma_contracts",
+      "directives": 3
+    },
+    {
+      "from": "axioma_sync",
+      "to": "axioma_data",
+      "directives": 2
+    },
+    {
+      "from": "axioma_sync",
+      "to": "axioma_utils",
+      "directives": 2
+    },
+    {
+      "from": "axioma_tax",
+      "to": "axioma_data",
+      "directives": 6
+    },
+    {
+      "from": "axioma_tax",
+      "to": "axioma_utils",
+      "directives": 17
+    },
+    {
+      "from": "axioma_tax",
+      "to": "axioma_contracts",
+      "directives": 1
+    },
+    {
+      "from": "axioma_ui",
+      "to": "axioma_contracts",
+      "directives": 4
+    },
+    {
+      "from": "axioma_ui",
+      "to": "axioma_core",
+      "directives": 1
+    },
+    {
+      "from": "axioma_ui",
+      "to": "axioma_utils",
+      "directives": 1
+    },
+    {
+      "from": "axioma_utils",
+      "to": "axioma_contracts",
+      "directives": 10
+    },
+    {
+      "from": "axioma_cli",
+      "to": "axioma_module_api",
+      "directives": 1
+    },
+    {
+      "from": "axioma_dev_runtime",
+      "to": "axioma_contracts",
+      "directives": 2
+    },
+    {
+      "from": "axioma_dev_runtime",
+      "to": "axioma_module_api",
+      "directives": 2
+    },
+    {
+      "from": "axioma_dev_sdk",
+      "to": "axioma_cli",
+      "directives": 1
+    },
+    {
+      "from": "axioma_dev_sdk",
+      "to": "axioma_contracts",
+      "directives": 1
+    },
+    {
+      "from": "axioma_dev_sdk",
+      "to": "axioma_dev_runtime",
+      "directives": 1
+    },
+    {
+      "from": "axioma_dev_sdk",
+      "to": "axioma_module_api",
+      "directives": 1
+    },
+    {
+      "from": "axioma_module_api",
+      "to": "axioma_contracts",
+      "directives": 1
+    }
+  ],
+  "changes_last_100_commits": [
+    {
+      "path": "packages/axioma_data/lib/axioma_data.dart",
+      "commits": 12
+    },
+    {
+      "path": "packages/axioma_data/lib/src/db/axioma_database.dart",
+      "commits": 11
+    },
+    {
+      "path": "contracts/axioma_contracts/lib/axioma_contracts.dart",
+      "commits": 8
+    },
+    {
+      "path": "packages/axioma_data/lib/src/tenancy/org_data_access.dart",
+      "commits": 7
+    },
+    {
+      "path": "packages/axioma_data/lib/src/db/dialect/data_dialect.dart",
+      "commits": 7
+    },
+    {
+      "path": ".github/workflows/ci.yaml",
+      "commits": 6
+    },
+    {
+      "path": "packages/axioma_data/lib/src/schema/ddl_policy.dart",
+      "commits": 5
+    },
+    {
+      "path": "packages/axioma_data/lib/src/schema/schema_module.dart",
+      "commits": 5
+    },
+    {
+      "path": "packages/axioma_tax/lib/axioma_tax.dart",
+      "commits": 5
+    },
+    {
+      "path": "packages/axioma_tax/pubspec.yaml",
+      "commits": 5
+    },
+    {
+      "path": "contracts/axioma_cli/pubspec.yaml",
+      "commits": 4
+    },
+    {
+      "path": "contracts/axioma_contracts/pubspec.yaml",
+      "commits": 4
+    },
+    {
+      "path": "packages/axioma_utils/lib/axioma_utils.dart",
+      "commits": 4
+    },
+    {
+      "path": "packages/axioma_data/lib/src/migrations/plugin_migrator.dart",
+      "commits": 4
+    },
+    {
+      "path": "packages/axioma_data/pubspec.yaml",
+      "commits": 4
+    },
+    {
+      "path": "packages/axioma_fiscal/doc/atol-ubuntu.md",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_mcp/pubspec.yaml",
+      "commits": 3
+    },
+    {
+      "path": ".github/workflows/golden_tax.yaml",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_core/lib/src/di/providers.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_core/test/unit/middleware_chain_test.dart",
+      "commits": 3
+    },
+    {
+      "path": "contracts/axioma_module_api/lib/axioma_module_api.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_regcontent/lib/axioma_regcontent.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_regcontent/pubspec.yaml",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_assistant/lib/axioma_assistant.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_assistant/pubspec.yaml",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_finance/lib/axioma_finance.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_plugins/README.md",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_utils/pubspec.yaml",
+      "commits": 3
+    },
+    {
+      "path": "contracts/axioma_contracts/lib/src/context/authz.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_core/lib/axioma_core.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_data/lib/src/repositories/repositories.dart",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_data/README.md",
+      "commits": 3
+    },
+    {
+      "path": "packages/axioma_data/lib/src/schema/drift_table.dart",
+      "commits": 3
+    },
+    {
+      "path": "contracts/axioma_contracts/README.md",
+      "commits": 3
+    },
+    {
+      "path": "contracts/axioma_cli/test/platform_acceptance_test.dart",
+      "commits": 2
+    }
+  ],
+  "import_scan_method": "analyzer AST ImportDirective/ExportDirective, primary URI, generated files excluded"
+}

@@ -20,6 +20,94 @@ final class RegcontentStorage {
     'party_identifier_scheme',
   };
 
+  /// Accepted evidence for one trust repository. Every historical accepted
+  /// receipt remains authoritative even when the operational cache is stale.
+  /// Filtering happens inside storage; no history is truncated or deleted.
+  Future<
+    ({List<Map<String, Object?>> states, List<Map<String, Object?>> accepted})
+  >
+  trustEvidence(
+    String jurisdiction,
+    String channel,
+  ) => _db.transaction(() async {
+    final state = _db._table('regc_tuf_state');
+    final query = _db.select(state)
+      ..where(
+        (t) =>
+            t.columnsByName['jurisdiction']!.equals(jurisdiction) &
+            t.columnsByName['channel']!.equals(channel),
+      );
+    final states = await query.get();
+    final postgres = _db.executor.dialect == SqlDialect.postgres;
+    String field(String key) => postgres
+        ? "(accepted_metadata::jsonb ->> '$key')"
+        : "json_extract(accepted_metadata, '\$.$key')";
+    final rows = await _db
+        .customSelect(
+          "SELECT * FROM regc_apply_log WHERE status = 'applied' AND "
+          '${field('jurisdiction')} = ${postgres ? r'$1' : '?'} AND '
+          '${field('channel')} = ${postgres ? r'$2' : '?'}',
+          variables: [
+            Variable<String>(jurisdiction),
+            Variable<String>(channel),
+          ],
+        )
+        .get();
+    return (
+      states: states.map(Map<String, Object?>.unmodifiable).toList(),
+      accepted: rows
+          .map((r) => Map<String, Object?>.unmodifiable(r.data))
+          .toList(),
+    );
+  });
+
+  /// One immutable package identity; does not materialize the global catalog.
+  Future<Map<String, Object?>?> packageById(String id) async {
+    final table = _db._table('regc_package');
+    return (_db.select(
+      table,
+    )..where((t) => t.columnsByName['id']!.equals(id))).getSingleOrNull();
+  }
+
+  /// Accepted receipts for the requested package identities only.
+  Future<List<Map<String, Object?>>> appliedPackages(
+    Iterable<String> packageIds,
+  ) async {
+    final ids = packageIds.toSet();
+    if (ids.isEmpty) return const [];
+    final table = _db._table('regc_apply_log');
+    return (_db.select(table)..where(
+          (t) =>
+              t.columnsByName['status']!.equals('applied') &
+              t.columnsByName['package_id']!.isIn(ids),
+        ))
+        .get();
+  }
+
+  /// Latest accepted instant using the immutable package's original lane.
+  /// This also preserves advisory freshness for legacy receipts without the
+  /// newer accepted_metadata field populated.
+  Future<int?> latestAppliedAt(String jurisdiction, String channel) async {
+    final postgres = _db.executor.dialect == SqlDialect.postgres;
+    String field(String key) => postgres
+        ? "(p.signature_meta::jsonb ->> '$key')"
+        : "json_extract(p.signature_meta, '\$.$key')";
+    final row = await _db
+        .customSelect(
+          'SELECT MAX(l.applied_at) AS latest FROM regc_apply_log l '
+          'JOIN regc_package p ON p.id=l.package_id '
+          "WHERE l.status='applied' AND "
+          '${field('jurisdiction')} = ${postgres ? r'$1' : '?'} AND '
+          '${field('channel')} = ${postgres ? r'$2' : '?'}',
+          variables: [
+            Variable<String>(jurisdiction),
+            Variable<String>(channel),
+          ],
+        )
+        .getSingle();
+    return row.data['latest'] as int?;
+  }
+
   /// Serializes imports for this repository, including separate PG connections.
   Future<T> transaction<T>(
     String jurisdiction,

@@ -1,0 +1,14 @@
+{
+  "name": "h10-denominator",
+  "command": [
+    "python3",
+    "tools/coverage/check.py",
+    "--native-only",
+    "--resolved-graph",
+    "--evaluate-only"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T15:00:55.612231+00:00",
+  "seconds": 0.601,
+  "exit_code": 1
+}

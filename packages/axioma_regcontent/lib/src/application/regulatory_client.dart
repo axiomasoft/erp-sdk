@@ -63,11 +63,8 @@ final class RegulatoryClient implements ContentPackService {
         if (raw.length > parser.limits.archiveBytes) {
           throw const FormatException('Target limit');
         }
-        final metas = await verifier.verify(
-          c,
-          await _floors(),
-          await _verificationTime(),
-        );
+        final trust = await _trust();
+        final metas = await verifier.verify(c, trust.floors, trust.time);
         final pack = (await parser.parse(
           BoundedZipReader(raw, parser.limits),
         )).getOrThrow();
@@ -95,8 +92,21 @@ final class RegulatoryClient implements ContentPackService {
     return pack;
   }
 
-  Future<Map<String, String>> _floors() async {
+  Future<({Map<String, String> floors, DateTime time})> _trust() async {
+    final evidence = await _storage.trustEvidence(
+      verifier.jurisdiction,
+      verifier.channel,
+    );
     final floors = <String, String>{};
+    var now = clock.nowUtc();
+    void seenAt(Object? value) {
+      final seen = DateTime.fromMicrosecondsSinceEpoch(
+        value! as int,
+        isUtc: true,
+      );
+      if (seen.isAfter(now)) now = seen;
+    }
+
     void consider(String raw, String role) {
       final m = (jsonDecode(raw) as Map)['signed'] as Map;
       final old = floors[role];
@@ -108,54 +118,20 @@ final class RegulatoryClient implements ContentPackService {
       }
     }
 
-    for (final row in await _storage.rows('regc_tuf_state')) {
-      if (row['jurisdiction'] == verifier.jurisdiction &&
-          row['channel'] == verifier.channel) {
-        consider(row['raw_meta']! as String, row['role']! as String);
-      }
+    for (final row in evidence.states) {
+      consider(row['raw_meta']! as String, row['role']! as String);
+      seenAt(row['verified_at']);
     }
-    for (final log in await _storage.rows('regc_apply_log')) {
-      if (log['status'] != 'applied') continue;
+    for (final log in evidence.accepted) {
       final meta = (jsonDecode(log['accepted_metadata']! as String) as Map)
           .cast<String, Object?>();
-      if (meta['jurisdiction'] != verifier.jurisdiction ||
-          meta['channel'] != verifier.channel) {
-        continue;
-      }
       final roles = (meta['roles']! as Map).cast<String, String>();
       for (final e in roles.entries) {
         consider(e.value, e.key);
       }
+      seenAt(log['applied_at']);
     }
-    return floors;
-  }
-
-  Future<DateTime> _verificationTime() async {
-    var now = clock.nowUtc();
-    for (final row in await _storage.rows('regc_tuf_state')) {
-      if (row['jurisdiction'] == verifier.jurisdiction &&
-          row['channel'] == verifier.channel) {
-        final seen = DateTime.fromMicrosecondsSinceEpoch(
-          row['verified_at']! as int,
-          isUtc: true,
-        );
-        if (seen.isAfter(now)) now = seen;
-      }
-    }
-    for (final row in await _storage.rows('regc_apply_log')) {
-      if (row['status'] != 'applied') continue;
-      final metadata = jsonDecode(row['accepted_metadata']! as String) as Map;
-      if (metadata['jurisdiction'] != verifier.jurisdiction ||
-          metadata['channel'] != verifier.channel) {
-        continue;
-      }
-      final seen = DateTime.fromMicrosecondsSinceEpoch(
-        row['applied_at']! as int,
-        isUtc: true,
-      );
-      if (seen.isAfter(now)) now = seen;
-    }
-    return now;
+    return (floors: floors, time: now);
   }
 
   @override
@@ -227,27 +203,26 @@ final class RegulatoryClient implements ContentPackService {
           // Recheck under the repository writer lock; stale verified
           // capabilities
           // cannot race a newer accepted chain or apply after their expiry.
+          final trust = await _trust();
           final roles = await verifier.verify(
             p.candidate,
-            await _floors(),
-            await _verificationTime(),
+            trust.floors,
+            trust.time,
           );
-          final existing = (await _storage.rows(
-            'regc_package',
-          )).where((r) => r['id'] == p.pack.manifest.packageId).toList();
-          if (existing.isNotEmpty) {
+          final existing = await _storage.packageById(
+            p.pack.manifest.packageId,
+          );
+          if (existing != null) {
             final evidence =
-                jsonDecode(existing.single['signature_meta']! as String) as Map;
+                jsonDecode(existing['signature_meta']! as String) as Map;
             if (evidence['target_digest'] != p.verificationDigest) {
               throw const FormatException(
                 'Package identity has different bytes',
               );
             }
-            if ((await _storage.rows('regc_apply_log')).any(
-              (l) =>
-                  l['package_id'] == p.pack.manifest.packageId &&
-                  l['status'] == 'applied',
-            )) {
+            if ((await _storage.appliedPackages([
+              p.pack.manifest.packageId,
+            ])).isNotEmpty) {
               return;
             }
           }
@@ -307,13 +282,7 @@ final class RegulatoryClient implements ContentPackService {
     final m = p.pack.manifest;
     final now = clock.nowUtc().microsecondsSinceEpoch;
     await _package(p, roles);
-    final previous = (await _storage.rows('regc_apply_log'))
-        .where(
-          (r) =>
-              r['status'] == 'applied' &&
-              m.supersedes.contains(r['package_id']),
-        )
-        .toList();
+    final previous = await _storage.appliedPackages(m.supersedes);
     await _storage.append('regc_apply_log', {
       'id': ids.next().toString(),
       'created_at': now,
@@ -345,9 +314,7 @@ final class RegulatoryClient implements ContentPackService {
   Future<void> _package(_Verified p, Map<String, String> roles) async {
     final m = p.pack.manifest;
     final now = clock.nowUtc().microsecondsSinceEpoch;
-    if (!(await _storage.rows(
-      'regc_package',
-    )).any((r) => r['id'] == m.packageId)) {
+    if (await _storage.packageById(m.packageId) == null) {
       await _storage.append('regc_package', {
         'id': m.packageId,
         'created_at': now,
@@ -580,37 +547,23 @@ final class RegulatoryClient implements ContentPackService {
         0) {
       return false;
     }
-    return !(await _storage.rows('regc_apply_log')).any(
-      (r) =>
-          r['package_id'] == p.pack.manifest.packageId &&
-          r['status'] == 'applied',
-    );
+    return (await _storage.appliedPackages([
+      p.pack.manifest.packageId,
+    ])).isEmpty;
   }
 
   /// Advisory freshness only. Existing historical content is never deleted.
   Future<ContentStaleness> staleness({
     Duration warning = const Duration(days: 30),
   }) async {
-    final logs = (await _storage.rows(
-      'regc_apply_log',
-    )).where((r) => r['status'] == 'applied');
-    final packages = {
-      for (final r in await _storage.rows('regc_package')) r['id']: r,
-    };
-    final lane =
-        logs.where((r) {
-          final p = packages[r['package_id']]!;
-          final meta = jsonDecode(p['signature_meta']! as String) as Map;
-          return meta['jurisdiction'] == verifier.jurisdiction &&
-              meta['channel'] == verifier.channel;
-        }).toList()..sort(
-          (a, b) =>
-              (b['applied_at']! as int).compareTo(a['applied_at']! as int),
-        );
-    final at = lane.isEmpty
+    final latest = await _storage.latestAppliedAt(
+      verifier.jurisdiction,
+      verifier.channel,
+    );
+    final at = latest == null
         ? null
         : DateTime.fromMicrosecondsSinceEpoch(
-            lane.first['applied_at']! as int,
+            latest,
             isUtc: true,
           );
     return ContentStaleness(

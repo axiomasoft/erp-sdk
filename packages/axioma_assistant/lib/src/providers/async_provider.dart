@@ -128,8 +128,8 @@ final class ChatCompletionCodec extends LlmWireCodec {
     return LlmCompletion(
       text: message['content'] as String?,
       toolName: function['name']! as String,
-      toolArguments: Map<String, dynamic>.unmodifiable(
-        jsonDecode(function['arguments']! as String) as Map<String, dynamic>,
+      toolArguments: Map<String, Object?>.unmodifiable(
+        jsonDecode(function['arguments']! as String) as Map<String, Object?>,
       ),
     );
   }

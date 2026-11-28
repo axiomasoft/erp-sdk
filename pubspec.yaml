@@ -44,10 +44,10 @@ melos:
         dart run melos exec -c 1 --dir-exists=test --flutter -- flutter test --exclude-tags="sqlite,pg,property,golden"
     "test:sqlite":
       description: интеграционные на SQLite (тег sqlite)
-      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t sqlite
+      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_finance --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t sqlite
     "test:pg":
       description: интеграционные на PostgreSQL (тег pg; требует поднятый PG)
-      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t pg
+      run: dart run melos exec -c 1 --scope=axioma_authz --scope=axioma_data --scope=axioma_finance --scope=axioma_fiscal --scope=axioma_receipt --scope=axioma_tax -- dart test -t pg
       env:
         AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
     "test:property":

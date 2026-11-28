@@ -1,0 +1,22 @@
+00:00 +0: loading test/storage_test.dart
+00:00 +0: sqlite authz storage durable delegated rights revoke immediately and cannot be reissued
+00:00 +1: sqlite authz storage resource grants, policy obligations and SoD edits persist atomically
+00:00 +2: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +3: sqlite authz storage SoD role mutation rolls back links and version together
+00:00 +4: sqlite authz storage org attributes refresh atomically; failed settings roll back
+00:00 +5: sqlite authz storage durable anchor survives rollback of the wall clock
+00:00 +6: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +7: sqlite authz storage repository PEP audits before release and refuses audit failure
+00:00 +8: sqlite authz storage dual control requires distinct authorized approvers and consumes once
+00:00 +9: sqlite authz storage data and version rollback together; no nested publication
+00:00 +10: postgres authz storage durable delegated rights revoke immediately and cannot be reissued
+00:00 +11: postgres authz storage resource grants, policy obligations and SoD edits persist atomically
+00:01 +12: postgres authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:01 +13: postgres authz storage SoD role mutation rolls back links and version together
+00:02 +14: postgres authz storage org attributes refresh atomically; failed settings roll back
+00:02 +15: postgres authz storage durable anchor survives rollback of the wall clock
+00:02 +16: postgres authz storage write trace survives restart; read audit is append-only
+00:03 +17: postgres authz storage repository PEP audits before release and refuses audit failure
+00:03 +18: postgres authz storage dual control requires distinct authorized approvers and consumes once
+00:04 +19: postgres authz storage data and version rollback together; no nested publication
+00:04 +20: All tests passed!

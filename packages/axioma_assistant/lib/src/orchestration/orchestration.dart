@@ -103,11 +103,18 @@ final class AssistantProgress {
 }
 
 final class AssistantTurn {
-  AssistantTurn(this.progress, Iterable<HostToolResult> results, this.reason)
-    : results = List.unmodifiable(results);
+  AssistantTurn(
+    this.progress,
+    Iterable<HostToolResult> results,
+    this.reason, {
+    this.proposalId,
+  }) : results = List.unmodifiable(results);
   final AssistantProgress progress;
   final List<HostToolResult> results;
   final String reason;
+
+  /// Durable proposal identity, present only after the host confirms storage.
+  final String? proposalId;
 }
 
 /// Bounded planner/executor/verifier. Cancellation stops future dispatches; an
@@ -134,7 +141,8 @@ final class AssistantOrchestrator {
 
   /// Host durable proposal sink. It receives only a frozen plan/blocked step;
   /// no confirmation artifact or execution grant crosses this boundary.
-  final Future<void> Function(AssistantPlan plan, AssistantStep step)?
+  /// Returns the stored job identity; completing without a receipt is invalid.
+  final Future<String> Function(AssistantPlan plan, AssistantStep step)?
   queueOffline;
   final int maxRounds;
   final int maxCalls;
@@ -174,8 +182,12 @@ final class AssistantOrchestrator {
       return value;
     }
 
-    AssistantTurn finish(AssistantPhase phase, String reason) =>
-        AssistantTurn(progress(phase), results, reason);
+    AssistantTurn finish(
+      AssistantPhase phase,
+      String reason, {
+      String? proposalId,
+    }) =>
+        AssistantTurn(progress(phase), results, reason, proposalId: proposalId);
     Future<T> bounded<T>(Future<T> operation) {
       final remaining = timeout - watch.elapsed;
       if (remaining <= Duration.zero) throw TimeoutException('Turn budget');
@@ -236,12 +248,33 @@ final class AssistantOrchestrator {
               return finish(AssistantPhase.blocked, 'write-scope-frozen');
             }
             if (!availability().connected && tool.tier.level >= 2) {
-              await bounded(
-                queueOffline?.call(plan, step) ?? Future<void>.value(),
-              );
+              final sink = queueOffline;
+              if (sink == null) {
+                return finish(
+                  AssistantPhase.blocked,
+                  'offline-queue-unavailable',
+                );
+              }
+              final String proposalId;
+              try {
+                proposalId = await bounded(sink(plan, step));
+              } on _Cancelled {
+                rethrow;
+              } on TimeoutException {
+                rethrow;
+              } on Object {
+                return finish(AssistantPhase.blocked, 'offline-queue-failed');
+              }
+              if (proposalId.isEmpty) {
+                return finish(
+                  AssistantPhase.blocked,
+                  'offline-queue-invalid-receipt',
+                );
+              }
               return finish(
                 AssistantPhase.queuedReconfirmation,
                 'queued-reconfirm',
+                proposalId: proposalId,
               );
             }
             history.add('running:${step.id}');

@@ -1,4 +1,4 @@
-part of '../db/axioma_database.dart';
+part of 'reporting.dart';
 
 List<List<Map<String, Object?>>> _paths(
   _Catalog c,

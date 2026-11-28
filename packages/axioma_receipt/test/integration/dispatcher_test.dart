@@ -77,6 +77,7 @@ void main() {
       late TestPrinter printer;
       late PrintDispatcher dispatcher;
       var allowed = true;
+      final revokedActors = <String>{};
       final document = PrintableReceipt([
         const ReceiptRow('Чай', right: '101 RUB'),
       ]);
@@ -98,6 +99,7 @@ void main() {
         storage = access.jobs(DurableQueueKind.receipt, ids: ids);
         printer = TestPrinter();
         allowed = true;
+        revokedActors.clear();
         dispatcher = PrintDispatcher(
           storage: storage,
           authority: authority,
@@ -113,7 +115,8 @@ void main() {
           ),
           authorize: (actor, org) async {
             if (!allowed ||
-                actor != h.id(4).toString() ||
+                revokedActors.contains(actor) ||
+                !{h.id(4).toString(), h.id(5).toString()}.contains(actor) ||
                 org != h.orgA.value.toString()) {
               throw StateError('Denied print');
             }
@@ -186,10 +189,48 @@ void main() {
           await drain;
           expect((await storage.get(first))!.state, 'accepted');
           allowed = false;
-          await expectLater(dispatcher.drainOnce(), throwsStateError);
+          await dispatcher.drainOnce();
+          expect((await storage.get(second))!.state, 'manualRecovery');
           expect(printer.calls, 1);
         },
       );
+      test('revoked first actor does not starve another actor', () async {
+        final first = await enqueue('revoked');
+        final second = await dispatcher.enqueue(
+          document,
+          key: 'allowed',
+          actorId: h.id(5).toString(),
+          correlationId: '0123456789abcdef0123456789abcdef',
+        );
+        revokedActors.add(h.id(4).toString());
+        await dispatcher.drainOnce();
+        await dispatcher.drainOnce();
+        final rejected = (await storage.get(first))!;
+        expect(rejected.state, 'manualRecovery');
+        expect(jsonDecode(rejected.result), {'reason': 'authorization_failed'});
+        expect((await storage.get(second))!.state, 'confirmed');
+        expect(printer.calls, 1);
+      });
+      test('obsolete profile is parked before the next current job', () async {
+        final obsolete = await storage.create(
+          id: ids.next().toString(),
+          deviceId: printer.deviceId,
+          key: 'old-profile',
+          actorId: h.id(4).toString(),
+          correlationId: '0123456789abcdef0123456789abcdef',
+          intent: {
+            'profileRevision': 'obsolete',
+            'bytes': [1],
+          },
+          state: 'queued',
+          now: clock.nowUtc(),
+        );
+        final current = await enqueue('current-profile');
+        await dispatcher.drainOnce();
+        expect((await storage.get(obsolete.id))!.state, 'manualRecovery');
+        expect((await storage.get(current))!.state, 'confirmed');
+        expect(printer.calls, 1);
+      });
       test('unknown outcome and restart never auto-resend', () async {
         printer.script.add(const PrintUncertain());
         final id = await enqueue('print-1');

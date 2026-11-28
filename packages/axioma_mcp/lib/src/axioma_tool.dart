@@ -6,7 +6,7 @@ final class AxiomaToolResult {
   const AxiomaToolResult.success(this.value) : errorMessage = null;
   const AxiomaToolResult.failure(this.errorMessage) : value = null;
 
-  final Map<String, dynamic>? value;
+  final Map<String, Object?>? value;
   final String? errorMessage;
 
   bool get isSuccess => value != null;
@@ -27,7 +27,7 @@ abstract class AxiomaTool {
   bool get aiForbidden => false;
 
   AxiomaToolResult execute(
-    Map<String, dynamic> arguments,
+    Map<String, Object?> arguments,
     HumanInitiator initiator,
   );
 }

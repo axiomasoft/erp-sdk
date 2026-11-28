@@ -1,0 +1,35 @@
+00:00 +0: loading test/integration/pending_actions_test.dart
+00:00 +0: test/integration/pending_actions_test.dart: assistant SQLite offline proposal survives facade restart, reconnect requires new inspection
+00:00 +1: test/integration/pending_actions_test.dart: assistant SQLite another initiator, revoked PDP and scope expansion never dispatch effects
+00:00 +2: test/integration/pending_actions_test.dart: assistant PG offline proposal survives facade restart, reconnect requires new inspection
+00:00 +3: test/integration/pending_actions_test.dart: assistant PG another initiator, revoked PDP and scope expansion never dispatch effects
+00:01 +4: loading test/providers/http_provider_test.dart
+00:01 +4: test/providers/http_provider_test.dart: actual HTTP profile carries model and only declared tool schemas
+00:01 +5: test/providers/http_provider_test.dart: offline makes zero network calls, even if credentials revoke availability
+00:01 +6: test/providers/http_provider_test.dart: redirects, quota, bad JSON and undeclared tools are finite failures, never retried
+00:01 +7: test/providers/http_provider_test.dart: response byte budget and whole-operation deadline bound streaming peers
+00:01 +8: loading test/unit/orchestration_test.dart
+00:01 +8: test/unit/orchestration_test.dart: offline ladder never invokes cloud and exposes capability banner
+00:01 +9: test/unit/orchestration_test.dart: injected data cannot introduce an unplanned write tool
+00:01 +10: test/unit/orchestration_test.dart: cancellation and timeout prevent future dispatches
+00:01 +11: test/unit/orchestration_test.dart: verifier rejects cycles, repeated steps and unbounded loops
+00:01 +12: test/unit/orchestration_test.dart: offline operational write requires a fresh confirmation after reconnect
+00:01 +13: test/unit/orchestration_test.dart: offline proposal is blocked when persistence is missing
+00:01 +14: test/unit/orchestration_test.dart: offline proposal is blocked when persistence is failure
+00:01 +15: test/unit/orchestration_test.dart: offline proposal is blocked when persistence is empty
+00:01 +16: test/unit/orchestration_test.dart: tool output cannot widen the frozen write surface on a later round
+00:01 +17: test/unit/orchestration_test.dart: local capability banner requires a configured local planner
+00:02 +18: loading test/unit/explanation_test.dart
+00:02 +18: test/unit/explanation_test.dart: three trace sources become answer, drill evidence and breakdown
+00:02 +19: test/unit/explanation_test.dart: property: every numeric span binds exact trace value and visible source; fixed seed
+00:02 +20: test/unit/explanation_test.dart: missing, invented and cross-org sources fail before rendering
+00:02 +21: test/unit/explanation_test.dart: masked values and denied trace never become a fabricated zero
+00:02 +22: test/unit/explanation_test.dart: contract rejects bare and Unicode numerals and qualitative quantity claims
+00:02 +23: test/unit/explanation_test.dart: valid typed JSON roundtrip cannot override trace values
+00:02 +24: test/unit/explanation_test.dart: immutable trace sources and escaped drill identifiers prevent output injection
+00:02 +25: test/unit/explanation_test.dart: mixed tenant traces reject at assembly boundary
+00:02 +26: loading test/unit/smoke_test.dart
+00:02 +26: test/unit/smoke_test.dart: skeleton smoke
+00:02 +27: loading .dart_tool/h10_load_test.dart
+00:02 +27: .dart_tool/h10_load_test.dart: coverage library loading
+00:02 +28: All tests passed!

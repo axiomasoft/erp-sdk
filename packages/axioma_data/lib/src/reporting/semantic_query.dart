@@ -3,7 +3,7 @@
 // them to explicit rejection without exposing schema or SQL.
 // ignore_for_file: avoid_catching_errors
 
-part of '../db/axioma_database.dart';
+part of 'reporting.dart';
 
 /// Authenticated caller supplied by the host, never decoded from report input.
 final class ActorContext {
@@ -196,31 +196,31 @@ final class ReportingLimits {
 
 final class _SemanticQuery implements SemanticQuery {
   _SemanticQuery(
-    this.database,
-    this.authz,
-    this.clock,
-    this.ids,
-    this.fulfill,
-    this.limits,
+    this._store,
+    this._authz,
+    this._clock,
+    this._ids,
+    this._fulfill,
+    this._limits,
   ) {
-    if (limits.maxRows < 1 ||
-        limits.maxRows > 1000000 ||
-        limits.maxJoinDepth < 1 ||
-        limits.maxJoinDepth > 32) {
-      throw ArgumentError('Invalid reporting limits');
+    if (_limits.maxRows < 1 ||
+        _limits.maxRows > 1000000 ||
+        _limits.maxJoinDepth < 1 ||
+        _limits.maxJoinDepth > 32) {
+      throw ArgumentError('Invalid reporting _limits');
     }
   }
-  final AxiomaDatabase database;
-  final QueryAuthz authz;
-  final Clock clock;
-  final UlidGenerator ids;
-  final ReportingObligations? fulfill;
-  final ReportingLimits limits;
+  final ReportingPersistence _store;
+  final QueryAuthz _authz;
+  final Clock _clock;
+  final UlidGenerator _ids;
+  final ReportingObligations? _fulfill;
+  final ReportingLimits _limits;
   final _rollupSources = <String, ProjectionSource>{};
-  MetricRegistry get registry => MetricRegistry._(database);
+  MetricRegistry get _registry => MetricRegistry._(_store);
   @override
   Future<Map<String, Object?>> describe() async {
-    final c = await registry._load();
+    final c = await _registry._load();
     final current = <String, Map<String, Object?>>{};
     for (final m in c.metrics.values) {
       final key = _string(m, 'key');
@@ -263,7 +263,7 @@ final class _SemanticQuery implements SemanticQuery {
         for (final m in current.values)
           {
             'metric': m['key'],
-            'dimensions': _reachableDimensions(c, m, limits.maxJoinDepth),
+            'dimensions': _reachableDimensions(c, m, _limits.maxJoinDepth),
           },
       ],
     };
@@ -276,16 +276,16 @@ final class _SemanticQuery implements SemanticQuery {
   ) async {
     try {
       final plan = _prepare(
-        await registry._load(),
+        await _registry._load(),
         request,
         actor,
-        authz,
-        limits,
+        _authz,
+        _limits,
       );
-      _ReportingDialect(database._db).compile(
+      _ReportingCompiler(_store).compile(
         plan,
-        request.asOf ?? clock.nowUtc().microsecondsSinceEpoch,
-        limits.maxRows,
+        request.asOf ?? _clock.nowUtc().microsecondsSinceEpoch,
+        _limits.maxRows,
       );
       return const SemanticValidation(null);
     } on _ReportDenied catch (e) {
@@ -309,15 +309,15 @@ final class _SemanticQuery implements SemanticQuery {
     QueryPermit? issued;
     var columnPermits = const <QueryPermit>[];
     try {
-      final outcome = await database.transaction(() async {
-        final dialect = _ReportingDialect(database._db);
-        if (snapshot) await dialect.snapshot();
+      final outcome = await _store.transaction(() async {
+        final dialect = _ReportingCompiler(_store);
+        if (snapshot) await _store.snapshot();
         final org = OrgId(Ulid.parse(actor.subject.orgId));
-        await database._db._dialectAdapter.bindOrg(org);
-        await database._db._dialectAdapter.bindUser(actor.subject.id);
-        final c = await registry._load();
-        final plan = _prepare(c, request, actor, authz, limits);
-        final knowledge = request.asOf ?? clock.nowUtc().microsecondsSinceEpoch;
+        await _store.bind(org, user: actor.subject.id);
+        final c = await _registry._load();
+        final plan = _prepare(c, request, actor, _authz, _limits);
+        final knowledge =
+            request.asOf ?? _clock.nowUtc().microsecondsSinceEpoch;
         final resolved = SemanticRequest.fromJson({
           ...plan.request.toJson(),
           'asOf': knowledge,
@@ -328,10 +328,10 @@ final class _SemanticQuery implements SemanticQuery {
             for (final e in plan.dimensions.entries) e.key: e.value['id'],
           },
         });
-        final compiled = dialect.compile(plan, knowledge, limits.maxRows);
+        final compiled = dialect.compile(plan, knowledge, _limits.maxRows);
         issued = plan.permit;
         columnPermits = plan.maskPermits;
-        if (!authz.isQueryCurrent(plan.permit)) {
+        if (!_authz.isQueryCurrent(plan.permit)) {
           throw const _ReportDenied('deny.stale_policy');
         }
         Map<String, Object?>? result;
@@ -339,14 +339,7 @@ final class _SemanticQuery implements SemanticQuery {
         final key = _rollupKey(request, actor);
         final source = _rollupSources[key];
         if (useRollup && request.asOf != null && source != null) {
-          final table = database._db._table('rpt_rollup');
-          final cached =
-              await (database._db.select(table)..where(
-                    (t) =>
-                        t.columnsByName['org_id']!.equals(actor.subject.orgId) &
-                        t.columnsByName['dims_hash']!.equals(key),
-                  ))
-                  .getSingleOrNull();
+          final cached = await _store.rollup(org, key);
           if (cached != null &&
               cached['versions'] == _rollupBinding(plan) &&
               cached['watermark'] == await source.head(org)) {
@@ -357,8 +350,8 @@ final class _SemanticQuery implements SemanticQuery {
           }
         }
         if (result == null) {
-          final raw = await dialect.execute(compiled);
-          if (raw.length > limits.maxRows) {
+          final raw = await _store.execute(compiled.sql, compiled.params);
+          if (raw.length > _limits.maxRows) {
             throw const _ReportDenied('limit.rows');
           }
           result = plan.result(raw, knowledge);
@@ -372,9 +365,9 @@ final class _SemanticQuery implements SemanticQuery {
         result['obligations'] = [for (final o in obligations) o.kind];
         if (obligations.isNotEmpty) {
           var satisfied = false;
-          if (fulfill != null) {
+          if (_fulfill != null) {
             try {
-              satisfied = await fulfill!(
+              satisfied = await _fulfill(
                 actor,
                 resolved,
                 plan.permit.decision,
@@ -388,22 +381,22 @@ final class _SemanticQuery implements SemanticQuery {
             throw const _ReportDenied('deny.obligation_unhandled');
           }
         }
-        if (!authz.isQueryCurrent(plan.permit) ||
-            plan.maskPermits.any((p) => !authz.isQueryCurrent(p))) {
+        if (!_authz.isQueryCurrent(plan.permit) ||
+            plan.maskPermits.any((p) => !_authz.isQueryCurrent(p))) {
           throw const _ReportDenied('deny.stale_policy');
         }
         final payload = CanonicalJson.canonicalize(result);
-        await database._db._dialectAdapter.insert(
-          database._db._table('rpt_run'),
+        await _store.insert(
+          'rpt_run',
           {
-            'id': ids.next().toString(),
+            'id': _ids.next().toString(),
             'org_id': actor.subject.orgId,
             'report_key': request.metrics.join(','),
             'definition_version_id': null,
             'metric_versions': CanonicalJson.canonicalize(plan.versions),
             'period': CanonicalJson.canonicalize([request.from, request.to]),
             'params': CanonicalJson.canonicalize(resolved.toJson()),
-            'generated_at': clock.nowUtc().microsecondsSinceEpoch,
+            'generated_at': _clock.nowUtc().microsecondsSinceEpoch,
             'knowledge_at': knowledge,
             'currency_role': request.currencyRole,
             'presentation_currency': null,
@@ -419,15 +412,15 @@ final class _SemanticQuery implements SemanticQuery {
         );
         // No await between this freshness check and returning the captured
         // data.
-        if (!authz.isQueryCurrent(plan.permit) ||
-            plan.maskPermits.any((p) => !authz.isQueryCurrent(p))) {
+        if (!_authz.isQueryCurrent(plan.permit) ||
+            plan.maskPermits.any((p) => !_authz.isQueryCurrent(p))) {
           throw const _ReportDenied('deny.stale_policy');
         }
         return SemanticResult._(result);
       });
       if (issued == null ||
-          !authz.isQueryCurrent(issued!) ||
-          columnPermits.any((p) => !authz.isQueryCurrent(p))) {
+          !_authz.isQueryCurrent(issued!) ||
+          columnPermits.any((p) => !_authz.isQueryCurrent(p))) {
         return const SemanticReject('deny.stale_policy');
       }
       return outcome;

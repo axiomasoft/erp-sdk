@@ -1,0 +1,11 @@
+00:00 +0: loading test/etl/mode_migration_test.dart
+00:00 +0: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:00 +1: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+00:00 +2: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+sqlite sequences=100 seed=260953
+sqlite sequences=200 seed=260953
+sqlite sequences=300 seed=260953
+sqlite sequences=400 seed=260953
+sqlite sequences=500 seed=260953
+
+01:54 +3: All tests passed!

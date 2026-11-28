@@ -13,7 +13,7 @@ class AxfCompiler {
   const AxfCompiler();
 
   /// Decodes authoring YAML into a detached AXF v1 JSON document.
-  Map<String, dynamic> parse(String yaml) {
+  Map<String, Object?> parse(String yaml) {
     dynamic plain(dynamic value) {
       if (value is YamlMap) {
         return value.map((key, value) => MapEntry('$key', plain(value)));
@@ -23,7 +23,7 @@ class AxfCompiler {
     }
 
     final decoded = jsonDecode(jsonEncode(plain(loadYaml(yaml))));
-    if (decoded is! Map<String, dynamic> || decoded['axf'] != 1) {
+    if (decoded is! Map<String, Object?> || decoded['axf'] != 1) {
       throw const FormatException('AXF version 1 required');
     }
     return decoded;
@@ -31,12 +31,12 @@ class AxfCompiler {
 
   /// Merges metadata and compiles reactive controls using the shared evaluator.
   CompiledAxf compile(
-    Map<String, dynamic> document, {
-    Map<String, Map<String, dynamic>> entity = const {},
-    Map<String, Map<String, dynamic>> extensions = const {},
-    Map<String, Map<String, dynamic>> overlay = const {},
-    Map<String, dynamic> initial = const {},
-    Map<String, dynamic> user = const {},
+    Map<String, Object?> document, {
+    Map<String, Map<String, Object?>> entity = const {},
+    Map<String, Map<String, Object?>> extensions = const {},
+    Map<String, Map<String, Object?>> overlay = const {},
+    Map<String, Object?> initial = const {},
+    Map<String, Object?> user = const {},
     Map<String, Object?> environment = const {},
     DateTime? today,
     Set<String> commands = const {},
@@ -45,8 +45,8 @@ class AxfCompiler {
     if (document['axf'] != 1 || screen['id'] is! String) {
       throw const FormatException('Invalid AXF screen');
     }
-    final fields = <String, Map<String, dynamic>>{};
-    final tables = <String, Map<String, Map<String, dynamic>>>{};
+    final fields = <String, Map<String, Object?>>{};
+    final tables = <String, Map<String, Map<String, Object?>>>{};
     final fallbacks = <String>[];
     final actions = <String, bool>{};
     final actionRoles = <String, String>{};
@@ -117,7 +117,7 @@ class AxfCompiler {
           if (bind == null) {
             throw const FormatException('Table binding required');
           }
-          final columns = <String, Map<String, dynamic>>{};
+          final columns = <String, Map<String, Object?>>{};
           for (final column in body['columns'] as List? ?? []) {
             final field = _map(_map(column)['field']);
             final name = field['bind'] as String?;
@@ -135,7 +135,7 @@ class AxfCompiler {
               AxfFooter(
                 _map(raw)['label'],
                 AxfUiExpression.parse(
-                  _map(raw)['expr'] as String,
+                  _map(raw)['expr']! as String,
                   dictionary,
                 ),
               ),
@@ -151,7 +151,7 @@ class AxfCompiler {
               if (body['enabledIf'] is! String) {
                 throw const FormatException('Action condition');
               }
-              actionGuards[id] = body['enabledIf'] as String;
+              actionGuards[id] = body['enabledIf']! as String;
             }
           }
         case 'action_button':
@@ -253,7 +253,7 @@ class AxfCompiler {
       if (id == null || expression == null) {
         throw const FormatException('Invalid AXF rule');
       }
-      final source = body[expression] as String;
+      final source = body[expression]! as String;
 
       final deps = (body['deps'] as List? ?? []).cast<String>();
       final ast = AxfUiExpression.parse(source, deps.toSet());
@@ -373,21 +373,21 @@ Map<String, Object?> _presentationEnvironment(Map<String, Object?> values) {
 }
 
 List<Validator<dynamic>> _validators(
-  Map<String, dynamic> field,
+  Map<String, Object?> field,
   bool required,
 ) => [
   if (required) Validators.required,
-  if (field['min'] is num) Validators.min(field['min'] as num),
-  if (field['max'] is num) Validators.max(field['max'] as num),
+  if (field['min'] is num) Validators.min(field['min']! as num),
+  if (field['max'] is num) Validators.max(field['max']! as num),
   if (field['pattern'] is String)
-    Validators.pattern(field['pattern'] as String),
+    Validators.pattern(field['pattern']! as String),
 ];
 
-Map<String, dynamic> _map(dynamic value) =>
+Map<String, Object?> _map(dynamic value) =>
     value is Map ? value.map((key, value) => MapEntry('$key', value)) : {};
 
 List<String> _computeOrder(
-  Map<String, Map<String, dynamic>> fields,
+  Map<String, Map<String, Object?>> fields,
   Map<String, _Rule> rules,
   String scope,
 ) {
@@ -480,10 +480,10 @@ class CompiledAxf {
   final FormGroup form;
 
   /// Merged entity, extension, AXF and user-overlay field metadata.
-  final Map<String, Map<String, dynamic>> fields;
+  final Map<String, Map<String, Object?>> fields;
 
   /// Bound repeating control groups and their semantic column metadata.
-  final Map<String, Map<String, Map<String, dynamic>>> tables;
+  final Map<String, Map<String, Map<String, Object?>>> tables;
 
   /// Unknown node identifiers reported to the host for telemetry.
   final List<String> fallbacks;
@@ -494,11 +494,11 @@ class CompiledAxf {
   final Map<String, bool> _registeredActions;
   final Map<String, AxfUiExpression> _enabledRules;
   final Map<String, _Rule> _rules;
-  final Map<String, dynamic> _user;
+  final Map<String, Object?> _user;
   final DateTime _today;
 
   /// Most recent evaluated presentation predicates.
-  final Map<String, dynamic> ruleValues = {};
+  final Map<String, Object?> ruleValues = {};
   StreamSubscription<dynamic>? _subscription;
 
   /// Starts the owned reactive rule subscription.
@@ -513,7 +513,7 @@ class CompiledAxf {
       }
 
       for (final bind in _computeOrder['record']!) {
-        final id = fields[bind]!['compute'] as String;
+        final id = fields[bind]!['compute']! as String;
         final value = _rules[id]!.expression.evaluate(_bag(const {}));
         assign(form.control(bind), value);
       }
@@ -521,7 +521,7 @@ class CompiledAxf {
         final array = form.control(table.key) as FormArray<dynamic>;
         for (final row in array.controls.whereType<FormGroup>()) {
           for (final bind in _computeOrder[table.key]!) {
-            final id = table.value[bind]!['compute'] as String;
+            final id = table.value[bind]!['compute']! as String;
             final value = _rules[id]!.expression.evaluate(
               _bag(_map(row.rawValue)),
             );
@@ -569,11 +569,11 @@ class CompiledAxf {
   }
 
   /// Evaluates the current field visibility policy.
-  bool visible(Map<String, dynamic> field) => (field['rules'] as List? ?? [])
+  bool visible(Map<String, Object?> field) => (field['rules'] as List? ?? [])
       .every((id) => _rules[id]?.kind != 'visibleIf' || ruleValues[id] == true);
 
   /// Whether the current presentation rules make a field read-only.
-  bool readonly(Map<String, dynamic> field) =>
+  bool readonly(Map<String, Object?> field) =>
       field['readonly'] == true ||
       (field['rules'] as List? ?? []).any(
         (id) => _rules[id]?.kind == 'readonlyIf' && ruleValues[id] == true,
@@ -585,7 +585,7 @@ class CompiledAxf {
     form.dispose();
   }
 
-  AttrBag _bag(Map<String, dynamic> row) => AttrBag({
+  AttrBag _bag(Map<String, Object?> row) => AttrBag({
     for (final entry in _map(form.rawValue).entries)
       'record.${entry.key}': entry.value,
     for (final entry in row.entries) 'row.${entry.key}': entry.value,
@@ -603,8 +603,8 @@ class CompiledAxf {
   );
 
   /// Evaluates declared rules against current form values and a row context.
-  Map<String, dynamic> evaluate({
-    Map<String, dynamic> row = const {},
+  Map<String, Object?> evaluate({
+    Map<String, Object?> row = const {},
     bool recordOnly = false,
   }) {
     final context = _bag(row);

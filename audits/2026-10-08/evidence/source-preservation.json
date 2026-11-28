@@ -1,0 +1,8 @@
+{
+  "before_sha256": "32f9c931520e61aa6cc1f417b8a8c4f8fc1b67820a3b066b8069ce477cda70e4",
+  "after_sha256": "32f9c931520e61aa6cc1f417b8a8c4f8fc1b67820a3b066b8069ce477cda70e4",
+  "before_files": 622,
+  "after_files": 622,
+  "equal": true,
+  "scope": "packages, contracts, tools, tool, examples, .github; source/config extensions .dart .yaml .sh .py; excludes generated build/cache directories"
+}

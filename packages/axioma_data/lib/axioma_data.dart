@@ -3,48 +3,25 @@ library;
 
 export 'package:axioma_contracts/axioma_contracts.dart' show Pagination;
 
+export 'src/commands/command_store.dart' show CommandStore;
 export 'src/db/axioma_database.dart'
     show
-        ActorContext,
+        AuthorizedDataAccess,
         AuthzStorage,
         AuthzStorageAccess,
         AxiomaDatabase,
         DocumentRecord,
         DocumentRepository,
-        DurableJob,
-        DurableJobStorage,
-        DurableQueueKind,
         ExtFieldDefinition,
         ExtFieldRegistry,
         FinanceStorage,
-        MetricRegistry,
-        MigrationReceipt,
-        MigrationSnapshot,
-        ModeMigration,
-        ModeMigrationSchemaModule,
         OrgDataAccess,
         PartyRecord,
         PartyRepository,
-        PluginMigrator,
-        PluginSchemaMigration,
         ProjectionBuilder,
-        ProjectionEvent,
         ProjectionSnapshot,
-        ProjectionSource,
         RegcontentStorage,
-        ReportingLimits,
-        ReportingObligations,
         RepositoryReadAuthorization,
-        RollupBuilder,
-        RollupSnapshot,
-        RuntimeAuthority,
-        RuntimeAuthoritySchemaModule,
-        SemanticOutcome,
-        SemanticQuery,
-        SemanticReject,
-        SemanticRequest,
-        SemanticResult,
-        SemanticValidation,
         SettingDefinition,
         SettingType,
         SettingsRepository,
@@ -55,13 +32,45 @@ export 'src/db/axioma_database.dart'
         SyncStorage,
         TaxCalculationStorage,
         TaxContentReader,
-        TaxPayerStateStorage,
-        durableQueueTables;
+        TaxPayerStateStorage;
 export 'src/db/connection/options.dart';
+export 'src/etl/mode_migration.dart'
+    show
+        MigrationReceipt,
+        MigrationSnapshot,
+        ModeMigration,
+        ModeMigrationSchemaModule;
 export 'src/ext/index_generator.dart';
+export 'src/jobs/durable_jobs.dart'
+    show
+        DurableJob,
+        DurableJobStorage,
+        DurableQueueKind,
+        RuntimeAuthority,
+        RuntimeAuthoritySchemaModule,
+        durableQueueTables;
 export 'src/migrations/migration_plan.dart';
+export 'src/migrations/plugin_migrator.dart'
+    show PluginMigrator, PluginSchemaMigration;
+export 'src/projections/projection_source.dart'
+    show ProjectionEvent, ProjectionSource;
+export 'src/reporting/reporting.dart'
+    show
+        ActorContext,
+        MetricRegistry,
+        ReportingLimits,
+        ReportingObligations,
+        RollupBuilder,
+        RollupSnapshot,
+        SemanticOutcome,
+        SemanticQuery,
+        SemanticReject,
+        SemanticRequest,
+        SemanticResult,
+        SemanticValidation;
 export 'src/rls/policy_sql.dart' show renderRls;
 export 'src/schema/ddl_policy.dart';
+export 'src/schema/modules/command_schema.dart' show CommandSchemaModule;
 export 'src/schema/modules/core_schema.dart';
 export 'src/schema/modules/doc_schema.dart';
 export 'src/schema/modules/ext_schema.dart';

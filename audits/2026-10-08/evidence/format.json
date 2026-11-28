@@ -1,0 +1,17 @@
+{
+  "name": "format",
+  "command": [
+    "dart",
+    "format",
+    "--output=none",
+    "--set-exit-if-changed",
+    "packages",
+    "contracts",
+    "tool",
+    "tools/dep_graph_check"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T12:38:16.350310+00:00",
+  "seconds": 0.823,
+  "exit_code": 1
+}

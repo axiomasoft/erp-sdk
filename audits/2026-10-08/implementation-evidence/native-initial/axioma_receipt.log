@@ -1,0 +1,20 @@
+00:00 +0: loading test/integration/dispatcher_test.dart
+00:00 +0: test/integration/dispatcher_test.dart: wide glyphs require an enrolled width profile and preserve right-aligned totals
+00:00 +1: test/integration/dispatcher_test.dart: receipt SQLite worker never claims another printer binding
+00:00 +2: test/integration/dispatcher_test.dart: receipt SQLite safe retry, duplicate intent and no fiscal/payment dependency
+00:00 +3: test/integration/dispatcher_test.dart: receipt SQLite POS enqueue completes while printer is stalled; revoked rights deny send
+00:00 +4: test/integration/dispatcher_test.dart: receipt SQLite revoked first actor does not starve another actor
+00:00 +5: test/integration/dispatcher_test.dart: receipt SQLite obsolete profile is parked before the next current job
+00:00 +6: test/integration/dispatcher_test.dart: receipt SQLite unknown outcome and restart never auto-resend
+00:00 +7: test/integration/dispatcher_test.dart: receipt PG worker never claims another printer binding
+00:00 +8: test/integration/dispatcher_test.dart: receipt PG safe retry, duplicate intent and no fiscal/payment dependency
+00:01 +9: test/integration/dispatcher_test.dart: receipt PG POS enqueue completes while printer is stalled; revoked rights deny send
+00:01 +10: test/integration/dispatcher_test.dart: receipt PG revoked first actor does not starve another actor
+00:01 +11: test/integration/dispatcher_test.dart: receipt PG obsolete profile is parked before the next current job
+00:02 +12: test/integration/dispatcher_test.dart: receipt PG unknown outcome and restart never auto-resend
+00:02 +13: test/integration/dispatcher_test.dart: renderer controls neutralized, right amount wraps safely, exact currency scale
+00:02 +14: loading test/unit/smoke_test.dart
+00:02 +14: test/unit/smoke_test.dart: skeleton smoke
+00:02 +15: loading /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_receipt_load_test.dart
+00:02 +15: /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_receipt_load_test.dart: coverage library loading
+00:03 +16: All tests passed!

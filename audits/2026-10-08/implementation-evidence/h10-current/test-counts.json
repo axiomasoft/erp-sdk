@@ -1,0 +1,106 @@
+{
+  "native_sdk_suites": {
+    "axioma_plugins": {
+      "passed": 18,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_module_api": {
+      "passed": 6,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_cli": {
+      "passed": 9,
+      "skipped": 0,
+      "failed": 1
+    },
+    "axioma_finance": {
+      "passed": 21,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_authz": {
+      "passed": 66,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_mcp": {
+      "passed": 19,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_core": {
+      "passed": 48,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_data": {
+      "passed": 185,
+      "skipped": 1,
+      "failed": 0
+    },
+    "axioma_dev_runtime": {
+      "passed": 12,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_fiscal": {
+      "passed": 58,
+      "skipped": 2,
+      "failed": 0
+    },
+    "axioma_tax": {
+      "passed": 148,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_receipt": {
+      "passed": 16,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_regcontent": {
+      "passed": 99,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_sync": {
+      "passed": 13,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_events": {
+      "passed": 23,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_utils": {
+      "passed": 40,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_assistant": {
+      "passed": 28,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_contracts": {
+      "passed": 15,
+      "skipped": 0,
+      "failed": 0
+    },
+    "axioma_dev_sdk": {
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "totals": {
+    "passed": 828,
+    "skipped": 3,
+    "failed": 1
+  },
+  "coverage_loader_tests": 19,
+  "unchanged_sources": true
+}

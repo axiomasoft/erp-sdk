@@ -43,7 +43,7 @@ final class AxfFormView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ReactiveForm(
     formGroup: compiled.form,
-    child: StreamBuilder<Map<String, dynamic>?>(
+    child: StreamBuilder<Map<String, Object?>?>(
       stream: compiled.form.valueChanges,
       builder: (context, _) => SingleChildScrollView(
         child: Column(
@@ -176,14 +176,14 @@ final class AxfFormView extends StatelessWidget {
   }
 }
 
-ControlValueAccessor<dynamic, String>? _accessor(Map<String, dynamic> field) =>
+ControlValueAccessor<dynamic, String>? _accessor(Map<String, Object?> field) =>
     switch (field['widget']) {
       'money' => _NumberAccessor(integer: true),
       'quantity' => _NumberAccessor(integer: false),
       _ => null,
     };
 
-TextInputType? _keyboard(Map<String, dynamic> field) =>
+TextInputType? _keyboard(Map<String, Object?> field) =>
     switch (field['widget']) {
       'money' => const TextInputType.numberWithOptions(signed: true),
       'quantity' => const TextInputType.numberWithOptions(

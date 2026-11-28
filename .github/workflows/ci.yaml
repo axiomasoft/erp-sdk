@@ -14,8 +14,40 @@ defaults:
     shell: bash
 
 jobs:
+  fast:
+    name: "fast: analyze + canonical unit"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.3
+          cache: true
+      - name: Resolve workspace
+        run: flutter pub get --enforce-lockfile
+      - name: Fast phase
+        run: bash tools/ci/phase_fast.sh
+
+  full:
+    name: "full: axioma_utils after fast"
+    needs: [fast]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.3
+          cache: true
+      - name: Resolve workspace
+        run: flutter pub get --enforce-lockfile
+      - name: Full phase
+        run: bash tools/ci/phase_full.sh
+
   lint:
     name: "lint"
+    needs: [fast]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,12 +63,7 @@ jobs:
       - name: melos bootstrap
         run: dart run melos bootstrap
       - name: Selective-фильтр (PR = diff против base, push = полный)
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
-          else
-            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
-          fi
+        run: dart run tools/dep_graph_check/bin/ci_selection.dart
       - name: format check
         run: dart run melos exec $MELOS_DIFF -c 4 -- dart format --output=none --set-exit-if-changed .
       - name: analyze (native plugin, very_good_analysis, fatal-infos)
@@ -48,9 +75,14 @@ jobs:
           (cd tools/axioma_lints && dart analyze --fatal-infos && dart test)
       - name: dep_graph_check (matrix and core package count)
         run: dart run tools/dep_graph_check/bin/dep_graph_check.dart
+      - name: CI selection and policy regression tests
+        run: |
+          (cd tools/dep_graph_check && dart test)
+          python3 -m unittest discover -s tools/coverage -p 'test_*.py'
 
   test_unit:
     name: "test:unit"
+    needs: [fast]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,12 +98,7 @@ jobs:
       - name: melos bootstrap
         run: dart run melos bootstrap
       - name: Selective-фильтр
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
-          else
-            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
-          fi
+        run: dart run tools/dep_graph_check/bin/ci_selection.dart
       - name: Start data parity PostgreSQL
         run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
       - name: Install pinned API extractor for CLI integration tests
@@ -92,6 +119,7 @@ jobs:
 
   test_sqlite:
     name: "test:sqlite"
+    needs: [fast]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -107,17 +135,13 @@ jobs:
       - name: melos bootstrap
         run: dart run melos bootstrap
       - name: Selective-фильтр
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
-          else
-            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
-          fi
+        run: dart run tools/dep_graph_check/bin/ci_selection.dart
       - name: интеграционные SQLite (тег sqlite, -c 1)
         run: dart run melos run test:sqlite --no-select
 
   test_pg:
     name: "test:pg"
+    needs: [fast]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -150,17 +174,13 @@ jobs:
       - name: melos bootstrap
         run: dart run melos bootstrap
       - name: Selective-фильтр
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "MELOS_DIFF=--diff=origin/${{ github.base_ref }}...HEAD" >> "$GITHUB_ENV"
-          else
-            echo "MELOS_DIFF=" >> "$GITHUB_ENV"
-          fi
+        run: dart run tools/dep_graph_check/bin/ci_selection.dart
       - name: интеграционные PostgreSQL (тег pg, -c 1 — общая БД)
         run: dart run melos run test:pg --no-select
 
   contract_plugin:
     name: "contract:plugin"
+    needs: [fast]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -176,8 +196,34 @@ jobs:
           dart run melos exec -c 1 --scope=axioma_dev_runtime
           --scope=axioma_plugins --scope=example_plugin -- dart test
 
+  coverage:
+    name: "coverage:H10 (all 21 SDK packages)"
+    needs: [fast]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.3
+          cache: true
+      - name: Resolve pinned workspace
+        run: flutter pub get --enforce-lockfile
+      - name: Start real PostgreSQL parity fixture
+        run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
+      - name: Install pinned CLI integration extractor
+        run: dart pub global activate dart_apitool 0.23.2
+      - name: Enforce H10 (unit, property, golden, SQLite, PostgreSQL, Flutter)
+        run: python3 tools/coverage/check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-h10
+          path: build/h10/
+
   schema_export:
     name: "schema:export"
+    needs: [fast]
     runs-on: ubuntu-latest
     steps:
       - name: no-op заглушка (честная)
@@ -187,6 +233,7 @@ jobs:
 
   utils_backends:
     name: "utils: native + wasm (int64 only)"
+    needs: [fast]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -54,6 +54,7 @@ final class FinanceFixture {
   final clock = TestClock();
   final ids = TestIds();
   final policy = Policy();
+  final correlationId = CorrelationId.parse('0123456789abcdef0123456789abcdef');
   FinanceContext get context => FinanceContext(
     access: db.forOrganization(data.orgA),
     subject: Subject('user', data.orgA.value.toString(), const []),
@@ -61,6 +62,7 @@ final class FinanceFixture {
     authzContext: AuthzContext(),
     clock: clock,
     ids: ids,
+    correlationId: correlationId,
   );
   FinanceStorage get storage => context.access.finance;
   AccountRepository get accounts =>
@@ -98,7 +100,10 @@ final class FinanceFixture {
     idempotencyKey: key,
     reason: reason,
   ).toPost();
-  static Future<FinanceFixture> open({required bool postgres}) async {
+  static Future<FinanceFixture> open({
+    required bool postgres,
+    Iterable<SchemaModule> extra = const [],
+  }) async {
     final f = await (postgres
         ? data.Fixture.postgres()
         : data.Fixture.sqlite());
@@ -119,6 +124,7 @@ final class FinanceFixture {
             tax.RegContentHost(),
             taxModules.last,
             FinSchemaModule(),
+            ...extra,
           ],
         ),
       );

@@ -15,13 +15,17 @@ final class CommandContext {
   final CommandEnvelope<Object?> envelope;
 
   /// Registry metadata for the selected handler.
-  final CommandSpec<dynamic, dynamic> spec;
+  final CommandSpec<Object?, Object?> spec;
 
   /// Facets available to policy and application code.
   final AxiomaContext context;
 
   /// Decision bound by the PEP for subsequent durable audit.
   Decision? authzDecision;
+
+  /// Set by storage when an external attempt is already pending.
+  /// The bus selects the read-only recovery handler after normal PEP checks.
+  bool isRecovery = false;
 }
 
 /// Remaining command chain.

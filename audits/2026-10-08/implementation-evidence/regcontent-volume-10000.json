@@ -1,0 +1,13 @@
+{
+  "name": "regcontent-volume-10000",
+  "command": [
+    "dart",
+    "--packages=.dart_tool/package_config.json",
+    "packages/axioma_regcontent/tool/bench_trust.dart",
+    "10000"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T15:02:02.937014+00:00",
+  "seconds": 5.94,
+  "exit_code": 0
+}

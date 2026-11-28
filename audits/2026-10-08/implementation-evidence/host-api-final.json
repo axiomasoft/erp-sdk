@@ -1,0 +1,12 @@
+{
+  "name": "host-api-final",
+  "command": [
+    "dart",
+    "--packages=tools/axioma_lints/.dart_tool/package_config.json",
+    "tools/axioma_lints/bin/api_inventory.dart"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T15:34:34.109544+00:00",
+  "seconds": 5.034,
+  "exit_code": 0
+}

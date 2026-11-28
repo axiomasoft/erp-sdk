@@ -1,3 +1,5 @@
+// Test-only data fixture owns direct storage setup/inspection for guard tests.
+// ignore_for_file: axioma_lints/axioma_no_raw_sql
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';

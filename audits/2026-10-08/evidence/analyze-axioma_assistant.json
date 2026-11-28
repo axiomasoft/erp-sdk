@@ -1,0 +1,13 @@
+{
+  "name": "analyze-axioma_assistant",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "packages/axioma_assistant"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T12:38:16.360473+00:00",
+  "seconds": 16.026,
+  "exit_code": 0
+}

@@ -1,0 +1,17 @@
+{
+  "name": "golden-postgres",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "test/golden",
+    "--reporter",
+    "expanded",
+    "--concurrency",
+    "1"
+  ],
+  "cwd": "packages/axioma_tax",
+  "started_at": "2026-10-08T13:02:07.782684+00:00",
+  "seconds": 10.33,
+  "exit_code": 0
+}

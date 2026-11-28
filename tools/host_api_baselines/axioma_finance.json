@@ -1,0 +1,576 @@
+{
+  "package": "axioma_finance",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axioma_finance.dart": {
+      "AccountRepository": {
+        "origin": "package:axioma_finance/src/domain/account.dart",
+        "signature": {
+          "header": "/// Host-owned account setup; versions remain writable only by supersede().",
+          "members": [
+            "/// Creates lineage and initial attributes atomically under the org lock.",
+            "/// Uses an own-org trusted facet and shared clock/ULID infrastructure.",
+            "final Clock clock",
+            "final FinanceStorage storage",
+            "final TemporalRepository<AccountVersion> versions",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "AccountVersion": {
+        "origin": "package:axioma_finance/src/domain/account.dart",
+        "signature": {
+          "header": "/// Immutable account attributes owned by the shared supersede repository.",
+          "members": [
+            "/// Captures an account's version-bound display attributes.",
+            "@ override String ? get supersededById",
+            "@ override String ? get validTo",
+            "@ override String get id",
+            "@ override String get validFrom",
+            "@ override int ? get supersededAt",
+            "@ override int get recordedAt",
+            "final Map<String, Object?> values"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "AccountVersionCodec": {
+        "origin": "package:axioma_finance/src/domain/account.dart",
+        "signature": {
+          "header": "/// Fixed account-version codec with repository-owned temporal metadata.",
+          "members": [
+            "/// Cannot address another table.",
+            "@ override AccountVersion decode ( Map < String , Object ? > values )",
+            "@ override Map < String , Object ? > encode ( AccountVersion row )",
+            "@ override String get tableName"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "AccountVersionId": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": "/// Early-bound surrogate of an account version.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "BalanceProjection": {
+        "origin": "package:axioma_finance/src/infrastructure/projections/balance_projection.dart",
+        "signature": {
+          "header": "/// Disposable own-org balances over frozen version/currency/analytical grains.",
+          "members": [
+            "/// Catches up by atomically rebuilding the complete frozen grain set.",
+            "/// Full atomic fold starts from zero; malformed source aborts replacement.",
+            "/// Reads only own-org materialized balances; UI uses governed SemanticQuery.",
+            "/// Uses the Ledger organization lock and existing clock/identity providers.",
+            "final Clock clock",
+            "final FinanceStorage storage",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "BaseClassification": {
+        "origin": "package:axioma_finance/src/application/vat_facade.dart",
+        "signature": {
+          "header": "/// Host/content classification of a monetary base; no tax rate constant.",
+          "members": [
+            "/// Canonical policy stamp, preserved indirectly by saved group payloads.",
+            "/// Declares the durable metric identity and its temporal/person grain.",
+            "final DateBasis dateBasis",
+            "final String metricKey",
+            "final bool perParty"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;",
+          "import 'package:axioma_finance/src/domain/journal.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "CloseRequest": {
+        "origin": "package:axioma_finance/src/application/period_close.dart",
+        "signature": {
+          "header": "/// A close command; kind is a neutral period policy, never a tax identity.",
+          "members": [
+            "/// Declares a soft/hard boundary and justification.",
+            "final BusinessDate periodEnd",
+            "final String kind",
+            "final String reason"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;"
+        ]
+      },
+      "EntryId": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": "/// Existing ULID identity, without a new identifier generator.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "FinSchemaModule": {
+        "origin": "package:axioma_finance/src/infrastructure/schema/fin_schema.dart",
+        "signature": {
+          "header": "/// Financial catalog; incomplete host composition fails before opening storage.",
+          "members": [
+            "/// Assigns an optional forward-install position on the host's schema lane.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables",
+            "final int? installAt"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/axioma_data.dart' ;"
+        ]
+      },
+      "FinanceContext": {
+        "origin": "package:axioma_finance/src/application/context.dart",
+        "signature": {
+          "header": "/// Host-bound PEP inputs; never deserialized from a user command.",
+          "members": [
+            "/// Rechecks the exact action/resource and obligations; unknown fulfillment /// fails.",
+            "/// Records write trace and reason durably in the same financial transaction.",
+            "/// The host installs the authenticated principal and existing PDP.",
+            "final Authz authz",
+            "final AuthzContext authzContext",
+            "final Clock clock",
+            "final CorrelationId correlationId",
+            "final OrgDataAccess access",
+            "final Subject subject",
+            "final UlidGenerator ids",
+            "final bool Function(Decision decision, ResourceRef resource)? fulfill"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "FinanceJournalSyncAdapter": {
+        "origin": "package:axioma_finance/src/sync_adapters/journal_adapter.dart",
+        "signature": {
+          "header": "/// Immutable source replication. Never calls Ledger.post, tax calculation, /// document posting or a materialized projection writer.",
+          "members": [
+            "/// Freezes exact committed bytes and source sequence for transactional /// enqueue. /// Call inside the same outer domain transaction as the original Ledger post.",
+            "/// Host maps the authenticated receiver context to its existing finance PEP.",
+            "@ override ConflictPolicy get conflictPolicy",
+            "@ override Future < SyncInboundItem ? > current ( AxiomaContext ctx , String aggregateId , )",
+            "@ override Future < void > applyRemote ( AxiomaContext ctx , SyncInboundItem item )",
+            "@ override Map < String , Object ? > toSyncPayload ( Object entity )",
+            "@ override String get itemType",
+            "@ override int get schemaVersion",
+            "final FinanceContext Function(AxiomaContext) financeContext",
+            "final String deviceId",
+            "final String nodeId",
+            "final String sessionId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;"
+        ]
+      },
+      "FxConversion": {
+        "origin": "package:axioma_finance/src/application/fx.dart",
+        "signature": {
+          "header": "/// Frozen conversion output used directly by the immutable leg.",
+          "members": [
+            "/// Records exact stored FX identity and functional amount.",
+            "final String? rateId",
+            "final int baseAmountMinor"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "FxConverter": {
+        "origin": "package:axioma_finance/src/application/fx.dart",
+        "signature": {
+          "header": "/// Checked integer FX converter; no hidden default rate or rounding policy.",
+          "members": [
+            "/// Converts once and preserves the exact-date reference identity.",
+            "/// Reads only the current Ledger transaction's local reference content.",
+            "final FinanceStorage storage",
+            "final FxPolicy? policy"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "FxPolicy": {
+        "origin": "package:axioma_finance/src/application/fx.dart",
+        "signature": {
+          "header": "/// Explicit host policy, independent from a network rate provider.",
+          "members": [
+            "/// Requires a source/type and the supported integer rounding mode.",
+            "final RoundingMode rounding",
+            "final String rateType",
+            "final String source"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "FxRevaluation": {
+        "origin": "package:axioma_finance/src/application/fx.dart",
+        "signature": {
+          "header": "/// Version 1.1 contract explicitly unsupported; v1 never writes fake entries.",
+          "members": [
+            "/// Controlled refusal, with no journal or projection effects.",
+            "/// No storage capability is needed for an unsupported operation."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "JournalEntry": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Immutable committed entry, including its complete classified range.",
+          "members": [
+            "/// Accounting business date.",
+            "/// Committed identity.",
+            "/// Does not expose storage mutable lists or decoded JSON containers.",
+            "/// First classified group position.",
+            "/// Fixed trusted tenant.",
+            "/// Full reversal linkage, or absent for an original.",
+            "/// Last classified group position; balance applies this entry once here.",
+            "final List<JournalLine> lines",
+            "final List<Map<String, Object?>> groups",
+            "final Map<String, Object?> header"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "JournalLine": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Frozen persisted leg, including original and functional denominations.",
+          "members": [
+            "/// Debit/credit direction.",
+            "/// Frozen FX reference, absent for same currency.",
+            "/// Frozen surrogate account version.",
+            "/// Functional currency minor units.",
+            "/// Original tax trace reference, retained by reversal.",
+            "/// Original-currency amount.",
+            "/// Reconstructs primitive fields and deep-freezes JSON extensions.",
+            "final Map<String, Object?> ext",
+            "final Map<String, Object?> row"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "Ledger": {
+        "origin": "package:axioma_finance/src/application/ledger.dart",
+        "signature": {
+          "header": "/// Sole application writer of balanced immutable financial entries.",
+          "members": [
+            "/// Checks current rights, stamps versions and atomically saves every effect.",
+            "/// Full version-bound reversal; no current account/FX/tax recalculation.",
+            "/// Two-leg convenience routes through the same post path.",
+            "/// Uses trusted host-bound context; notifications execute only after commit.",
+            "final FinanceContext context",
+            "final FinanceStorage storage",
+            "final Future<void> Function(PostedEntry entry)? onCommitted",
+            "final FxPolicy? fxPolicy",
+            "final PayerStateRepository payer",
+            "final VatCalculator? tax"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;",
+          "import 'package:axioma_finance/src/application/fx.dart' ;",
+          "import 'package:axioma_finance/src/application/period_close.dart' ;",
+          "import 'package:axioma_finance/src/application/vat_facade.dart' ;",
+          "import 'package:axioma_finance/src/domain/journal.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
+      "PeriodCloseRecord": {
+        "origin": "package:axioma_finance/src/application/period_close.dart",
+        "signature": {
+          "header": "/// An immutable close/reopen event, whose historic field names remain stable.",
+          "members": [
+            "/// Event identity.",
+            "/// Freezes the stored event primitives.",
+            "final Map<String, Object?> row"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;"
+        ]
+      },
+      "PeriodCloseService": {
+        "origin": "package:axioma_finance/src/application/period_close.dart",
+        "signature": {
+          "header": "/// Append-only financial close/reopen service sharing Ledger's org lock.",
+          "members": [
+            "/// Appends a new close and durable audit atomically.",
+            "/// Appends a reopen relation; a repeated authorized request is a no-op.",
+            "/// Installs the same host principal/PDP and storage as Ledger.",
+            "final FinanceContext context"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;"
+        ]
+      },
+      "PostLeg": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Requested leg uses lineage, never caller-selected account/tax versions.",
+          "members": [
+            "/// Canonical request shape, excluding generated IDs and clock.",
+            "/// Deep-freezes extension data at the command boundary.",
+            "final Map<String, Object?> ext",
+            "final Money amount",
+            "final PostingSide side",
+            "final Ulid accountId",
+            "final Ulid? articleId",
+            "final Ulid? directionId",
+            "final Ulid? partyId"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PostRequest": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Immutable user command; trusted tax inputs/deltas are not payload fields.",
+          "members": [
+            "/// Copies the complete ordered leg list before any asynchronous work.",
+            "/// Hash input does not depend on generated storage identities.",
+            "final BusinessDate occurredOn",
+            "final List<PostLeg> legs",
+            "final String description",
+            "final String origin",
+            "final String? documentStamp",
+            "final String? idempotencyKey",
+            "final String? reason",
+            "final Ulid? documentId"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PostedEntry": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": "/// Success is always a persisted journal entry, including idempotent retries.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PostingSide": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Neutral double-entry direction.",
+          "members": [
+            "/// Exact reversal direction.",
+            "/// Positive credit amount.",
+            "/// Positive debit amount."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ReopenRequest": {
+        "origin": "package:axioma_finance/src/application/period_close.dart",
+        "signature": {
+          "header": "/// Explicit reopen command, rather than an override flag.",
+          "members": [
+            "/// Identifies an own currently active close event.",
+            "final String closeId",
+            "final String reason"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;"
+        ]
+      },
+      "ReverseRequest": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Full reversal command; the user cannot replace original versions/amounts.",
+          "members": [
+            "/// Canonical full-reversal request.",
+            "/// Requires an original and a new accounting date/retry key.",
+            "final BusinessDate occurredOn",
+            "final EntryId originalId",
+            "final String description",
+            "final String idempotencyKey",
+            "final String? reason"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "SimplePostRequest": {
+        "origin": "package:axioma_finance/src/domain/journal.dart",
+        "signature": {
+          "header": "/// Convenience command retaining the same validation/authorization path.",
+          "members": [
+            "/// Declares one debit and one credit lineage for a same-currency amount.",
+            "/// Routes through the complete multi-leg Ledger command.",
+            "final BusinessDate occurredOn",
+            "final Money amount",
+            "final String description",
+            "final String idempotencyKey",
+            "final String? reason",
+            "final Ulid credit",
+            "final Ulid debit"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "TaxSelection": {
+        "origin": "package:axioma_finance/src/application/vat_facade.dart",
+        "signature": {
+          "header": "/// Trusted host preparation; monetary facts do not enter PostRequest JSON.",
+          "members": [
+            "/// Binds host context and monetary lines across preparation and commit.",
+            "/// Captures non-accumulator facts and explicit base classification metadata.",
+            "final List<BaseClassification> bases",
+            "final TaxFacts facts"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;",
+          "import 'package:axioma_finance/src/domain/journal.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "TaxSelector": {
+        "origin": "package:axioma_finance/src/application/vat_facade.dart",
+        "signature": "/// Local host selection policy; cannot be deserialized from a user command.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;",
+          "import 'package:axioma_finance/src/domain/journal.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "VatCalculator": {
+        "origin": "package:axioma_finance/src/application/vat_facade.dart",
+        "signature": {
+          "header": "/// Finance facade over content resolution/calculate; no country-specific logic.",
+          "members": [
+            "/// Builds facts from a fully consumed prefix and calculates exactly once.",
+            "/// Installs an existing snapshot read port and trusted local classification.",
+            "/// Reads candidates before acquiring Ledger's write transaction/lock.",
+            "final Clock clock",
+            "final String engineVersion",
+            "final TaxRuleReadPort readPort",
+            "final TaxSelector selector"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_finance/src/application/context.dart' ;",
+          "import 'package:axioma_finance/src/domain/journal.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      }
+    }
+  }
+}

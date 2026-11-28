@@ -1,0 +1,26 @@
+Analyzing axioma_core, axioma_data, axioma_finance, dep_graph_check...
+
+  error - packages/axioma_data/test/commands/bootstrap_cleanup_test.dart:50:60 - The constructor being called isn't a const constructor. Try removing 'const' from the constructor invocation. - const_with_non_const
+  error - packages/axioma_data/test/temporal/guards_test.dart:118:26 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/guards_test.dart:124:22 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/guards_test.dart:153:20 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/guards_test.dart:158:18 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/guards_test.dart:203:22 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/support.dart:149:17 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/support.dart:197:14 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/support.dart:204:16 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/temporal_test.dart:224:18 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/temporal_test.dart:232:18 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/temporal_test.dart:243:18 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/temporal_test.dart:259:20 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+  error - packages/axioma_data/test/temporal/temporal_test.dart:271:24 - Raw SQL belongs in axioma_data/lib/src (ADR-006). - axioma_no_raw_sql
+   info - packages/axioma_core/lib/src/lifecycle/kernel_bootstrap.dart:166:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_data/test/commands/bootstrap_cleanup_test.dart:33:19 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_data/test/commands/completion_test.dart:154:13 - Unnecessary use of parentheses. Try removing the parentheses. - unnecessary_parenthesis
+   info - packages/axioma_data/test/commands/completion_test.dart:260:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_finance/test/command_completion_test.dart:2:8 - The imported package 'axioma_core' isn't a dependency of the importing package. Try adding a dependency for 'axioma_core' in the 'pubspec.yaml' file. - depend_on_referenced_packages
+   info - packages/axioma_finance/test/command_completion_test.dart:13:81 - The line length exceeds the 80-character limit. Try breaking the line across multiple lines. - lines_longer_than_80_chars
+   info - packages/axioma_finance/test/command_completion_test.dart:41:21 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+   info - packages/axioma_finance/test/command_completion_test.dart:43:21 - Statements in an if should be enclosed in a block. Try wrapping the statement in a block. - curly_braces_in_flow_control_structures
+
+22 issues found.

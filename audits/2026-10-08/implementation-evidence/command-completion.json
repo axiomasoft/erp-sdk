@@ -1,0 +1,17 @@
+{
+  "name": "command-completion",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "test/commands",
+    "--reporter",
+    "expanded",
+    "--concurrency",
+    "1"
+  ],
+  "cwd": "packages/axioma_data",
+  "started_at": "2026-10-08T14:23:09.692735+00:00",
+  "seconds": 13.085,
+  "exit_code": 0
+}

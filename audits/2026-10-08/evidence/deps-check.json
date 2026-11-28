@@ -1,0 +1,11 @@
+{
+  "name": "deps-check",
+  "command": [
+    "dart",
+    "tools/dep_graph_check/bin/dep_graph_check.dart"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T12:31:29.909569+00:00",
+  "seconds": 0.442,
+  "exit_code": 0
+}

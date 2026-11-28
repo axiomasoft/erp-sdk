@@ -1,0 +1,17 @@
+{
+  "name": "authz-capability-consumer",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "test/storage_test.dart",
+    "--reporter",
+    "expanded",
+    "--concurrency",
+    "1"
+  ],
+  "cwd": "packages/axioma_authz",
+  "started_at": "2026-10-08T13:40:56.668103+00:00",
+  "seconds": 9.154,
+  "exit_code": 0
+}

@@ -1,0 +1,35 @@
+{
+  "cycles": [],
+  "edges": 52,
+  "fan_in": {
+    "axioma_assistant": 0,
+    "axioma_authz": 0,
+    "axioma_cli": 1,
+    "axioma_contracts": 17,
+    "axioma_core": 3,
+    "axioma_data": 8,
+    "axioma_dev_runtime": 1,
+    "axioma_dev_sdk": 0,
+    "axioma_events": 1,
+    "axioma_finance": 0,
+    "axioma_fiscal": 0,
+    "axioma_mcp": 1,
+    "axioma_module_api": 4,
+    "axioma_plugins": 0,
+    "axioma_receipt": 0,
+    "axioma_regcontent": 0,
+    "axioma_router": 0,
+    "axioma_sync": 0,
+    "axioma_tax": 3,
+    "axioma_ui": 0,
+    "axioma_utils": 13
+  },
+  "raw_sql_outside_data": [],
+  "method": "Dart AST ImportDirective/ExportDirective primary URI graph; syntax parsing, not semantic resolution. Conditional alternatives not expanded.",
+  "raw_sql_scan": {
+    "scope": "lib of 20 main packages other than axioma_data; generated suffix files excluded",
+    "files_scanned": 201,
+    "entrypoint_pattern": "\\b(?:customSelect|customStatement|runSelect|runInsert|runUpdate|runDelete)\\s*\\(",
+    "limitation": "Textual heuristic for known raw SQL entrypoints, not semantic proof for every SQL API/string."
+  }
+}

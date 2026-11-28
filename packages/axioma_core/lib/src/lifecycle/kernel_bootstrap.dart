@@ -122,6 +122,7 @@ final class KernelBootstrap {
     required this._buildContext,
     required this._scheduler,
     required this._readiness,
+    this.drainTimeout = const Duration(seconds: 30),
   }) : _steps = List.unmodifiable(steps) {
     const requiredStages = [
       KernelStage.configLoaded,
@@ -153,9 +154,38 @@ final class KernelBootstrap {
   final AxiomaContext Function() _buildContext;
   final Scheduler _scheduler;
   final KernelReadiness _readiness;
+
+  /// Maximum command drain wait after a partially started scheduler fails.
+  final Duration drainTimeout;
+  Future<void> Function()? _rollbackRetry;
+  Future<void>? _cleanupAttempt;
+
+  /// Whether active work prevented cleanup; resources remain owned and open.
+  bool get cleanupPending => _rollbackRetry != null;
+
+  /// Retries drain before closing startup resources; never re-runs startup.
+  /// Diagnostics retain the original startup/cleanup failures.
+  Future<void> retryCleanup() async {
+    if (_cleanupAttempt case final pending?) return pending;
+    final operation = _rollbackRetry;
+    if (operation == null) return;
+    final pending = _cleanupAttempt = operation();
+    try {
+      await pending;
+    } finally {
+      _cleanupAttempt = null;
+    }
+  }
+
   final StreamController<KernelStageEvent> _events =
       StreamController<KernelStageEvent>.broadcast(sync: true);
   bool _started = false;
+  final _cleanupErrors =
+      <({String resource, Object error, StackTrace stackTrace})>[];
+
+  /// Cleanup diagnostics retained separately from the original startup failure.
+  List<({String resource, Object error, StackTrace stackTrace})>
+  get cleanupErrors => List.unmodifiable(_cleanupErrors);
 
   /// Lifecycle events for splash and health surfaces.
   Stream<KernelStageEvent> get stages => _events.stream;
@@ -166,82 +196,87 @@ final class KernelBootstrap {
     _started = true;
     _readiness.markNotReady();
     final completed = <CompletedKernelStage>[];
-    for (final step in _steps) {
-      final watch = Stopwatch()..start();
-      late final Result<void> result;
-      try {
-        result = await step.start();
-      } on Exception catch (exception) {
-        result = Result.failure(
-          InfraFailure(
-            message: 'Kernel stage raised an infrastructure exception',
-            retryable: true,
-            cause: exception,
-          ),
-        );
-      }
-      watch.stop();
-      if (result case Err(:final failure)) {
-        final tagged = KernelStageFailure(stage: step.stage, failure: failure);
-        _events.add(
-          KernelStageEvent(
-            stage: KernelStage.failed,
-            elapsed: watch.elapsed,
-            failure: tagged,
-          ),
-        );
-        await _rollback(completed);
-        return Result.failure(tagged);
-      }
-      completed.add(
-        CompletedKernelStage(name: step.stage.name, stop: step.stop),
-      );
-      _events.add(
-        KernelStageEvent(stage: step.stage, elapsed: watch.elapsed),
-      );
-    }
-
-    final context = _buildContext();
-    _readiness.markReady();
+    var stage = KernelStage.initial;
+    var schedulerAttempted = false;
+    var succeeded = false;
+    final watch = Stopwatch();
     try {
+      for (final step in _steps) {
+        stage = step.stage;
+        watch
+          ..reset()
+          ..start();
+        final result = await step.start();
+        watch.stop();
+        if (result case Err(:final failure)) {
+          final tagged = KernelStageFailure(stage: stage, failure: failure);
+          _events.add(
+            KernelStageEvent(
+              stage: KernelStage.failed,
+              elapsed: watch.elapsed,
+              failure: tagged,
+            ),
+          );
+          return Result.failure(tagged);
+        }
+        completed.add(
+          CompletedKernelStage(name: stage.name, stop: step.stop),
+        );
+        _events.add(
+          KernelStageEvent(stage: stage, elapsed: watch.elapsed),
+        );
+      }
+      stage = KernelStage.ready;
+      watch
+        ..reset()
+        ..start();
+      final context = _buildContext();
+      _readiness.markReady();
+      schedulerAttempted = true;
       await _scheduler.start();
-    } on Exception catch (exception) {
-      _readiness.markNotReady();
+      _events.add(
+        KernelStageEvent(stage: KernelStage.ready, elapsed: watch.elapsed),
+      );
+      final shutdown = KernelShutdown(
+        scheduler: _scheduler,
+        readiness: _readiness,
+        container: container,
+        completedStages: completed,
+        closeStageStream: _events.close,
+      );
+      succeeded = true;
+      return Result.ok(
+        AxiomaKernel(
+          context: context,
+          container: container,
+          shutdown: shutdown,
+        ),
+      );
+    } on Object catch (error) {
       final failure = KernelStageFailure(
-        stage: KernelStage.ready,
+        stage: stage,
         failure: InfraFailure(
-          message: 'Scheduler failed to start',
-          retryable: true,
-          cause: exception,
+          message: 'Kernel startup raised an exception',
+          retryable: error is Exception,
+          cause: error,
         ),
       );
       _events.add(
         KernelStageEvent(
           stage: KernelStage.failed,
-          elapsed: Duration.zero,
+          elapsed: watch.elapsed,
           failure: failure,
         ),
       );
-      await _rollback(completed, stopScheduler: true);
+      if (error is! Exception) rethrow;
       return Result.failure(failure);
+    } finally {
+      if (!succeeded) {
+        _rollbackRetry = () =>
+            _rollback(completed, stopScheduler: schedulerAttempted);
+        await retryCleanup();
+      }
     }
-    _events.add(
-      const KernelStageEvent(stage: KernelStage.ready, elapsed: Duration.zero),
-    );
-    final shutdown = KernelShutdown(
-      scheduler: _scheduler,
-      readiness: _readiness,
-      container: container,
-      completedStages: completed,
-      closeStageStream: _events.close,
-    );
-    return Result.ok(
-      AxiomaKernel(
-        context: context,
-        container: container,
-        shutdown: shutdown,
-      ),
-    );
   }
 
   Future<void> _rollback(
@@ -249,21 +284,36 @@ final class KernelBootstrap {
     bool stopScheduler = false,
   }) async {
     _readiness.markNotReady();
-    if (stopScheduler) {
+    Future<void> cleanup(String resource, Future<void> Function() stop) async {
       try {
-        await _scheduler.stop();
-      } on Object {
-        // Preserve the startup failure while continuing resource cleanup.
+        await stop();
+      } on Object catch (error, stackTrace) {
+        _cleanupErrors.add((
+          resource: resource,
+          error: error,
+          stackTrace: stackTrace,
+        ));
       }
+    }
+
+    try {
+      if (stopScheduler) await _scheduler.stop();
+      await _readiness.drain(timeout: drainTimeout);
+    } on Object catch (error, stackTrace) {
+      _cleanupErrors.add((
+        resource: 'drain',
+        error: error,
+        stackTrace: stackTrace,
+      ));
+      return;
     }
     for (final stage in completed.reversed) {
-      try {
-        if (stage.stop case final stop?) await stop();
-      } on Object {
-        // Preserve the startup failure while continuing resource cleanup.
+      if (stage.stop case final stop?) {
+        await cleanup(stage.name, stop);
       }
     }
-    container.dispose();
-    await _events.close();
+    await cleanup('container', () async => container.dispose());
+    await cleanup('stage-stream', _events.close);
+    _rollbackRetry = null;
   }
 }

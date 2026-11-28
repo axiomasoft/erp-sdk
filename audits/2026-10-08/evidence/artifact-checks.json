@@ -1,0 +1,14 @@
+{
+  "checked_at_utc": "2026-10-08T13:13:36.567591+00:00",
+  "markdown_links_checked": 110,
+  "json_files_parsed": 66,
+  "findings": {
+    "P1": 4,
+    "P2": 10,
+    "P3": 3
+  },
+  "source_digest_unchanged": true,
+  "source_files": 622,
+  "git_status": " M .gitignore\n M CLAUDE.md\n?? .grok/\n?? audits/\n",
+  "errors": []
+}

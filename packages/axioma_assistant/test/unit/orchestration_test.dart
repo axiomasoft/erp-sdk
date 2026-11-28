@@ -111,14 +111,50 @@ void main() {
         deterministic: (p, r) async => [
           AssistantStep(id: 'x', tool: 'post', arguments: {}),
         ],
+        queueOffline: (plan, step) async => 'stored-proposal',
       );
-      expect(
-        (await router.run(p, AssistantCancellation())).progress.phase,
-        AssistantPhase.queuedReconfirmation,
-      );
+      final turn = await router.run(p, AssistantCancellation());
+      expect(turn.progress.phase, AssistantPhase.queuedReconfirmation);
+      expect(turn.proposalId, 'stored-proposal');
       expect(h.bus.writes, 0);
     },
   );
+  for (final mode in ['missing', 'failure', 'empty']) {
+    test('offline proposal is blocked when persistence is $mode', () async {
+      final h = HostFixture();
+      h.registry.registerTool(h.tool(name: 'post', tier: ToolTier.operational));
+      final router = AssistantOrchestrator(
+        registry: h.registry,
+        availability: () => const AssistantAvailability(connected: false),
+        cloud: (_, _) async => [],
+        deterministic: (_, _) async => [
+          AssistantStep(id: 'x', tool: 'post', arguments: {}),
+        ],
+        queueOffline: mode == 'missing'
+            ? null
+            : (_, _) async {
+                if (mode == 'failure') throw StateError('Storage failed');
+                return '';
+              },
+      );
+      final turn = await router.run(
+        AssistantPlan(
+          correlationId: 'turn',
+          writeTools: ['post'],
+          instruction: 'Post',
+        ),
+        AssistantCancellation(),
+      );
+      expect(turn.progress.phase, AssistantPhase.blocked);
+      expect(turn.reason, switch (mode) {
+        'missing' => 'offline-queue-unavailable',
+        'failure' => 'offline-queue-failed',
+        _ => 'offline-queue-invalid-receipt',
+      });
+      expect(turn.proposalId, isNull);
+      expect(h.bus.writes, 0);
+    });
+  }
   test(
     'tool output cannot widen the frozen write surface on a later round',
     () async {

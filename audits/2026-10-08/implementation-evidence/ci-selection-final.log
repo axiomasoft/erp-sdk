@@ -1,0 +1,17 @@
+00:00 +0: loading test/ci_selection_test.dart
+00:00 +0: test/ci_selection_test.dart: real workspace expands prefix globs and includes consumers
+00:00 +1: test/ci_selection_test.dart: real workspace expands prefix globs and includes consumers
+00:00 +2: test/ci_selection_test.dart: real workspace expands prefix globs and includes consumers
+00:00 +3: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+00:00 +4: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+00:00 +5: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+00:00 +6: test/dep_graph_check_test.dart: contracts forbid unrelated third-party dependencies
+00:00 +7: test/dep_graph_check_test.dart: integration bridge is excluded from the core matrix and count
+00:00 +8: test/dep_graph_check_test.dart: missing core package fails the counter
+00:00 +9: test/dep_graph_check_test.dart: extra core package fails the counter and matrix
+00:00 +10: test/dep_graph_check_test.dart: same count with wrong package identity cannot pass
+00:00 +11: test/ci_contracts_test.dart: tag inventory parses multiline metadata, not comments or data
+00:00 +12: test/ci_contracts_test.dart: tag inventory parses multiline metadata, not comments or data
+00:00 +13: test/ci_contracts_test.dart: CLI and IDE matrices stay in parity; changed edge fails
+00:00 +14: test/ci_contracts_test.dart: all tagged suites selected; removing finance catches lost FX suite
+00:00 +15: All tests passed!

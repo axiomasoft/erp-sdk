@@ -7,13 +7,29 @@ import 'dart:typed_data';
 abstract final class CanonicalJson {
   /// Produces compact JSON, rejecting unsupported values before hashing.
   static String canonicalize(Object? value) {
+    final buffer = StringBuffer();
+    _write(buffer, value);
+    return buffer.toString();
+  }
+
+  static void _write(StringBuffer buffer, Object? value) {
     // Integer zero has one representation; textual negative zero is not input.
-    if (value is int) return value.toString();
-    if (value == null) return 'null';
-    if (value is bool) return value ? 'true' : 'false';
+    if (value is int) {
+      buffer.write(value.toString());
+      return;
+    }
+    if (value == null) {
+      buffer.write('null');
+      return;
+    }
+    if (value is bool) {
+      buffer.write(value ? 'true' : 'false');
+      return;
+    }
     if (value is String) {
       _validateString(value);
-      return jsonEncode(value);
+      buffer.write(jsonEncode(value));
+      return;
     }
     // Byte arrays are not JSON lists in the canonical input contract.
     if (value is TypedData) {
@@ -23,24 +39,35 @@ abstract final class CanonicalJson {
       );
     }
     if (value is List<Object?>) {
-      return '[${value.map(canonicalize).join(',')}]';
+      buffer.write('[');
+      for (var i = 0; i < value.length; i++) {
+        if (i != 0) buffer.write(',');
+        _write(buffer, value[i]);
+      }
+      buffer.write(']');
+      return;
     }
     if (value is Map<Object?, Object?>) {
-      final keys = <String>[];
-      final encoded = <String, List<int>>{};
+      final keys = <({String key, Uint8List bytes})>[];
       for (final key in value.keys) {
         if (key is! String) {
           throw CanonicalJsonError('Object keys must be strings', key);
         }
         _validateString(key);
-        keys.add(key);
-        encoded[key] = utf8.encode(key);
+        keys.add((key: key, bytes: utf8.encode(key)));
       }
-      keys.sort((a, b) => _compareBytes(encoded[a]!, encoded[b]!));
-      final entries = keys.map(
-        (k) => '${jsonEncode(k)}:${canonicalize(value[k])}',
-      );
-      return '{${entries.join(',')}}';
+      keys.sort((a, b) => _compareBytes(a.bytes, b.bytes));
+      buffer.write('{');
+      for (var i = 0; i < keys.length; i++) {
+        if (i != 0) buffer.write(',');
+        final key = keys[i].key;
+        buffer
+          ..write(jsonEncode(key))
+          ..write(':');
+        _write(buffer, value[key]);
+      }
+      buffer.write('}');
+      return;
     }
     throw CanonicalJsonError(
       'Serialize to JSON primitives before canonicalization',

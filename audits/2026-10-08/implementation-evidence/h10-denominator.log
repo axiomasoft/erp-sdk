@@ -1,0 +1,22 @@
+axioma_assistant: 437/491 = 89.0%; required 80%
+axioma_authz: 1248/1367 = 91.29%; required 90%
+axioma_core: 521/558 = 93.37%; required 80%
+axioma_data: 4983/5327 = 93.54%; required 90%
+axioma_events: 89/89 = 100.0%; required 80%
+axioma_finance: 908/977 = 92.94%; required 90%
+axioma_fiscal: 1142/1254 = 91.07%; required 90%
+axioma_mcp: 345/443 = 77.88%; required 80%
+axioma_plugins: 190/197 = 96.45%; required 80%
+axioma_receipt: 160/171 = 93.57%; required 90%
+axioma_regcontent: 820/1063 = 77.14%; required 80%
+axioma_router: 0/0 = None%; required 80%
+axioma_sync: 335/367 = 91.28%; required 80%
+axioma_tax: 1811/1892 = 95.72%; required 90%
+axioma_ui: 0/0 = None%; required 80%
+axioma_utils: 463/498 = 92.97%; required 80%
+axioma_cli: 304/356 = 85.39%; required 80%
+axioma_contracts: 475/529 = 89.79%; required 80%
+axioma_dev_runtime: 306/363 = 84.3%; required 80%
+axioma_dev_sdk: 0/0 = None%; required 80%
+axioma_module_api: 165/188 = 87.77%; required 80%
+H10 NOT ACCEPTED: /home/vostrikov/projects/packages/erp-sdk/build/h10/summary.json

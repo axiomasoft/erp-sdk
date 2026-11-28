@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:axioma_contracts/axioma_contracts.dart';
@@ -109,27 +110,44 @@ final class MemoryIdempotencyStore implements IdempotencyStore {
 
   final List<String>? trace;
   final Map<String, StoredResult> values = {};
-
-  String _key(String key, String commandKey, OrgId orgId) =>
-      '$key|$commandKey|${orgId.value}';
+  final _fingerprints = <String, String>{};
+  final _tails = <String, Future<void>>{};
 
   @override
-  Future<StoredResult?> find(
-    String key,
-    String commandKey,
-    OrgId orgId,
+  Future<Result<R>> execute<R>(
+    CommandContext context,
+    String fingerprint,
+    CommandNext<R> next,
   ) async {
     trace?.add('idempotency');
-    return values[_key(key, commandKey, orgId)];
+    final envelope = context.envelope;
+    if (envelope.idempotencyKey == null) return next();
+    final key =
+        '${envelope.idempotencyKey}|${context.spec.key}|'
+        '${envelope.orgId.value}';
+    final previous = _tails[key];
+    final finished = Completer<void>();
+    _tails[key] = finished.future;
+    try {
+      if (previous != null) await previous;
+      if (_fingerprints.containsKey(key) && _fingerprints[key] != fingerprint) {
+        return Result.failure(ConflictFailure(message: 'Fingerprint mismatch'));
+      }
+      final hit = values[key];
+      if (hit != null) return hit.asResult<R>();
+      final result = await next();
+      if (result.isOk) {
+        values[key] = StoredResult.of(result);
+        _fingerprints[key] = fingerprint;
+      }
+      return result;
+    } finally {
+      finished.complete();
+      if (identical(_tails[key], finished.future)) {
+        unawaited(_tails.remove(key));
+      }
+    }
   }
-
-  @override
-  Future<void> put(
-    String key,
-    String commandKey,
-    OrgId orgId,
-    StoredResult result,
-  ) async => values[_key(key, commandKey, orgId)] = result;
 }
 
 final class RecordingAuditSink implements AuditSink {

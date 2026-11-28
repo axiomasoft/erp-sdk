@@ -1,0 +1,81 @@
+00:00 +0: loading test/security_edges_test.dart
+00:00 +0: test/security_edges_test.dart: P7 M11 missing obligation attribute attaches dualControl
+00:00 +1: test/security_edges_test.dart: P5 delegation chain never forwards delegated-only rights
+00:00 +2: test/security_edges_test.dart: P9 separate version counters and immutable decision inputs
+00:00 +3: test/security_edges_test.dart: P9 high org version cannot hide a subject revocation
+00:00 +4: test/security_edges_test.dart: declared extension attributes bind and unknown paths reject on save
+00:00 +5: test/security_edges_test.dart: builtin accountant numeric, unlimited and missing limits
+00:00 +6: test/security_edges_test.dart: shared AXF JSON roundtrip, strict schema and missing NOT
+00:00 +7: loading test/storage_test.dart
+00:00 +7: test/storage_test.dart: sqlite authz storage durable delegated rights revoke immediately and cannot be reissued
+00:00 +8: test/storage_test.dart: sqlite authz storage resource grants, policy obligations and SoD edits persist atomically
+00:00 +9: test/storage_test.dart: sqlite authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:00 +10: test/storage_test.dart: sqlite authz storage SoD role mutation rolls back links and version together
+00:00 +11: test/storage_test.dart: sqlite authz storage org attributes refresh atomically; failed settings roll back
+00:00 +12: test/storage_test.dart: sqlite authz storage durable anchor survives rollback of the wall clock
+00:00 +13: test/storage_test.dart: sqlite authz storage write trace survives restart; read audit is append-only
+00:00 +14: test/storage_test.dart: sqlite authz storage repository PEP audits before release and refuses audit failure
+00:00 +15: test/storage_test.dart: sqlite authz storage dual control requires distinct authorized approvers and consumes once
+00:00 +16: test/storage_test.dart: sqlite authz storage data and version rollback together; no nested publication
+00:00 +17: test/storage_test.dart: postgres authz storage durable delegated rights revoke immediately and cannot be reissued
+00:01 +18: test/storage_test.dart: postgres authz storage resource grants, policy obligations and SoD edits persist atomically
+00:01 +19: test/storage_test.dart: postgres authz storage schema, assignment/revocation, org-policy bump and immutable scope
+00:01 +20: test/storage_test.dart: postgres authz storage SoD role mutation rolls back links and version together
+00:02 +21: test/storage_test.dart: postgres authz storage org attributes refresh atomically; failed settings roll back
+00:02 +22: test/storage_test.dart: postgres authz storage durable anchor survives rollback of the wall clock
+00:03 +23: test/storage_test.dart: postgres authz storage write trace survives restart; read audit is append-only
+00:03 +24: test/storage_test.dart: postgres authz storage repository PEP audits before release and refuses audit failure
+00:03 +25: test/storage_test.dart: postgres authz storage dual control requires distinct authorized approvers and consumes once
+00:04 +26: test/storage_test.dart: postgres authz storage data and version rollback together; no nested publication
+00:04 +27: loading test/rls/rls_test.dart
+00:04 +27: test/rls/rls_test.dart: (setUpAll)
+00:05 +27: test/rls/rls_test.dart: R1/R2/R8 E1–E3/E5: 40 subjects x 3000 rows, org-wide superset
+seed=41488; comparisons=120000; intentional supersets=31978
+00:05 +28: test/rls/rls_test.dart: R3/R4 M7/M8 executable CI-diff and M3 omitted-check metadata
+00:15 +29: test/rls/rls_test.dart: R5 M1 actual owner requires FORCE
+00:15 +30: test/rls/rls_test.dart: R6 M12 transaction-local GUC, empty and missing context
+00:15 +31: test/rls/rls_test.dart: R7 E4 writes reject cross-org, M3 semantic weakening changes result
+00:15 +32: test/rls/rls_test.dart: R7 homogeneous exact scope enforces both write row images
+00:15 +33: test/rls/rls_test.dart: SQL lowering is deterministic and never negates a widened predicate
+00:15 +34: test/rls/rls_test.dart: (tearDownAll)
+00:15 +34: loading test/builtin_bootstrap_test.dart
+00:16 +34: test/builtin_bootstrap_test.dart: builtin installation seeds retain exact rights and global ownership
+00:16 +35: loading test/unit/smoke_test.dart
+00:16 +35: test/unit/smoke_test.dart: skeleton smoke
+00:16 +36: loading test/pdp_test.dart
+00:16 +36: test/pdp_test.dart: G1 golden fin.entry.post
+00:16 +37: test/pdp_test.dart: G2 golden fin.entry.post
+00:16 +38: test/pdp_test.dart: G3 golden fin.entry.post
+00:16 +39: test/pdp_test.dart: G4 golden doc.draft.read
+00:16 +40: test/pdp_test.dart: G5 golden doc.draft.read
+00:16 +41: test/pdp_test.dart: G6 golden fin.entry.post
+00:16 +42: test/pdp_test.dart: G7 golden tax.rule.read
+00:16 +43: test/pdp_test.dart: G8 golden doc.draft.create
+00:16 +44: test/pdp_test.dart: G9 golden fin.entry.post
+00:16 +45: test/pdp_test.dart: G10 golden fin.entry.post
+00:16 +46: test/pdp_test.dart: G11 golden payment.execute
+00:16 +47: test/pdp_test.dart: G12 golden fin.entry.post
+00:16 +48: test/pdp_test.dart: G13 golden doc.document.read
+00:16 +49: test/pdp_test.dart: G14 golden doc.document.read
+00:16 +50: test/pdp_test.dart: G15 golden doc.document.read
+00:16 +51: test/pdp_test.dart: G16 golden party.party.read
+00:16 +52: test/pdp_test.dart: G17 golden fin.period.reopen
+00:16 +53: test/pdp_test.dart: G18 golden doc.old.read
+00:16 +54: test/pdp_test.dart: P1/P2/P3/P4/P6/P7/P8 generated determinism, permutation, revocation and totality
+seed=41488
+seed=240924
+seed=671378169
+00:16 +55: test/pdp_test.dart: P5 live delegation expiry/revoke, parent recheck, role composition and monotone clock
+00:16 +56: test/pdp_test.dart: P9 address invalidation, org separation and one lookup in canBatch
+00:16 +57: test/pdp_test.dart: time bounds, subject attributes, resource grants and foreign roles
+00:16 +58: test/pdp_test.dart: resource_type policy gates all actions and missing NOT never authorizes
+00:16 +59: test/pdp_test.dart: moving a policy invalidates its old and new org; grants expire
+00:16 +60: test/pdp_test.dart: P9 org policy bumps the org even when targeting one role
+00:16 +61: loading test/query_authorization_test.dart
+00:16 +61: test/query_authorization_test.dart: exact residual matches row can across null, NOT, mixed context and OR
+00:16 +62: test/query_authorization_test.dart: delegated predicate uses delegant identity, resource scope and expiry
+00:16 +63: test/query_authorization_test.dart: missing runtime obligation attributes stay fail-closed even with false
+00:16 +64: test/query_authorization_test.dart: policy mutation invalidates permits and obligations remain mandatory
+00:17 +65: loading /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_authz_load_test.dart
+00:17 +65: /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_authz_load_test.dart: coverage library loading
+00:17 +66: All tests passed!

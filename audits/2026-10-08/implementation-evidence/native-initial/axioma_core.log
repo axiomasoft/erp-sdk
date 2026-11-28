@@ -1,0 +1,57 @@
+00:00 +0: loading test/unit/middleware_chain_test.dart
+00:00 +0: test/unit/middleware_chain_test.dart: command middleware chain order is correlation → authz → idempotency → audit → handler
+00:00 +1: test/unit/middleware_chain_test.dart: command middleware chain envelope without correlation returns OBS_CORRELATION_MISSING and skips handler
+00:00 +2: test/unit/middleware_chain_test.dart: command middleware chain authz deny records correlation and skips handler
+00:00 +3: test/unit/middleware_chain_test.dart: command middleware chain idempotency retry invokes handler and audit exactly once
+00:00 +4: test/unit/middleware_chain_test.dart: command middleware chain concurrent retries across buses execute and audit once
+00:00 +5: test/unit/middleware_chain_test.dart: command middleware chain failed idempotent commands remain retryable
+00:00 +6: test/unit/middleware_chain_test.dart: command middleware chain throwing idempotent handler releases queued retry
+00:00 +7: test/unit/middleware_chain_test.dart: command middleware chain same retry key in another tenant progresses independently
+00:00 +8: test/unit/middleware_chain_test.dart: command middleware chain property: no executed command lacks correlation_id
+00:00 +9: test/unit/middleware_chain_test.dart: command middleware chain obligations and durable recorder fail closed before handler
+00:00 +10: test/unit/middleware_chain_test.dart: command middleware chain dispatch before ready throws StateError
+00:00 +11: loading test/unit/kernel_bootstrap_test.dart
+00:00 +11: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +12: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM migration failure is tagged and later stages do not run
+00:00 +13: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 0 after Exception
+00:00 +14: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 0 after Error
+00:00 +15: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 1 after Exception
+00:00 +16: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 1 after Error
+00:00 +17: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 2 after Exception
+00:00 +18: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 2 after Error
+00:00 +19: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 3 after Exception
+00:00 +20: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 3 after Error
+00:00 +21: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 4 after Exception
+00:00 +22: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 4 after Error
+00:00 +23: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 5 after Exception
+00:00 +24: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 5 after Error
+00:00 +25: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 6 after Exception
+00:00 +26: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 6 after Error
+00:00 +27: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM failed startup drain retains resources until an explicit retry
+00:00 +28: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup failures are recorded without replacing the startup error
+00:00 +29: loading test/unit/licensing_test.dart
+00:00 +29: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +30: test/unit/licensing_test.dart: offline licensing canonical boundary retains exact signed bytes
+00:00 +31: test/unit/licensing_test.dart: offline licensing expiry moves active→grace→readOnly without revoked state
+00:00 +32: test/unit/licensing_test.dart: offline licensing perpetual stays active; tamper is hard-denied
+00:00 +33: loading test/unit/composition_root_test.dart
+00:00 +33: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +34: test/unit/composition_root_test.dart: assembled command path gates readiness, retries and fresh denial
+00:00 +35: test/unit/composition_root_test.dart: module unload removes its MCP and AXF projections only
+00:00 +36: test/unit/composition_root_test.dart: manifest permissions reject malformed and repeated declarations
+00:00 +37: test/unit/composition_root_test.dart: infrastructure boundary maps exceptions and preserves programming errors
+00:00 +38: loading test/unit/scheduler_drain_test.dart
+00:00 +38: test/unit/scheduler_drain_test.dart: stop drains admitted work and serializes periodic ticks
+00:00 +39: test/unit/scheduler_drain_test.dart: drain timeout is explicit and can be retried after work completes
+00:00 +40: test/unit/scheduler_drain_test.dart: cancel drains its own task and a failure reaches the observer
+00:00 +41: test/unit/scheduler_drain_test.dart: kernel keeps resources open when admitted commands cannot drain
+00:01 +42: loading test/unit/deploy_profile_test.dart
+00:01 +42: test/unit/deploy_profile_test.dart: deploy_profile capability matrix is data for all three deployment kinds
+00:01 +43: test/unit/deploy_profile_test.dart: deploy_profile orgScope is a long-lived child over the process container
+00:01 +44: test/unit/deploy_profile_test.dart: deploy_profile in-process scheduler mints a fresh correlated root per tick
+00:01 +45: loading test/unit/command_envelope_factory_test.dart
+00:01 +45: test/unit/command_envelope_factory_test.dart: CommandEnvelopeFactory mints a root outside a Zone
+00:01 +46: test/unit/command_envelope_factory_test.dart: CommandEnvelopeFactory inherits ambient correlation without minting another root
+00:01 +47: loading /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_core_load_test.dart
+00:01 +47: /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_core_load_test.dart: coverage library loading
+00:01 +48: All tests passed!

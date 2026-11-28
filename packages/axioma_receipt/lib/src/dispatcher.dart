@@ -142,71 +142,92 @@ final class PrintDispatcher {
   }
 
   /// Serializes only this endpoint. SQL transactions never contain printer I/O.
-  Future<void>
-  drainOnce() => authority.runExclusive('print:${driver.deviceId}', () async {
-    for (final old in await storage.pending(
-      {
-        'queued',
-        'retryable',
-        'sent',
-      },
-      clock.nowUtc(),
-      deviceId: driver.deviceId,
-    )) {
-      final job = (await storage.get(old.id))!;
-      if (job.state == 'sent') {
-        await storage.transition(
+  Future<void> drainOnce() => authority.runExclusive(
+    'print:${driver.deviceId}',
+    () async {
+      for (final old in await storage.pending(
+        {
+          'queued',
+          'retryable',
+          'sent',
+        },
+        clock.nowUtc(),
+        deviceId: driver.deviceId,
+      )) {
+        final job = (await storage.get(old.id))!;
+        if (job.state == 'sent') {
+          await storage.transition(
+            job,
+            'manualRecovery',
+            result: {'reason': 'process_crash_or_lost_response'},
+            now: clock.nowUtc(),
+          );
+          continue;
+        }
+        final intent = Map<String, Object?>.from(jsonDecode(job.intent) as Map);
+        if (intent['profileRevision'] != driver.revision ||
+            job.deviceId != driver.deviceId) {
+          await storage.transition(
+            job,
+            'manualRecovery',
+            result: {'reason': 'profile_changed'},
+            now: clock.nowUtc(),
+          );
+          continue;
+        }
+        await authority.verify();
+        try {
+          await authorize(job.actorId, job.orgId);
+        } on Object {
+          // No printer I/O occurred. This job requires an operator decision;
+          // another initiator's authorized work can still make progress.
+          await storage.transition(
+            job,
+            'manualRecovery',
+            result: {'reason': 'authorization_failed'},
+            now: clock.nowUtc(),
+          );
+          continue;
+        }
+        final attempts =
+            (jsonDecode(job.result) as Map)['attempts'] as int? ?? 0;
+        final sent = await storage.transition(
           job,
-          'manualRecovery',
-          result: {'reason': 'process_crash_or_lost_response'},
+          'sent',
+          result: {'attempts': attempts},
           now: clock.nowUtc(),
         );
-        continue;
+        PrintOutcome result;
+        try {
+          result = await driver
+              .send(
+                sent.id,
+                Uint8List.fromList((intent['bytes']! as List).cast<int>()),
+              )
+              .timeout(timeout);
+        } on Object {
+          result = const PrintUncertain();
+        }
+        final state = switch (result) {
+          PrintConfirmed() => 'confirmed',
+          PrintAccepted() => 'accepted',
+          PrintNoEffect(:final retriable) =>
+            retriable && attempts + 1 < maxAttempts ? 'retryable' : 'failed',
+          PrintUncertain() => 'manualRecovery',
+        };
+        await storage.transition(
+          sent,
+          state,
+          result: {
+            'attempts': attempts + 1,
+            if (result is PrintNoEffect) 'reason': result.code,
+          },
+          now: clock.nowUtc(),
+          nextAttempt: state == 'retryable'
+              ? clock.nowUtc().add(Duration(seconds: 5 * (1 << attempts)))
+              : null,
+        );
       }
-      final intent = Map<String, Object?>.from(jsonDecode(job.intent) as Map);
-      if (intent['profileRevision'] != driver.revision ||
-          job.deviceId != driver.deviceId) {
-        throw StateError('Printer profile changed; explicit recovery required');
-      }
-      await authority.verify();
-      await authorize(job.actorId, job.orgId);
-      final attempts = (jsonDecode(job.result) as Map)['attempts'] as int? ?? 0;
-      final sent = await storage.transition(
-        job,
-        'sent',
-        result: {'attempts': attempts},
-        now: clock.nowUtc(),
-      );
-      PrintOutcome result;
-      try {
-        result = await driver
-            .send(
-              sent.id,
-              Uint8List.fromList((intent['bytes']! as List).cast<int>()),
-            )
-            .timeout(timeout);
-      } on Object {
-        result = const PrintUncertain();
-      }
-      final state = switch (result) {
-        PrintConfirmed() => 'confirmed',
-        PrintAccepted() => 'accepted',
-        PrintNoEffect(:final retriable) =>
-          retriable && attempts + 1 < maxAttempts ? 'retryable' : 'failed',
-        PrintUncertain() => 'manualRecovery',
-      };
-      await storage.transition(
-        sent,
-        state,
-        result: {
-          'attempts': attempts + 1,
-          if (result is PrintNoEffect) 'reason': result.code,
-        },
-        now: clock.nowUtc(),
-        nextAttempt: state == 'retryable'
-            ? clock.nowUtc().add(Duration(seconds: 5 * (1 << attempts)))
-            : null,
-      );
-    }
-  });
+    },
+  );
 }

@@ -1,0 +1,19 @@
+00:00 +0: loading test/unit/kernel_bootstrap_test.dart
+00:00 +0: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +1: KernelBootstrap FSM migration failure is tagged and later stages do not run
+00:00 +2: KernelBootstrap FSM cleanup at stage 0 after Exception
+00:00 +3: KernelBootstrap FSM cleanup at stage 0 after Error
+00:00 +4: KernelBootstrap FSM cleanup at stage 1 after Exception
+00:00 +5: KernelBootstrap FSM cleanup at stage 1 after Error
+00:00 +6: KernelBootstrap FSM cleanup at stage 2 after Exception
+00:00 +7: KernelBootstrap FSM cleanup at stage 2 after Error
+00:00 +8: KernelBootstrap FSM cleanup at stage 3 after Exception
+00:00 +9: KernelBootstrap FSM cleanup at stage 3 after Error
+00:00 +10: KernelBootstrap FSM cleanup at stage 4 after Exception
+00:00 +11: KernelBootstrap FSM cleanup at stage 4 after Error
+00:00 +12: KernelBootstrap FSM cleanup at stage 5 after Exception
+00:00 +13: KernelBootstrap FSM cleanup at stage 5 after Error
+00:00 +14: KernelBootstrap FSM cleanup at stage 6 after Exception
+00:00 +15: KernelBootstrap FSM cleanup at stage 6 after Error
+00:00 +16: KernelBootstrap FSM cleanup failures are recorded without replacing the startup error
+00:00 +17: All tests passed!

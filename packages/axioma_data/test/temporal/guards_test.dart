@@ -1,3 +1,6 @@
+// These storage guard tests deliberately bypass repositories to attack SQL
+// constraints. The exception applies only to this data-owned test file.
+// ignore_for_file: axioma_lints/axioma_no_raw_sql
 import 'dart:convert';
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_data/src/temporal/retry_on_busy.dart';

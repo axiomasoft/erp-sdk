@@ -1,0 +1,41 @@
+PASS suite axioma_assistant: build/h10/axioma_assistant.log
+PASS suite axioma_authz: build/h10/axioma_authz.log
+PASS suite axioma_core: build/h10/axioma_core.log
+PASS suite axioma_data: build/h10/axioma_data.log
+PASS suite axioma_events: build/h10/axioma_events.log
+PASS suite axioma_finance: build/h10/axioma_finance.log
+PASS suite axioma_fiscal: build/h10/axioma_fiscal.log
+PASS suite axioma_mcp: build/h10/axioma_mcp.log
+PASS suite axioma_plugins: build/h10/axioma_plugins.log
+PASS suite axioma_receipt: build/h10/axioma_receipt.log
+PASS suite axioma_regcontent: build/h10/axioma_regcontent.log
+PASS suite axioma_sync: build/h10/axioma_sync.log
+PASS suite axioma_tax: build/h10/axioma_tax.log
+PASS suite axioma_utils: build/h10/axioma_utils.log
+FAIL suite axioma_cli: build/h10/axioma_cli.log
+PASS suite axioma_contracts: build/h10/axioma_contracts.log
+PASS suite axioma_dev_runtime: build/h10/axioma_dev_runtime.log
+PASS suite axioma_dev_sdk: build/h10/axioma_dev_sdk.log
+PASS suite axioma_module_api: build/h10/axioma_module_api.log
+axioma_assistant: 437/491 = 89.0%; required 80%
+axioma_authz: 1248/1367 = 91.29%; required 90%
+axioma_core: 521/558 = 93.37%; required 80%
+axioma_data: 4995/5373 = 92.96%; required 90%
+axioma_events: 89/89 = 100.0%; required 80%
+axioma_finance: 908/977 = 92.94%; required 90%
+axioma_fiscal: 1142/1254 = 91.07%; required 90%
+axioma_mcp: 371/443 = 83.75%; required 80%
+axioma_plugins: 190/197 = 96.45%; required 80%
+axioma_receipt: 160/171 = 93.57%; required 90%
+axioma_regcontent: 819/907 = 90.3%; required 80%
+axioma_router: 0/0 = None%; required 80%
+axioma_sync: 335/367 = 91.28%; required 80%
+axioma_tax: 1811/1892 = 95.72%; required 90%
+axioma_ui: 0/0 = None%; required 80%
+axioma_utils: 463/498 = 92.97%; required 80%
+axioma_cli: 304/356 = 85.39%; required 80%
+axioma_contracts: 475/529 = 89.79%; required 80%
+axioma_dev_runtime: 306/363 = 84.3%; required 80%
+axioma_dev_sdk: 0/0 = None%; required 80%
+axioma_module_api: 165/188 = 87.77%; required 80%
+H10 NOT ACCEPTED: /home/vostrikov/projects/packages/erp-sdk/build/h10/summary.json

@@ -3,41 +3,34 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:axioma_lints/src/context.dart';
 import 'package:path/path.dart' as p;
 
-/// Public barrel signatures must carry meaningful types.
+/// Checks the resolved public namespace, including transitive reexports/parts.
 class AxiomaNoDynamicPublic extends AnalysisRule {
   /// Creates the rule.
   AxiomaNoDynamicPublic()
     : super(
         name: 'axioma_no_dynamic_public',
-        description: 'Public barrel signatures cannot use dynamic.',
+        description: 'Exported API signatures cannot use dynamic.',
       );
 
   static const _code = LintCode(
     'axioma_no_dynamic_public',
-    'Public barrel signatures cannot use dynamic.',
+    'Exported API {0} contains dynamic.',
     severity: DiagnosticSeverity.ERROR,
   );
-
   @override
   DiagnosticCode get diagnosticCode => _code;
-
   @override
   void registerNodeProcessors(
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
-    final visitor = _Visitor(this, context);
-    registry
-      ..addFunctionDeclaration(this, visitor)
-      ..addMethodDeclaration(this, visitor)
-      ..addConstructorDeclaration(this, visitor)
-      ..addGenericTypeAlias(this, visitor)
-      ..addTopLevelVariableDeclaration(this, visitor)
-      ..addFieldDeclaration(this, visitor);
+    registry.addCompilationUnit(this, _Visitor(this, context));
   }
 }
 
@@ -45,79 +38,122 @@ class _Visitor extends SimpleAstVisitor<void> {
   _Visitor(this.rule, this.context);
   final AnalysisRule rule;
   final RuleContext context;
-  static final _dynamic = RegExp(r'\bdynamic\b');
 
-  bool get _isBarrel {
+  @override
+  void visitCompilationUnit(CompilationUnit node) {
     final root = context.package?.root.path;
     final file = context.currentUnit?.file.path;
     final name = packageName(context);
-    return root != null &&
-        file != null &&
-        name != null &&
-        p.normalize(file) == p.normalize(p.join(root, 'lib', '$name.dart'));
-  }
-
-  void _check(TypeAnnotation? type) {
-    if (type != null && _dynamic.hasMatch(type.toSource())) {
-      rule.reportAtNode(type);
+    final library = context.libraryElement;
+    if (root == null ||
+        file == null ||
+        name == null ||
+        library == null ||
+        p.normalize(file) != p.normalize(p.join(root, 'lib', '$name.dart'))) {
+      return;
     }
-  }
-
-  void _parameters(FormalParameterList? parameters) {
-    for (final parameter
-        in parameters?.parameters ?? const <FormalParameter>[]) {
-      if (_dynamic.hasMatch(parameter.toSource())) {
-        rule.reportAtNode(parameter);
+    final reported = <String>{};
+    for (final entry in library.exportNamespace.definedNames2.entries) {
+      final element = entry.value;
+      final member = _offender(element);
+      final symbol = entry.key.replaceFirst(RegExp(r'=$'), '');
+      if (member == null || !reported.add(symbol)) continue;
+      // Export diagnostics belong to the exposing barrel, so show/hide and
+      // explicit per-export exceptions remain visible to an API reviewer.
+      final export = node.directives.whereType<ExportDirective>().where((d) {
+        for (final combinator in d.combinators) {
+          if (combinator is ShowCombinator &&
+              !combinator.shownNames.any((n) => n.name == symbol)) {
+            return false;
+          }
+          if (combinator is HideCombinator &&
+              combinator.hiddenNames.any((n) => n.name == symbol)) {
+            return false;
+          }
+        }
+        return d
+                .libraryExport
+                ?.exportedLibrary
+                ?.exportNamespace
+                .definedNames2
+                .values
+                .contains(element) ??
+            false;
+      }).firstOrNull;
+      final description = member == symbol ? symbol : '$symbol.$member';
+      if (export != null) {
+        rule.reportAtNode(export, arguments: [description]);
+      } else {
+        rule.reportAtOffset(
+          element.firstFragment.nameOffset ?? 0,
+          symbol.length,
+          arguments: [description],
+        );
       }
     }
   }
+}
 
-  @override
-  void visitFunctionDeclaration(FunctionDeclaration node) {
-    if (!_isBarrel || node.name.lexeme.startsWith('_')) return;
-    _check(node.returnType);
-    _parameters(node.functionExpression.parameters);
+String? _offender(Element element) {
+  if (element.isPrivate) return null;
+  bool bad(DartType type) => _dynamic(type, {});
+  if (element is TypeParameterizedElement &&
+      element.typeParameters.any((p) => p.bound != null && bad(p.bound!))) {
+    return element.displayName;
   }
-
-  @override
-  void visitMethodDeclaration(MethodDeclaration node) {
-    if (!_isBarrel || node.name.lexeme.startsWith('_')) return;
-    _check(node.returnType);
-    _parameters(node.parameters);
+  if (element is FunctionTypedElement && bad(element.type)) {
+    return element.displayName;
   }
-
-  @override
-  void visitConstructorDeclaration(ConstructorDeclaration node) {
-    if (!_isBarrel || (node.name?.lexeme.startsWith('_') ?? false)) return;
-    _parameters(node.parameters);
+  if (element is VariableElement && bad(element.type)) {
+    return element.displayName;
   }
-
-  @override
-  void visitGenericTypeAlias(GenericTypeAlias node) {
-    if (_isBarrel &&
-        !node.name.lexeme.startsWith('_') &&
-        _dynamic.hasMatch(node.functionType?.toSource() ?? '')) {
-      rule.reportAtNode(node);
+  if (element is TypeAliasElement && bad(element.aliasedType)) {
+    return element.displayName;
+  }
+  if (element is ExtensionElement && bad(element.extendedType)) {
+    return element.displayName;
+  }
+  if (element is InstanceElement) {
+    final members = <Element>[
+      ...element.fields,
+      ...element.getters,
+      ...element.setters,
+      ...element.methods,
+      if (element is InterfaceElement) ...[
+        ...element.constructors,
+        ...element.interfaceMembers.values.where(
+          (m) => m.library.uri.toString() != 'dart:core',
+        ),
+      ],
+    ];
+    for (final member in members) {
+      final result = _offender(member);
+      if (result != null) return result;
+    }
+    if (element is InterfaceElement && element.allSupertypes.any(bad)) {
+      return element.displayName;
     }
   }
+  return null;
+}
 
-  @override
-  void visitTopLevelVariableDeclaration(TopLevelVariableDeclaration node) {
-    if (_isBarrel &&
-        node.variables.variables.any(
-          (variable) => !variable.name.lexeme.startsWith('_'),
-        )) {
-      _check(node.variables.type);
-    }
+bool _dynamic(DartType type, Set<DartType> seen) {
+  if (!seen.add(type)) return false;
+  if (type is DynamicType) return true;
+  bool nested(DartType t) => _dynamic(t, seen);
+  if (type is InterfaceType) return type.typeArguments.any(nested);
+  if (type is FunctionType) {
+    return nested(type.returnType) ||
+        type.formalParameters.any((p) => nested(p.type)) ||
+        type.typeParameters.any((p) => p.bound != null && nested(p.bound!));
   }
-
-  @override
-  void visitFieldDeclaration(FieldDeclaration node) {
-    if (_isBarrel &&
-        node.fields.variables.any(
-          (variable) => !variable.name.lexeme.startsWith('_'),
-        )) {
-      _check(node.fields.type);
-    }
+  if (type is RecordType) {
+    return type.positionalFields.any((f) => nested(f.type)) ||
+        type.namedFields.any((f) => nested(f.type));
   }
+  if (type is TypeParameterType) {
+    final bound = type.element.bound;
+    return bound != null && nested(bound);
+  }
+  return false;
 }

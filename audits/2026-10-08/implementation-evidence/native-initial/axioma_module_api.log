@@ -1,0 +1,11 @@
+00:00 +0: loading test/unit/smoke_test.dart
+00:00 +0: test/unit/smoke_test.dart: skeleton smoke
+00:00 +1: loading test/unit/manifest_test.dart
+00:00 +1: test/unit/manifest_test.dart: normative schema has a closed structural contribution catalog
+00:00 +2: test/unit/manifest_test.dart: typed JSON/YAML roundtrip and deeply immutable data
+00:00 +3: test/unit/manifest_test.dart: unknown fields, unsafe namespace and missing tool tier are rejected
+00:00 +4: loading test/unit/plugin_contract_test.dart
+00:00 +4: test/unit/plugin_contract_test.dart: existing context adapters compile without registration methods
+00:00 +5: loading /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_module_api_load_test.dart
+00:00 +5: /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_module_api_load_test.dart: coverage library loading
+00:00 +6: All tests passed!

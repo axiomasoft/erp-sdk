@@ -1,0 +1,77 @@
+00:00 +0: loading test/property/ledger_properties_test.dart
+00:00 +0: test/property/ledger_properties_test.dart: SQLite PT-14 functional multi-currency balance: 500 cases seed 710017
+
+00:01 +1: test/property/ledger_properties_test.dart: SQLite PT-15 reversal frozen version grain: 500 cases seed 710017
+
+00:02 +2: test/property/ledger_properties_test.dart: PostgreSQL PT-14 functional multi-currency balance: 500 cases seed 710017
+
+00:22 +3: test/property/ledger_properties_test.dart: PostgreSQL PT-15 reversal frozen version grain: 500 cases seed 710017
+
+00:43 +4: loading test/command_completion_test.dart
+00:43 +4: test/command_completion_test.dart: ledger owns its transaction and recovers SQLite
+00:43 +5: test/command_completion_test.dart: ledger owns its transaction and recovers PG
+00:44 +6: loading test/fx_policy_test.dart
+00:44 +6: test/fx_policy_test.dart: FX uses exact-date source and exponents, refuses missing policy/reference
+00:44 +7: loading test/sync_adapters/journal_adapter_test.dart
+00:45 +7: test/sync_adapters/journal_adapter_test.dart: immutable source replication SQLite preserves exact source and rejects gaps/PDP
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      FinanceFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/support/fixture.dart:118:9)
+<asynchronous suspension>
+#7      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/sync_adapters/journal_adapter_test.dart:36:24)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#9      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#10     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:45 +8: test/sync_adapters/journal_adapter_test.dart: immutable source replication PG preserves exact source and rejects gaps/PDP
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      FinanceFixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/support/fixture.dart:118:9)
+<asynchronous suspension>
+#7      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_finance/test/sync_adapters/journal_adapter_test.dart:36:24)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#9      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#10     Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:46 +9: loading test/unit/smoke_test.dart
+00:46 +9: test/unit/smoke_test.dart: skeleton smoke
+00:46 +10: loading test/ledger_test.dart
+00:46 +10: test/ledger_test.dart: SQLite atomic balanced post, retry rights, conflict, version-frozen reversal
+00:47 +11: test/ledger_test.dart: SQLite period close/reopen, obligations and no effects on refusals
+00:47 +12: test/ledger_test.dart: SQLite trusted functional ABAC attrs and explicit command boundary
+00:47 +13: test/ledger_test.dart: SQLite concurrent durable retries allocate one prefix
+00:47 +14: test/ledger_test.dart: SQLite true content resolver calculates exact raw, checkpoints and replay
+00:47 +15: test/ledger_test.dart: PostgreSQL atomic balanced post, retry rights, conflict, version-frozen reversal
+00:48 +16: test/ledger_test.dart: PostgreSQL period close/reopen, obligations and no effects on refusals
+00:48 +17: test/ledger_test.dart: PostgreSQL trusted functional ABAC attrs and explicit command boundary
+00:49 +18: test/ledger_test.dart: PostgreSQL concurrent durable retries allocate one prefix
+00:49 +19: test/ledger_test.dart: PostgreSQL true content resolver calculates exact raw, checkpoints and replay
+00:50 +20: loading /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_finance_load_test.dart
+00:50 +20: /home/vostrikov/projects/packages/erp-sdk/build/h10/axioma_finance_load_test.dart: coverage library loading
+00:50 +21: All tests passed!

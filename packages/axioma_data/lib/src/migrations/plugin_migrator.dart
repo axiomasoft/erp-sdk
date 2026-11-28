@@ -1,4 +1,16 @@
-part of '../db/axioma_database.dart';
+import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_core/axioma_core.dart' show guardInfra;
+import 'package:axioma_data/src/migrations/deployment_persistence.dart';
+import 'package:axioma_data/src/schema/ddl_policy.dart';
+import 'package:axioma_data/src/schema/schema_module.dart';
+import 'package:axioma_utils/axioma_utils.dart';
+
+/// Internal host factory, excluded from the public barrel.
+PluginMigrator createPluginMigrator(
+  DeploymentPersistence store,
+  Clock clock,
+  Ulid Function() newId,
+) => PluginMigrator._(store, clock, newId);
 
 /// One declared plugin content revision: hash protects against replay
 /// substitution.
@@ -22,10 +34,9 @@ final class PluginSchemaMigration {
 
 /// Independent forward-only migration chain inside the plugin's own namespace.
 final class PluginMigrator {
-  PluginMigrator._(this.database, this.clock, this.newId);
+  PluginMigrator._(this._store, this.clock, this.newId);
 
-  /// Composed storage facade owning this operation.
-  final AxiomaDatabase database;
+  final DeploymentPersistence _store;
 
   /// UTC clock used to timestamp successful migration records.
   final Clock clock;
@@ -53,11 +64,10 @@ final class PluginMigrator {
       }
       last = step.version;
     }
-    return _guard(
-      () => database._db.transaction(() async {
-        final db = database._db;
-        await db._dialectAdapter.lockPlugin(pluginKey);
-        final registered = await db.select(db._table('ext_plugin')).get();
+    return guardInfra(
+      () => _store.transaction(() async {
+        await _store.lockPlugin(pluginKey);
+        final registered = await _store.rows('ext_plugin');
         final keys = registered
             .map((row) => row['plugin_key']! as String)
             .toList();
@@ -72,10 +82,7 @@ final class PluginMigrator {
         )) {
           throw StateError('Overlapping installed plugin namespaces');
         }
-        final projected = {
-          for (final entry in db._catalog.entries)
-            entry.key: entry.value.definition,
-        };
+        final projected = Map<String, SchemaTable>.of(_store.tables);
         for (final step in steps) {
           for (final operation in step.changes) {
             const DdlPolicy().pluginChange(
@@ -130,18 +137,7 @@ final class PluginMigrator {
           }
         }
 
-        final table = db._table('ext_plugin_schema_version');
-        final rows =
-            await (db.select(table)
-                  ..where(
-                    (t) => t.columnsByName['plugin_key']!.equals(pluginKey),
-                  )
-                  ..orderBy([
-                    (t) => OrderingTerm(
-                      expression: t.columnsByName['schema_version']!,
-                    ),
-                  ]))
-                .get();
+        final rows = await _store.pluginVersions(pluginKey);
         if (rows.length > steps.length) {
           throw StateError('Plugin schema downgrade forbidden');
         }
@@ -153,10 +149,10 @@ final class PluginMigrator {
         }
         for (final step in steps.skip(rows.length)) {
           for (final operation in step.changes) {
-            await db._dialectAdapter.change(operation);
+            await _store.change(operation);
           }
           final now = clock.nowUtc().millisecondsSinceEpoch;
-          await db._dialectAdapter.insert(table, {
+          await _store.insert('ext_plugin_schema_version', {
             'id': newId().toString(),
             'created_at': now,
             'plugin_key': pluginKey,
@@ -166,6 +162,7 @@ final class PluginMigrator {
           });
         }
       }),
+      retryable: true,
     );
   }
 }

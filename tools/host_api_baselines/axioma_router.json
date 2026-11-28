@@ -1,0 +1,95 @@
+{
+  "package": "axioma_router",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axioma_router.dart": {
+      "IntentRoute": {
+        "origin": "package:axioma_router/src/intent_router.dart",
+        "signature": {
+          "header": "/// Host-owned mapping; no module supplied widget or deployment profile.",
+          "members": [
+            "/// Creates a intent route from host inputs.",
+            "final NavigationIntent intent",
+            "final ResourceRef resource",
+            "final String ability",
+            "final String id",
+            "final String location",
+            "final String? requiredCapability"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "IntentRouterRegistry": {
+        "origin": "package:axioma_router/src/intent_router.dart",
+        "signature": {
+          "header": "/// Intent resolver rechecks the current tenant, capabilities and PDP per /// action.",
+          "members": [
+            "/// Idempotently removes an unloaded owner's intent mapping.",
+            "/// Rechecks tenant, capabilities and PDP before resolving a navigation /// intent.",
+            "@ override void registerRoute ( Object route )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "NavigationAllowed": {
+        "origin": "package:axioma_router/src/intent_router.dart",
+        "signature": {
+          "header": "/// Resolved destination with fresh authorization evidence.",
+          "members": [
+            "/// Creates a navigation allowed from host inputs.",
+            "final Decision decision",
+            "final IntentRoute route"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "NavigationDenied": {
+        "origin": "package:axioma_router/src/intent_router.dart",
+        "signature": {
+          "header": "/// Explicit route denial, distinguishable from a missing destination.",
+          "members": [
+            "/// Creates a navigation denied from host inputs.",
+            "final Decision? decision",
+            "final String reason"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "NavigationIntent": {
+        "origin": "package:axioma_router/src/intent_router.dart",
+        "signature": {
+          "header": "/// Semantic object and action, independent of route paths.",
+          "members": [
+            "/// Creates a navigation intent from host inputs.",
+            "/// Stable lookup key.",
+            "final String action",
+            "final String object"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "NavigationResolution": {
+        "origin": "package:axioma_router/src/intent_router.dart",
+        "signature": {
+          "header": "/// An explicit route verdict; a denial never becomes an empty route.",
+          "members": [
+            "const NavigationResolution ( )"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      }
+    }
+  }
+}

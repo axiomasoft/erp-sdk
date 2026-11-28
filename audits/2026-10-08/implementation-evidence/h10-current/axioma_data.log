@@ -1,0 +1,581 @@
+00:00 +0: loading test/etl/mode_migration_test.dart
+00:00 +0: test/etl/mode_migration_test.dart: SQLite -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:147:22)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:200:18)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:303:9)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:00 +1: test/etl/mode_migration_test.dart: SQLite -> PG preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      _pg (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:31:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:147:22)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      _pg (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:31:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:200:18)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:303:9)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:01 +2: test/etl/mode_migration_test.dart: PG -> SQLite preserves history, crash/restart, hashes, exact raw, replay, rebuild and cutover
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:147:22)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:200:18)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      _pg (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:31:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:303:9)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:02 +3: test/etl/mode_migration_test.dart: bad manifests/schema/tenant and failed comparison cannot cut over
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/etl/mode_migration_test.dart:324:22)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:03 +4: loading test/sync/durable_job_test.dart
+00:03 +4: test/sync/durable_job_test.dart: durable jobs SQLite atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:03 +5: test/sync/durable_job_test.dart: durable jobs PG atomic intent/journal, tenant isolation, immutable key, CAS and fencing
+00:04 +6: loading test/ext/migration_test.dart
+00:04 +6: test/ext/migration_test.dart: ext migration SQLite upgrade preserves ext values, dependent business rows and constraints
+00:04 +7: test/ext/migration_test.dart: ext migration SQLite legacy backfill requires policy; upgrade rolls back
+00:04 +8: test/ext/migration_test.dart: ext migration PG upgrade preserves ext values, dependent business rows and constraints
+00:04 +9: test/ext/migration_test.dart: ext migration PG legacy backfill requires policy; upgrade rolls back
+00:05 +10: loading test/ext/typing_test.dart
+00:05 +10: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values SQLite
+00:05 +11: test/ext/typing_test.dart: typed indexed bool/text/date/enum with required values PG
+00:06 +12: loading test/ext/ext_test.dart
+00:06 +12: test/ext/ext_test.dart: ext SQLite version fingerprint, global/user visibility and historical replay
+00:06 +13: test/ext/ext_test.dart: ext SQLite replacement owns creation metadata even when reusing a read row
+00:06 +14: test/ext/ext_test.dart: ext SQLite typed value writes, indexed query and tenant isolation
+00:06 +15: test/ext/ext_test.dart: ext SQLite EXPLAIN uses the deployed ext index over 6000 rows
+00:06 +16: test/ext/ext_test.dart: ext PG version fingerprint, global/user visibility and historical replay
+00:07 +17: test/ext/ext_test.dart: ext PG replacement owns creation metadata even when reusing a read row
+00:07 +18: test/ext/ext_test.dart: ext PG typed value writes, indexed query and tenant isolation
+00:07 +19: test/ext/ext_test.dart: ext PG EXPLAIN uses the deployed ext index over 6000 rows
+00:08 +20: loading test/commands/completion_test.dart
+00:08 +20: test/commands/completion_test.dart: command completion SQLite mutation, audit and receipt survive restart; canonical replay
+00:08 +21: test/commands/completion_test.dart: command completion SQLite same key with different payload, actor or version conflicts
+00:08 +22: test/commands/completion_test.dart: command completion SQLite fresh PDP denial also blocks a completed receipt replay
+00:08 +23: test/commands/completion_test.dart: command completion SQLite result codec survives restart; unsupported version never executes
+00:08 +24: test/commands/completion_test.dart: command completion SQLite existing host installs command schema through explicit migration
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/commands/completion_test.dart:226:11)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/commands/completion_test.dart:227:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:08 +25: test/commands/completion_test.dart: command completion SQLite handler failure rolls back effect/audit/receipt; retry succeeds
+00:08 +26: test/commands/completion_test.dart: command completion SQLite failure failure rolls back effect/audit/receipt; retry succeeds
+00:08 +27: test/commands/completion_test.dart: command completion SQLite audit failure rolls back effect/audit/receipt; retry succeeds
+00:08 +28: test/commands/completion_test.dart: command completion SQLite receipt failure rolls back effect/audit/receipt; retry succeeds
+00:08 +29: test/commands/completion_test.dart: command completion SQLite commit failure rolls back effect/audit/receipt; retry succeeds
+00:08 +30: test/commands/completion_test.dart: command completion SQLite independent stores/connections coordinate through storage
+00:08 +31: test/commands/completion_test.dart: command completion SQLite wrong audit sink fails atomic completion and rolls back
+00:08 +32: test/commands/completion_test.dart: command completion SQLite external unknown outcome needs recovery from durable intent
+00:08 +33: test/commands/completion_test.dart: command completion PG mutation, audit and receipt survive restart; canonical replay
+00:09 +34: test/commands/completion_test.dart: command completion PG same key with different payload, actor or version conflicts
+00:10 +35: test/commands/completion_test.dart: command completion PG fresh PDP denial also blocks a completed receipt replay
+00:10 +36: test/commands/completion_test.dart: command completion PG result codec survives restart; unsupported version never executes
+00:10 +37: test/commands/completion_test.dart: command completion PG existing host installs command schema through explicit migration
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/commands/completion_test.dart:226:11)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      Fixture.open (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/support/harness.dart:85:17)
+<asynchronous suspension>
+#6      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/commands/completion_test.dart:227:28)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#8      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#9      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:11 +38: test/commands/completion_test.dart: command completion PG handler failure rolls back effect/audit/receipt; retry succeeds
+00:12 +39: test/commands/completion_test.dart: command completion PG failure failure rolls back effect/audit/receipt; retry succeeds
+00:12 +40: test/commands/completion_test.dart: command completion PG audit failure rolls back effect/audit/receipt; retry succeeds
+00:13 +41: test/commands/completion_test.dart: command completion PG receipt failure rolls back effect/audit/receipt; retry succeeds
+00:13 +42: test/commands/completion_test.dart: command completion PG commit failure rolls back effect/audit/receipt; retry succeeds
+00:14 +43: test/commands/completion_test.dart: command completion PG independent stores/connections coordinate through storage
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/commands/completion_test.dart:301:21)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:14 +44: test/commands/completion_test.dart: command completion PG wrong audit sink fails atomic completion and rolls back
+00:15 +45: test/commands/completion_test.dart: command completion PG external unknown outcome needs recovery from durable intent
+00:15 +46: loading test/commands/bootstrap_cleanup_test.dart
+00:15 +46: test/commands/bootstrap_cleanup_test.dart: failed migration releases SQLite connection and instance lock
+00:15 +47: loading test/settings/settings_test.dart
+00:16 +47: test/settings/settings_test.dart: settings SQLite org > sys > default, reset and tenant isolation
+00:16 +48: test/settings/settings_test.dart: settings SQLite typing, domain validation, unknown key and frozen values
+00:16 +49: test/settings/settings_test.dart: settings SQLite declaration version mismatch fails without migrating values
+00:16 +50: test/settings/settings_test.dart: settings PG org > sys > default, reset and tenant isolation
+00:16 +51: test/settings/settings_test.dart: settings PG typing, domain validation, unknown key and frozen values
+00:16 +52: test/settings/settings_test.dart: settings PG declaration version mismatch fails without migrating values
+00:17 +53: loading test/regcontent/storage_test.dart
+00:17 +53: test/regcontent/storage_test.dart: SQLite subscription NULL scope uniqueness and tenant identity
+00:17 +54: test/regcontent/storage_test.dart: PG subscription NULL scope uniqueness and tenant identity
+00:18 +55: loading test/reporting/reporting_test.dart
+00:18 +55: test/reporting/reporting_test.dart: reporting SQLite drill == MCP bytes; independent exact row oracle, tenant and joins
+00:18 +56: test/reporting/reporting_test.dart: reporting SQLite explicit denials before fact reads; no partial organization total
+00:18 +57: test/reporting/reporting_test.dart: reporting SQLite mask in SELECT; audit and revocation gates
+00:18 +58: test/reporting/reporting_test.dart: reporting SQLite default currency grouping precedes mixed-currency validation
+00:18 +59: test/reporting/reporting_test.dart: reporting SQLite definition pinning, as-of and immutable content/run records
+00:18 +60: test/reporting/reporting_test.dart: reporting SQLite cumulative values and rollup == direct, rebuild and watermark
+00:18 +61: test/reporting/reporting_test.dart: reporting SQLite SQL residual matches PDP oracle with nullable predicates
+00:18 +62: test/reporting/reporting_test.dart: reporting SQLite rollup hits only at matching watermark, definitions and authorization
+00:18 +63: test/reporting/reporting_test.dart: reporting SQLite dimension access, version pins and failed PEP are enforced
+00:18 +64: test/reporting/reporting_test.dart: reporting SQLite compensating append invalidates rollup and rebuild matches oracle
+00:18 +65: test/reporting/reporting_test.dart: reporting SQLite configured multi-hop path requires every relation ability
+00:18 +66: test/reporting/reporting_test.dart: reporting SQLite strict content and request reject injection, cycles, invalid joins
+00:18 +67: test/reporting/reporting_test.dart: reporting PG drill == MCP bytes; independent exact row oracle, tenant and joins
+00:19 +68: test/reporting/reporting_test.dart: reporting PG explicit denials before fact reads; no partial organization total
+00:19 +69: test/reporting/reporting_test.dart: reporting PG mask in SELECT; audit and revocation gates
+00:20 +70: test/reporting/reporting_test.dart: reporting PG default currency grouping precedes mixed-currency validation
+00:20 +71: test/reporting/reporting_test.dart: reporting PG definition pinning, as-of and immutable content/run records
+00:21 +72: test/reporting/reporting_test.dart: reporting PG cumulative values and rollup == direct, rebuild and watermark
+00:21 +73: test/reporting/reporting_test.dart: reporting PG SQL residual matches PDP oracle with nullable predicates
+00:21 +74: test/reporting/reporting_test.dart: reporting PG rollup hits only at matching watermark, definitions and authorization
+00:22 +75: test/reporting/reporting_test.dart: reporting PG dimension access, version pins and failed PEP are enforced
+00:22 +76: test/reporting/reporting_test.dart: reporting PG compensating append invalidates rollup and rebuild matches oracle
+00:23 +77: test/reporting/reporting_test.dart: reporting PG configured multi-hop path requires every relation ability
+00:23 +78: test/reporting/reporting_test.dart: reporting PG two restricted PostgreSQL roles, FORCE RLS and tenant isolation
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/reporting/reporting_test.dart:644:23)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:24 +79: test/reporting/reporting_test.dart: reporting PG strict content and request reject injection, cycles, invalid joins
+00:24 +80: loading test/finance/finance_storage_test.dart
+00:24 +80: test/finance/finance_storage_test.dart: SQLite storage forward install, reopen registry, schema dependencies and protections
+00:24 +81: test/finance/finance_storage_test.dart: SQLite storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+00:24 +82: test/finance/finance_storage_test.dart: SQLite storage mixed years, retro insertion, empty contributions, committed restart and replay
+00:25 +83: test/finance/finance_storage_test.dart: SQLite storage D58 pin survives publication; facts include a new prefix
+00:25 +84: test/finance/finance_storage_test.dart: SQLite storage cumulative raw through H; preparation facts cannot drift
+00:25 +85: test/finance/finance_storage_test.dart: SQLite storage source gap/version corruption fails closed; bad sum never commits
+00:25 +86: test/finance/finance_storage_test.dart: SQLite storage foreign refs, authorized facet refusal, account interval and close serialization
+00:25 +87: test/finance/finance_storage_test.dart: PostgreSQL storage forward install, reopen registry, schema dependencies and protections
+00:26 +88: test/finance/finance_storage_test.dart: PostgreSQL storage rollback at tax header, steps, entry, legs, groups, document and audit boundaries
+00:28 +89: test/finance/finance_storage_test.dart: PostgreSQL storage mixed years, retro insertion, empty contributions, committed restart and replay
+00:29 +90: test/finance/finance_storage_test.dart: PostgreSQL storage D58 pin survives publication; facts include a new prefix
+00:29 +91: test/finance/finance_storage_test.dart: PostgreSQL storage cumulative raw through H; preparation facts cannot drift
+00:30 +92: test/finance/finance_storage_test.dart: PostgreSQL storage source gap/version corruption fails closed; bad sum never commits
+00:30 +93: test/finance/finance_storage_test.dart: PostgreSQL storage separate connections serialize delayed close commit; runtime SQL is protected
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/finance/finance_storage_test.dart:664:27)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+00:31 +94: test/finance/finance_storage_test.dart: PostgreSQL storage foreign refs, authorized facet refusal, account interval and close serialization
+00:31 +95: loading test/temporal/tenant_test.dart
+00:32 +95: test/temporal/tenant_test.dart: sqlite public facade enforces org scope with composite integer key
+00:32 +96: test/temporal/tenant_test.dart: pg public facade enforces org scope with composite integer key
+00:32 +97: loading test/temporal/property_non_overlap_test.dart
+00:32 +97: test/temporal/property_non_overlap_test.dart: sqlite S1-S8 500 sequences seed 260953
+sqlite sequences=100 seed=260953
+sqlite sequences=200 seed=260953
+sqlite sequences=300 seed=260953
+sqlite sequences=400 seed=260953
+sqlite sequences=500 seed=260953
+
+02:59 +98: test/temporal/property_non_overlap_test.dart: pg S1-S8 500 sequences seed 260953
+pg sequences=100 seed=260953
+pg sequences=200 seed=260953
+pg sequences=300 seed=260953
+pg sequences=400 seed=260953
+pg sequences=500 seed=260953
+
+06:10 +99: loading test/temporal/guards_test.dart
+06:10 +99: test/temporal/guards_test.dart: busy retry restarts action, includes BUSY_SNAPSHOT, excludes domain errors
+06:10 +100: test/temporal/guards_test.dart: sqlite late retire failure rolls back INSERT even when caught by outer transaction
+06:10 +101: test/temporal/guards_test.dart: sqlite EXPLAIN uses current and key-valid indexes; schema has no current UNIQUE
+06:10 +102: test/temporal/guards_test.dart: pg late retire failure rolls back INSERT even when caught by outer transaction
+06:11 +103: test/temporal/guards_test.dart: pg EXPLAIN uses current and key-valid indexes; schema has no current UNIQUE
+06:11 +104: test/temporal/guards_test.dart: pg 23P01 maps inside supersede savepoint; outer transaction remains usable
+06:12 +105: loading test/temporal/schema_test.dart
+06:12 +105: test/temporal/schema_test.dart: temporal declaration rejects wrong precision and incomplete keys
+06:12 +106: test/temporal/schema_test.dart: sqlite forward CreateTable upgrade installs temporal guards
+06:12 +107: test/temporal/schema_test.dart: pg forward CreateTable upgrade installs temporal guards
+06:12 +108: loading test/temporal/temporal_test.dart
+06:12 +108: test/temporal/temporal_test.dart: FNV UTF8 golden signed int4
+06:12 +109: test/temporal/temporal_test.dart: sqlite portable SP-10 goldens unchanged
+06:13 +110: test/temporal/temporal_test.dart: sqlite contract errors, interval errors, and scope errors are atomic
+06:13 +111: test/temporal/temporal_test.dart: sqlite frozen/backward clock; asOf ordering and calendar components
+06:13 +112: test/temporal/temporal_test.dart: sqlite S11 nested closure is atomic and rollback restores history
+06:13 +113: test/temporal/temporal_test.dart: sqlite late insert failure caught inside outer transaction leaves no partial writes
+06:13 +114: test/temporal/temporal_test.dart: sqlite S9 fifty conflicting pairs on independent connections
+06:13 +115: test/temporal/temporal_test.dart: pg portable SP-10 goldens unchanged
+06:14 +116: test/temporal/temporal_test.dart: pg contract errors, interval errors, and scope errors are atomic
+06:14 +117: test/temporal/temporal_test.dart: pg frozen/backward clock; asOf ordering and calendar components
+06:14 +118: test/temporal/temporal_test.dart: pg S11 nested closure is atomic and rollback restores history
+06:14 +119: test/temporal/temporal_test.dart: pg late insert failure caught inside outer transaction leaves no partial writes
+06:14 +120: test/temporal/temporal_test.dart: pg S9 fifty conflicting pairs on independent connections
+06:15 +121: test/temporal/temporal_test.dart: pg PG placeholders and declarative guard/role checks
+06:15 +122: loading test/temporal/parity_dump_test.dart
+06:15 +122: test/temporal/parity_dump_test.dart: S10 identical canonical state and SHA-256 on SQLite and PostgreSQL
+temporal parity sha256=1bf739344ba18ad99d0c41b0758163275bed17ddd358134c4ba82d7c1ca5908e chars=66754
+06:18 +123: loading test/tenancy/capability_test.dart
+06:18 +123: test/tenancy/capability_test.dart: restricted runtime graph refuses host escalation and writes SQLite
+06:18 +124: test/tenancy/capability_test.dart: restricted runtime graph refuses host escalation and writes PG
+06:19 +125: loading test/projections/projection_test.dart
+06:19 +125: test/projections/projection_test.dart: projections SQLite incremental == rebuild; startup, invalidation and version
+06:19 +126: test/projections/projection_test.dart: projections SQLite failed or incomplete builds never advance watermark
+06:19 +127: test/projections/projection_test.dart: projections SQLite organizations and competing builders keep state isolated
+06:19 +128: test/projections/projection_test.dart: projections PG incremental == rebuild; startup, invalidation and version
+06:20 +129: test/projections/projection_test.dart: projections PG failed or incomplete builds never advance watermark
+06:20 +130: test/projections/projection_test.dart: projections PG independent PG connections serialize one projection
+WARNING (drift): It looks like you've created the database class StorageDatabase multiple times. When these two databases use the same QueryExecutor, race conditions will occur and might corrupt the database. 
+Try to follow the advice at https://drift.simonbinder.eu/faq/#using-the-database or, if you know what you're doing, set driftRuntimeOptions.dontWarnAboutMultipleDatabases = true
+Here is the stacktrace from when the database was opened a second time:
+#0      GeneratedDatabase._handleInstantiated (package:drift/src/runtime/api/db_base.dart:96:30)
+#1      GeneratedDatabase._whenConstructed (package:drift/src/runtime/api/db_base.dart:73:12)
+#2      new GeneratedDatabase (package:drift/src/runtime/api/db_base.dart:64:5)
+#3      new StorageDatabase (package:axioma_data/src/db/axioma_database.dart)
+#4      AxiomaDatabase.compose (package:axioma_data/src/db/axioma_database.dart:80:16)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///home/vostrikov/projects/packages/erp-sdk/packages/axioma_data/test/projections/projection_test.dart:117:24)
+<asynchronous suspension>
+#6      Declarer.test.<anonymous closure>.<anonymous closure> (package:test_api/src/backend/declarer.dart:253:15)
+<asynchronous suspension>
+#7      Declarer.test.<anonymous closure> (package:test_api/src/backend/declarer.dart:250:11)
+<asynchronous suspension>
+#8      Invoker._waitForOutstandingCallbacks.<anonymous closure> (package:test_api/src/backend/invoker.dart:318:9)
+<asynchronous suspension>
+This warning will only appear on debug builds.
+06:21 +131: test/projections/projection_test.dart: projections PG organizations and competing builders keep state isolated
+06:21 +132: loading test/tax_content/payer_state_access_test.dart
+06:21 +132: test/tax_content/payer_state_access_test.dart: payer state storage is unavailable on authorized user facets
+06:21 +133: loading test/telemetry/support_bundle_test.dart
+06:21 +133: test/telemetry/support_bundle_test.dart: air-gap tar.gz opens with standard tar and exposes only safe entries
+06:22 +134: test/telemetry/support_bundle_test.dart: selected components and manifest lengths/digests match exact payload
+06:22 +135: test/telemetry/support_bundle_test.dart: both passes reject a generated corpus and count library omissions
+06:22 +136: test/telemetry/support_bundle_test.dart: locked persistence fails export and recovers after fault
+06:22 +137: test/telemetry/support_bundle_test.dart: failed opt-out purge cannot resurrect old rows on opt-in
+06:22 +138: loading test/telemetry/cipher_test.dart
+06:22 +138: test/telemetry/cipher_test.dart: SQLCipher persists encrypted telemetry; wrong key never erases data
+  Skip: Run tool/it8_cipher_probe.py with the isolated SQLCipher backend
+06:23 +138 ~1: loading test/telemetry/productionization_test.dart
+06:23 +138 ~1: test/telemetry/productionization_test.dart: well-formed conformance fixture parses; it proves no donor authenticity
+06:23 +139 ~1: test/telemetry/productionization_test.dart: pending, missing and unknown milestones fail closed
+06:23 +140 ~1: test/telemetry/productionization_test.dart: rejects synthetic evidence
+06:23 +141 ~1: test/telemetry/productionization_test.dart: rejects hardware evidence
+06:23 +142 ~1: test/telemetry/productionization_test.dart: rejects failed evidence
+06:23 +143 ~1: test/telemetry/productionization_test.dart: rejects build evidence
+06:23 +144 ~1: test/telemetry/productionization_test.dart: rejects short evidence
+06:23 +145 ~1: test/telemetry/productionization_test.dart: rejects gap evidence
+06:23 +146 ~1: test/telemetry/productionization_test.dart: rejects restore evidence
+06:23 +147 ~1: test/telemetry/productionization_test.dart: rejects pii evidence
+06:23 +148 ~1: test/telemetry/productionization_test.dart: rejects unknown_measurement evidence
+06:23 +149 ~1: test/telemetry/productionization_test.dart: rejects sli evidence
+06:23 +150 ~1: test/telemetry/productionization_test.dart: rejects alert evidence
+06:23 +151 ~1: test/telemetry/productionization_test.dart: tampering, traversal and escaping symlinks are rejected
+06:23 +152 ~1: test/telemetry/productionization_test.dart: host probe drains streams, returns only JSON and rejects failure/free text
+06:23 +153 ~1: test/telemetry/productionization_test.dart: short real collector writes times and never claims acceptance
+06:23 +154 ~1: test/telemetry/productionization_test.dart: failed collector preserves partial evidence and refuses reuse
+06:23 +155 ~1: test/telemetry/productionization_test.dart: restore collector measures parity and rejects mismatching snapshot
+06:23 +156 ~1: loading test/telemetry/ring_buffer_test.dart
+06:23 +156 ~1: test/telemetry/ring_buffer_test.dart: opt-in, bounded priority quotas, retention and disable purge
+06:23 +157 ~1: test/telemetry/ring_buffer_test.dart: PII, document content, raw amounts and unknown library events dropped
+06:23 +158 ~1: test/telemetry/ring_buffer_test.dart: second pass rejects tampered library rows and foreign tenants
+06:23 +159 ~1: test/telemetry/ring_buffer_test.dart: a delayed enable cannot override a later disable
+06:23 +160 ~1: test/telemetry/ring_buffer_test.dart: a dedicated file cannot be reopened by another tenant
+06:23 +161 ~1: test/telemetry/ring_buffer_test.dart: only a verified owned disposable store can recover corrupt bytes
+06:24 +162 ~1: test/telemetry/ring_buffer_test.dart: DO_NOT_TRACK disables collection; unavailable cipher never opens plaintext
+06:24 +163 ~1: loading test/unit/connection_test.dart
+06:24 +163 ~1: test/unit/connection_test.dart: canonical SQLite path locks symlink aliases and releases on close
+06:24 +164 ~1: test/unit/connection_test.dart: SQLite instance lock rejects another process
+06:24 +165 ~1: test/unit/connection_test.dart: filesystem probe selects containing mount and rejects network or unknown
+06:24 +166 ~1: test/unit/connection_test.dart: invalid dependency graphs and tenant tables reject composition
+06:24 +167 ~1: loading test/unit/smoke_test.dart
+06:24 +167 ~1: test/unit/smoke_test.dart: skeleton smoke
+06:24 +168 ~1: loading test/unit/parity_test.dart
+06:24 +168 ~1: test/unit/parity_test.dart: data parity [sqlite] composed schema, typed int64/boolean/JSON and org isolation
+06:25 +169 ~1: test/unit/parity_test.dart: data parity [sqlite] transaction rollback and deterministic Pagination
+06:25 +170 ~1: test/unit/parity_test.dart: data parity [sqlite] constraints protect org references and append-only audit
+06:25 +171 ~1: test/unit/parity_test.dart: data parity [sqlite] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+06:25 +172 ~1: test/unit/parity_test.dart: data parity [sqlite] plugin FK and overlapping namespaces fail before any DDL
+06:25 +173 ~1: test/unit/parity_test.dart: data parity [sqlite] plugin references include columns from earlier revisions
+06:25 +174 ~1: test/unit/parity_test.dart: data parity [sqlite] application PG profile opens deployed schema without DDL
+06:25 +175 ~1: test/unit/parity_test.dart: data parity [sqlite] plugin chain is independent, forward-only and protects core DDL
+06:25 +176 ~1: test/unit/parity_test.dart: data parity [postgres] composed schema, typed int64/boolean/JSON and org isolation
+06:25 +177 ~1: test/unit/parity_test.dart: data parity [postgres] transaction rollback and deterministic Pagination
+06:26 +178 ~1: test/unit/parity_test.dart: data parity [postgres] constraints protect org references and append-only audit
+06:26 +179 ~1: test/unit/parity_test.dart: data parity [postgres] core upgrades preserve rows, failed DDL rolls back, downgrade rejects
+06:27 +180 ~1: test/unit/parity_test.dart: data parity [postgres] plugin FK and overlapping namespaces fail before any DDL
+06:28 +181 ~1: test/unit/parity_test.dart: data parity [postgres] plugin references include columns from earlier revisions
+06:28 +182 ~1: test/unit/parity_test.dart: data parity [postgres] application PG profile opens deployed schema without DDL
+06:29 +183 ~1: test/unit/parity_test.dart: data parity [postgres] plugin chain is independent, forward-only and protects core DDL
+06:29 +184 ~1: loading .dart_tool/h10_load_test.dart
+06:29 +184 ~1: .dart_tool/h10_load_test.dart: coverage library loading
+06:30 +185 ~1: All tests passed!

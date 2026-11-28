@@ -1,3 +1,5 @@
+// Data-owned tests inspect temporal SQL guards and concurrent transactions.
+// ignore_for_file: axioma_lints/axioma_no_raw_sql
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

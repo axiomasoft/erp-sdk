@@ -1,0 +1,13 @@
+{
+  "name": "analyze-axioma_dev_sdk",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "contracts/axioma_dev_sdk"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T12:38:53.812736+00:00",
+  "seconds": 1.183,
+  "exit_code": 0
+}

@@ -46,7 +46,7 @@ final class AxiomaMcpServer {
   /// Invoke gate: repeats catalog rules before execution.
   AxiomaToolResult invoke(
     String toolName,
-    Map<String, dynamic> arguments,
+    Map<String, Object?> arguments,
     HumanInitiator initiator,
   ) {
     final tool = _tools[toolName];

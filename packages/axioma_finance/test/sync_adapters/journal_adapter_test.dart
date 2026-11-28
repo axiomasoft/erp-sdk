@@ -57,6 +57,7 @@ void main() {
             authzContext: AuthzContext(),
             clock: target.clock,
             ids: target.ids,
+            correlationId: target.correlationId,
           ),
           nodeId: data.id(10).toString(),
           deviceId: data.id(11).toString(),

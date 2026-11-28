@@ -66,7 +66,17 @@ void main() {
       test(
         'offline proposal survives facade restart, reconnect requires new inspection',
         () async {
-          final job = await queue.propose(plan(), step());
+          final orchestrator = AssistantOrchestrator(
+            registry: h.registry,
+            availability: () => AssistantAvailability(connected: online),
+            cloud: (_, _) async => [],
+            deterministic: (_, _) async => [step()],
+            queueOffline: (plan, step) async =>
+                (await queue.propose(plan, step)).id,
+          );
+          final turn = await orchestrator.run(plan(), AssistantCancellation());
+          expect(turn.progress.phase, AssistantPhase.queuedReconfirmation);
+          final job = (await jobs.get(turn.proposalId!))!;
           expect((await queue.propose(plan(), step())).id, job.id);
           expect(h.bus.writes, 0);
           await expectLater(queue.inspect(job.id), throwsStateError);

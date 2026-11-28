@@ -26,3 +26,12 @@ jobs:
         run: dart pub global activate dart_apitool 0.23.2
       - name: Check reviewed public SDK API and compiled example
         run: dart run tool/api_diff.dart
+      - name: Check reviewed host exports (21 packages)
+        run: |
+          dart pub get --enforce-lockfile --directory=tools/axioma_lints
+          (cd tools/axioma_lints && dart run bin/api_inventory.dart)
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: host-api-candidates
+          path: build/host_api/

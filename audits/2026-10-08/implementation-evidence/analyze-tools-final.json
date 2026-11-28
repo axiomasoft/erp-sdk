@@ -1,0 +1,12 @@
+{
+  "name": "analyze-tools-final",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos"
+  ],
+  "cwd": "tools/axioma_lints",
+  "started_at": "2026-10-08T15:34:35.307072+00:00",
+  "seconds": 0.488,
+  "exit_code": 0
+}

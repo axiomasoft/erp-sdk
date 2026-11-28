@@ -1,0 +1,11 @@
+Preparing contracts/axioma_contracts
+Copying sources from contracts/axioma_contracts
+Preparing package dependencies for local package contracts/axioma_contracts
+Resolving dependencies in `/home/vostrikov/projects/packages/erp-sdk`...
+Because axioma_router depends on flutter_test from sdk which doesn't exist (the Flutter SDK is not available), version solving failed.
+
+Flutter users should use `flutter pub` instead of `dart pub`.
+Error: Exception: Because axioma_router depends on flutter_test from sdk which doesn't exist (the Flutter SDK is not available), version solving failed.
+
+Flutter users should use `flutter pub` instead of `dart pub`.
+

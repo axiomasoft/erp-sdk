@@ -1,0 +1,16 @@
+{
+  "name": "suite-dep_graph_check",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "--reporter",
+    "expanded",
+    "--concurrency",
+    "1"
+  ],
+  "cwd": "tools/dep_graph_check",
+  "started_at": "2026-10-08T12:47:55.307031+00:00",
+  "seconds": 4.623,
+  "exit_code": 0
+}

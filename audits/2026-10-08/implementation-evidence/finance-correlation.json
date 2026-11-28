@@ -1,0 +1,19 @@
+{
+  "name": "finance-correlation",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "test/finance/finance_storage_test.dart",
+    "--name",
+    "rollback at tax",
+    "--reporter",
+    "expanded",
+    "--concurrency",
+    "1"
+  ],
+  "cwd": "packages/axioma_data",
+  "started_at": "2026-10-08T13:42:13.997182+00:00",
+  "seconds": 8.31,
+  "exit_code": 0
+}

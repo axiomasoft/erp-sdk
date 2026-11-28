@@ -3,11 +3,21 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:axioma_contracts/axioma_contracts.dart';
-import 'package:axioma_core/axioma_core.dart' show mapInfraFailure;
+import 'package:axioma_core/axioma_core.dart' show AuditRecord, mapInfraFailure;
+import 'package:axioma_data/src/commands/command_persistence.dart';
+import 'package:axioma_data/src/commands/command_store.dart';
 import 'package:axioma_data/src/db/connection/options.dart';
 import 'package:axioma_data/src/db/dialect/fnv1a.dart';
+import 'package:axioma_data/src/etl/mode_migration.dart';
 import 'package:axioma_data/src/ext/index_generator.dart';
+import 'package:axioma_data/src/jobs/durable_jobs.dart';
+import 'package:axioma_data/src/jobs/work_persistence.dart';
+import 'package:axioma_data/src/migrations/deployment_persistence.dart';
 import 'package:axioma_data/src/migrations/migration_plan.dart';
+import 'package:axioma_data/src/migrations/plugin_migrator.dart';
+import 'package:axioma_data/src/projections/projection_source.dart';
+import 'package:axioma_data/src/reporting/reporting.dart';
+import 'package:axioma_data/src/reporting/reporting_persistence.dart';
 import 'package:axioma_data/src/rls/policy_sql.dart';
 import 'package:axioma_data/src/schema/ddl_policy.dart';
 import 'package:axioma_data/src/schema/modules/ref_schema.dart';
@@ -22,33 +32,33 @@ import 'package:drift_postgres/drift_postgres.dart';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+part '../commands/drift_command_persistence.dart';
+part '../etl/mode_fence.dart';
 part '../ext/ext_field_registry.dart';
 part '../ext/settings_repository.dart';
-part '../migrations/plugin_migrator.dart';
+part '../jobs/drift_work_persistence.dart';
+part '../migrations/drift_deployment_persistence.dart';
 part '../projections/projection_builder.dart';
-part '../repositories/repositories.dart';
-part '../repositories/tax_content.dart';
-part '../repositories/regcontent.dart';
-part '../etl/mode_migration.dart';
-part '../repositories/tax_calculations.dart';
+part '../reporting/drift_reporting_persistence.dart';
 part '../repositories/finance.dart';
+part '../repositories/regcontent.dart';
+part '../repositories/repositories.dart';
 part '../repositories/sync.dart';
-part 'dialect/finance_dialect.dart';
+part '../repositories/tax_calculations.dart';
+part '../repositories/tax_content.dart';
 part '../repositories/tax_payer_state.dart';
-part '../reporting/metric_registry.dart';
-part '../reporting/query_compiler.dart';
-part '../reporting/semantic_query.dart';
-part '../reporting/rollup_builder.dart';
-part 'dialect/reporting_dialect.dart';
 part '../rls/bootstrap_rls.dart';
 part '../schema/drift_table.dart';
 part '../temporal/drift_temporal_repository.dart';
 part '../tenancy/org_data_access.dart';
 part 'connection/connect.dart';
 part 'dialect/data_dialect.dart';
-part 'dialect/tax_content_dialect.dart';
 part 'dialect/ext_dialect.dart';
+part 'dialect/finance_dialect.dart';
+part 'dialect/reporting_dialect.dart';
+part 'dialect/tax_content_dialect.dart';
 part 'dialect/temporal_dialect.dart';
+part 'tenant_writer.dart';
 
 /// Composed storage facade. Drift objects never escape this library.
 final class AxiomaDatabase {
@@ -86,10 +96,11 @@ final class AxiomaDatabase {
   /// Captures the active executor profile for repeatable reporting benchmarks.
   /// This host diagnostic exposes no SQL execution capability or credentials.
   Future<Map<String, Object?>> reportingEnvironment() =>
-      _ReportingDialect(_db).environment();
+      _DriftReportingPersistence(this).environment();
 
   /// Host-owned registry accepting versioned semantic content.
-  MetricRegistry get metrics => MetricRegistry._(this);
+  MetricRegistry get metrics =>
+      createMetricRegistry(_DriftReportingPersistence(this));
 
   /// Shared governed reporting endpoint for human and MCP clients.
   SemanticQuery reporting({
@@ -98,7 +109,14 @@ final class AxiomaDatabase {
     required UlidGenerator ids,
     ReportingObligations? fulfill,
     ReportingLimits limits = const ReportingLimits(),
-  }) => _SemanticQuery(this, authz, clock, ids, fulfill, limits);
+  }) => createSemanticQuery(
+    _DriftReportingPersistence(this),
+    authz,
+    clock,
+    ids,
+    fulfill,
+    limits,
+  );
 
   /// Builds a disposable report through the same governed query endpoint.
   RollupBuilder reportingRollup({
@@ -106,12 +124,13 @@ final class AxiomaDatabase {
     required SemanticRequest request,
     required ActorContext actor,
     required ProjectionSource source,
-  }) {
-    if (query is! _SemanticQuery || !identical(query.database, this)) {
-      throw ArgumentError('Query belongs to another database');
-    }
-    return RollupBuilder._(this, query, request, actor, source);
-  }
+  }) => createRollupBuilder(
+    _DriftReportingPersistence(this),
+    query,
+    request,
+    actor,
+    source,
+  );
 
   /// Registry bound to a global deployment scope or one organization.
   ExtFieldRegistry extFields({
@@ -154,11 +173,18 @@ final class AxiomaDatabase {
   /// Creates a typed data facet permanently bound to an organization.
   OrgDataAccess forOrganization(OrgId orgId) => OrgDataAccess._(this, orgId);
 
+  /// Host completion capability; schema must include CommandSchemaModule.
+  /// Bind the returned object as BOTH IdempotencyStore and AuditSink.
+  CommandStore commandStore({
+    required Clock clock,
+    required UlidGenerator ids,
+  }) => createCommandStore(_DriftCommandPersistence(_db), clock, ids);
+
   /// Independent plugin schema migrator; does not alter the core version lane.
   PluginMigrator pluginMigrator({
     required Clock clock,
     required Ulid Function() newId,
-  }) => PluginMigrator._(this, clock, newId);
+  }) => createPluginMigrator(_DriftDeploymentPersistence(_db), clock, newId);
 
   /// Creates a typed temporal repository. Tenant tables require orgId; global
   /// tables reject it. The immutable scope applies to both reads and writes.
@@ -199,7 +225,8 @@ final class AxiomaDatabase {
   RegcontentStorage get regcontent => RegcontentStorage._(this);
 
   /// Host migration coordinator; requires a dedicated deployment connection.
-  ModeMigration get modeMigration => ModeMigration._(this);
+  ModeMigration get modeMigration =>
+      createModeMigration(_DriftDeploymentPersistence(_db), this);
 
   /// Closes the executor before releasing its instance lock.
   Future<void> close() async {
@@ -247,7 +274,7 @@ final class StorageDatabase extends GeneratedDatabase {
     beforeOpen: (_) async {
       if (manageSchema) {
         await RegcontentStorage._protect(this);
-        await ModeMigration._protect(this);
+        await _ModeFence.protect(this);
       }
       await _dialectAdapter.beforeOpen(
         _catalog.values,
@@ -266,7 +293,7 @@ Future<Result<T>> _guard<T>(Future<T> Function() body) async {
   } on _RepositoryDenied catch (error) {
     return Result.failure(
       PermissionFailure(
-        message: 'Repository read denied',
+        message: 'Repository operation denied',
         action: error.action,
       ),
     );

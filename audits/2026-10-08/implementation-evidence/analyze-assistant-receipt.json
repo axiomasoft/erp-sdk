@@ -1,0 +1,14 @@
+{
+  "name": "analyze-assistant-receipt",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "packages/axioma_assistant",
+    "packages/axioma_receipt"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T13:44:49.871570+00:00",
+  "seconds": 3.099,
+  "exit_code": 0
+}

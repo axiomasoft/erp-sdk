@@ -1,0 +1,236 @@
+[
+  {
+    "name": "analyze-axioma_assistant",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_assistant"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:16.360473+00:00",
+    "seconds": 16.026,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_authz",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_authz"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:32.412365+00:00",
+    "seconds": 0.377,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_data",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_data"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:32.808474+00:00",
+    "seconds": 0.822,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_events",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_events"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:33.650281+00:00",
+    "seconds": 0.198,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_finance",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_finance"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:33.870481+00:00",
+    "seconds": 0.343,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_fiscal",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_fiscal"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:34.233497+00:00",
+    "seconds": 0.414,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_mcp",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_mcp"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:34.667892+00:00",
+    "seconds": 15.202,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_plugins",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_plugins"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:49.889332+00:00",
+    "seconds": 0.236,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_receipt",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_receipt"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:50.145424+00:00",
+    "seconds": 0.276,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_regcontent",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_regcontent"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:50.441395+00:00",
+    "seconds": 0.366,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_sync",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_sync"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:50.830390+00:00",
+    "seconds": 0.334,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_tax",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_tax"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:51.186249+00:00",
+    "seconds": 0.513,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_utils",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "packages/axioma_utils"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:51.719114+00:00",
+    "seconds": 0.232,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_cli",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "contracts/axioma_cli"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:51.972657+00:00",
+    "seconds": 1.395,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_contracts",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "contracts/axioma_contracts"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:53.388599+00:00",
+    "seconds": 0.195,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_dev_runtime",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "contracts/axioma_dev_runtime"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:53.603105+00:00",
+    "seconds": 0.19,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_dev_sdk",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "contracts/axioma_dev_sdk"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:53.812736+00:00",
+    "seconds": 1.183,
+    "exit_code": 0
+  },
+  {
+    "name": "analyze-axioma_module_api",
+    "command": [
+      "dart",
+      "analyze",
+      "--fatal-infos",
+      "contracts/axioma_module_api"
+    ],
+    "cwd": ".",
+    "started_at": "2026-10-08T12:38:55.018929+00:00",
+    "seconds": 0.17,
+    "exit_code": 0
+  }
+]

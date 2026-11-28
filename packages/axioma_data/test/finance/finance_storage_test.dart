@@ -288,6 +288,16 @@ void main() {
           }
           final entry = (await ledger.post(request)).getOrThrow();
           expect(entry.lines.first.taxCalculationId, isNotNull);
+          final audits = await f.raw.raw(
+            'SELECT correlation_id, object_id FROM sys_audit_record '
+            "WHERE action = 'fin.entry.post'",
+            data.orgA,
+          );
+          expect(audits, isNotEmpty);
+          for (final row in audits) {
+            expect(row['correlation_id'], f.correlationId.toOtlpTraceId());
+            expect(row['correlation_id'], isNot(row['object_id']));
+          }
           expect(
             (await f.storage.document(docId.toString()))!['status'],
             'posted',
@@ -671,6 +681,7 @@ void main() {
               authzContext: f.context.authzContext,
               clock: f.clock,
               ids: f.ids,
+              correlationId: f.correlationId,
             );
             final acquired = Completer<void>();
             final release = Completer<void>();
@@ -738,7 +749,7 @@ void main() {
               auditRead: (_) async {},
             ),
           );
-          expect(() => user.finance, throwsStateError);
+          expect(user, isNot(isA<OrgDataAccess>()));
           final foreign = AccountRepository(
             access: f.db.forOrganization(data.orgB),
             clock: f.clock,

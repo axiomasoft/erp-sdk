@@ -1,0 +1,13 @@
+{
+  "name": "analyze-axioma_events",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "packages/axioma_events"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T12:38:33.650281+00:00",
+  "seconds": 0.198,
+  "exit_code": 0
+}

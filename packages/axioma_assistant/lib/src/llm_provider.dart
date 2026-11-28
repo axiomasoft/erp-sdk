@@ -33,7 +33,7 @@ final class LlmCompletion {
 
   final String? text;
   final String? toolName;
-  final Map<String, dynamic>? toolArguments;
+  final Map<String, Object?>? toolArguments;
 }
 
 /// Budget / quota failures from the contour facade (ADR-012).

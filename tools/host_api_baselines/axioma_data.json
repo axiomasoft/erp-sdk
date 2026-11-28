@@ -1,0 +1,1779 @@
+{
+  "package": "axioma_data",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axioma_data.dart": {
+      "ActorContext": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Authenticated caller supplied by the host, never decoded from report input.",
+          "members": [
+            "/// Binds an initiator to trusted channel/autonomy metadata.",
+            "final AuthzContext context",
+            "final Subject subject"
+          ]
+        },
+        "imports": []
+      },
+      "AddColumn": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Forward-only addition of a typed column.",
+          "members": [
+            "/// Appends one typed column to an existing table.",
+            "final SchemaColumn column",
+            "final String table"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "AuthorizedDataAccess": {
+        "origin": "package:axioma_data/src/tenancy/org_data_access.dart",
+        "signature": {
+          "header": "/// Authenticated tenant reads. Neither this runtime type nor its repositories /// expose the database, host storage, tenant rebinding, or direct mutations.",
+          "members": []
+        },
+        "imports": []
+      },
+      "AuthzStorage": {
+        "origin": "package:axioma_data/src/repositories/repositories.dart",
+        "signature": {
+          "header": "/// Typed-table access confined to authz; all SQL remains private to data.",
+          "members": [
+            "/// Advances the installation authz clock under a database lock. /// Call inside this port's transaction before loading authorization state.",
+            "/// Inserts or updates one own-org record; global templates are seed-owned.",
+            "/// Loads a consistent org snapshot; global catalog/template rows are /// readable.",
+            "/// Reads a recorded trace strictly within this organization.",
+            "/// Removes only a role membership link; role and assignment history remain.",
+            "/// Serializes one org's control-plane mutation and its version bumps.",
+            "/// Stores one full write trace in the existing append-only command audit.",
+            "final OrgId orgId"
+          ]
+        },
+        "imports": []
+      },
+      "AuthzStorageAccess": {
+        "origin": "package:axioma_data/src/repositories/repositories.dart",
+        "signature": {
+          "header": "/// Host-owned, org-scoped persistence for the authz module's declared tables. /// Module code receives repositories, never this bootstrap/control-plane port.",
+          "members": [
+            "/// Opens the authz namespace for a trusted control-plane service."
+          ]
+        },
+        "imports": []
+      },
+      "AxiomaDatabase": {
+        "origin": "package:axioma_data/src/db/axioma_database.dart",
+        "signature": {
+          "header": "/// Composed storage facade. Drift objects never escape this library.",
+          "members": [
+            "/// Builds a disposable report through the same governed query endpoint.",
+            "/// Captures one repeatable content snapshot, including temporal repositories. /// Must be the outermost transaction; the callback must only read content.",
+            "/// Captures the active executor profile for repeatable reporting benchmarks. /// This host diagnostic exposes no SQL execution capability or credentials.",
+            "/// Closes the executor before releasing its instance lock.",
+            "/// Composes temporal calls atomically, including global content updates. /// A temporal batch must address one business key; different keys belong /// in separate transactions to avoid cross-key advisory-lock deadlocks.",
+            "/// Creates a disposable, tenant-scoped projection with a pure JSON reducer.",
+            "/// Creates a typed data facet permanently bound to an organization.",
+            "/// Creates a typed temporal repository. Tenant tables require orgId; global /// tables reject it. The immutable scope applies to both reads and writes.",
+            "/// Host completion capability; schema must include CommandSchemaModule. /// Bind the returned object as BOTH IdempotencyStore and AuditSink.",
+            "/// Host migration coordinator; requires a dedicated deployment connection.",
+            "/// Host-owned registry accepting versioned semantic content.",
+            "/// Independent plugin schema migrator; does not alter the core version lane.",
+            "/// Reads immutable global tax content without exposing tables or SQL.",
+            "/// Registry bound to a global deployment scope or one organization.",
+            "/// Shared governed reporting endpoint for human and MCP clients.",
+            "/// Trusted deployment capability for global verified regulatory content.",
+            "/// Typed installation settings, with optional immutable organization /// overrides.",
+            "/// Validates and composes the host's schema modules before opening storage."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' show AuditRecord , mapInfraFailure ;",
+          "import 'package:axioma_data/src/commands/command_persistence.dart' ;",
+          "import 'package:axioma_data/src/commands/command_store.dart' ;",
+          "import 'package:axioma_data/src/db/connection/options.dart' ;",
+          "import 'package:axioma_data/src/db/dialect/fnv1a.dart' ;",
+          "import 'package:axioma_data/src/etl/mode_migration.dart' ;",
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;",
+          "import 'package:axioma_data/src/jobs/durable_jobs.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/migrations/migration_plan.dart' ;",
+          "import 'package:axioma_data/src/migrations/plugin_migrator.dart' ;",
+          "import 'package:axioma_data/src/projections/projection_source.dart' ;",
+          "import 'package:axioma_data/src/reporting/reporting.dart' ;",
+          "import 'package:axioma_data/src/reporting/reporting_persistence.dart' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' ;",
+          "import 'package:axioma_data/src/schema/ddl_policy.dart' ;",
+          "import 'package:axioma_data/src/schema/modules/ref_schema.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_data/src/temporal/temporal_errors.dart' ;",
+          "import 'package:axioma_data/src/temporal/temporal_repository.dart' ;",
+          "import 'package:axioma_data/src/temporal/temporal_row.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:drift/drift.dart' ;",
+          "import 'package:drift/native.dart' ;",
+          "import 'package:drift_postgres/drift_postgres.dart' ;",
+          "import 'package:postgres/postgres.dart' as pg ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "CommandSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/command_schema.dart",
+        "signature": {
+          "header": "/// Durable completion protocol, explicitly composed and migrated by the host.",
+          "members": [
+            "/// Existing installations pass a host schema version at which to create it.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < SchemaTable > get tables",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "CommandStore": {
+        "origin": "package:axioma_data/src/commands/command_store.dart",
+        "signature": {
+          "header": "/// Durable completion on SQLite/PostgreSQL. Bind this same object to both /// idempotencyStoreProvider and auditSinkProvider. Handlers in atomic mode must /// use this database; own-transaction/network handlers select another mode.",
+          "members": [
+            "@ override Future < Result < R > > execute < R > ( CommandContext context , String fingerprint , CommandNext < R > next , )",
+            "@ override Future < void > record ( AuditRecord record )"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:axioma_data/src/commands/command_persistence.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ConcurrentSupersede": {
+        "origin": "package:axioma_data/src/temporal/temporal_errors.dart",
+        "signature": {
+          "header": "/// A write guard failed despite serialization; investigate lock discipline.",
+          "members": [
+            "/// Creates a serialization tripwire."
+          ]
+        },
+        "imports": []
+      },
+      "CoreSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/core_schema.dart",
+        "signature": {
+          "header": "/// core tables owned by data (canon 01 §8); behavior stays with its domain.",
+          "members": [
+            "/// Declares current tables and optional host-provided bootstrap content.",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "CreateExtIndex": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Installs a JSON index during a host-owned forward migration.",
+          "members": [
+            "/// The host must also include the index in the complete table declaration.",
+            "final ExtIndex index"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "CreateIndex": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Forward-only creation of a typed index.",
+          "members": [
+            "/// Creates an index without rebuilding the table.",
+            "final SchemaIndex index",
+            "final String table"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "CreateTable": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Forward-only creation of a typed table.",
+          "members": [
+            "/// Creates a new table in the owning namespace.",
+            "final SchemaTable table"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "DataConnection": {
+        "origin": "package:axioma_data/src/db/connection/options.dart",
+        "signature": {
+          "header": "/// Explicit connection configuration; no Drift types cross this boundary.",
+          "members": [
+            "/// Base constructor for explicit storage profiles.",
+            "/// Optional restricted PostgreSQL role selected after schema setup.",
+            "/// Whether this connection is the host responsible for core schema upgrades."
+          ]
+        },
+        "imports": []
+      },
+      "DdlPolicy": {
+        "origin": "package:axioma_data/src/schema/ddl_policy.dart",
+        "signature": {
+          "header": "/// Fail-closed schema and namespace policy applied before opening any database.",
+          "members": [
+            "/// Applies the same tenant-reference rule to core and runtime plugin schemas.",
+            "/// Checks namespace ownership, primitives, keys and reference shape.",
+            "/// Creates the fail-closed declarative DDL policy.",
+            "/// Rejects core DDL and ambiguous or foreign plugin namespaces.",
+            "/// Rejects unsafe SQL identifiers before any interpolation.",
+            "/// Validates the complete composed catalog before opening storage."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_data/src/temporal/temporal_columns.dart' show temporalColumns ;"
+        ]
+      },
+      "DocSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/doc_schema.dart",
+        "signature": {
+          "header": "/// doc tables owned by data (canon 01 §8); behavior stays with its domain.",
+          "members": [
+            "/// Declares current tables and optional host-provided bootstrap content.",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "DocumentRecord": {
+        "origin": "package:axioma_data/src/repositories/repositories.dart",
+        "signature": {
+          "header": "/// Minimal document read model; timestamps remain integer UTC epoch units.",
+          "members": [
+            "/// Creates an immutable document read model.",
+            "final BusinessDate date",
+            "final OrgId orgId",
+            "final String currency",
+            "final String number",
+            "final String status",
+            "final Ulid id",
+            "final Ulid? partyId",
+            "final int totalMinor",
+            "final int totalTaxMinor"
+          ]
+        },
+        "imports": []
+      },
+      "DocumentRepository": {
+        "origin": "package:axioma_data/src/repositories/repositories.dart",
+        "signature": {
+          "header": "/// Draft document repository. Posting remains the downstream command write /// path.",
+          "members": [
+            "/// Creates a draft after checking that its party belongs to this /// organization."
+          ]
+        },
+        "imports": []
+      },
+      "DurableJob": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// Immutable intent plus independently evolving state/result.",
+          "members": [
+            "final String actorId",
+            "final String correlationId",
+            "final String deviceId",
+            "final String id",
+            "final String idempotencyKey",
+            "final String intent",
+            "final String orgId",
+            "final String result",
+            "final String state",
+            "final int nextAttemptAt",
+            "final int revision"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "DurableJobStorage": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// SQL-owned durable jobs with immutable intents and transactional journal/CAS.",
+          "members": [
+            "/// Append-only driver/recovery evidence, scoped to the job and tenant.",
+            "/// Atomic domain intent creation, CAS updates and append-only journal writes.",
+            "/// Bounded worker scan; callers select their own finite FSM states.",
+            "/// Compare-and-set state and journal in one transaction; intent cannot /// change.",
+            "/// Creates or returns an exactly identical business intent.",
+            "/// Immutable host tenant.",
+            "/// Reads an existing immutable business intent before repeated preparation.",
+            "/// Reads only the bound organization's job.",
+            "final DurableQueueKind kind"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "DurableQueueKind": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// Finite persistence owners sharing scheduling/CAS mechanics, not domain FSMs.",
+          "members": [
+            "/// Deferred assistant proposals requiring fresh confirmation.",
+            "/// Independent non-fiscal printer jobs.",
+            "/// Serialized fiscal intent and append-only driver evidence."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ExtFieldDefinition": {
+        "origin": "package:axioma_data/src/ext/ext_field_registry.dart",
+        "signature": {
+          "header": "/// Immutable, historically versioned extension declaration.",
+          "members": [
+            "/// Declares a namespaced field, optionally in one organization's user /// namespace.",
+            "/// Rejects invalid scalar representations before storage.",
+            "final ExtValueType type",
+            "final List<String> enumValues",
+            "final Map<String, String> labels",
+            "final OrgId? orgId",
+            "final String entity",
+            "final String fieldKey",
+            "final String id",
+            "final String owner",
+            "final String validFrom",
+            "final String? supersededById",
+            "final String? validTo",
+            "final bool indexed",
+            "final bool required",
+            "final int createdAt",
+            "final int recordedAt",
+            "final int? supersededAt"
+          ]
+        },
+        "imports": []
+      },
+      "ExtFieldRegistry": {
+        "origin": "package:axioma_data/src/ext/ext_field_registry.dart",
+        "signature": {
+          "header": "/// Registry whose immutable scope controls both reads and writes.",
+          "members": [
+            "/// Appends a declaration through the sole temporal write path.",
+            "/// Fingerprint of an exact temporal slice, including scheduled expiration.",
+            "/// Global plugin declarations plus only this organization's user /// declarations.",
+            "/// Persistent ordinal from append-only scoped declaration revisions. /// Registration, supersession and retirement each append a new version.",
+            "/// Stores a complete, validated ext object in one tenant's existing entity.",
+            "/// Uses the same typed expression as the deployed index.",
+            "/// Validates complete extension JSON, rejecting undeclared namespaces/keys.",
+            "final AxiomaDatabase database",
+            "final OrgId? orgId"
+          ]
+        },
+        "imports": []
+      },
+      "ExtIndex": {
+        "origin": "package:axioma_data/src/ext/index_generator.dart",
+        "signature": {
+          "header": "/// Deployment-time ext index declaration; never a runtime DDL request.",
+          "members": [
+            "/// Reserved generated column on each engine (D49 / ADR-100).",
+            "/// Stable index identifier on both engines.",
+            "/// Validates each path component before SQL lowering.",
+            "final ExtValueType type",
+            "final String entity",
+            "final String fieldKey",
+            "final String owner"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/ddl_policy.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "ExtIndexGenerator": {
+        "origin": "package:axioma_data/src/ext/index_generator.dart",
+        "signature": {
+          "header": "/// Composes indexed JSON fields into the host's complete deployment schema.",
+          "members": [
+            "/// Stateless generator; actual SQL lowering belongs to db/dialect.",
+            "/// Wraps a module without changing its ownership or migration lane."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/ddl_policy.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "ExtSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/ext_schema.dart",
+        "signature": {
+          "header": "/// ext tables owned by data (canon 01 §8); behavior stays with its domain.",
+          "members": [
+            "/// Declares current tables and optional host-provided bootstrap content.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_data/src/temporal/temporal_columns.dart' ;"
+        ]
+      },
+      "ExtValueType": {
+        "origin": "package:axioma_data/src/ext/index_generator.dart",
+        "signature": {
+          "header": "/// Portable JSON scalar types. Money uses integer minor units; dates use ISO /// text.",
+          "members": [
+            "/// ISO calendar date.",
+            "/// Logical boolean.",
+            "/// One of the declared string values.",
+            "/// Signed int64 minor units.",
+            "/// Signed int64.",
+            "/// ULID reference.",
+            "/// UTF-8 text."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/ddl_policy.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "FinanceStorage": {
+        "origin": "package:axioma_data/src/repositories/finance.dart",
+        "signature": {
+          "header": "/// Trusted financial storage with fixed tables and an immutable tenant.",
+          "members": [
+            "/// Active lineage version at business date; ambiguous content fails closed.",
+            "/// Appends a complete balanced header/legs/group range atomically.",
+            "/// Appends a period event and updates the disposable organization soft lock.",
+            "/// CAS the complete draft to posted after checking its header/line stamp.",
+            "/// Complete immutable close/reopen history.",
+            "/// Complete own entries for balance rebuild, in committed range order.",
+            "/// Creates only a new account lineage; version changes use supersede().",
+            "/// Durable audit within the financial write transaction.",
+            "/// Exact business-date, explicit type/source selection; never a network /// lookup.",
+            "/// Finds the single full reversal of an own original.",
+            "/// Frozen currency denomination from reference content.",
+            "/// Hash of the complete draft header and lines, before generated posting /// fields.",
+            "/// Locks the own draft header; line writers lock the same parent in SQL.",
+            "/// Organization attributes used for functional currency and soft lock.",
+            "/// Organization permanently bound to this host capability.",
+            "/// Own account lineage for lifecycle and currency validation.",
+            "/// Own document header for facts and CAS.",
+            "/// Own document monetary facts in deterministic input order.",
+            "/// Reads one own entry; absent and foreign identities are indistinguishable.",
+            "/// Reads the persistent idempotency identity.",
+            "/// Replaces only the own-org disposable balance materialization.",
+            "/// Serializes ledger writers and period changes before projection locks.",
+            "/// Trusted own-org projection read; end-user analytics use SemanticQuery.",
+            "/// Whether this capability is executing inside a caller-owned transaction.",
+            "@ override Future < List < ProjectionEvent > > read ( OrgId org , { required int after , required int through , } )",
+            "@ override Future < int > head ( OrgId org )"
+          ]
+        },
+        "imports": []
+      },
+      "FinanceTablePolicy": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Closed set of financial table roles, without arbitrary SQL policies.",
+          "members": [
+            "/// Immutable classified commit-prefix groups.",
+            "/// Immutable close and reopen events.",
+            "/// Immutable journal entry with deferred functional balance enforcement.",
+            "/// Immutable positive multi-currency legs."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "ImpSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/imp_schema.dart",
+        "signature": {
+          "header": "/// imp tables owned by data (canon 01 §8); behavior stays with its domain.",
+          "members": [
+            "/// Declares current tables and optional host-provided bootstrap content.",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "InvalidInterval": {
+        "origin": "package:axioma_data/src/temporal/temporal_errors.dart",
+        "signature": {
+          "header": "/// A syntactically valid interval is empty or reversed.",
+          "members": [
+            "/// Creates an interval conflict."
+          ]
+        },
+        "imports": []
+      },
+      "MemoryConnection": {
+        "origin": "package:axioma_data/src/db/connection/options.dart",
+        "signature": {
+          "header": "/// Isolated in-memory SQLite profile.",
+          "members": [
+            "/// Opens an isolated SQLite database in memory."
+          ]
+        },
+        "imports": []
+      },
+      "MetricRegistry": {
+        "origin": "package:axioma_data/src/reporting/metric_registry.dart",
+        "signature": {
+          "header": "/// Host-owned content registry. Modules contribute JSON, never SQL callbacks.",
+          "members": [
+            "/// Atomically appends reviewed definitions and supersedes previous versions. /// Unknown fields, cycles, unsafe identifiers and invalid joins fail closed."
+          ]
+        },
+        "imports": []
+      },
+      "MigrationPlan": {
+        "origin": "package:axioma_data/src/migrations/migration_plan.dart",
+        "signature": {
+          "header": "/// Deterministic topological module order × monotonic local revision order.",
+          "members": [
+            "/// Flattens selected revisions in module dependency and local revision order.",
+            "/// Validates dependencies and orders module revisions before storage opens.",
+            "final List<SchemaModule> modules",
+            "final int schemaVersion"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "MigrationReceipt": {
+        "origin": "package:axioma_data/src/etl/mode_migration.dart",
+        "signature": {
+          "header": "/// Durable target outcome bound to one verified snapshot.",
+          "members": [
+            "/// Reports the durable target state bound to the snapshot digest.",
+            "final String digest",
+            "final String migrationId",
+            "final String state"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show AxiomaDatabase ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "MigrationSnapshot": {
+        "origin": "package:axioma_data/src/etl/mode_migration.dart",
+        "signature": {
+          "header": "/// Detached portable snapshot. Serialized data must pass identity/schema/hash /// admission before target writes; the host provisions keys/attachments /// separately.",
+          "members": [
+            "/// Detached portable values; caller mutation cannot alter the snapshot.",
+            "/// Durable idempotency identity of this migration.",
+            "/// Only tenant admitted to target staging.",
+            "/// SHA-256 of the complete canonical snapshot envelope.",
+            "/// Validates detached transport identity and count/hash coverage."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show AxiomaDatabase ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ModeMigration": {
+        "origin": "package:axioma_data/src/etl/mode_migration.dart",
+        "signature": {
+          "header": "/// Dedicated deployment ETL; unavailable through end-user OrgDataAccess. /// Source and target writers are fenced in persistent SQL triggers. Each copy /// is one transaction so committed entry children and historical FK cycles are /// never split. A restart reuses the saved snapshot and completed-copy marker.",
+          "members": [
+            "/// Admit staging with explicit trusted target tenant and exact SDK/schema.",
+            "/// Atomic SDK ready marker. The source remains fenced; routing clients and /// reconciling copied external intents are product responsibilities.",
+            "/// Compare authoritative rows, financial totals/prefixes and rebuild /// disposable /// projections under the fence. A failed callback/verification never cuts /// over.",
+            "/// Copy original identities/timestamps/sequences directly through data. No /// Ledger.post, fresh temporal metadata, duplicate audit or external effects.",
+            "/// Drain writers, persist a whole-installation fence, export one tenant and /// shared references. No other tenant's authoritative rows enter the /// snapshot."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show AxiomaDatabase ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ModeMigrationSchemaModule": {
+        "origin": "package:axioma_data/src/etl/mode_migration.dart",
+        "signature": {
+          "header": "/// Host-installed durable migration control. Business tables keep their owners.",
+          "members": [
+            "/// Declares the host-managed durable ETL control table.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < SchemaTable > get tables",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final int? installAt"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show AxiomaDatabase ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "OrgDataAccess": {
+        "origin": "package:axioma_data/src/tenancy/org_data_access.dart",
+        "signature": {
+          "header": "/// Trusted host capability. Never install this object in an end-user context.",
+          "members": [
+            "/// A distinct runtime object with no route back to this host capability.",
+            "/// Claims the host's fenced runtime authority.",
+            "/// Composed database available only to trusted host code.",
+            "/// Disposable host tax accumulators.",
+            "/// Financial posting storage, confined to trusted command handlers.",
+            "/// Host synchronization queue.",
+            "/// Host tax calculation storage.",
+            "/// Host work queues. Their owners retain the domain state machines."
+          ]
+        },
+        "imports": []
+      },
+      "OverlapViolation": {
+        "origin": "package:axioma_data/src/temporal/temporal_errors.dart",
+        "signature": {
+          "header": "/// An active interval overlaps another active version of the same key.",
+          "members": [
+            "/// Preserves the underlying PG guard error when applicable.",
+            "final Object? cause"
+          ]
+        },
+        "imports": []
+      },
+      "Pagination": {
+        "origin": "package:axioma_contracts/src/data/pagination.dart",
+        "signature": {
+          "header": "/// Bounded list request shared by every repository contract.",
+          "members": [
+            "/// Creates an offset page in a deterministic ordering with an id tie-breaker.",
+            "final int limit",
+            "final int offset"
+          ]
+        },
+        "imports": []
+      },
+      "PartyRecord": {
+        "origin": "package:axioma_data/src/repositories/repositories.dart",
+        "signature": {
+          "header": "/// Typed tenant party; extension JSON is canonicalized by the shared utility.",
+          "members": [
+            "/// Creates a party read model with an immutable extension map.",
+            "final Map<String, Object?> extension",
+            "final OrgId orgId",
+            "final String kind",
+            "final String name",
+            "final Ulid id",
+            "final bool isActive"
+          ]
+        },
+        "imports": []
+      },
+      "PartyRepository": {
+        "origin": "package:axioma_data/src/repositories/repositories.dart",
+        "signature": {
+          "header": "/// Bound party repository. Every query includes org_id even under PostgreSQL /// RLS.",
+          "members": [
+            "/// Inserts a party in this repository’s organization."
+          ]
+        },
+        "imports": []
+      },
+      "PluginMigrator": {
+        "origin": "package:axioma_data/src/migrations/plugin_migrator.dart",
+        "signature": {
+          "header": "/// Independent forward-only migration chain inside the plugin's own namespace.",
+          "members": [
+            "/// Applies missing plugin revisions atomically, rejecting downgrade or /// altered replay.",
+            "final Clock clock",
+            "final Ulid Function() newId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' show guardInfra ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/ddl_policy.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PluginSchemaMigration": {
+        "origin": "package:axioma_data/src/migrations/plugin_migrator.dart",
+        "signature": {
+          "header": "/// One declared plugin content revision: hash protects against replay /// substitution.",
+          "members": [
+            "/// Declares immutable plugin DDL and its content digest.",
+            "final List<SchemaChange> changes",
+            "final String hash",
+            "final int version"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' show guardInfra ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/ddl_policy.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PostgresConnection": {
+        "origin": "package:axioma_data/src/db/connection/options.dart",
+        "signature": {
+          "header": "/// PostgreSQL profile with TLS enabled by default.",
+          "members": [
+            "/// Configures PostgreSQL storage and the optional application role.",
+            "final String database",
+            "final String host",
+            "final String password",
+            "final String username",
+            "final String? runtimeRole",
+            "final bool manageSchema",
+            "final bool requireTls",
+            "final int port"
+          ]
+        },
+        "imports": []
+      },
+      "ProjectionBuilder": {
+        "origin": "package:axioma_data/src/projections/projection_builder.dart",
+        "signature": {
+          "header": "/// Rebuildable tenant projection. Reducers receive only values, never database /// APIs.",
+          "members": [
+            "/// Called by projectionsReady: verifies watermark/version and catches up.",
+            "/// Discards old state and reduces the complete journal from an empty state.",
+            "/// Marks stored state unusable until startup/catch-up rebuilds it.",
+            "final AxiomaDatabase database",
+            "final Clock clock",
+            "final Object? Function() initial",
+            "final Object? Function(Object? state, Object? event) reduce",
+            "final OrgId orgId",
+            "final ProjectionSource source",
+            "final String key",
+            "final UlidGenerator ids",
+            "final int version"
+          ]
+        },
+        "imports": []
+      },
+      "ProjectionEvent": {
+        "origin": "package:axioma_data/src/projections/projection_source.dart",
+        "signature": {
+          "header": "/// Immutable event read from the owning organization's append-only journal.",
+          "members": [
+            "/// Freezes JSON payloads so an asynchronous build cannot observe mutation.",
+            "/// Fresh JSON value for a pure reducer.",
+            "final int sequence"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ProjectionSnapshot": {
+        "origin": "package:axioma_data/src/projections/projection_builder.dart",
+        "signature": {
+          "header": "/// Persisted disposable state and watermark read atomically.",
+          "members": [
+            "/// Fresh JSON value; mutating it cannot change persisted state.",
+            "final int version",
+            "final int watermark"
+          ]
+        },
+        "imports": []
+      },
+      "ProjectionSource": {
+        "origin": "package:axioma_data/src/projections/projection_source.dart",
+        "signature": {
+          "header": "/// Read-only journal boundary. Implementations must honor the supplied org /// scope.",
+          "members": [
+            "/// Ascending events in (after, through], from the same journal snapshot.",
+            "/// Largest committed position in this organization, zero for an empty /// journal."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "RefSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/ref_schema.dart",
+        "signature": {
+          "header": "/// ref tables owned by data (canon 01 §8); behavior stays with its domain.",
+          "members": [
+            "/// Declares current tables and optional host-provided bootstrap content.",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "RegcontentStorage": {
+        "origin": "package:axioma_data/src/repositories/regcontent.dart",
+        "signature": {
+          "header": "/// Global host capability. It never appears on an authenticated tenant facet.",
+          "members": [
+            "/// Accepted evidence for one trust repository. Every historical accepted /// receipt remains authoritative even when the operational cache is stale. /// Filtering happens inside storage; no history is truncated or deleted.",
+            "/// Accepted receipts for the requested package identities only.",
+            "/// Inserts immutable dictionaries or appends registry evidence; no SQL port.",
+            "/// Latest accepted instant using the immutable package's original lane. /// This also preserves advisory freshness for legacy receipts without the /// newer accepted_metadata field populated.",
+            "/// One immutable package identity; does not materialize the global catalog.",
+            "/// Reads the finite registry/content catalog with optional tenant binding.",
+            "/// Serializes imports for this repository, including separate PG connections.",
+            "/// Updates only operational metadata. Accepted floors are rechecked by /// client.",
+            "final AxiomaDatabase database"
+          ]
+        },
+        "imports": []
+      },
+      "ReportingLimits": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Host-controlled bounds apply identically to every client channel.",
+          "members": [
+            "/// Bounds group cardinality and registered join traversal depth.",
+            "final int maxJoinDepth",
+            "final int maxRows"
+          ]
+        },
+        "imports": []
+      },
+      "ReportingObligations": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": "/// Host PEP must durably fulfill every obligation before the response escapes. /// Throwing or returning false prevents delivery and rolls back the run record.",
+        "imports": []
+      },
+      "RepositoryReadAuthorization": {
+        "origin": "package:axioma_data/src/tenancy/org_data_access.dart",
+        "signature": {
+          "header": "/// Trusted read PEP inputs and durable audit callback for a repository facet.",
+          "members": [
+            "/// Requires the sole PDP and an audit implementation that completes durably.",
+            "final Authz authz",
+            "final AuthzContext context",
+            "final Future<void> Function(ResourceRef resource) auditRead",
+            "final Subject subject"
+          ]
+        },
+        "imports": []
+      },
+      "RollupBuilder": {
+        "origin": "package:axioma_data/src/reporting/rollup_builder.dart",
+        "signature": {
+          "header": "/// Host-owned builder for a fixed _request over an append-only journal _source. /// Source reads must participate in this _database's transaction snapshot, as /// required by ProjectionSource. No consumer receives the _source or executor.",
+          "members": [
+            "/// Catches the existing projection up and materializes a governed aggregate. /// Recomputing from facts keeps arbitrary derived/window metrics exact.",
+            "/// Discards projection state and reconstructs from the authoritative journal."
+          ]
+        },
+        "imports": []
+      },
+      "RollupSnapshot": {
+        "origin": "package:axioma_data/src/reporting/rollup_builder.dart",
+        "signature": {
+          "header": "/// Detached disposable materialization, produced through SemanticQuery.",
+          "members": [
+            "final SemanticResult result",
+            "final int watermark"
+          ]
+        },
+        "imports": []
+      },
+      "RptSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/rpt_schema.dart",
+        "signature": {
+          "header": "/// Versioned reporting content, append-only runs and disposable tenant caches.",
+          "members": [
+            "/// Optional reviewed bootstrap definitions; runtime registration validates /// DSL.",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "RuntimeAuthority": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// Private-constructor fencing capability issued by the trusted storage host.",
+          "members": [
+            "/// Checks persistent fencing before each mutation/device boundary.",
+            "/// Explicit host shutdown; no automatic timeout/heartbeat takeover exists.",
+            "/// Fixed tenant.",
+            "/// Serializes device/worker bindings without blocking unrelated endpoints.",
+            "final String nodeId",
+            "final String resource"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "RuntimeAuthoritySchemaModule": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// Durable fencing registry. Partitions never elect a replacement authority.",
+          "members": [
+            "@ override List < SchemaTable > get tables",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "SchemaChange": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Forward-only migration operation without a raw SQL escape hatch.",
+          "members": [
+            "/// Base constructor for declarative migration operations."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaColumn": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Typed column declaration; domain packages never import Drift.",
+          "members": [
+            "/// Declares a column with a portable primitive and optional constant default.",
+            "final Object? defaultValue",
+            "final StorageType type",
+            "final String name",
+            "final bool nullable"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaIndex": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Declarative index; all identifiers are validated before SQL lowering.",
+          "members": [
+            "/// Declares an index with immutable column ordering.",
+            "final List<String> columns",
+            "final String name",
+            "final bool unique"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaMigration": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// One module revision placed on the product's single schemaVersion lane.",
+          "members": [
+            "/// Places a module revision on the host schema version lane.",
+            "final List<SchemaChange> changes",
+            "final int moduleVersion",
+            "final int schemaVersion"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaModule": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Evolvable module schema boundary. All Drift and SQL mechanics live in data.",
+          "members": [
+            "/// Base constructor for a host-owned composable schema.",
+            "/// Bootstrap content inserted only when creating a fresh database.",
+            "/// Complete current table declarations for fresh databases.",
+            "/// Modules that must precede this module.",
+            "/// Ordered revisions used when upgrading existing databases.",
+            "/// Stable module identifier used for dependency ordering.",
+            "/// Table namespaces owned by this module."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaReference": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Composite reference; tenant references must include org_id on both sides.",
+          "members": [
+            "/// Declares an ordered composite foreign key.",
+            "final List<String> columns",
+            "final List<String> targetColumns",
+            "final String table"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaSeed": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Typed seed row; values are bound through Drift, never interpolated.",
+          "members": [
+            "/// Declares a parameter-bound bootstrap row.",
+            "final Map<String, Object?> values",
+            "final String table"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SchemaTable": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Typed table description lowered to private Drift TableInfo objects.",
+          "members": [
+            "/// Declares a complete table without exposing SQL or Drift types.",
+            "final FinanceTablePolicy? financePolicy",
+            "final List<ExtIndex> extIndexes",
+            "final List<SchemaColumn> columns",
+            "final List<SchemaIndex> indexes",
+            "final List<SchemaReference> references",
+            "final List<String> exclusiveReferences",
+            "final List<String> primaryKey",
+            "final List<String> temporalKey",
+            "final String name",
+            "final bool tenant"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "SemanticOutcome": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Distinguishes denial from an authorized empty result.",
+          "members": [
+            "/// Stable transport value shared by UI and MCP.",
+            "const SemanticOutcome ( )"
+          ]
+        },
+        "imports": []
+      },
+      "SemanticQuery": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Shared human-drill and MCP boundary; both clients call these same methods.",
+          "members": [
+            "/// Certified semantic names and valid combinations, without physical schema.",
+            "/// Checks content and authorization before executing any fact query.",
+            "/// Runs the governed query and fulfills obligations before data release."
+          ]
+        },
+        "imports": []
+      },
+      "SemanticReject": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Explicit denial; never represented as an empty set of facts.",
+          "members": [
+            "/// Creates a semantic or governance rejection.",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final String reason"
+          ]
+        },
+        "imports": []
+      },
+      "SemanticRequest": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Closed, immutable semantic input. Identifiers always refer to the catalog.",
+          "members": [
+            "/// Approved comparisons over catalog dimensions.",
+            "/// Exclusive event-time boundary.",
+            "/// Fresh JSON value; caller mutation cannot change this request.",
+            "/// Functional by default; transaction requires currency grouping.",
+            "/// Inclusive event-time boundary.",
+            "/// Inclusive knowledge cutoff, captured from the host clock when omitted.",
+            "/// Optional immutable dimension IDs for reproducing prior grouping /// definitions.",
+            "/// Optional immutable metric IDs for reproducing past definitions.",
+            "/// Ordered dimension keys.",
+            "/// Selected certified metric keys.",
+            "/// Validates and freezes request JSON. Times use UTC epoch microseconds; /// timeRange is half-open, asOf is inclusive transaction time."
+          ]
+        },
+        "imports": []
+      },
+      "SemanticResult": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Detached result plus explanation from the same execution snapshot.",
+          "members": [
+            "@ override Map < String , Object ? > toJson ( )"
+          ]
+        },
+        "imports": []
+      },
+      "SemanticValidation": {
+        "origin": "package:axioma_data/src/reporting/semantic_query.dart",
+        "signature": {
+          "header": "/// Validation without fact reads.",
+          "members": [
+            "/// Null means valid; any reason is an explicit rejection.",
+            "/// Whether execution is admissible at validation time.",
+            "final String? reason"
+          ]
+        },
+        "imports": []
+      },
+      "SettingDefinition": {
+        "origin": "package:axioma_data/src/ext/settings_repository.dart",
+        "signature": {
+          "header": "/// Immutable declaration; a version mismatch requires an explicit migration.",
+          "members": [
+            "/// Checks portable JSON types and the owning module's constraints.",
+            "/// Returns a fresh copy; callers cannot modify the declaration's default.",
+            "/// Validates and freezes the default before the repository can open.",
+            "final SettingType type",
+            "final String key",
+            "final int version"
+          ]
+        },
+        "imports": []
+      },
+      "SettingType": {
+        "origin": "package:axioma_data/src/ext/settings_repository.dart",
+        "signature": {
+          "header": "/// Allowed portable setting payloads.",
+          "members": [
+            "/// Logical boolean.",
+            "/// Signed int64.",
+            "/// String-keyed map of signed int64 values.",
+            "/// UTF-8 string."
+          ]
+        },
+        "imports": []
+      },
+      "SettingsRepository": {
+        "origin": "package:axioma_data/src/ext/settings_repository.dart",
+        "signature": {
+          "header": "/// Installation defaults and explicitly bounded organization overrides.",
+          "members": [
+            "/// Deletes only the scoped override, exposing system/default fallback again.",
+            "/// Resolves org > system > declaration default, validating stored revisions.",
+            "/// Writes at the repository's scope, rejecting unknown keys before I/O.",
+            "final AxiomaDatabase database",
+            "final Clock clock",
+            "final OrgId? orgId",
+            "final UlidGenerator ids"
+          ]
+        },
+        "imports": []
+      },
+      "SettingsTelemetryConsent": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Concrete integration with the existing durable installation setting owner.",
+          "members": [
+            "/// Settings must register `telemetry_opt_in` with boolean default false.",
+            "@ override Future < bool > read ( )",
+            "@ override Future < void > write ( { required bool allowed } )",
+            "final SettingsRepository settings"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "SqliteFileConnection": {
+        "origin": "package:axioma_data/src/db/connection/options.dart",
+        "signature": {
+          "header": "/// Persistent local SQLite profile; network filesystems are rejected.",
+          "members": [
+            "/// Opens a local SQLite file with an exclusive instance lock.",
+            "final String path"
+          ]
+        },
+        "imports": []
+      },
+      "StorageType": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Storage primitives with the same representation on SQLite and PostgreSQL.",
+          "members": [
+            "/// Binary payloads.",
+            "/// Logical booleans mapped by Drift on each engine.",
+            "/// Signed 64-bit integers for money, fixed-point values and UTC epoch dates.",
+            "/// UTF-8 text, including JSON and i18n payloads."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "StoredFinanceEntry": {
+        "origin": "package:axioma_data/src/repositories/finance.dart",
+        "signature": {
+          "header": "/// Immutable portable financial readback; JSON stays canonical on disk.",
+          "members": [
+            "/// Detaches header/legs/groups from mutable storage containers.",
+            "final List<Map<String, Object?>> groups",
+            "final List<Map<String, Object?>> lines",
+            "final Map<String, Object?> header"
+          ]
+        },
+        "imports": []
+      },
+      "StoredSyncInbox": {
+        "origin": "package:axioma_data/src/repositories/sync.dart",
+        "signature": {
+          "header": "/// Retained receiver receipt; parking is acceptance of storage, not /// application.",
+          "members": [
+            "final String status",
+            "final SyncInboundItem item"
+          ]
+        },
+        "imports": []
+      },
+      "StoredSyncItem": {
+        "origin": "package:axioma_data/src/repositories/sync.dart",
+        "signature": {
+          "header": "/// Outbox head and internal scheduling metadata, detached from database rows.",
+          "members": [
+            "final ConflictPolicy policy",
+            "final String status",
+            "final SyncInboundItem item",
+            "final int attempts"
+          ]
+        },
+        "imports": []
+      },
+      "StoredTaxCalculation": {
+        "origin": "package:axioma_data/src/repositories/tax_calculations.dart",
+        "signature": {
+          "header": "/// Immutable portable readback of one header and its ordered steps.",
+          "members": [
+            "/// Freezes all row maps; values are storage primitives.",
+            "final List<Map<String, Object?>> steps",
+            "final Map<String, Object?> header"
+          ]
+        },
+        "imports": []
+      },
+      "SupersedeTargetNotActive": {
+        "origin": "package:axioma_data/src/temporal/temporal_errors.dart",
+        "signature": {
+          "header": "/// A target is missing, already retired, or belongs to another key/scope.",
+          "members": [
+            "/// Creates a target conflict."
+          ]
+        },
+        "imports": []
+      },
+      "SyncStorage": {
+        "origin": "package:axioma_data/src/repositories/sync.dart",
+        "signature": {
+          "header": "/// Tenant-scoped durable H9 queues. SQL never escapes this capability.",
+          "members": [
+            "/// Accepted storage at the peer is the sole automatic delivery transition.",
+            "/// Acknowledges event delivery without modifying conflict evidence.",
+            "/// Acquires the database writer before reading an inbox key.",
+            "/// Appends the conflict and notification intent atomically with domain apply.",
+            "/// Bounded aggregate-only operational counters; payloads never leave storage.",
+            "/// Claims at most one head per aggregate, preserving ordering under failure.",
+            "/// Completes an inbox record in the domain transaction.",
+            "/// Domain commit and immutable outbox insertion share the outer transaction.",
+            "/// Durable notification outbox; consumers acknowledge after event delivery.",
+            "/// Immutable snapshots for diagnostics and replay, without raw SQL.",
+            "/// Inserts receipt before domain application; an application throw rolls /// back.",
+            "/// Keeps failed items durably, including infinite append-only transient /// retry.",
+            "/// Organization authenticated by the host, never selected by wire data.",
+            "/// Parked data is never automatically pruned; replay follows stable ULID /// order.",
+            "/// Reads a retained peer key inside the receiver transaction.",
+            "/// Rejects domain contexts that would apply through a different transaction.",
+            "/// Startup recovery; caller must hold exclusive authority for this sender.",
+            "/// Whether enqueue participates in a caller-owned domain transaction."
+          ]
+        },
+        "imports": []
+      },
+      "SysSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/sys_schema.dart",
+        "signature": {
+          "header": "/// sys tables owned by data (canon 01 §8); behavior stays with its domain.",
+          "members": [
+            "/// Declares current tables and optional host-provided bootstrap content.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < SchemaSeed > get seeds",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final List<SchemaTable> tables"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "TaxCalculationStorage": {
+        "origin": "package:axioma_data/src/repositories/tax_calculations.dart",
+        "signature": {
+          "header": "/// Trusted host persistence confined to two tenant tax tables. /// This is a storage capability, not an end-user authorization endpoint.",
+          "members": [
+            "/// Appends the header and every step in a single tenant transaction.",
+            "/// Organization permanently bound at construction.",
+            "/// Reads only this organization; foreign identities are indistinguishable /// from absent identities. Header and steps share a transaction."
+          ]
+        },
+        "imports": []
+      },
+      "TaxContentReader": {
+        "origin": "package:axioma_data/src/repositories/tax_content.dart",
+        "signature": {
+          "header": "/// Narrow read access to immutable global tax content and exact FK versions.",
+          "members": [
+            "/// Exact jurisdiction version referenced by persisted rules. /// This FK lookup does not replace temporal selection of the active /// hierarchy.",
+            "/// Prefix children of a particular activity-set version.",
+            "/// Required legal anchor, never the latest substitute.",
+            "/// Schedule children in declared bracket order.",
+            "/// Schedule version named by a rule FK."
+          ]
+        },
+        "imports": []
+      },
+      "TaxPayerStateStorage": {
+        "origin": "package:axioma_data/src/repositories/tax_payer_state.dart",
+        "signature": {
+          "header": "/// Trusted host storage for disposable tax accumulators only. /// Projection checkpoints and these rows are committed by one outer /// transaction.",
+          "members": [
+            "/// Composes projection catch-up and row replacement atomically. /// Serializes writers with the same lock as the payer-state projection.",
+            "/// Fixed tenant identity; payloads cannot change it.",
+            "/// Reads only this tenant, in deterministic bucket order.",
+            "/// Replaces this tenant's disposable rows, never journal or calculation data. /// Unknown columns, duplicate buckets and foreign tenant payloads fail /// closed.",
+            "static const  projectionKey = 'tax_payer_state'"
+          ]
+        },
+        "imports": []
+      },
+      "TelemetryCipherUnavailable": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// No plaintext fallback when an encrypted standalone store is requested.",
+          "members": [
+            "/// The host must install its reviewed SQLCipher runtime before enabling /// storage."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "TelemetryConsent": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Consent belongs to host installation settings, outside disposable telemetry.",
+          "members": [
+            "/// Persists the explicitly selected installation consent.",
+            "/// Reads the installation opt-in (default false at its owning settings /// schema)."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "TelemetryContour": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Persistent contours; standalone at-rest always requires actual SQLCipher.",
+          "members": [
+            "/// Local authority installation.",
+            "/// Tenant-isolated server deployment.",
+            "/// User-owned file deployment, requiring encrypted at-rest telemetry."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "TelemetryField": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Reviewed schema for one operational scalar.",
+          "members": [
+            "/// Code fields require a finite dictionary; other string fields are hashes.",
+            "/// Fail-closed scalar validation is repeated during export.",
+            "final Set<String> codes",
+            "final TelemetryFieldKind kind"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "TelemetryFieldKind": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Closed scalar field classes prevent documents/amounts/free text by /// construction.",
+          "members": [
+            "/// A boolean operational flag.",
+            "/// A member of a finite reviewed code vocabulary.",
+            "/// Opaque installation/device digest, never raw user identifiers.",
+            "/// Operational microsecond duration.",
+            "/// Operational nonnegative bounded count, not a monetary amount."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "TelemetryPolicy": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Allow-list-first operational policy. Unknown library events are dropped.",
+          "members": [
+            "/// Returns a detached event only when all supplied values match the schema.",
+            "/// The trusted host installs reviewed event schemas, never the producer.",
+            "final Map<String, Map<String, TelemetryField>> schemas"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "TelemetryRingBuffer": {
+        "origin": "package:axioma_data/src/telemetry/ring_buffer.dart",
+        "signature": {
+          "header": "/// Bounded disposable SQLite sink in a dedicated database, never the audit /// store.",
+          "members": [
+            "/// Background/batched persistence. Store failure never escapes the business /// path.",
+            "/// Consent and DO_NOT_TRACK jointly determine collection.",
+            "/// Disable stops collection immediately and purges queue/disk before /// returning.",
+            "/// Ephemeral SQLite backend for tests/volatile diagnostics; no at-rest /// plaintext.",
+            "/// Explicit user-initiated support export with an allow-listed /// manifest/window. /// Contains only disposable operational events, never business/audit tables.",
+            "/// Number of events dropped due to schema/budget/store failures.",
+            "/// Opens only a dedicated telemetry file; standalone requires an actual /// cipher.",
+            "/// Standard tar.gz for local air-gap delivery, with two fixed safe filenames. /// The JSON/gzip [supportBundle] envelope remains available to existing hosts. /// No upload is performed. /// The host owns user initiation and PDP authorization.",
+            "/// Stops disposable collection and releases the dedicated engine.",
+            "@ override List < TelemetryEvent > export ( )",
+            "@ override void purge ( )",
+            "@ override void record ( TelemetryEvent event )",
+            "final Clock clock",
+            "final Duration retention",
+            "final Map<TelemetrySignal, int> signalQuotas",
+            "final String orgId",
+            "final TelemetryConsent consent",
+            "final TelemetryPolicy policy",
+            "final UlidGenerator ids",
+            "final bool doNotTrack",
+            "final int capacity",
+            "final int maxBytes"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:io' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show SettingsRepository ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "Temporal": {
+        "origin": "package:axioma_data/src/temporal/temporal_columns.dart",
+        "signature": {
+          "header": "/// Marker consumed by axioma_no_temporal_update; the name is a lint contract.",
+          "members": [
+            "/// Marks a table requiring the temporal repository write path."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:drift/drift.dart' ;"
+        ]
+      },
+      "TemporalCodec": {
+        "origin": "package:axioma_data/src/temporal/temporal_row.dart",
+        "signature": {
+          "header": "/// Domain mapping to a declared temporal table, without SQL or Drift types. /// Encoders provide domain columns only; temporal metadata is repository-owned.",
+          "members": [
+            "/// Domain columns, including all business key components and tenant identity.",
+            "/// Name of a composed table with a declared temporal key.",
+            "/// Reconstructs the domain row from the stored columns."
+          ]
+        },
+        "imports": []
+      },
+      "TemporalRepository": {
+        "origin": "package:axioma_data/src/temporal/temporal_repository.dart",
+        "signature": {
+          "header": "/// The sole write path for temporal versions (I3/I4).",
+          "members": [
+            "/// Appends a fresh version and retires the named active versions atomically. /// Historical validTo is preserved. Closing an interval with a bounded copy /// and an adjacent successor requires both calls in one database transaction.",
+            "/// Returns the complete scoped slice, ordered by key, validFrom and id. /// validAt uses calendar components as supplied (prefer DateTime(y, m, d)); /// knowledgeAt is an instant converted to UTC, with microsecond precision."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/temporal/temporal_row.dart' ;"
+        ]
+      },
+      "TemporalRow": {
+        "origin": "package:axioma_data/src/temporal/temporal_row.dart",
+        "signature": {
+          "header": "/// Immutable temporal version: ISO calendar dates and UTC microsecond instants.",
+          "members": [
+            "/// Exclusive boundary; null means unbounded.",
+            "/// Identity of the replacing version, or null for active versions.",
+            "/// Inclusive calendar boundary (YYYY-MM-DD).",
+            "/// Logical recording instant in UTC epoch microseconds.",
+            "/// Recording instant of the replacing version.",
+            "/// Stored ULID; a fresh identity is assigned by supersede."
+          ]
+        },
+        "imports": []
+      },
+      "TemporalWriteError": {
+        "origin": "package:axioma_data/src/temporal/temporal_errors.dart",
+        "signature": {
+          "header": "/// Recoverable temporal content or concurrency conflict.",
+          "members": [
+            "/// Describes the rejected operation.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": []
+      },
+      "UpgradeExtRegistry": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Replaces the pre-registry empty P5.2 scaffold with versioned declarations. /// Populated legacy scaffolds require an explicit host data migration.",
+          "members": [
+            "/// Never invents temporal validity for legacy declarations."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "UpgradeTaxReferences": {
+        "origin": "package:axioma_data/src/schema/schema_module.dart",
+        "signature": {
+          "header": "/// Replaces only empty legacy tax reference scaffolds during host deployment. /// Populated legacy references require an explicit historical data mapping.",
+          "members": [
+            "/// Keeps the set of affected tables fixed and auditable.",
+            "static const  tables = { 'ref_jurisdiction' , 'ref_activity_set' , 'ref_activity_set_item' , 'ref_index_coefficient' , 'ref_legal_source' , 'ref_production_calendar' , 'ref_working_week' , }"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/ext/index_generator.dart' ;"
+        ]
+      },
+      "durableQueueTables": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": "/// Portable queue schema reused by the three concrete owning modules.",
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "projectionStateTable": {
+        "origin": "package:axioma_data/src/schema/modules/sys_schema.dart",
+        "signature": "/// Disposable cache: payload, validity and watermark commit in one row.",
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "renderRls": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// The only renderer for tenant and resource policies, including bootstrap. /// Predicates are compiler output, never request text.",
+        "imports": []
+      },
+      "settingTables": {
+        "origin": "package:axioma_data/src/schema/modules/sys_schema.dart",
+        "signature": "/// Settings metadata makes incompatible declarations fail closed on /// reads/writes.",
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
+      },
+      "temporalColumns": {
+        "origin": "package:axioma_data/src/temporal/temporal_columns.dart",
+        "signature": "/// Canonical portable columns for domain-owned SchemaTable declarations.",
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:drift/drift.dart' ;"
+        ]
+      }
+    },
+    "rls_tools.dart": {
+      "catalog": {
+        "origin": "package:axioma_data/src/rls/catalog_diff.dart",
+        "signature": "/// PostgreSQL normalizes both independently installed schemas. Include RLS /// flags, /// roles, USING and WITH CHECK, so weakening enforcement cannot hide in the /// diff.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:postgres/postgres.dart' ;"
+        ]
+      },
+      "matchesCatalog": {
+        "origin": "package:axioma_data/src/rls/catalog_diff.dart",
+        "signature": "/// Compares normalized flags, roles and both policy predicates.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:postgres/postgres.dart' ;"
+        ]
+      }
+    }
+  }
+}

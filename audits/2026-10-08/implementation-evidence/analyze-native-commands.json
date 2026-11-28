@@ -1,0 +1,18 @@
+{
+  "name": "analyze-native-commands",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "packages/axioma_core",
+    "packages/axioma_data",
+    "packages/axioma_finance",
+    "packages/axioma_mcp",
+    "packages/axioma_assistant",
+    "tools/dep_graph_check"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T14:25:59.085517+00:00",
+  "seconds": 21.231,
+  "exit_code": 0
+}

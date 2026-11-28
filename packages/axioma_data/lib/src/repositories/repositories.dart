@@ -75,45 +75,47 @@ final class DocumentRecord {
 }
 
 abstract base class _TenantRepository<T> {
-  _TenantRepository(this.access, this.tableName);
-  final OrgDataAccess access;
-  final String tableName;
-  StorageDatabase get db => access.database._db;
-  _SchemaTable get table => db._table(tableName);
+  _TenantRepository(this._access, this._tableName);
+  final _TenantDataAccess _access;
+  final String _tableName;
+  StorageDatabase get _db => _access._database._db;
+  _SchemaTable get _table => _db._table(_tableName);
   Expression<bool> _org(_SchemaTable t) =>
-      t.columnsByName['org_id']!.equals(access.orgId.value.toString());
+      t.columnsByName['org_id']!.equals(_access.orgId.value.toString());
   T _decode(Map<String, Object?> row);
   Future<Result<T?>> get(Ulid id) => _guard(
     () async {
-      final result = await access.transaction(() async {
-        final query = db.select(
-          table,
+      final result = await _access.transaction(() async {
+        final query = _db.select(
+          _table,
         )..where((t) => _org(t) & t.columnsByName['id']!.equals(id.toString()));
         final row = await query.getSingleOrNull();
-        if (row != null) await access._authorize(tableName, row, audit: false);
+        if (row != null) {
+          await _access._authorize(_tableName, row, audit: false);
+        }
         return row;
       });
       if (result != null) {
-        await access._authorize(tableName, result, audit: true);
+        await _access._authorize(_tableName, result, audit: true);
       }
       return result == null ? null : _decode(result);
     },
   );
   Future<Result<List<T>>> list(Pagination pagination) => _guard(
     () async {
-      final rows = await access.transaction(() async {
-        final query = db.select(table)
+      final rows = await _access.transaction(() async {
+        final query = _db.select(_table)
           ..where(_org)
           ..orderBy([(t) => OrderingTerm(expression: t.columnsByName['id']!)])
           ..limit(pagination.limit, offset: pagination.offset);
         final rows = await query.get();
         for (final row in rows) {
-          await access._authorize(tableName, row, audit: false);
+          await _access._authorize(_tableName, row, audit: false);
         }
         return rows;
       });
       for (final row in rows) {
-        await access._authorize(tableName, row, audit: true);
+        await _access._authorize(_tableName, row, audit: true);
       }
       return rows.map(_decode).toList(growable: false);
     },
@@ -123,7 +125,7 @@ abstract base class _TenantRepository<T> {
 /// Bound party repository. Every query includes org_id even under PostgreSQL
 /// RLS.
 final class PartyRepository extends _TenantRepository<PartyRecord> {
-  PartyRepository._(OrgDataAccess access) : super(access, 'party_party');
+  PartyRepository._(_TenantDataAccess access) : super(access, 'party_party');
   @override
   PartyRecord _decode(Map<String, Object?> row) => PartyRecord(
     id: Ulid.parse(row['id']! as String),
@@ -148,10 +150,11 @@ final class PartyRepository extends _TenantRepository<PartyRecord> {
       );
     }
     return _guard(
-      () => access.transaction(() async {
+      () => _access.transaction(() async {
+        _access._requireHostWrite('party.party.create');
         final values = <String, Object?>{
           'id': id.toString(),
-          'org_id': access.orgId.value.toString(),
+          'org_id': _access.orgId.value.toString(),
           'created_at': createdAtEpoch,
           'kind': kind,
           'name': name,
@@ -159,7 +162,7 @@ final class PartyRepository extends _TenantRepository<PartyRecord> {
           'ext': CanonicalJson.canonicalize(extension),
           'is_active': true,
         };
-        await db._dialectAdapter.insert(table, values);
+        await _db._dialectAdapter.insert(_table, values);
         return _decode(values);
       }),
     );
@@ -169,7 +172,8 @@ final class PartyRepository extends _TenantRepository<PartyRecord> {
 /// Draft document repository. Posting remains the downstream command write
 /// path.
 final class DocumentRepository extends _TenantRepository<DocumentRecord> {
-  DocumentRepository._(OrgDataAccess access) : super(access, 'doc_document');
+  DocumentRepository._(_TenantDataAccess access)
+    : super(access, 'doc_document');
   @override
   DocumentRecord _decode(Map<String, Object?> row) => DocumentRecord(
     id: Ulid.parse(row['id']! as String),
@@ -205,9 +209,10 @@ final class DocumentRepository extends _TenantRepository<DocumentRecord> {
       );
     }
     final result = await _guard(
-      () => access.transaction(() async {
+      () => _access.transaction(() async {
+        _access._requireHostWrite('doc.document.create');
         if (partyId != null) {
-          final party = await access.parties.get(partyId);
+          final party = await _access.parties.get(partyId);
           if (party is Err<PartyRecord?>) {
             return Result<DocumentRecord>.failure(party.failure);
           }
@@ -223,7 +228,7 @@ final class DocumentRepository extends _TenantRepository<DocumentRecord> {
 
         final values = <String, Object?>{
           'id': id.toString(),
-          'org_id': access.orgId.value.toString(),
+          'org_id': _access.orgId.value.toString(),
           'created_at': createdAtEpoch,
           'doc_type': 'draft',
           'number': number,
@@ -243,7 +248,7 @@ final class DocumentRepository extends _TenantRepository<DocumentRecord> {
           'posted_at': null,
           'posted_by': null,
         };
-        await db._dialectAdapter.insert(table, values);
+        await _db._dialectAdapter.insert(_table, values);
         return Result<DocumentRecord>.ok(_decode(values));
       }),
     );

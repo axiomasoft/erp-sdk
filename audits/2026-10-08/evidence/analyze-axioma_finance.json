@@ -1,0 +1,13 @@
+{
+  "name": "analyze-axioma_finance",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "packages/axioma_finance"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T12:38:33.870481+00:00",
+  "seconds": 0.343,
+  "exit_code": 0
+}

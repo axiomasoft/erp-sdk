@@ -1,0 +1,264 @@
+{
+  "package": "axioma_receipt",
+  "audience": "trusted host",
+  "entrypoints": {
+    "axioma_receipt.dart": {
+      "EscPosRenderer": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": {
+          "header": "/// Bounded ESC/POS renderer with neutralized control sequences and explicit /// codec.",
+          "members": [
+            "/// Produces detached immutable bytes. No driver or domain side effect occurs.",
+            "/// Uses the enrolled profile; no external printer discovery occurs here.",
+            "final ReceiptPrinterProfile profile"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintAccepted": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Endpoint accepted the bytes, without claiming physical paper delivery.",
+          "members": [
+            "/// Acceptance alone does not prove paper delivery."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintConfirmed": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Device-specific evidence confirms paper delivery.",
+          "members": [
+            "/// Driver supplied physical delivery evidence."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintDispatcher": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Queue worker isolated from POS, acquiring, and fiscal commits.",
+          "members": [
+            "/// Explicit authenticated host policy callback handles current print rights.",
+            "/// Returns the durable job identity before printer I/O begins.",
+            "/// Serializes only this endpoint. SQL transactions never contain printer I/O.",
+            "final Clock clock",
+            "final DurableJobStorage storage",
+            "final Duration timeout",
+            "final EscPosRenderer renderer",
+            "final Future<void> Function(String actorId, String orgId) authorize",
+            "final ReceiptPrinterDriver driver",
+            "final RuntimeAuthority authority",
+            "final UlidGenerator ids",
+            "final int maxAttempts"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintNoEffect": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Driver proves no bytes/effect occurred; retry can preserve the same job.",
+          "members": [
+            "/// Safe machine error classification, never raw printer text.",
+            "final String code",
+            "final bool retriable"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintOutcome": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// A printer acknowledgment is distinct from proven physical printing.",
+          "members": [
+            "const PrintOutcome ( )"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintUncertain": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Outcome is unknown; automatic resend is disabled.",
+          "members": [
+            "/// Automatic resend requires proof of no previous effect."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PrintableReceipt": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": {
+          "header": "/// Immutable printable document, independent of fiscal and acquiring state.",
+          "members": [
+            "/// Rejects unbounded documents before renderer/storage allocation.",
+            "final List<ReceiptRow> rows"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ReceiptCharset": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": {
+          "header": "/// Encoding is chosen by an enrolled device profile, never guessed from a port.",
+          "members": [
+            "/// An explicitly UTF-8-capable enrolled printer.",
+            "/// CP866 with the exact vendor code-page initialization supplied by the host.",
+            "/// Strict ASCII-only endpoints."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ReceiptPrinterDriver": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Evolvable printer boundary; it has no access to fiscal/payment ports.",
+          "members": [
+            "/// Enrolled endpoint identity.",
+            "/// Pinned device/configuration revision.",
+            "/// Submits the immutable rendered bytes."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ReceiptPrinterProfile": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": {
+          "header": "/// Host-owned device rendering profile; its revision is frozen into each job.",
+          "members": [
+            "/// Initialization bytes are trusted configuration, not receipt content.",
+            "final Iterable<(String, int)> Function(String text) glyphs",
+            "final List<int> initialize",
+            "final ReceiptCharset charset",
+            "final String deviceId",
+            "final String revision",
+            "final bool cut",
+            "final int columns"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ReceiptRow": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": {
+          "header": "/// Finite structural receipt row; content is always data, never ESC/POS /// commands.",
+          "members": [
+            "/// One or two safe text columns; left wrapping never truncates the right /// amount.",
+            "final String left",
+            "final String right"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ReceiptSchemaModule": {
+        "origin": "package:axioma_receipt/src/dispatcher.dart",
+        "signature": {
+          "header": "/// Portable printer job schema, owned by receipt and lowered by data.",
+          "members": [
+            "@ override List < SchemaTable > get tables",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_receipt/src/receipt.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "receiptMoney": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": "/// Exact receipt display formatting based on the resolved currency minor scale.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "singleCellReceiptGlyphs": {
+        "origin": "package:axioma_receipt/src/receipt.dart",
+        "signature": "/// Default verified single-cell repertoire: printable ASCII, Latin-1 and /// Cyrillic. Other scripts require an explicitly enrolled width profile; /// UTF-8 encoding alone does not prove printer display-cell width.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "core-tests",
+  "command": [
+    "dart",
+    "test",
+    "--reporter",
+    "expanded"
+  ],
+  "cwd": "packages/axioma_core",
+  "started_at": "2026-10-08T12:31:29.908757+00:00",
+  "seconds": 0.037,
+  "exit_code": 65
+}

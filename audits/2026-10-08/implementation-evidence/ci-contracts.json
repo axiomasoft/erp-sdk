@@ -1,0 +1,14 @@
+{
+  "name": "ci-contracts",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "--reporter",
+    "expanded"
+  ],
+  "cwd": "tools/dep_graph_check",
+  "started_at": "2026-10-08T14:08:11.113969+00:00",
+  "seconds": 4.703,
+  "exit_code": 0
+}

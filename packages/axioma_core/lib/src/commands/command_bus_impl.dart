@@ -39,11 +39,14 @@ final class CommandBusImpl extends CommandBus {
       spec: spec,
       context: _context(),
     );
-    var next = () => spec.handler(context, envelope.payload);
+    var next = () => (context.isRecovery ? spec.recover! : spec.handler)(
+      context,
+      envelope.payload,
+    );
     for (final middleware in _chain.reversed) {
       final inner = next;
       next = () => middleware.invoke<R>(context, inner);
     }
-    return next();
+    return _readiness.run(next);
   }
 }

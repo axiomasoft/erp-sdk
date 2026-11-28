@@ -1,0 +1,49 @@
+00:00 +0: loading test/unit/middleware_chain_test.dart
+00:00 +0: test/unit/middleware_chain_test.dart: command middleware chain order is correlation → authz → idempotency → audit → handler
+00:00 +1: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +2: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +3: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +4: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +5: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM stages are config→db→migrations→plugins→projections→ready
+00:00 +6: test/unit/middleware_chain_test.dart: command middleware chain failed idempotent commands remain retryable
+00:00 +7: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM migration failure is tagged and later stages do not run
+00:00 +8: test/unit/middleware_chain_test.dart: command middleware chain throwing idempotent handler releases queued retry
+00:00 +9: test/unit/kernel_bootstrap_test.dart: KernelBootstrap FSM cleanup at stage 0 after Exception
+00:00 +10: test/unit/middleware_chain_test.dart: command middleware chain same retry key in another tenant progresses independently
+00:00 +11: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +12: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +13: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +14: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +15: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +16: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +17: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +18: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +19: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +20: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +21: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +22: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +23: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +24: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +25: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +26: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +27: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +28: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +29: test/unit/composition_root_test.dart: composition root requires every security and product adapter
+00:00 +30: test/unit/scheduler_drain_test.dart: stop drains admitted work and serializes periodic ticks
+00:00 +31: test/unit/scheduler_drain_test.dart: stop drains admitted work and serializes periodic ticks
+00:00 +32: test/unit/scheduler_drain_test.dart: stop drains admitted work and serializes periodic ticks
+00:00 +33: test/unit/scheduler_drain_test.dart: stop drains admitted work and serializes periodic ticks
+00:00 +34: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +35: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +36: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +37: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +38: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +39: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +40: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +41: test/unit/licensing_test.dart: offline licensing Ed25519 verifies canonical lease bytes and rejects mutation
+00:00 +42: test/unit/deploy_profile_test.dart: deploy_profile in-process scheduler mints a fresh correlated root per tick
+00:00 +43: test/unit/scheduler_drain_test.dart: kernel keeps resources open when admitted commands cannot drain
+00:00 +44: test/unit/scheduler_drain_test.dart: kernel keeps resources open when admitted commands cannot drain
+00:00 +45: test/unit/scheduler_drain_test.dart: kernel keeps resources open when admitted commands cannot drain
+00:00 +46: test/unit/scheduler_drain_test.dart: kernel keeps resources open when admitted commands cannot drain
+00:00 +47: All tests passed!

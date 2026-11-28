@@ -23,7 +23,7 @@ final class _DataDialect {
 
   List<String> constraints(SchemaTable table) => [
     ..._constraints(table),
-    ..._ReportingDialect(db).constraints(table),
+    ..._ReportingDdl(db).constraints(table),
     ..._TemporalDialect(db).constraints(table),
     ..._FinanceDialect(db).constraints(table),
   ];
@@ -184,7 +184,7 @@ final class _DataDialect {
     if (db.executor.dialect == SqlDialect.sqlite) {
       await db.customStatement('PRAGMA foreign_keys = ON');
       await _auditProtection(tables);
-      await _ReportingDialect(db).protect();
+      await _ReportingDdl(db).protect();
       await _FinanceDialect(db).protect(tables.map((t) => t.definition));
       return;
     }
@@ -235,7 +235,7 @@ final class _DataDialect {
         await _fieldPolicy();
       }
       await _auditProtection(tables);
-      await _ReportingDialect(db).protect();
+      await _ReportingDdl(db).protect();
       await _FinanceDialect(db).protect(tables.map((t) => t.definition));
       for (final table in tables) {
         await _TemporalDialect(db).protect(table.definition, runtimeRole);

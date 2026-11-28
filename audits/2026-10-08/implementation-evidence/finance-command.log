@@ -1,0 +1,4 @@
+00:00 +0: loading test/command_completion_test.dart
+00:00 +0: ledger keeps its own transaction and recovers completion SQLite
+00:00 +1: ledger keeps its own transaction and recovers completion PG
+00:00 +2: All tests passed!

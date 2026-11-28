@@ -1,0 +1,17 @@
+{
+  "name": "finance-command",
+  "command": [
+    "dart",
+    "--packages=/home/vostrikov/projects/packages/erp-sdk/.dart_tool/package_config.json",
+    "/home/vostrikov/.pub-cache/hosted/pub.dev/test-1.31.1/bin/test.dart",
+    "test/command_completion_test.dart",
+    "--reporter",
+    "expanded",
+    "--concurrency",
+    "1"
+  ],
+  "cwd": "packages/axioma_finance",
+  "started_at": "2026-10-08T14:18:49.160510+00:00",
+  "seconds": 5.743,
+  "exit_code": 0
+}

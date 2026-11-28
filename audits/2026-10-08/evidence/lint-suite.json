@@ -1,0 +1,13 @@
+{
+  "name": "lint-suite",
+  "command": [
+    "dart",
+    "test",
+    "--reporter",
+    "expanded"
+  ],
+  "cwd": "tools/axioma_lints",
+  "started_at": "2026-10-08T12:39:31.579577+00:00",
+  "seconds": 37.556,
+  "exit_code": 0
+}

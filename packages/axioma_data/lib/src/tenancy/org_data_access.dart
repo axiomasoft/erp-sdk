@@ -1,18 +1,87 @@
 part of '../db/axioma_database.dart';
 
-/// Org-scoped data facet; the tenant cannot change after repository
-/// construction.
-final class OrgDataAccess extends DataAccess {
-  OrgDataAccess._(this.database, this.orgId, [this._readAuthorization]);
-  final RepositoryReadAuthorization? _readAuthorization;
+/// Trusted host capability. Never install this object in an end-user context.
+final class OrgDataAccess extends _TenantDataAccess {
+  OrgDataAccess._(super.database, super.orgId) : super._();
 
-  /// Creates the facet installed in authenticated application contexts.
-  /// The original facet remains a trusted host storage capability.
-  OrgDataAccess authorized(RepositoryReadAuthorization authorization) {
+  /// Composed database available only to trusted host code.
+  AxiomaDatabase get database => _database;
+
+  /// A distinct runtime object with no route back to this host capability.
+  AuthorizedDataAccess authorized(RepositoryReadAuthorization authorization) {
     if (authorization.subject.orgId != orgId.value.toString()) {
       throw ArgumentError('Foreign repository principal');
     }
-    return OrgDataAccess._(database, orgId, authorization);
+    return AuthorizedDataAccess._(_database, orgId, authorization);
+  }
+
+  /// Host tax calculation storage.
+  TaxCalculationStorage get taxCalculations => TaxCalculationStorage._(this);
+
+  /// Disposable host tax accumulators.
+  TaxPayerStateStorage get taxPayerStates => TaxPayerStateStorage._(this);
+
+  /// Financial posting storage, confined to trusted command handlers.
+  FinanceStorage get finance => FinanceStorage._(this);
+
+  /// Host synchronization queue.
+  SyncStorage get sync => SyncStorage._(this);
+
+  /// Claims the host's fenced runtime authority.
+  Future<RuntimeAuthority> claimAuthority(
+    String resource,
+    String nodeId, {
+    required UlidGenerator ids,
+  }) => createRuntimeAuthority(
+    _DriftWorkPersistence(this),
+    resource,
+    nodeId,
+    ids,
+  );
+
+  /// Host work queues. Their owners retain the domain state machines.
+  DurableJobStorage jobs(DurableQueueKind kind, {required UlidGenerator ids}) =>
+      createDurableJobStorage(_DriftWorkPersistence(this), kind, ids);
+}
+
+/// Authenticated tenant reads. Neither this runtime type nor its repositories
+/// expose the database, host storage, tenant rebinding, or direct mutations.
+final class AuthorizedDataAccess extends _TenantDataAccess {
+  AuthorizedDataAccess._(
+    super.database,
+    super.orgId,
+    RepositoryReadAuthorization super.authorization,
+  ) : super._();
+}
+
+abstract base class _TenantDataAccess extends DataAccess {
+  _TenantDataAccess._(
+    AxiomaDatabase database,
+    this.orgId, [
+    RepositoryReadAuthorization? authorization,
+  ]) : _database = database,
+       _readAuthorization = authorization;
+  final AxiomaDatabase _database;
+  final RepositoryReadAuthorization? _readAuthorization;
+
+  /// Organization permanently owning the facet and its repositories.
+  final OrgId orgId;
+
+  /// Party repository bound to the same organization and authorization.
+  late final PartyRepository parties = PartyRepository._(this);
+
+  /// Document repository bound to the same organization and authorization.
+  late final DocumentRepository documents = DocumentRepository._(this);
+
+  @override
+  R repository<R extends Object>() {
+    if (R == PartyRepository) return parties as R;
+    if (R == DocumentRepository) return documents as R;
+    throw StateError('Unregistered repository contract: $R');
+  }
+
+  void _requireHostWrite(String action) {
+    if (_readAuthorization != null) throw _RepositoryDenied(action);
   }
 
   Future<void> _authorize(
@@ -48,85 +117,13 @@ final class OrgDataAccess extends DataAccess {
     }
   }
 
-  /// Composed storage facade owning this operation.
-  final AxiomaDatabase database;
-
-  /// Organization permanently owning this record or data facet.
-  final OrgId orgId;
-
-  /// Trusted host tax storage, unavailable on an end-user authorized facet.
-  TaxCalculationStorage get taxCalculations {
-    if (_readAuthorization != null) {
-      throw StateError('Tax calculation storage requires a trusted host facet');
-    }
-    return TaxCalculationStorage._(this);
-  }
-
-  /// Disposable tax accumulators, restricted to the trusted host facet.
-  TaxPayerStateStorage get taxPayerStates {
-    if (_readAuthorization != null) {
-      throw StateError('Payer state storage requires a trusted host facet');
-    }
-    return TaxPayerStateStorage._(this);
-  }
-
-  /// Fixed financial host capability; never installed on end-user facets.
-  FinanceStorage get finance {
-    if (_readAuthorization != null) {
-      throw StateError('Finance requires a trusted host facet');
-    }
-    return FinanceStorage._(this);
-  }
-
-  /// Host-only durable synchronization queue.
-  SyncStorage get sync {
-    if (_readAuthorization != null) {
-      throw StateError('Sync requires a trusted host facet');
-    }
-    return SyncStorage._(this);
-  }
-
-  /// Host-only persisted work queues; owners retain their domain state
-  /// machines.
-  Future<RuntimeAuthority> claimAuthority(
-    String resource,
-    String nodeId, {
-    required UlidGenerator ids,
-  }) {
-    if (_readAuthorization != null) {
-      throw StateError('Authority requires a trusted host facet');
-    }
-    return _claimAuthority(this, resource, nodeId, ids);
-  }
-
-  /// Host-only persisted work queues; owners retain their domain state
-  /// machines.
-  DurableJobStorage jobs(DurableQueueKind kind, {required UlidGenerator ids}) {
-    if (_readAuthorization != null) {
-      throw StateError('Work queues require a trusted host facet');
-    }
-    return DurableJobStorage._(this, kind, ids);
-  }
-
-  /// Party repository bound to this organization.
-  late final PartyRepository parties = PartyRepository._(this);
-
-  /// Draft document repository bound to this organization.
-  late final DocumentRepository documents = DocumentRepository._(this);
-  @override
-  R repository<R extends Object>() {
-    if (R == PartyRepository) return parties as R;
-    if (R == DocumentRepository) return documents as R;
-    throw StateError('Unregistered repository contract: $R');
-  }
-
   @override
   Future<T> transaction<T>(Future<T> Function() body) =>
-      database._db.transaction(() async {
-        await database._db._dialectAdapter.bindOrg(orgId);
-        if (_readAuthorization != null) {
-          await database._db._dialectAdapter.bindUser(
-            _readAuthorization.subject.id,
+      _database._db.transaction(() async {
+        await _database._db._dialectAdapter.bindOrg(orgId);
+        if (_readAuthorization case final authorization?) {
+          await _database._db._dialectAdapter.bindUser(
+            authorization.subject.id,
           );
         }
         return body();

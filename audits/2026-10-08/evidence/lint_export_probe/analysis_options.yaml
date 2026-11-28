@@ -1,0 +1,3 @@
+plugins:
+  axioma_lints:
+    path: ../../../../tools/axioma_lints

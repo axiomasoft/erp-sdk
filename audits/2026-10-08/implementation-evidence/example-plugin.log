@@ -1,0 +1,5 @@
+00:00 +0: loading test/contract_test.dart
+00:00 +0: test/example_plugin_test.dart: package skeleton smoke
+00:00 +1: test/contract_test.dart: example runs contract kit with real file validator
+00:00 +2: test/contract_test.dart: declared command intersects caller grant; unload keeps sample data
+00:00 +3: All tests passed!

@@ -1,3 +1,6 @@
+export 'src/relay.dart' show BadGeneric, BadInherited, GoodApi;
+export 'src/leaks.dart' hide HiddenBad, BadGeneric, BadInherited;
+
 // expect_lint: axioma_no_dynamic_public
 dynamic publicResult() => 1;
 

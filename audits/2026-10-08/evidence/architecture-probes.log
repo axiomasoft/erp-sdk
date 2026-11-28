@@ -1,0 +1,11 @@
+00:00 +0: loading audits/2026-10-08/evidence/architecture_probes_test.dart
+00:00 +0: AUD-07 revoked first print job prevents a later allowed job
+00:00 +1: AUD-06 offline turn reports queued with no persistence sink
+00:00 +2: AUD-01 audit failure after effect permits duplicate on retry
+00:00 +3: AUD-02 same key with different payload returns old success
+00:00 +4: AUD-03 buildContext exception skips rollback of completed stages
+00:00 +5: AUD-03 stage StateError also skips rollback
+00:00 +6: AUD-04 scheduler stop completes while its task is running
+00:00 +7: AUD-04 periodic tasks overlap without a configured policy
+00:00 +8: AUD-05 authorized facet exposes database and another tenant capability
+00:00 +9: All tests passed!

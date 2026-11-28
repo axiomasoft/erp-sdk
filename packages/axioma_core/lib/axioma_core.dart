@@ -22,8 +22,10 @@ export 'src/commands/command_envelope_factory.dart' show CommandEnvelopeFactory;
 export 'src/commands/command_registry.dart'
     show
         AxfActionBinding,
+        CommandCompletion,
         CommandHandler,
         CommandRegistry,
+        CommandResultCodec,
         CommandSpec,
         McpToolBinding;
 export 'src/commands/middleware/audit_middleware.dart'

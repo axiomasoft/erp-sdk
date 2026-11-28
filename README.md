@@ -9,14 +9,44 @@
 
 - **Канон SDK:** [plans/erp/](plans/erp/)
 - **Архив реализации:** [ERP-IMPL](plans/archive/ERP-IMPL/ARCHIVE.md)
-- **Архитектура:** [docs/03_Dev/Architecture_AxiomaErpSdk.md](docs/03_Dev/Architecture_AxiomaErpSdk.md)
-- **ADR:** [docs/03_Dev/ADR/](docs/03_Dev/ADR/)
-- **Спецификации модулей:** [docs/03_Dev/modules/](docs/03_Dev/modules/)
+- **Архитектура и зависимости:** [канон](plans/erp/02_Codebase_Architecture.md)
+- **ADR:** [docs/adr/](docs/adr/)
+- **Контракты исполнения и проверки:** [docs/contracts/](docs/contracts/)
+- **Аудит и исправления:** [audits/2026-10-08/implementation.md](audits/2026-10-08/implementation.md)
 - **Регламент агентов:** [CLAUDE.md](CLAUDE.md)
 
 ## Стек
 
-Dart 3.12+ / Flutter 3.44 · melos 7 (pub workspaces) · drift + sqlite3 v3 · riverpod 3.2 · go_router 17 · mcp_dart 2.2 · very_good_analysis 10.2.
+Dart `^3.13.0` · Flutter `3.47.3` (CI pin) · melos `^8.9.0`
+(pub workspaces) · Drift + sqlite3 v3. Источники версий: [pubspec.yaml](pubspec.yaml),
+[pubspec.lock](pubspec.lock), [CI](.github/workflows/ci.yaml) и
+[version lanes](versions.yaml). Native analyzer plugin имеет отдельный lockfile.
+
+## Подготовка и проверки
+
+```bash
+python3 tool/preflight.py                 # проверяет версии; ничего не устанавливает
+flutter pub get --enforce-lockfile
+dart run melos bootstrap
+python3 tool/preflight.py --resolved
+docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
+dart run melos run analyze
+dart run melos run deps:check
+dart run melos run test:unit --no-select
+dart run melos run test:sqlite --no-select
+dart run melos run test:pg --no-select
+python3 tools/coverage/check.py            # все уровни, 21 пакет; требует Flutter и PG
+```
+
+Используется один workspace lockfile. Для `tools/axioma_lints` отдельно выполняется
+`dart pub get --enforce-lockfile --directory=tools/axioma_lints`.
+Если pinned SDK отсутствует, preflight выдаёт FAIL; системный Flutter другой
+версии не является проверкой этого lockfile. API extractor для CLI integration:
+`dart pub global activate dart_apitool 0.23.2`.
+
+Публичные поверхности и порядок их изменения — [host API](tools/host_api_baselines/README.md).
+Миграция host composition после аудита — [ADR-108](docs/adr/ADR-108.md),
+[ADR-109](docs/adr/ADR-109.md), [ADR-110](docs/adr/ADR-110.md).
 
 ## Статус
 

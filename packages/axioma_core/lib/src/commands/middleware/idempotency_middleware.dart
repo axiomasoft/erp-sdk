@@ -1,17 +1,19 @@
-import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:axioma_contracts/axioma_contracts.dart';
-
+import 'package:axioma_core/src/commands/command_registry.dart';
 import 'package:axioma_core/src/commands/middleware/command_middleware.dart';
+import 'package:axioma_utils/axioma_utils.dart';
 
-/// Persisted command result used to answer retries without re-execution.
+/// Persisted command result used by in-memory test adapters.
 final class StoredResult {
   const StoredResult._(this._result);
 
   /// Captures either branch of a typed command result.
   static StoredResult of<T>(Result<T> result) => StoredResult._(result);
 
-  final Result<dynamic> _result;
+  final Result<Object?> _result;
 
   /// Reconstitutes the result expected by the registered command.
   Result<R> asResult<R>() => switch (_result) {
@@ -20,29 +22,27 @@ final class StoredResult {
   };
 }
 
-/// Storage port implemented by the data layer.
+/// Owns serialization and atomic effect/audit/receipt completion. A find/put
+/// pair cannot implement this guarantee. Production hosts use data's
+/// CommandStore for BOTH this port and AuditSink (ADR-109).
+// ignore: one_member_abstracts
 abstract interface class IdempotencyStore {
-  /// Finds a result in the command/org namespace.
-  Future<StoredResult?> find(String key, String commandKey, OrgId orgId);
-
-  /// Persists a successful result in the command/org namespace.
-  Future<void> put(
-    String key,
-    String commandKey,
-    OrgId orgId,
-    StoredResult result,
+  /// Atomic handlers roll back on Err/throw; other modes retain a pending
+  /// receipt. Scope is org + command + key; mismatched fingerprints conflict.
+  /// Implementations must coordinate independent connections/processes.
+  Future<Result<R>> execute<R>(
+    CommandContext context,
+    String fingerprint,
+    CommandNext<R> next,
   );
 }
 
-/// Returns stored successes for retries and stores only new successes.
+/// Binds retry identity to principal, schema revision and canonical payload.
 final class IdempotencyMiddleware extends CommandMiddleware {
-  /// Creates an idempotency stage.
+  /// Creates a completion stage.
   const IdempotencyMiddleware(this._store);
 
   final IdempotencyStore _store;
-  // Buses sharing a store also share the per-key lock. Durable cross-process
-  // serialization remains the responsibility of the host storage transaction.
-  static final _tails = Expando<Map<(OrgId, String, String), Future<void>>>();
 
   @override
   Future<Result<R>> invoke<R>(
@@ -50,32 +50,50 @@ final class IdempotencyMiddleware extends CommandMiddleware {
     CommandNext<R> next,
   ) async {
     final envelope = context.envelope;
-    final key = envelope.idempotencyKey;
-    if (key == null) return next();
-    final identity = (envelope.orgId, context.spec.key, key);
-    final tails = _tails[_store] ??= {};
-    final previous = tails[identity];
-    final finished = Completer<void>();
-    tails[identity] = finished.future;
-    try {
-      if (previous != null) await previous;
-      final hit = await _store.find(key, context.spec.key, envelope.orgId);
-      if (hit != null) return hit.asResult<R>();
-      final result = await next();
-      if (result.isOk) {
-        await _store.put(
-          key,
-          context.spec.key,
-          envelope.orgId,
-          StoredResult.of(result),
-        );
-      }
-      return result;
-    } finally {
-      finished.complete();
-      if (identical(tails[identity], finished.future)) {
-        unawaited(tails.remove(identity));
-      }
+    if (envelope.idempotencyKey?.isEmpty ?? false) {
+      return Result.failure(
+        ValidationFailure(
+          code: 'COMMAND_KEY_EMPTY',
+          message: 'Idempotency key cannot be empty',
+        ),
+      );
     }
+    if (envelope.idempotencyKey == null &&
+        context.spec.completion != CommandCompletion.atomic) {
+      return Result.failure(
+        ValidationFailure(
+          code: 'COMMAND_KEY_REQUIRED',
+          message: 'Non-atomic commands require a durable idempotency key',
+        ),
+      );
+    }
+    final String fingerprint;
+    try {
+      fingerprint = sha256Hex(
+        Uint8List.fromList(
+          utf8.encode(
+            CanonicalJson.canonicalize({
+              'fingerprint_version': 1,
+              'receipt_version': context.spec.receiptVersion,
+              'completion': context.spec.completion.name,
+              'command': context.spec.key,
+              'org': envelope.orgId.value.toString(),
+              'actor_kind': envelope.initiator.actorKind.name,
+              'user': envelope.initiator.userId?.toString(),
+              'plugin': envelope.initiator.pluginKey,
+              'payload': context.spec.payloadJson(envelope.payload),
+            }),
+          ),
+        ),
+      );
+    } on Object {
+      return Result.failure(
+        ValidationFailure(
+          code: 'COMMAND_PAYLOAD_NOT_PORTABLE',
+          message: 'Command payload must have a canonical JSON representation',
+        ),
+      );
+    }
+    return _store.execute(context, fingerprint, next);
   }
 }

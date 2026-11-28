@@ -1,0 +1,13 @@
+{
+  "name": "regcontent-writer-10000",
+  "command": [
+    "dart",
+    "--packages=.dart_tool/package_config.json",
+    "packages/axioma_regcontent/tool/bench_trust.dart",
+    "10000"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T15:13:31.138380+00:00",
+  "seconds": 7.066,
+  "exit_code": 0
+}

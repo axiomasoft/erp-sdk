@@ -35,7 +35,7 @@ enum AxfBlockKind {
 /// Declarative binding reference; only the host resolves authoritative values.
 final class AxfBlock {
   /// Detaches and freezes metadata from the module declaration.
-  AxfBlock(this.kind, this.id, Map<String, dynamic> binding)
+  AxfBlock(this.kind, this.id, Map<String, Object?> binding)
     : binding = _freeze(binding)! as Map<String, Object?>;
 
   /// Finite semantic rendering kind.

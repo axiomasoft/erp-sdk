@@ -23,6 +23,7 @@ final class FinanceContext {
     required this.authzContext,
     required this.clock,
     required this.ids,
+    required this.correlationId,
     this.fulfill,
   }) {
     if (subject.orgId != access.orgId.value.toString()) {
@@ -49,6 +50,10 @@ final class FinanceContext {
 
   /// Existing identity source.
   final UlidGenerator ids;
+
+  /// Root request identity supplied by the command or trusted system entry.
+  /// It is independent of every business object affected by this operation.
+  final CorrelationId correlationId;
 
   /// Host-local fulfillment for confirmation/dual-control/read audit
   /// obligations.
@@ -103,7 +108,7 @@ final class FinanceContext {
     'old_json': null,
     'new_json': CanonicalJson.canonicalize(payload),
     'reason': reason,
-    'correlation_id': objectId,
+    'correlation_id': correlationId.toOtlpTraceId(),
   });
 }
 

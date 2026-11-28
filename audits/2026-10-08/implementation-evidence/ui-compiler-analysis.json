@@ -1,0 +1,14 @@
+{
+  "name": "ui-compiler-analysis",
+  "command": [
+    "dart",
+    "analyze",
+    "--fatal-infos",
+    "packages/axioma_ui/lib/axf/compiler.dart",
+    "packages/axioma_ui/lib/axf/blocks.dart"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T15:12:35.537522+00:00",
+  "seconds": 3.661,
+  "exit_code": 0
+}

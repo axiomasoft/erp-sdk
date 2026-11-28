@@ -37,11 +37,44 @@ void main() {
         'AXIOMA_NO_DYNAMIC_PUBLIC',
         'AXIOMA_NO_DYNAMIC_PUBLIC',
         'AXIOMA_NO_DYNAMIC_PUBLIC',
+        'AXIOMA_NO_DYNAMIC_PUBLIC',
+        'AXIOMA_NO_DYNAMIC_PUBLIC',
+        'AXIOMA_NO_DYNAMIC_PUBLIC',
+        'AXIOMA_NO_DYNAMIC_PUBLIC',
+        'AXIOMA_NO_DYNAMIC_PUBLIC',
+        'AXIOMA_NO_DYNAMIC_PUBLIC',
         'AXIOMA_NO_TAX_LITERALS',
         'AXIOMA_NO_TAX_LITERALS',
         'AXIOMA_NO_FLUTTER_IN_DOMAIN',
       ]),
       reason: diagnostics.join('\n'),
+    );
+    final publicLeaks = diagnostics.where(
+      (f) => f[2] == 'AXIOMA_NO_DYNAMIC_PUBLIC',
+    );
+    expect(
+      publicLeaks.every((f) => f[3].endsWith('/axioma_finance.dart')),
+      isTrue,
+    );
+    for (final name in [
+      'BadGeneric',
+      'BadInherited',
+      'inferredDynamic',
+      'BadAlias',
+      'BadConstructor',
+      'rawCollection',
+    ]) {
+      expect(
+        publicLeaks.any((f) => f.last.contains(name)),
+        isTrue,
+        reason: name,
+      );
+    }
+    expect(
+      publicLeaks.any(
+        (f) => f.last.contains('GoodApi') || f.last.contains('HiddenBad'),
+      ),
+      isFalse,
     );
     expect(
       diagnostics.where((fields) => fields[3].endsWith('/good.dart')),

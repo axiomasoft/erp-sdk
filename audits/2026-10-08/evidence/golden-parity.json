@@ -1,0 +1,12 @@
+{
+  "name": "golden-parity",
+  "command": [
+    "cmp",
+    "audits/2026-10-08/evidence/golden-result-sqlite.json",
+    "audits/2026-10-08/evidence/golden-result-postgres.json"
+  ],
+  "cwd": ".",
+  "started_at": "2026-10-08T13:03:12.920568+00:00",
+  "seconds": 0.001,
+  "exit_code": 0
+}
