@@ -95,6 +95,42 @@ List<String> renderRls({
         'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
       ];
     }
+    final isPartialRepair =
+        preserved.isNotEmpty ||
+        (customScopeUsing != null && customScopeUsing.isNotEmpty) ||
+        (customScopeChecks != null && customScopeChecks.isNotEmpty);
+    if (isPartialRepair) {
+      if (!preserved.contains('axg_scope_select') &&
+          customScopeUsing?['SELECT'] == null) {
+        throw StateError(
+          'Refusing to synthesize default axg_scope_select on "$table" '
+          'during partial RLS repair without an explicit predicate',
+        );
+      }
+      if (!preserved.contains('axg_scope_insert') &&
+          customScopeChecks?['INSERT'] == null) {
+        throw StateError(
+          'Refusing to synthesize default axg_scope_insert on "$table" '
+          'during partial RLS repair without an explicit predicate',
+        );
+      }
+      if (!preserved.contains('axg_scope_update') &&
+          (customScopeUsing?['UPDATE'] == null ||
+              customScopeChecks?['UPDATE'] == null)) {
+        throw StateError(
+          'Refusing to synthesize default axg_scope_update on "$table" '
+          'during partial RLS repair without an explicit predicate',
+        );
+      }
+      if (allowDelete &&
+          !preserved.contains('axg_scope_delete') &&
+          customScopeUsing?['DELETE'] == null) {
+        throw StateError(
+          'Refusing to synthesize default axg_scope_delete on "$table" '
+          'during partial RLS repair without an explicit predicate',
+        );
+      }
+    }
     final resolvedApp = role ?? defaultAppRole;
     final app = rlsIdentifier(resolvedApp);
     final resolvedGuard = guardRole ?? defaultGuardRole;

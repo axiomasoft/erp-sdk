@@ -1,6 +1,7 @@
 // Data-owned end-to-end tests for CstSchemaModule, StudioIndexManager,
 // RuntimeAuthority, lockOrderedKeys, AuditReadObligation, and SemanticQuery.
 // ignore_for_file: axioma_lints/axioma_no_raw_sql
+import 'dart:async';
 import 'dart:io';
 
 import 'package:axioma_authz/axioma_authz.dart';
@@ -19,6 +20,56 @@ final class _FakeAnchorPort implements ExternalAuthorityAnchorPort {
   ExternalAuthorityAnchor anchor;
   @override
   Future<ExternalAuthorityAnchor> fetchAnchor(String orgId) async => anchor;
+}
+
+final class _PauseOnceSession implements pg.Session {
+  _PauseOnceSession(this._inner, this._entered, this._release);
+
+  final pg.Session _inner;
+  final Completer<void> _entered;
+  final Completer<void> _release;
+  var _pausedOnce = false;
+  int activeExecutes = 0;
+  int maxConcurrentExecutes = 0;
+
+  @override
+  Future<pg.Result> execute(
+    Object query, {
+    Object? parameters,
+    bool ignoreRows = false,
+    pg.QueryMode? queryMode,
+    Duration? timeout,
+  }) async {
+    activeExecutes++;
+    if (activeExecutes > maxConcurrentExecutes) {
+      maxConcurrentExecutes = activeExecutes;
+    }
+    try {
+      if (!_pausedOnce) {
+        _pausedOnce = true;
+        _entered.complete();
+        await _release.future;
+      }
+      return await _inner.execute(
+        query,
+        parameters: parameters,
+        ignoreRows: ignoreRows,
+        queryMode: queryMode,
+        timeout: timeout,
+      );
+    } finally {
+      activeExecutes--;
+    }
+  }
+
+  @override
+  bool get isOpen => _inner.isOpen;
+
+  @override
+  Future<void> get closed => _inner.closed;
+
+  @override
+  Future<pg.Statement> prepare(Object query) => _inner.prepare(query);
 }
 
 final class _TestQueueModule extends SchemaModule {
@@ -564,6 +615,91 @@ void main() {
               ),
               parameters: {'name': concurrentSpec.indexName},
             );
+
+            // R5 Major: Parallel calls sharing the SAME pg.Connection MUST also
+            // serialize via the in-process per-index lock (since PostgreSQL
+            // advisory locks are re-entrant within a single session).
+            final sameConnSpec = StudioIndexSpec(
+              indexName: 'cst_idx_same_conn_parallel',
+              entityDefId: dupEntityId,
+              fieldPath: 'same_conn_code',
+            );
+            await Future.wait([
+              manager.executeOnPostgres(direct, sameConnSpec),
+              manager.executeOnPostgres(direct, sameConnSpec),
+              manager.executeOnPostgres(direct, sameConnSpec),
+            ]);
+            final sameConnCheck = await direct.execute(
+              'SELECT i.indisvalid FROM pg_class c '
+              'JOIN pg_namespace n ON n.oid = c.relnamespace '
+              'JOIN pg_index i ON i.indexrelid = c.oid '
+              'WHERE n.nspname = current_schema() '
+              "AND c.relname = 'cst_idx_same_conn_parallel'",
+            );
+            expect(sameConnCheck.single.first, isTrue);
+            final sameConnUnlocked = await direct2.execute(
+              pg.Sql.named(
+                'SELECT pg_try_advisory_lock(hashtextextended('
+                " 'studio_index:' || COALESCE(current_schema(), 'public') || "
+                "'.' || @name, 0))",
+              ),
+              parameters: {'name': sameConnSpec.indexName},
+            );
+            expect(sameConnUnlocked.single.first, isTrue);
+            await direct2.execute(
+              pg.Sql.named(
+                'SELECT pg_advisory_unlock(hashtextextended('
+                " 'studio_index:' || COALESCE(current_schema(), 'public') || "
+                "'.' || @name, 0))",
+              ),
+              parameters: {'name': sameConnSpec.indexName},
+            );
+
+            // Deterministic in-process lock serialization & waiter timeout:
+            // while call 1 is paused mid-build on `direct`, a short-timeout
+            // call 2 times out without breaking call 3 queued behind call 1.
+            final gatedSpec = StudioIndexSpec(
+              indexName: 'cst_idx_same_conn_gated',
+              entityDefId: dupEntityId,
+              fieldPath: 'gated_field',
+            );
+            final entered = Completer<void>();
+            final release = Completer<void>();
+            final gatedSession = _PauseOnceSession(direct, entered, release);
+            final firstCall = manager.executeOnPostgres(
+              gatedSession,
+              gatedSpec,
+            );
+            await entered.future;
+            const shortInProcess = StudioIndexManager(
+              lockTimeout: Duration(milliseconds: 80),
+            );
+            final timedOutCall = shortInProcess.executeOnPostgres(
+              gatedSession,
+              gatedSpec,
+            );
+            final queuedCall = manager.executeOnPostgres(
+              gatedSession,
+              gatedSpec,
+            );
+            await expectLater(timedOutCall, throwsStateError);
+            expect(
+              gatedSession.maxConcurrentExecutes,
+              1,
+              reason:
+                  'Timed-out waiter must not wake queued callers prematurely',
+            );
+            release.complete();
+            await Future.wait([firstCall, queuedCall]);
+            expect(gatedSession.maxConcurrentExecutes, 1);
+            final gatedValid = await direct.execute(
+              'SELECT i.indisvalid FROM pg_class c '
+              'JOIN pg_namespace n ON n.oid = c.relnamespace '
+              'JOIN pg_index i ON i.indexrelid = c.oid '
+              'WHERE n.nspname = current_schema() '
+              "AND c.relname = 'cst_idx_same_conn_gated'",
+            );
+            expect(gatedValid.single.first, isTrue);
           } finally {
             await direct2.close();
           }

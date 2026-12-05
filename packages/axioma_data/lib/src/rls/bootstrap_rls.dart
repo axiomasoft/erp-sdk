@@ -76,6 +76,36 @@ final class _BootstrapRls {
     final byName = <String, QueryRow>{
       for (final row in rows) row.read<String>('polname'): row,
     };
+    final hasExistingPairedPolicies = byName.keys.any(
+      knownPairedRlsPolicies.contains,
+    );
+    if (!hasExistingPairedPolicies) {
+      // Only legacy bootstrap policies (`tenant_scope` / `bootstrap_scope_all`)
+      // exist; install full paired FORCE RLS fresh.
+      return const _PairedRlsAudit(
+        preservePolicies: {},
+        customScopeUsing: {},
+        customScopeChecks: {},
+      );
+    }
+
+    // Fail closed if any `axg_scope_*` policy is missing on a table that
+    // already carries paired/authz RLS policies. In PostgreSQL, an omitted
+    // permissive policy defaults to DENY; synthesizing a bootstrap default
+    // (such as `USING (TRUE)`) would silently widen access.
+    for (final requiredScope in const [
+      'axg_scope_select',
+      'axg_scope_insert',
+      'axg_scope_update',
+      'axg_scope_delete',
+    ]) {
+      if (!byName.containsKey(requiredScope)) {
+        throw StateError(
+          'Refusing to open table "$table" with partial paired RLS policies: '
+          'missing "$requiredScope"',
+        );
+      }
+    }
 
     List<String> parseRoles(QueryRow row) {
       final raw = row.readNullable<String>('polroles');
@@ -256,13 +286,12 @@ final class _BootstrapRls {
         : null;
     const orgPred = '"org_id" = (SELECT axioma.current_org_id())';
 
-    String? tighten(
-      String? existingExpr, {
+    String tighten(
+      String existingExpr, {
       required bool includeSandbox,
       required bool includeSensitive,
       bool includeOrg = false,
     }) {
-      if (existingExpr == null || isAlwaysTrue(existingExpr)) return null;
       if (isAlwaysFalse(existingExpr)) return 'FALSE';
       final extras = <String>[
         if (includeOrg && !hasAll(existingExpr, ['current_org_id()'])) orgPred,
@@ -276,64 +305,95 @@ final class _BootstrapRls {
             !hasAll(existingExpr, sensTokens!))
           sensPred,
       ];
+      if (isAlwaysTrue(existingExpr)) {
+        return extras.isEmpty ? 'TRUE' : extras.join(' AND ');
+      }
       if (extras.isEmpty) return existingExpr;
       return '($existingExpr) AND ${extras.join(' AND ')}';
     }
 
-    if (!preserve.contains('axg_scope_select') &&
-        selRow != null &&
-        selRow.read<bool>('polpermissive') &&
-        selRow.read<String>('polcmd') == 'r') {
-      final tightened = tighten(
+    bool hasUpgradeableAppRole(QueryRow row) {
+      final roles = parseRoles(row);
+      return roles.length == 1 &&
+          (roles.single == defaultAppRole || roles.single == 'public');
+    }
+
+    if (!preserve.contains('axg_scope_select')) {
+      final row = selRow!;
+      if (!row.read<bool>('polpermissive') ||
+          row.read<String>('polcmd') != 'r' ||
+          !hasUpgradeableAppRole(row) ||
+          selUsing == null) {
+        throw StateError(
+          'Refusing to open table "$table" with malformed or non-app '
+          'axg_scope_select policy',
+        );
+      }
+      customUsing['SELECT'] = tighten(
         selUsing,
         includeSandbox: false,
         includeSensitive: true,
       );
-      if (tightened != null) customUsing['SELECT'] = tightened;
     }
 
-    if (!preserve.contains('axg_scope_insert') &&
-        insRow != null &&
-        insRow.read<bool>('polpermissive') &&
-        insRow.read<String>('polcmd') == 'a') {
-      final tightened = tighten(
+    if (!preserve.contains('axg_scope_insert')) {
+      final row = insRow!;
+      if (!row.read<bool>('polpermissive') ||
+          row.read<String>('polcmd') != 'a' ||
+          !hasUpgradeableAppRole(row) ||
+          insCheck == null) {
+        throw StateError(
+          'Refusing to open table "$table" with malformed or non-app '
+          'axg_scope_insert policy',
+        );
+      }
+      customChecks['INSERT'] = tighten(
         insCheck,
         includeSandbox: true,
         includeSensitive: true,
       );
-      if (tightened != null) customChecks['INSERT'] = tightened;
     }
 
-    if (!preserve.contains('axg_scope_update') &&
-        updRow != null &&
-        updRow.read<bool>('polpermissive') &&
-        updRow.read<String>('polcmd') == 'w') {
-      final tightenedUsing = tighten(
+    if (!preserve.contains('axg_scope_update')) {
+      final row = updRow!;
+      if (!row.read<bool>('polpermissive') ||
+          row.read<String>('polcmd') != 'w' ||
+          !hasUpgradeableAppRole(row) ||
+          updUsing == null) {
+        throw StateError(
+          'Refusing to open table "$table" with malformed or non-app '
+          'axg_scope_update policy',
+        );
+      }
+      customUsing['UPDATE'] = tighten(
         updUsing,
         includeSandbox: true,
         includeSensitive: true,
       );
-      if (tightenedUsing != null) customUsing['UPDATE'] = tightenedUsing;
-      final tightenedCheck = tighten(
+      customChecks['UPDATE'] = tighten(
         updCheck ?? updUsing,
         includeSandbox: true,
         includeSensitive: true,
         includeOrg: true,
       );
-      if (tightenedCheck != null) customChecks['UPDATE'] = tightenedCheck;
     }
 
-    if (!isTemporal &&
-        !preserve.contains('axg_scope_delete') &&
-        delRow != null &&
-        delRow.read<bool>('polpermissive') &&
-        delRow.read<String>('polcmd') == 'd') {
-      final tightened = tighten(
+    if (!isTemporal && !preserve.contains('axg_scope_delete')) {
+      final row = delRow!;
+      if (!row.read<bool>('polpermissive') ||
+          row.read<String>('polcmd') != 'd' ||
+          !hasUpgradeableAppRole(row) ||
+          delUsing == null) {
+        throw StateError(
+          'Refusing to open table "$table" with malformed or non-app '
+          'axg_scope_delete policy',
+        );
+      }
+      customUsing['DELETE'] = tighten(
         delUsing,
         includeSandbox: true,
         includeSensitive: false,
       );
-      if (tightened != null) customUsing['DELETE'] = tightened;
     }
 
     return _PairedRlsAudit(
@@ -352,11 +412,6 @@ final class _BootstrapRls {
     final existingRows = await _loadPolicies(table);
     _rejectUnknownPolicies(table, existingRows, legacyTenantName: name);
 
-    final target = db._dialectAdapter.quote(table);
-    await db.customStatement('DROP POLICY IF EXISTS $name ON $target');
-    await db.customStatement(
-      'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',
-    );
     String? directionColumn;
     String? sensitiveColumn;
     var isTemporal = false;
@@ -397,6 +452,11 @@ final class _BootstrapRls {
             sensitiveColumn: sensitiveColumn,
             isTemporal: isTemporal,
           );
+    final target = db._dialectAdapter.quote(table);
+    await db.customStatement('DROP POLICY IF EXISTS $name ON $target');
+    await db.customStatement(
+      'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',
+    );
     final keepExisting = mixed
         ? existingRows.any(
             (row) => row.read<String>('polname').startsWith('axg_scope_'),

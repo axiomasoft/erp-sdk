@@ -283,6 +283,28 @@ void main() {
       ),
       throwsArgumentError,
     );
+
+    // R5 Blocker guard: partial paired-RLS repair refuses to synthesize
+    // default `axg_scope_select` (`USING (TRUE)`) when omitted from preserved.
+    expect(
+      () => renderRls(
+        table: 'doc_document',
+        role: defaultAppRole,
+        guardRole: defaultGuardRole,
+        tenantName: 'tenant_scope',
+        scopePrefix: 'bootstrap_scope_',
+        scopes: const {'ALL': 'TRUE'},
+        preservePolicies: const {
+          'axg_tenant',
+          'axg_scope_insert',
+          'axg_scope_update',
+          'axg_scope_delete',
+          'axg_guard_tenant',
+          'axg_guard_scope',
+        },
+      ),
+      throwsStateError,
+    );
   });
 
   test(
@@ -1121,6 +1143,18 @@ void main() {
             'CREATE POLICY axg_scope_select ON public.fin_sensitive_item '
             'AS PERMISSIVE FOR SELECT TO PUBLIC USING (TRUE)',
           );
+          await admin.execute(
+            'CREATE POLICY axg_scope_insert ON public.fin_sensitive_item '
+            'AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (TRUE)',
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_update ON public.fin_sensitive_item '
+            'AS PERMISSIVE FOR UPDATE TO PUBLIC USING (TRUE) WITH CHECK (TRUE)',
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_delete ON public.fin_sensitive_item '
+            'AS PERMISSIVE FOR DELETE TO PUBLIC USING (TRUE)',
+          );
           await db.close();
           final reopened = await fixture.open(schema: composedModules);
           try {
@@ -1229,6 +1263,93 @@ void main() {
           expect(sensitiveSelExpr, contains('amount_minor >= 0'));
           expect(sensitiveSelExpr, contains('can_read_sensitive()'));
           expect(sensitiveSelExpr, contains('visible_direction_ids()'));
+
+          // R5 Blocker: When a table has partial paired/authz policies (e.g.,
+          // `axg_scope_select` missing on a table without direction/sensitivity
+          // columns), PostgreSQL denies reads by default; compose MUST fail
+          // closed instead of creating `axg_scope_select USING (TRUE)`.
+          final hiddenEntityId = h.id(68).toString();
+          await PgTransactionPrologue.runTx(
+            runtime,
+            PgTransactionContext(
+              tenantId: org1,
+              orgId: org1,
+              actorId: actor1,
+              activePersona: 'chief_role',
+              isWrite: true,
+            ),
+            (tx) => tx.execute(
+              'INSERT INTO public.cst_entity_defs '
+              '(id, org_id, entity_key, title, schema_json, version, '
+              'is_active, created_at, updated_at) VALUES '
+              "('$hiddenEntityId', '$org1', 'hidden_entity', 'Hidden', '{}', "
+              '1, TRUE, 100, 100)',
+            ),
+          );
+          await admin.execute(
+            'DROP POLICY axg_scope_select ON public.cst_entity_defs',
+          );
+          try {
+            await expectLater(
+              AxiomaDatabase.compose(
+                connection: conn,
+                modules: composedModules,
+              ),
+              throwsStateError,
+            );
+            final recreated = await admin.execute(
+              'SELECT polname FROM pg_policy '
+              "WHERE polrelid = 'public.cst_entity_defs'::regclass "
+              "AND polname = 'axg_scope_select'",
+            );
+            expect(
+              recreated,
+              isEmpty,
+              reason:
+                  'Fail-closed compose must NOT synthesize axg_scope_select',
+            );
+            await PgTransactionPrologue.runTx(
+              runtime,
+              PgTransactionContext(
+                tenantId: org1,
+                orgId: org1,
+                actorId: actor1,
+                activePersona: 'chief_role',
+              ),
+              (tx) async {
+                final leaked = await tx.execute(
+                  'SELECT id FROM public.cst_entity_defs '
+                  "WHERE id = '$hiddenEntityId'",
+                );
+                expect(leaked, isEmpty);
+              },
+            );
+          } finally {
+            await admin.execute(
+              'CREATE POLICY axg_scope_select ON public.cst_entity_defs '
+              'AS PERMISSIVE FOR SELECT TO "axioma_app" USING (TRUE)',
+            );
+          }
+
+          // Also verify dropping any other `axg_scope_*` policy fails closed.
+          await admin.execute(
+            'DROP POLICY axg_scope_insert ON public.cst_entity_defs',
+          );
+          try {
+            await expectLater(
+              AxiomaDatabase.compose(
+                connection: conn,
+                modules: composedModules,
+              ),
+              throwsStateError,
+            );
+          } finally {
+            await admin.execute(
+              'CREATE POLICY axg_scope_insert ON public.cst_entity_defs '
+              'AS PERMISSIVE FOR INSERT TO "axioma_app" '
+              'WITH CHECK (NOT (SELECT axioma.is_sandbox()))',
+            );
+          }
 
           // R4 Blocker 2: Extra/unknown PERMISSIVE policies (both with `axg_`
           // prefix and without) MUST cause compose to fail closed and be

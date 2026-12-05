@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:collection';
+
 import 'package:axioma_data/src/schema/schema_module.dart';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
@@ -343,6 +346,46 @@ final class StudioIndexSpec {
   final bool unique;
 }
 
+final class _InProcessIndexLock {
+  bool _locked = false;
+  final Queue<Completer<void>> _waiters = Queue<Completer<void>>();
+
+  bool get isIdle => !_locked && _waiters.isEmpty;
+
+  Future<void> acquire(Duration timeout, String indexName) async {
+    if (!_locked) {
+      _locked = true;
+      return;
+    }
+    final waiter = Completer<void>();
+    _waiters.addLast(waiter);
+    try {
+      await waiter.future.timeout(timeout);
+    } on TimeoutException {
+      if (!_waiters.remove(waiter)) {
+        // Ownership was transferred right as the timeout fired; hand it off
+        // cleanly before failing so queued waiters are never stranded.
+        release();
+      }
+      throw StateError(
+        'Studio index "$indexName" build is already in progress '
+        '(in-process lock timeout after ${timeout.inMilliseconds}ms)',
+      );
+    }
+  }
+
+  void release() {
+    while (_waiters.isNotEmpty) {
+      final next = _waiters.removeFirst();
+      if (!next.isCompleted) {
+        next.complete();
+        return;
+      }
+    }
+    _locked = false;
+  }
+}
+
 /// Safe planner and executor for partial JSON expression indexes on
 /// `cst_records` across PostgreSQL 19 (`CREATE INDEX CONCURRENTLY` with
 /// `SET lock_timeout = '2s'`) and SQLite (`json_extract`).
@@ -464,10 +507,41 @@ final class StudioIndexManager {
       "hashtextextended('studio_index:' || "
       "COALESCE(current_schema(), 'public') || '.' || @name, 0)";
 
+  static final Map<String, _InProcessIndexLock> _inProcessLocks = {};
+
+  Future<T> _withInProcessIndexLock<T>(
+    String indexName,
+    Future<T> Function() action,
+  ) async {
+    final lock = _inProcessLocks.putIfAbsent(
+      indexName,
+      _InProcessIndexLock.new,
+    );
+    try {
+      await lock.acquire(lockTimeout, indexName);
+    } on Object {
+      if (lock.isIdle && identical(_inProcessLocks[indexName], lock)) {
+        _inProcessLocks.remove(indexName);
+      }
+      rethrow;
+    }
+    try {
+      return await action();
+    } finally {
+      lock.release();
+      if (lock.isIdle && identical(_inProcessLocks[indexName], lock)) {
+        _inProcessLocks.remove(indexName);
+      }
+    }
+  }
+
   /// Executes `SET lock_timeout` and `CREATE INDEX CONCURRENTLY` on a direct
-  /// (non-transactional) PostgreSQL session, serialized per index name via a
-  /// session-level PostgreSQL advisory lock so concurrent Studio callers never
-  /// mistake an in-flight build (`indisvalid = false`) for an abandoned index.
+  /// (non-transactional) PostgreSQL session, serialized per index name via both
+  /// an in-process FIFO lock (covering concurrent calls sharing one
+  /// [pg.Connection], where PostgreSQL advisory locks are re-entrant) and a
+  /// session-level PostgreSQL advisory lock (covering separate sessions and
+  /// processes) so concurrent Studio callers never race or mistake an in-flight
+  /// build (`indisvalid = false`) for an abandoned index.
   /// Fails closed with [StateError] when an index named
   /// [StudioIndexSpec.indexName] already exists for a different entity, field
   /// path, type, or uniqueness specification.
@@ -481,12 +555,14 @@ final class StudioIndexManager {
         'PostgreSQL session',
       );
     }
-    if (directSession is pg.Pool) {
-      return directSession.withConnection(
-        (conn) => _executeOnDirectSession(conn, spec),
-      );
-    }
-    return _executeOnDirectSession(directSession, spec);
+    return _withInProcessIndexLock(spec.indexName, () {
+      if (directSession is pg.Pool) {
+        return directSession.withConnection(
+          (conn) => _executeOnDirectSession(conn, spec),
+        );
+      }
+      return _executeOnDirectSession(directSession, spec);
+    });
   }
 
   Future<void> _executeOnDirectSession(
