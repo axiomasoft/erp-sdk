@@ -44,6 +44,43 @@ final class IdempotencyMiddleware extends CommandMiddleware {
 
   final IdempotencyStore _store;
 
+  /// Computes the canonical SHA-256 fingerprint for [spec] and [envelope].
+  static String fingerprintFor(
+    CommandSpec<Object?, Object?> spec,
+    CommandEnvelope<Object?> envelope,
+  ) => fingerprintFromParts(
+    receiptVersion: spec.receiptVersion,
+    completionName: spec.completion.name,
+    commandKey: spec.key,
+    envelope: envelope,
+    canonicalPayload: spec.payloadJson(envelope.payload),
+  );
+
+  /// Computes the canonical SHA-256 fingerprint from explicit command metadata.
+  static String fingerprintFromParts({
+    required int receiptVersion,
+    required String completionName,
+    required String commandKey,
+    required CommandEnvelope<Object?> envelope,
+    required Object? canonicalPayload,
+  }) => sha256Hex(
+    Uint8List.fromList(
+      utf8.encode(
+        CanonicalJson.canonicalize({
+          'fingerprint_version': 1,
+          'receipt_version': receiptVersion,
+          'completion': completionName,
+          'command': commandKey,
+          'org': envelope.orgId.value.toString(),
+          'actor_kind': envelope.initiator.actorKind.name,
+          'user': envelope.initiator.userId?.toString(),
+          'plugin': envelope.initiator.pluginKey,
+          'payload': canonicalPayload,
+        }),
+      ),
+    ),
+  );
+
   @override
   Future<Result<R>> invoke<R>(
     CommandContext context,
@@ -69,23 +106,7 @@ final class IdempotencyMiddleware extends CommandMiddleware {
     }
     final String fingerprint;
     try {
-      fingerprint = sha256Hex(
-        Uint8List.fromList(
-          utf8.encode(
-            CanonicalJson.canonicalize({
-              'fingerprint_version': 1,
-              'receipt_version': context.spec.receiptVersion,
-              'completion': context.spec.completion.name,
-              'command': context.spec.key,
-              'org': envelope.orgId.value.toString(),
-              'actor_kind': envelope.initiator.actorKind.name,
-              'user': envelope.initiator.userId?.toString(),
-              'plugin': envelope.initiator.pluginKey,
-              'payload': context.spec.payloadJson(envelope.payload),
-            }),
-          ),
-        ),
-      );
+      fingerprint = fingerprintFor(context.spec, envelope);
     } on Object {
       return Result.failure(
         ValidationFailure(

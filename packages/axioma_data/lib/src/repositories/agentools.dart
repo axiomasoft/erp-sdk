@@ -623,11 +623,37 @@ final class AgentoolsSqlSession {
     return parts;
   }
 
+  static const Set<String> _forbiddenSubqueryKeywords = {
+    'SELECT',
+    'FROM',
+    'JOIN',
+    'WITH',
+    'PRAGMA',
+    'ATTACH',
+    'DETACH',
+  };
+
+  static bool _hasForbiddenDmlKeywords(
+    List<({String text, int start, int end, bool isKeyword, bool isParam})>
+    tokens, {
+    int skip = 0,
+  }) => tokens
+      .skip(skip)
+      .any(
+        (t) =>
+            t.isKeyword &&
+            _forbiddenSubqueryKeywords.contains(t.text.toUpperCase()),
+      );
+
   ({String sql, List<Object?> params}) _scopeSqliteInsert(
     String sql,
     List<Object?> params,
   ) {
     _verifyInsertOrgId(sql, params);
+    final tokens = _tokenizeOutsideQuotes(sql);
+    if (_hasForbiddenDmlKeywords(tokens)) {
+      throw StateError('Subqueries not allowed in AgentoolsSqlSession INSERT');
+    }
     final match = RegExp(
       r'^INSERT(?:\s+OR\s+IGNORE)?\s+INTO\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)',
       caseSensitive: false,
@@ -636,7 +662,6 @@ final class AgentoolsSqlSession {
     if (!_isTenantTable(tableName)) {
       return (sql: sql, params: params);
     }
-    final tokens = _tokenizeOutsideQuotes(sql);
     final doIdx = tokens.indexWhere(
       (t) => t.isKeyword && t.text.toUpperCase() == 'DO',
     );
@@ -661,17 +686,6 @@ final class AgentoolsSqlSession {
           : returningIdx >= 0
           ? tokens[returningIdx].start
           : sql.length;
-      if (tokens.skip(doIdx).any(
-            (t) =>
-                t.isKeyword &&
-                (t.text.toUpperCase() == 'SELECT' ||
-                    t.text.toUpperCase() == 'FROM' ||
-                    t.text.toUpperCase() == 'JOIN'),
-          )) {
-        throw StateError(
-          'Subqueries not allowed in ON CONFLICT DO UPDATE',
-        );
-      }
       if (setIdx >= 0 &&
           RegExp(r'\borg_id\s*=', caseSensitive: false).hasMatch(
             sql.substring(tokens[setIdx].end, setEnd),
@@ -715,6 +729,9 @@ final class AgentoolsSqlSession {
     if (tokens.length < 3) {
       throw StateError('Malformed UPDATE in AgentoolsSqlSession');
     }
+    if (_hasForbiddenDmlKeywords(tokens)) {
+      throw StateError('Subqueries not allowed in AgentoolsSqlSession UPDATE');
+    }
     final tableName = _unquoteIdent(tokens[1].text);
     if (!_isTenantTable(tableName)) {
       return (sql: sql, params: params);
@@ -746,15 +763,6 @@ final class AgentoolsSqlSession {
       sql.substring(tokens[setTokIdx].end, setEnd),
     )) {
       throw StateError('Cannot mutate org_id in AgentoolsSqlSession UPDATE');
-    }
-    if (tokens.any(
-      (t) =>
-          t.isKeyword &&
-          (t.text.toUpperCase() == 'SELECT' ||
-              t.text.toUpperCase() == 'FROM' ||
-              t.text.toUpperCase() == 'JOIN'),
-    )) {
-      throw StateError('Subqueries not allowed in AgentoolsSqlSession UPDATE');
     }
     final insertPos = whereTokIdx >= 0
         ? tokens[whereTokIdx].end
@@ -791,18 +799,12 @@ final class AgentoolsSqlSession {
         tokens[1].text.toUpperCase() != 'FROM') {
       throw StateError('Malformed DELETE in AgentoolsSqlSession');
     }
+    if (_hasForbiddenDmlKeywords(tokens, skip: 3)) {
+      throw StateError('Subqueries not allowed in AgentoolsSqlSession DELETE');
+    }
     final tableName = _unquoteIdent(tokens[2].text);
     if (!_isTenantTable(tableName)) {
       return (sql: sql, params: params);
-    }
-    if (tokens.skip(3).any(
-          (t) =>
-              t.isKeyword &&
-              (t.text.toUpperCase() == 'SELECT' ||
-                  t.text.toUpperCase() == 'FROM' ||
-                  t.text.toUpperCase() == 'JOIN'),
-        )) {
-      throw StateError('Subqueries not allowed in AgentoolsSqlSession DELETE');
     }
     var depth = 0;
     var whereTokIdx = -1;

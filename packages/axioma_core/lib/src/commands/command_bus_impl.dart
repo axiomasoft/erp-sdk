@@ -19,6 +19,10 @@ final class CommandBusImpl extends CommandBus {
   final AxiomaContext Function() _context;
   final KernelReadiness _readiness;
 
+  /// Looks up the registered [CommandSpec] for [commandKey], if any.
+  CommandSpec<Object?, Object?>? specFor(String commandKey) =>
+      _registry.spec(commandKey);
+
   @override
   Future<Result<R>> dispatch<P, R>(CommandEnvelope<P> envelope) {
     if (!_readiness.isReady) throw StateError('kernel not ready');

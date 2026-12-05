@@ -5,6 +5,7 @@ import 'package:agentools/agentools.dart' as agt;
 import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart';
 import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart';
 import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_core/axioma_core.dart';
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:meta/meta.dart';
@@ -21,7 +22,7 @@ final class BoundConfirmationToken {
     required this.moduleId,
     required this.periodScopeKey,
     required Map<String, Object?> arguments,
-    this.sessionId,
+    required this.sessionId,
     this.expectedVersion = 1,
     this.expectedModuleEpoch = 0,
     this.expectedPolicyEpoch = 0,
@@ -55,7 +56,7 @@ final class BoundConfirmationToken {
   final Map<String, Object?> arguments;
 
   /// Session identifier associated with the proposal.
-  final String? sessionId;
+  final String sessionId;
 
   /// Expected optimistic version of target domain aggregate.
   final int expectedVersion;
@@ -202,12 +203,14 @@ final class AxiomaToolCoordinator {
     required this._authorizer,
     required this._tokenKeys,
     this._commandBus,
+    CommandRegistry? commandRegistry,
     UlidGenerator? ids,
     agt.Canonicalizer? canonicalizer,
     DateTime Function()? clock,
     this.issuer = 'axioma.host',
     this.audience = 'axioma.tools',
-  }) : _ids = ids ?? UuidV7UlidGenerator(const SystemClock()),
+  }) : _commandRegistry = commandRegistry,
+       _ids = ids ?? UuidV7UlidGenerator(const SystemClock()),
        _canonicalizer = canonicalizer ?? agt.Canonicalizer(),
        _clock = clock ?? (() => DateTime.now().toUtc());
 
@@ -216,6 +219,7 @@ final class AxiomaToolCoordinator {
   final AxiomaPdpCommitAuthorizer _authorizer;
   final agt.TokenKeyProvider _tokenKeys;
   final CommandBus? _commandBus;
+  final CommandRegistry? _commandRegistry;
   final UlidGenerator _ids;
   final agt.Canonicalizer _canonicalizer;
   final DateTime Function() _clock;
@@ -254,6 +258,9 @@ final class AxiomaToolCoordinator {
     Duration ttl = const Duration(minutes: 15),
     ResourceRef? targetResource,
   }) async {
+    if (sessionId.trim().isEmpty) {
+      throw ArgumentError.value(sessionId, 'sessionId', 'Must not be empty');
+    }
     if (principalId != _authorizer.subject.id) {
       // Host contract throws PermissionFailure on principal mismatch.
       // ignore: only_throw_errors
@@ -523,6 +530,9 @@ final class AxiomaToolCoordinator {
       expectedIss: issuer,
       expectedAud: audience,
     );
+    if (bound.sessionId.trim().isEmpty) {
+      throw agt.ConfirmationFailure.tokenInvalid();
+    }
     if (envelope.jti != token.jti ||
         envelope.tenantId != orgStr ||
         envelope.claims['purpose'] != agt.TokenPurpose.confirmation.wire ||
@@ -750,9 +760,39 @@ final class AxiomaToolCoordinator {
         }
       }
 
-      // Verify frozen plan party / write tool bounds when constrained.
+      // Lock & verify agt_run lineage and recover durable session_id BEFORE
+      // checking frozen session bounds (M5) and capturing post-lock clock (B3).
+      final String verifiedSessionId;
+      if (supersedes != null) {
+        if (proposal.actionId != supersedes.proposal.actionId ||
+            proposal.toolName != supersedes.proposal.toolName ||
+            proposal.proposalVersion !=
+                supersedes.proposal.proposalVersion + 1 ||
+            boundToken.sessionId != supersedes.sessionId) {
+          throw agt.ConfirmationFailure.tokenInvalid();
+        }
+        verifiedSessionId = await _loadAndVerifyPendingRun(
+          tx,
+          orgStr: orgStr,
+          token: supersedes,
+          expectedArgsFingerprint: supersedes.proposal.argsFingerprint.value,
+          throwSpentOnMissing: true,
+        );
+      } else {
+        verifiedSessionId = await _loadAndVerifyPendingRun(
+          tx,
+          orgStr: orgStr,
+          token: boundToken,
+          expectedArgsFingerprint: fingerprint.value,
+          throwSpentOnMissing: false,
+        );
+      }
+
+      // Verify frozen plan party / write tool bounds against verified session.
       await _verifyFrozenBounds(
         tx,
+        orgStr: orgStr,
+        sessionId: verifiedSessionId,
         boundToken: boundToken,
         toolName: proposal.toolName,
       );
@@ -768,8 +808,9 @@ final class AxiomaToolCoordinator {
         );
       }
 
-      // Capture redemption timestamp AFTER waiting for TX2 period/epoch/limit
-      // locks so expiry and `presented_at` reflect post-lock reality.
+      // Capture redemption timestamp AFTER waiting for TX2 period/epoch/
+      // agt_run FOR UPDATE/limit locks so supersede & consume reflect
+      // post-lock reality.
       final consumeNow = _clock();
       final consumeNowMs = consumeNow.millisecondsSinceEpoch;
       if (token.expiresAt.isBefore(consumeNow) ||
@@ -780,10 +821,11 @@ final class AxiomaToolCoordinator {
 
       var expectedPrevSeq = 0;
       if (supersedes != null) {
-        expectedPrevSeq = await _supersedeInsideTx(
+        expectedPrevSeq = await _applySupersedeWritesInsideTx(
           tx,
           ambientTx: ambientTx,
           orgStr: orgStr,
+          sessionId: verifiedSessionId,
           originalToken: supersedes,
           newToken: token,
           newProposal: proposal,
@@ -824,15 +866,20 @@ final class AxiomaToolCoordinator {
 
       // Lookup existing cmd_receipt first before dispatch/insert.
       final effectiveCmdKey = commandEnvelope?.commandKey ?? commandKey;
+      final receiptFingerprint = _computeReceiptFingerprint(
+        effectiveCmdKey: effectiveCmdKey,
+        commandEnvelope: commandEnvelope,
+        argsFingerprint: fingerprint,
+      );
       final existingReceipt = await tx.findCommandReceipt(
         commandKey: effectiveCmdKey,
         idempotencyKey: idempotencyKey,
       );
       if (existingReceipt != null &&
-          existingReceipt['fingerprint'] != fingerprint.value) {
+          existingReceipt['fingerprint'] != receiptFingerprint) {
         throw const CoCommitPreconditionException(
           'RECEIPT_FINGERPRINT_CONFLICT',
-          'Existing cmd_receipt has conflicting arguments fingerprint',
+          'Existing cmd_receipt has conflicting command fingerprint',
         );
       }
       commandId =
@@ -865,10 +912,10 @@ final class AxiomaToolCoordinator {
             idempotencyKey: idempotencyKey,
           );
       if (postReceipt != null &&
-          postReceipt['fingerprint'] != fingerprint.value) {
+          postReceipt['fingerprint'] != receiptFingerprint) {
         throw const CoCommitPreconditionException(
           'RECEIPT_FINGERPRINT_CONFLICT',
-          'Existing cmd_receipt has conflicting arguments fingerprint',
+          'Existing cmd_receipt has conflicting command fingerprint',
         );
       }
       if (postReceipt != null && postReceipt['id'] is String) {
@@ -893,7 +940,7 @@ final class AxiomaToolCoordinator {
           commandId: commandId,
           commandKey: effectiveCmdKey,
           idempotencyKey: idempotencyKey,
-          fingerprint: fingerprint.value,
+          fingerprint: receiptFingerprint,
           resultJson: resultJson,
           createdAt: consumeNowMs,
         );
@@ -965,18 +1012,39 @@ final class AxiomaToolCoordinator {
     );
   }
 
-  Future<int> _supersedeInsideTx(
+  String _computeReceiptFingerprint({
+    required String effectiveCmdKey,
+    required CommandEnvelope<Map<String, Object?>>? commandEnvelope,
+    required agt.ArgumentsFingerprint argsFingerprint,
+  }) {
+    if (commandEnvelope == null) {
+      return argsFingerprint.value;
+    }
+    final spec =
+        _commandRegistry?.spec(effectiveCmdKey) ??
+        (_commandBus is CommandBusImpl
+            ? _commandBus.specFor(effectiveCmdKey)
+            : null);
+    if (spec != null) {
+      return IdempotencyMiddleware.fingerprintFor(spec, commandEnvelope);
+    }
+    return IdempotencyMiddleware.fingerprintFromParts(
+      receiptVersion: 1,
+      completionName: CommandCompletion.atomic.name,
+      commandKey: effectiveCmdKey,
+      envelope: commandEnvelope,
+      canonicalPayload: commandEnvelope.payload,
+    );
+  }
+
+  Future<String> _loadAndVerifyPendingRun(
     AgentoolsSqlSession tx, {
-    required agt.SqlExecutor ambientTx,
     required String orgStr,
-    required BoundConfirmationToken originalToken,
-    required agt.ConfirmationToken newToken,
-    required agt.Proposal newProposal,
-    required DateTime txNow,
-    required int txNowMs,
+    required BoundConfirmationToken token,
+    required String expectedArgsFingerprint,
+    required bool throwSpentOnMissing,
   }) async {
-    final origJti = originalToken.confirmationToken.jti;
-    final origRuns = await tx.query(
+    final runs = await tx.query(
       tx.isPostgres
           ? 'SELECT session_id, action_id, proposal_id, tool_name, status, '
                 'payload_json FROM agt_run '
@@ -984,41 +1052,55 @@ final class AxiomaToolCoordinator {
           : 'SELECT session_id, action_id, proposal_id, tool_name, status, '
                 'payload_json FROM agt_run '
                 'WHERE org_id = ? AND token_id = ?',
-      [orgStr, origJti],
+      [orgStr, token.confirmationToken.jti],
     );
-    if (origRuns.isEmpty || origRuns.single['status'] != 'pending') {
+    if (runs.isEmpty) {
+      throw throwSpentOnMissing
+          ? agt.ConfirmationFailure.spent()
+          : agt.ConfirmationFailure.tokenInvalid();
+    }
+    final row = runs.single;
+    if (row['status'] != 'pending') {
       throw agt.ConfirmationFailure.spent();
     }
-    final origRow = origRuns.single;
-    if (origRow['action_id'] != originalToken.proposal.actionId ||
-        origRow['proposal_id'] != originalToken.proposal.proposalId ||
-        origRow['tool_name'] != originalToken.proposal.toolName ||
-        (originalToken.sessionId != null &&
-            origRow['session_id'] != originalToken.sessionId) ||
-        newProposal.actionId != originalToken.proposal.actionId ||
-        newProposal.toolName != originalToken.proposal.toolName ||
-        newProposal.proposalVersion !=
-            originalToken.proposal.proposalVersion + 1) {
+    final sessionId = row['session_id'];
+    if (sessionId is! String ||
+        sessionId.isEmpty ||
+        row['action_id'] != token.proposal.actionId ||
+        row['proposal_id'] != token.proposal.proposalId ||
+        row['tool_name'] != token.proposal.toolName ||
+        sessionId != token.sessionId) {
       throw agt.ConfirmationFailure.tokenInvalid();
     }
-    final rawPayload = origRow['payload_json'] as String?;
+    final rawPayload = row['payload_json'] as String?;
     if (rawPayload != null && rawPayload.isNotEmpty) {
       final decoded = jsonDecode(rawPayload);
       if (decoded is! Map<String, Object?> ||
-          decoded['proposalId'] != originalToken.proposal.proposalId ||
-          decoded['toolName'] != originalToken.proposal.toolName ||
-          decoded['argsFingerprint'] !=
-              originalToken.proposal.argsFingerprint.value ||
+          decoded['proposalId'] != token.proposal.proposalId ||
+          decoded['toolName'] != token.proposal.toolName ||
+          decoded['argsFingerprint'] != expectedArgsFingerprint ||
           (decoded.containsKey('expectedVersion') &&
-              decoded['expectedVersion'] != originalToken.expectedVersion) ||
+              decoded['expectedVersion'] != token.expectedVersion) ||
           (decoded.containsKey('expectedModuleEpoch') &&
-              decoded['expectedModuleEpoch'] !=
-                  originalToken.expectedModuleEpoch)) {
+              decoded['expectedModuleEpoch'] != token.expectedModuleEpoch)) {
         throw agt.ConfirmationFailure.tokenInvalid();
       }
     }
-    final sessionId =
-        originalToken.sessionId ?? (origRow['session_id']! as String);
+    return sessionId;
+  }
+
+  Future<int> _applySupersedeWritesInsideTx(
+    AgentoolsSqlSession tx, {
+    required agt.SqlExecutor ambientTx,
+    required String orgStr,
+    required String sessionId,
+    required BoundConfirmationToken originalToken,
+    required agt.ConfirmationToken newToken,
+    required agt.Proposal newProposal,
+    required DateTime txNow,
+    required int txNowMs,
+  }) async {
+    final origJti = originalToken.confirmationToken.jti;
 
     await _stores.confirmationTokenStore.supersede(
       tenantId: orgStr,
@@ -1111,39 +1193,39 @@ final class AxiomaToolCoordinator {
 
   Future<void> _verifyFrozenBounds(
     AgentoolsSqlSession tx, {
+    required String orgStr,
+    required String sessionId,
     required BoundConfirmationToken boundToken,
     required String toolName,
   }) async {
     Set<String>? sessionTools;
     Set<String>? sessionParties;
-    if (boundToken.sessionId != null) {
-      final rows = await tx.query(
-        tx.isPostgres
-            ? 'SELECT frozen_write_tools_jcs, allowed_party_ids_jcs '
-                  r'FROM agt_session WHERE id = $1'
-            : 'SELECT frozen_write_tools_jcs, allowed_party_ids_jcs '
-                  'FROM agt_session WHERE id = ?',
-        [boundToken.sessionId],
+    final rows = await tx.query(
+      tx.isPostgres
+          ? 'SELECT frozen_write_tools_jcs, allowed_party_ids_jcs '
+                r'FROM agt_session WHERE org_id = $1 AND id = $2'
+          : 'SELECT frozen_write_tools_jcs, allowed_party_ids_jcs '
+                'FROM agt_session WHERE org_id = ? AND id = ?',
+      [orgStr, sessionId],
+    );
+    if (rows.isEmpty) {
+      throw CoCommitPreconditionException(
+        'SESSION_NOT_FOUND',
+        'Session "$sessionId" not found for frozen bounds',
       );
-      if (rows.isEmpty) {
-        throw CoCommitPreconditionException(
-          'SESSION_NOT_FOUND',
-          'Session "${boundToken.sessionId}" not found for frozen bounds',
-        );
+    }
+    final rawTools = rows.single['frozen_write_tools_jcs'] as String?;
+    if (rawTools != null && rawTools.isNotEmpty) {
+      final decoded = jsonDecode(rawTools);
+      if (decoded is List<Object?>) {
+        sessionTools = {for (final e in decoded) e.toString()};
       }
-      final rawTools = rows.single['frozen_write_tools_jcs'] as String?;
-      if (rawTools != null && rawTools.isNotEmpty) {
-        final decoded = jsonDecode(rawTools);
-        if (decoded is List<Object?>) {
-          sessionTools = {for (final e in decoded) e.toString()};
-        }
-      }
-      final rawParties = rows.single['allowed_party_ids_jcs'] as String?;
-      if (rawParties != null && rawParties.isNotEmpty) {
-        final decoded = jsonDecode(rawParties);
-        if (decoded is List<Object?>) {
-          sessionParties = {for (final e in decoded) e.toString()};
-        }
+    }
+    final rawParties = rows.single['allowed_party_ids_jcs'] as String?;
+    if (rawParties != null && rawParties.isNotEmpty) {
+      final decoded = jsonDecode(rawParties);
+      if (decoded is List<Object?>) {
+        sessionParties = {for (final e in decoded) e.toString()};
       }
     }
     if (sessionTools != null && !sessionTools.contains(toolName)) {
