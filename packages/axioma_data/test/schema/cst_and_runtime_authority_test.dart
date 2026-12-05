@@ -469,6 +469,105 @@ void main() {
               isA<pg.ServerException>().having((e) => e.code, 'code', '23505'),
             ),
           );
+
+          // R4 Major: Parallel Studio callers MUST be serialized per index name
+          // so a second caller never drops an in-flight build whose catalog row
+          // temporarily shows `indisvalid = false`.
+          final direct2 = await pg.Connection.open(
+            pg.Endpoint(
+              host: conn.host,
+              port: conn.port,
+              database: conn.database,
+              username: conn.username,
+              password: conn.password,
+            ),
+            settings: const pg.ConnectionSettings(sslMode: pg.SslMode.disable),
+          );
+          try {
+            // Hold the per-index advisory lock on direct2 (simulating an
+            // active in-flight build) while `cst_idx_unique_code` has
+            // `indisvalid = false`. A concurrent caller on `direct` MUST block
+            // and hit lock_timeout (55P03) WITHOUT dropping the index.
+            await direct2.execute(
+              pg.Sql.named(
+                'SELECT pg_advisory_lock(hashtextextended('
+                " 'studio_index:' || COALESCE(current_schema(), 'public') || "
+                "'.' || @name, 0))",
+              ),
+              parameters: {'name': uniqueCodeSpec.indexName},
+            );
+            try {
+              const shortManager = StudioIndexManager(
+                lockTimeout: Duration(milliseconds: 200),
+              );
+              await expectLater(
+                shortManager.executeOnPostgres(direct, uniqueCodeSpec),
+                throwsStateError,
+              );
+              final stillPresent = await direct2.execute(
+                'SELECT i.indisvalid FROM pg_class c '
+                'JOIN pg_namespace n ON n.oid = c.relnamespace '
+                'JOIN pg_index i ON i.indexrelid = c.oid '
+                'WHERE n.nspname = current_schema() '
+                "AND c.relname = 'cst_idx_unique_code'",
+              );
+              expect(
+                stillPresent,
+                hasLength(1),
+                reason:
+                    'Blocked concurrent caller must NOT drop in-flight index',
+              );
+            } finally {
+              await direct2.execute(
+                pg.Sql.named(
+                  'SELECT pg_advisory_unlock(hashtextextended('
+                  " 'studio_index:' || COALESCE(current_schema(), 'public') || "
+                  "'.' || @name, 0))",
+                ),
+                parameters: {'name': uniqueCodeSpec.indexName},
+              );
+            }
+
+            // Concurrent creation of the same valid index across two sessions
+            // serializes cleanly and leaves a valid index with lock released.
+            final concurrentSpec = StudioIndexSpec(
+              indexName: 'cst_idx_concurrent_status',
+              entityDefId: dupEntityId,
+              fieldPath: 'status_code',
+            );
+            await Future.wait([
+              manager.executeOnPostgres(direct, concurrentSpec),
+              manager.executeOnPostgres(direct2, concurrentSpec),
+            ]);
+            final concurrentCheck = await direct.execute(
+              'SELECT i.indisvalid FROM pg_class c '
+              'JOIN pg_namespace n ON n.oid = c.relnamespace '
+              'JOIN pg_index i ON i.indexrelid = c.oid '
+              'WHERE n.nspname = current_schema() '
+              "AND c.relname = 'cst_idx_concurrent_status'",
+            );
+            expect(concurrentCheck.single.first, isTrue);
+            final unlockedCheck = await direct2.execute(
+              pg.Sql.named(
+                'SELECT pg_try_advisory_lock(hashtextextended('
+                " 'studio_index:' || COALESCE(current_schema(), 'public') || "
+                "'.' || @name, 0))",
+              ),
+              parameters: {'name': concurrentSpec.indexName},
+            );
+            expect(unlockedCheck.single.first, isTrue);
+            await direct2.execute(
+              pg.Sql.named(
+                'SELECT pg_advisory_unlock(hashtextextended('
+                " 'studio_index:' || COALESCE(current_schema(), 'public') || "
+                "'.' || @name, 0))",
+              ),
+              parameters: {'name': concurrentSpec.indexName},
+            );
+          } finally {
+            await direct2.close();
+          }
+
           // Remove duplicate row, retry -> drops invalid index & builds valid.
           await PgTransactionPrologue.runTx(
             direct,

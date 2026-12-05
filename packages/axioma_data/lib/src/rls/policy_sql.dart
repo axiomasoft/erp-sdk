@@ -4,6 +4,17 @@ const String defaultAppRole = 'axioma_app';
 /// Default invariant-guard database role (`NOLOGIN NOSUPERUSER NOBYPASSRLS`).
 const String defaultGuardRole = 'axioma_ledger_guard';
 
+/// Exact set of managed paired `FORCE RLS` policy names on a tenant table.
+const Set<String> knownPairedRlsPolicies = {
+  'axg_tenant',
+  'axg_scope_select',
+  'axg_scope_insert',
+  'axg_scope_update',
+  'axg_scope_delete',
+  'axg_guard_tenant',
+  'axg_guard_scope',
+};
+
 /// Quotes a validated database identifier used by generated RLS.
 String rlsIdentifier(String value) {
   if (!RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(value)) {
@@ -55,6 +66,9 @@ List<String> renderRls({
   String? directionColumn,
   String? sensitiveColumn,
   bool allowDelete = true,
+  Set<String>? preservePolicies,
+  Map<String, String>? customScopeUsing,
+  Map<String, String>? customScopeChecks,
 }) {
   final target =
       '${schema == null ? '' : '${rlsIdentifier(schema)}.'}'
@@ -74,7 +88,8 @@ List<String> renderRls({
       tenantName == 'tenant_scope' &&
       tenantCheck == null;
   if (isPureBootstrapTenant) {
-    if (scopes.isEmpty) {
+    final preserved = preservePolicies ?? const <String>{};
+    if (scopes.isEmpty || knownPairedRlsPolicies.every(preserved.contains)) {
       return [
         'ALTER TABLE $target ENABLE ROW LEVEL SECURITY',
         'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
@@ -94,12 +109,20 @@ List<String> renderRls({
         ? null
         : sensitiveScopePredicate(sensitiveColumn);
     final selectParts = <String>[?dirPred, ?sensPred];
-    final selectUsing = selectParts.isEmpty
+    final defaultSelectUsing = selectParts.isEmpty
         ? 'TRUE'
         : selectParts.join(' AND ');
     final writeParts = <String>[sandboxOk, ?dirPred, ?sensPred];
     final writePred = writeParts.join(' AND ');
     final guardOrgExpr = '$orgCol = (SELECT axioma.current_org_id())';
+    final selectUsing = customScopeUsing?['SELECT'] ?? defaultSelectUsing;
+    final insertCheck = customScopeChecks?['INSERT'] ?? writePred;
+    final updateUsing = customScopeUsing?['UPDATE'] ?? writePred;
+    final updateCheck =
+        customScopeChecks?['UPDATE'] ?? '$guardOrgExpr AND $writePred';
+    final deleteUsing = allowDelete
+        ? (customScopeUsing?['DELETE'] ?? writePred)
+        : 'FALSE';
     final appTenantSql =
         'CREATE POLICY axg_tenant ON $target AS RESTRICTIVE FOR ALL TO $app '
         'USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
@@ -108,14 +131,14 @@ List<String> renderRls({
         'TO $app USING ($selectUsing)';
     final appInsertSql =
         'CREATE POLICY axg_scope_insert ON $target AS PERMISSIVE FOR INSERT '
-        'TO $app WITH CHECK ($writePred)';
+        'TO $app WITH CHECK ($insertCheck)';
     final appUpdateSql =
         'CREATE POLICY axg_scope_update ON $target AS PERMISSIVE FOR UPDATE '
-        'TO $app USING ($writePred) '
-        'WITH CHECK ($guardOrgExpr AND $writePred)';
+        'TO $app USING ($updateUsing) '
+        'WITH CHECK ($updateCheck)';
     final appDeleteSql =
         'CREATE POLICY axg_scope_delete ON $target AS PERMISSIVE FOR DELETE '
-        'TO $app USING (${allowDelete ? writePred : 'FALSE'})';
+        'TO $app USING ($deleteUsing)';
     final guardTenantSql =
         'CREATE POLICY axg_guard_tenant ON $target AS RESTRICTIVE FOR ALL '
         'TO $guard USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
@@ -135,6 +158,18 @@ List<String> renderRls({
             'GRANT SELECT, INSERT ON TABLE $target TO $app, $guard',
             grantSupersedeSql,
           ];
+    final policyDefinitions = <(String, String)>[
+      ('axg_tenant', appTenantSql),
+      ('axg_scope_select', appSelectSql),
+      ('axg_scope_insert', appInsertSql),
+      ('axg_scope_update', appUpdateSql),
+      ('axg_scope_delete', appDeleteSql),
+      ('axg_guard_tenant', guardTenantSql),
+      ('axg_guard_scope', guardScopeSql),
+    ];
+    final toReplace = policyDefinitions
+        .where((p) => !preserved.contains(p.$1))
+        .toList(growable: false);
     return [
       ...renderPairedForceRlsHelpers(
         appRole: resolvedApp,
@@ -146,20 +181,9 @@ List<String> renderRls({
       'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
       'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',
       'DROP POLICY IF EXISTS tenant_scope ON $target',
-      'DROP POLICY IF EXISTS axg_tenant ON $target',
-      'DROP POLICY IF EXISTS axg_scope_select ON $target',
-      'DROP POLICY IF EXISTS axg_scope_insert ON $target',
-      'DROP POLICY IF EXISTS axg_scope_update ON $target',
-      'DROP POLICY IF EXISTS axg_scope_delete ON $target',
-      'DROP POLICY IF EXISTS axg_guard_tenant ON $target',
-      'DROP POLICY IF EXISTS axg_guard_scope ON $target',
-      appTenantSql,
-      appSelectSql,
-      appInsertSql,
-      appUpdateSql,
-      appDeleteSql,
-      guardTenantSql,
-      guardScopeSql,
+      for (final (polName, _) in toReplace)
+        'DROP POLICY IF EXISTS $polName ON $target',
+      for (final (_, createSql) in toReplace) createSql,
     ];
   }
 

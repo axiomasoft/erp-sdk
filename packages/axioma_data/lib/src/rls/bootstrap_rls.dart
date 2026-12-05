@@ -1,5 +1,17 @@
 part of '../db/axioma_database.dart';
 
+final class _PairedRlsAudit {
+  const _PairedRlsAudit({
+    required this.preservePolicies,
+    required this.customScopeUsing,
+    required this.customScopeChecks,
+  });
+
+  final Set<String> preservePolicies;
+  final Map<String, String> customScopeUsing;
+  final Map<String, String> customScopeChecks;
+}
+
 // Bootstrap tenant isolation uses the same policy renderer as authz deployment.
 // Explicit resource scopes replace the bootstrap scope during host deployment.
 final class _BootstrapRls {
@@ -16,32 +28,54 @@ final class _BootstrapRls {
     mixed: true,
   );
 
-  Future<bool> _hasValidPairedRls(
-    String table, {
+  Future<List<QueryRow>> _loadPolicies(String table) => db
+      .customSelect(
+        'SELECT p.polname, p.polcmd::text AS polcmd, p.polpermissive, '
+        "ARRAY(SELECT CASE WHEN r = 0 THEN 'public' "
+        'ELSE pg_get_userbyid(r)::text END '
+        'FROM unnest(p.polroles) r ORDER BY 1)::text AS polroles, '
+        'pg_get_expr(p.polqual, p.polrelid) AS using_expr, '
+        'pg_get_expr(p.polwithcheck, p.polrelid) AS check_expr '
+        'FROM pg_policy p '
+        r'WHERE p.polrelid = $1::regclass',
+        variables: [Variable<String>(table)],
+      )
+      .get();
+
+  void _rejectUnknownPolicies(
+    String table,
+    List<QueryRow> rows, {
+    required String legacyTenantName,
+  }) {
+    final allowedLegacy = {legacyTenantName, 'bootstrap_scope_all'};
+    for (final row in rows) {
+      final polName = row.read<String>('polname');
+      if (!knownPairedRlsPolicies.contains(polName) &&
+          !allowedLegacy.contains(polName)) {
+        throw StateError(
+          'Refusing to open table "$table" with unknown RLS policy "$polName"',
+        );
+      }
+    }
+  }
+
+  _PairedRlsAudit _auditPairedRls(
+    String table,
+    List<QueryRow> rows, {
     required String? directionColumn,
     required String? sensitiveColumn,
     required bool isTemporal,
-  }) async {
-    final rows = await db
-        .customSelect(
-          'SELECT p.polname, p.polcmd::text AS polcmd, p.polpermissive, '
-          "ARRAY(SELECT CASE WHEN r = 0 THEN 'public' "
-          'ELSE pg_get_userbyid(r)::text END '
-          'FROM unnest(p.polroles) r ORDER BY 1)::text AS polroles, '
-          'pg_get_expr(p.polqual, p.polrelid) AS using_expr, '
-          'pg_get_expr(p.polwithcheck, p.polrelid) AS check_expr '
-          'FROM pg_policy p '
-          r'WHERE p.polrelid = $1::regclass',
-          variables: [Variable<String>(table)],
-        )
-        .get();
-    if (rows.isEmpty) return false;
-    final byName = <String, QueryRow>{};
-    for (final row in rows) {
-      final polName = row.read<String>('polname');
-      if (!polName.startsWith('axg_')) return false;
-      byName[polName] = row;
+  }) {
+    if (rows.isEmpty) {
+      return const _PairedRlsAudit(
+        preservePolicies: {},
+        customScopeUsing: {},
+        customScopeChecks: {},
+      );
     }
+    final byName = <String, QueryRow>{
+      for (final row in rows) row.read<String>('polname'): row,
+    };
 
     List<String> parseRoles(QueryRow row) {
       final raw = row.readNullable<String>('polroles');
@@ -68,123 +102,245 @@ final class _BootstrapRls {
       if (row.read<bool>('polpermissive') != permissive) return false;
       if (row.read<String>('polcmd') != cmd) return false;
       final roles = parseRoles(row);
-      return roles.contains(requiredRole) && !roles.contains('public');
-    }
-
-    if (!matchesShape(
-          'axg_tenant',
-          permissive: false,
-          cmd: '*',
-          requiredRole: defaultAppRole,
-        ) ||
-        !matchesShape(
-          'axg_scope_select',
-          permissive: true,
-          cmd: 'r',
-          requiredRole: defaultAppRole,
-        ) ||
-        !matchesShape(
-          'axg_scope_insert',
-          permissive: true,
-          cmd: 'a',
-          requiredRole: defaultAppRole,
-        ) ||
-        !matchesShape(
-          'axg_scope_update',
-          permissive: true,
-          cmd: 'w',
-          requiredRole: defaultAppRole,
-        ) ||
-        !matchesShape(
-          'axg_scope_delete',
-          permissive: true,
-          cmd: 'd',
-          requiredRole: defaultAppRole,
-        ) ||
-        !matchesShape(
-          'axg_guard_tenant',
-          permissive: false,
-          cmd: '*',
-          requiredRole: defaultGuardRole,
-        ) ||
-        !matchesShape(
-          'axg_guard_scope',
-          permissive: true,
-          cmd: '*',
-          requiredRole: defaultGuardRole,
-        )) {
-      return false;
+      return roles.length == 1 && roles.single == requiredRole;
     }
 
     bool isAlwaysFalse(String? expr) =>
         expr != null && expr.trim().toLowerCase() == 'false';
+    bool isAlwaysTrue(String? expr) =>
+        expr != null && expr.trim().toLowerCase() == 'true';
     bool hasAll(String? expr, List<String> tokens) {
       if (isAlwaysFalse(expr)) return true;
       if (expr == null) return false;
       return tokens.every(expr.contains);
     }
 
-    final tenantUsing = byName['axg_tenant']!.readNullable<String>(
-      'using_expr',
-    );
-    final tenantCheck = byName['axg_tenant']!.readNullable<String>(
-      'check_expr',
-    );
-    if (tenantUsing == null ||
-        !tenantUsing.contains('current_org_id()') ||
-        tenantCheck == null ||
-        !tenantCheck.contains('current_org_id()')) {
-      return false;
+    final sensTokens = sensitiveColumn == null
+        ? null
+        : [sensitiveColumn, 'can_read_sensitive()'];
+    final dirTokens = directionColumn == null
+        ? null
+        : [directionColumn, 'visible_direction_ids()'];
+    final requireSandbox = !isSandboxAllowedTable(table);
+    const sandboxTokens = ['is_sandbox()'];
+
+    final preserve = <String>{};
+
+    final tenantRow = byName['axg_tenant'];
+    final tenantUsing = tenantRow?.readNullable<String>('using_expr');
+    final tenantCheck = tenantRow?.readNullable<String>('check_expr');
+    if (matchesShape(
+          'axg_tenant',
+          permissive: false,
+          cmd: '*',
+          requiredRole: defaultAppRole,
+        ) &&
+        tenantUsing != null &&
+        tenantUsing.contains('current_org_id()') &&
+        tenantCheck != null &&
+        tenantCheck.contains('current_org_id()')) {
+      preserve.add('axg_tenant');
     }
 
-    final selUsing = byName['axg_scope_select']!.readNullable<String>(
-      'using_expr',
-    );
-    final insCheck = byName['axg_scope_insert']!.readNullable<String>(
-      'check_expr',
-    );
-    final updUsing = byName['axg_scope_update']!.readNullable<String>(
-      'using_expr',
-    );
-    final updCheck = byName['axg_scope_update']!.readNullable<String>(
-      'check_expr',
-    );
-    final delUsing = byName['axg_scope_delete']!.readNullable<String>(
-      'using_expr',
-    );
+    final selRow = byName['axg_scope_select'];
+    final selUsing = selRow?.readNullable<String>('using_expr');
+    if (matchesShape(
+          'axg_scope_select',
+          permissive: true,
+          cmd: 'r',
+          requiredRole: defaultAppRole,
+        ) &&
+        selUsing != null &&
+        (sensTokens == null || hasAll(selUsing, sensTokens)) &&
+        (dirTokens == null || hasAll(selUsing, dirTokens))) {
+      preserve.add('axg_scope_select');
+    }
 
-    if (sensitiveColumn != null) {
-      final tokens = [sensitiveColumn, 'can_read_sensitive()'];
-      if (!hasAll(selUsing, tokens) ||
-          !hasAll(insCheck, tokens) ||
-          !hasAll(updUsing, tokens) ||
-          !hasAll(updCheck, tokens)) {
-        return false;
-      }
+    final insRow = byName['axg_scope_insert'];
+    final insCheck = insRow?.readNullable<String>('check_expr');
+    if (matchesShape(
+          'axg_scope_insert',
+          permissive: true,
+          cmd: 'a',
+          requiredRole: defaultAppRole,
+        ) &&
+        insCheck != null &&
+        (sensTokens == null || hasAll(insCheck, sensTokens)) &&
+        (dirTokens == null || hasAll(insCheck, dirTokens)) &&
+        (!requireSandbox || hasAll(insCheck, sandboxTokens))) {
+      preserve.add('axg_scope_insert');
     }
-    if (directionColumn != null) {
-      final tokens = [directionColumn, 'visible_direction_ids()'];
-      if (!hasAll(selUsing, tokens) ||
-          !hasAll(insCheck, tokens) ||
-          !hasAll(updUsing, tokens) ||
-          !hasAll(updCheck, tokens) ||
-          !hasAll(delUsing, tokens)) {
-        return false;
-      }
+
+    final updRow = byName['axg_scope_update'];
+    final updUsing = updRow?.readNullable<String>('using_expr');
+    final updCheck = updRow?.readNullable<String>('check_expr');
+    if (matchesShape(
+          'axg_scope_update',
+          permissive: true,
+          cmd: 'w',
+          requiredRole: defaultAppRole,
+        ) &&
+        updUsing != null &&
+        updCheck != null &&
+        (sensTokens == null ||
+            (hasAll(updUsing, sensTokens) && hasAll(updCheck, sensTokens))) &&
+        (dirTokens == null ||
+            (hasAll(updUsing, dirTokens) && hasAll(updCheck, dirTokens))) &&
+        (!requireSandbox ||
+            (hasAll(updUsing, sandboxTokens) &&
+                hasAll(updCheck, sandboxTokens)))) {
+      preserve.add('axg_scope_update');
     }
-    if (!isSandboxAllowedTable(table)) {
-      const tokens = ['is_sandbox()'];
-      if (!hasAll(insCheck, tokens) ||
-          !hasAll(updUsing, tokens) ||
-          !hasAll(updCheck, tokens) ||
-          !hasAll(delUsing, tokens)) {
-        return false;
-      }
+
+    final delRow = byName['axg_scope_delete'];
+    final delUsing = delRow?.readNullable<String>('using_expr');
+    if (matchesShape(
+          'axg_scope_delete',
+          permissive: true,
+          cmd: 'd',
+          requiredRole: defaultAppRole,
+        ) &&
+        (isTemporal
+            ? isAlwaysFalse(delUsing)
+            : (delUsing != null &&
+                  (dirTokens == null || hasAll(delUsing, dirTokens)) &&
+                  (!requireSandbox || hasAll(delUsing, sandboxTokens))))) {
+      preserve.add('axg_scope_delete');
     }
-    if (isTemporal && !isAlwaysFalse(delUsing)) {
-      return false;
+
+    final guardTenantRow = byName['axg_guard_tenant'];
+    final guardTenantUsing = guardTenantRow?.readNullable<String>('using_expr');
+    final guardTenantCheck = guardTenantRow?.readNullable<String>('check_expr');
+    if (matchesShape(
+          'axg_guard_tenant',
+          permissive: false,
+          cmd: '*',
+          requiredRole: defaultGuardRole,
+        ) &&
+        guardTenantUsing != null &&
+        guardTenantUsing.contains('current_org_id()') &&
+        guardTenantCheck != null &&
+        guardTenantCheck.contains('current_org_id()')) {
+      preserve.add('axg_guard_tenant');
     }
-    return true;
+
+    final guardScopeRow = byName['axg_guard_scope'];
+    final guardScopeUsing = guardScopeRow?.readNullable<String>('using_expr');
+    final guardScopeCheck = guardScopeRow?.readNullable<String>('check_expr');
+    if (matchesShape(
+          'axg_guard_scope',
+          permissive: true,
+          cmd: '*',
+          requiredRole: defaultGuardRole,
+        ) &&
+        guardScopeUsing != null &&
+        guardScopeUsing.contains('current_org_id()') &&
+        guardScopeCheck != null &&
+        guardScopeCheck.contains('current_org_id()')) {
+      preserve.add('axg_guard_scope');
+    }
+
+    // If an existing authz scope policy needs repair (e.g. role upgrade or
+    // newly required barrier), tighten its predicate via AND instead of
+    // discarding existing ABAC restrictions.
+    final customUsing = <String, String>{};
+    final customChecks = <String, String>{};
+    final dirPred = directionColumn == null
+        ? null
+        : directionScopePredicate(directionColumn);
+    final sensPred = sensitiveColumn == null
+        ? null
+        : sensitiveScopePredicate(sensitiveColumn);
+    final sandboxPred = requireSandbox
+        ? sandboxWritePredicate(allowInSandbox: false)
+        : null;
+    const orgPred = '"org_id" = (SELECT axioma.current_org_id())';
+
+    String? tighten(
+      String? existingExpr, {
+      required bool includeSandbox,
+      required bool includeSensitive,
+      bool includeOrg = false,
+    }) {
+      if (existingExpr == null || isAlwaysTrue(existingExpr)) return null;
+      if (isAlwaysFalse(existingExpr)) return 'FALSE';
+      final extras = <String>[
+        if (includeOrg && !hasAll(existingExpr, ['current_org_id()'])) orgPred,
+        if (includeSandbox &&
+            sandboxPred != null &&
+            !hasAll(existingExpr, sandboxTokens))
+          sandboxPred,
+        if (dirPred != null && !hasAll(existingExpr, dirTokens!)) dirPred,
+        if (includeSensitive &&
+            sensPred != null &&
+            !hasAll(existingExpr, sensTokens!))
+          sensPred,
+      ];
+      if (extras.isEmpty) return existingExpr;
+      return '($existingExpr) AND ${extras.join(' AND ')}';
+    }
+
+    if (!preserve.contains('axg_scope_select') &&
+        selRow != null &&
+        selRow.read<bool>('polpermissive') &&
+        selRow.read<String>('polcmd') == 'r') {
+      final tightened = tighten(
+        selUsing,
+        includeSandbox: false,
+        includeSensitive: true,
+      );
+      if (tightened != null) customUsing['SELECT'] = tightened;
+    }
+
+    if (!preserve.contains('axg_scope_insert') &&
+        insRow != null &&
+        insRow.read<bool>('polpermissive') &&
+        insRow.read<String>('polcmd') == 'a') {
+      final tightened = tighten(
+        insCheck,
+        includeSandbox: true,
+        includeSensitive: true,
+      );
+      if (tightened != null) customChecks['INSERT'] = tightened;
+    }
+
+    if (!preserve.contains('axg_scope_update') &&
+        updRow != null &&
+        updRow.read<bool>('polpermissive') &&
+        updRow.read<String>('polcmd') == 'w') {
+      final tightenedUsing = tighten(
+        updUsing,
+        includeSandbox: true,
+        includeSensitive: true,
+      );
+      if (tightenedUsing != null) customUsing['UPDATE'] = tightenedUsing;
+      final tightenedCheck = tighten(
+        updCheck ?? updUsing,
+        includeSandbox: true,
+        includeSensitive: true,
+        includeOrg: true,
+      );
+      if (tightenedCheck != null) customChecks['UPDATE'] = tightenedCheck;
+    }
+
+    if (!isTemporal &&
+        !preserve.contains('axg_scope_delete') &&
+        delRow != null &&
+        delRow.read<bool>('polpermissive') &&
+        delRow.read<String>('polcmd') == 'd') {
+      final tightened = tighten(
+        delUsing,
+        includeSandbox: true,
+        includeSensitive: false,
+      );
+      if (tightened != null) customUsing['DELETE'] = tightened;
+    }
+
+    return _PairedRlsAudit(
+      preservePolicies: preserve,
+      customScopeUsing: customUsing,
+      customScopeChecks: customChecks,
+    );
   }
 
   Future<void> _install(
@@ -193,6 +349,9 @@ final class _BootstrapRls {
     bool mixed = false,
     SchemaTable? schemaTable,
   }) async {
+    final existingRows = await _loadPolicies(table);
+    _rejectUnknownPolicies(table, existingRows, legacyTenantName: name);
+
     final target = db._dialectAdapter.quote(table);
     await db.customStatement('DROP POLICY IF EXISTS $name ON $target');
     await db.customStatement(
@@ -229,21 +388,20 @@ final class _BootstrapRls {
         sensitiveColumn = 'is_sensitive';
       }
     }
-    final keepExisting = mixed
-        ? (await db
-                  .customSelect(
-                    r'SELECT 1 FROM pg_policy WHERE polrelid = $1::regclass '
-                    "AND polname LIKE 'axg_scope_%' LIMIT 1",
-                    variables: [Variable<String>(table)],
-                  )
-                  .get())
-              .isNotEmpty
-        : await _hasValidPairedRls(
+    final audit = mixed
+        ? null
+        : _auditPairedRls(
             table,
+            existingRows,
             directionColumn: directionColumn,
             sensitiveColumn: sensitiveColumn,
             isTemporal: isTemporal,
           );
+    final keepExisting = mixed
+        ? existingRows.any(
+            (row) => row.read<String>('polname').startsWith('axg_scope_'),
+          )
+        : knownPairedRlsPolicies.every(audit!.preservePolicies.contains);
     const scope = "NULLIF(current_setting('axioma.org_id', true), '')";
     for (final sql in renderRls(
       table: table,
@@ -261,6 +419,9 @@ final class _BootstrapRls {
       directionColumn: directionColumn,
       sensitiveColumn: sensitiveColumn,
       allowDelete: !isTemporal,
+      preservePolicies: audit?.preservePolicies,
+      customScopeUsing: audit?.customScopeUsing,
+      customScopeChecks: audit?.customScopeChecks,
     )) {
       await db.customStatement(sql);
     }

@@ -31,6 +31,7 @@ class TableSpec {
     this.directionColumn,
     this.sensitiveColumn,
     this.allowInSandbox = false,
+    this.allowDelete = true,
   });
 
   /// Database table name.
@@ -47,6 +48,9 @@ class TableSpec {
 
   /// Whether sandbox sessions (`axioma.sandbox = 'true'`) may mutate rows.
   final bool allowInSandbox;
+
+  /// Whether physical `DELETE` is permitted (`false` for bitemporal tables).
+  final bool allowDelete;
 }
 
 /// Default tenant resource tables covered by the deployment manifest.
@@ -84,6 +88,7 @@ List<TableSpec> tableSpecsFromModules(Iterable<SchemaModule> modules) {
         directionColumn: directionColumn,
         sensitiveColumn: sensitiveColumn,
         allowInSandbox: isSandboxAllowedTable(table.name),
+        allowDelete: table.temporalKey.isEmpty,
       );
     }
   }
@@ -229,8 +234,12 @@ List<String> compileRls(
           );
         }
       }
-      final baseScope = scopes.isEmpty ? 'FALSE' : scopes.join(' OR ');
       final command = entry.value;
+      if (command == 'DELETE' && !table.allowDelete) {
+        commandScopes[command] = 'FALSE';
+        continue;
+      }
+      final baseScope = scopes.isEmpty ? 'FALSE' : scopes.join(' OR ');
       final extras = <String>[
         if (command != 'SELECT' && sandboxBarrier != null) sandboxBarrier,
         ?dirPredicate,

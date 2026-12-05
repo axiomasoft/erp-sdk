@@ -460,10 +460,17 @@ final class StudioIndexManager {
     };
   }
 
+  static const String _advisoryLockKeyExpr =
+      "hashtextextended('studio_index:' || "
+      "COALESCE(current_schema(), 'public') || '.' || @name, 0)";
+
   /// Executes `SET lock_timeout` and `CREATE INDEX CONCURRENTLY` on a direct
-  /// (non-transactional) PostgreSQL session. Fails closed with [StateError]
-  /// when an index named [StudioIndexSpec.indexName] already exists for a
-  /// different entity, field path, type, or uniqueness specification.
+  /// (non-transactional) PostgreSQL session, serialized per index name via a
+  /// session-level PostgreSQL advisory lock so concurrent Studio callers never
+  /// mistake an in-flight build (`indisvalid = false`) for an abandoned index.
+  /// Fails closed with [StateError] when an index named
+  /// [StudioIndexSpec.indexName] already exists for a different entity, field
+  /// path, type, or uniqueness specification.
   Future<void> executeOnPostgres(
     pg.Session directSession,
     StudioIndexSpec spec,
@@ -474,54 +481,113 @@ final class StudioIndexManager {
         'PostgreSQL session',
       );
     }
-    final existing = await directSession.execute(
-      pg.Sql.named(
-        'SELECT pg_get_indexdef(i.indexrelid) AS indexdef, i.indisvalid '
-        'FROM pg_class c '
-        'JOIN pg_namespace n ON n.oid = c.relnamespace '
-        'JOIN pg_index i ON i.indexrelid = c.oid '
-        'WHERE n.nspname = current_schema() AND c.relname = @name '
-        "AND c.relkind IN ('i', 'I')",
-      ),
-      parameters: {'name': spec.indexName},
-    );
-    if (existing.isNotEmpty) {
-      final indexDef = existing.first[0]! as String;
-      final isValid = existing.first[1]! as bool;
-      if (!_postgresIndexMatchesSpec(indexDef, spec)) {
+    if (directSession is pg.Pool) {
+      return directSession.withConnection(
+        (conn) => _executeOnDirectSession(conn, spec),
+      );
+    }
+    return _executeOnDirectSession(directSession, spec);
+  }
+
+  Future<void> _executeOnDirectSession(
+    pg.Session directSession,
+    StudioIndexSpec spec,
+  ) async {
+    final statements = buildPostgresStatements(spec);
+    await directSession.execute(statements.first);
+    // Use non-blocking `pg_try_advisory_lock` polling instead of blocking
+    // `pg_advisory_lock`: a blocked `pg_advisory_lock` holds an open virtual
+    // transaction that deadlocks (40P01) against `CREATE INDEX CONCURRENTLY`'s
+    // WaitForVirtualLocks phase on the lock holder.
+    final waitWatch = Stopwatch()..start();
+    var lockAcquired = false;
+    while (!lockAcquired) {
+      final lockResult = await directSession.execute(
+        pg.Sql.named('SELECT pg_try_advisory_lock($_advisoryLockKeyExpr)'),
+        parameters: {'name': spec.indexName},
+      );
+      if (lockResult.isNotEmpty && lockResult.first[0] == true) {
+        lockAcquired = true;
+        break;
+      }
+      if (waitWatch.elapsed >= lockTimeout) {
         throw StateError(
-          'Studio index "${spec.indexName}" already exists with an '
-          'incompatible definition: $indexDef',
+          'Studio index "${spec.indexName}" build is already in progress '
+          '(advisory lock timeout after ${lockTimeout.inMilliseconds}ms)',
         );
       }
-      if (isValid) return;
-      // Clean up invalid leftover from a failed/interrupted concurrent build
-      // before retrying creation so Studio never reports success on an invalid
-      // index.
-      final statements = buildPostgresStatements(spec);
-      await directSession.execute(statements.first);
-      await directSession.execute(
-        'DROP INDEX CONCURRENTLY IF EXISTS "${spec.indexName}"',
-      );
+      final remaining = lockTimeout - waitWatch.elapsed;
+      final backoff = remaining < const Duration(milliseconds: 25)
+          ? remaining
+          : const Duration(milliseconds: 25);
+      if (backoff > Duration.zero) {
+        await Future<void>.delayed(backoff);
+      }
     }
-    for (final sql in buildPostgresStatements(spec)) {
-      await directSession.execute(sql);
-    }
-    final verified = await directSession.execute(
-      pg.Sql.named(
-        'SELECT i.indisvalid '
-        'FROM pg_class c '
-        'JOIN pg_namespace n ON n.oid = c.relnamespace '
-        'JOIN pg_index i ON i.indexrelid = c.oid '
-        'WHERE n.nspname = current_schema() AND c.relname = @name '
-        "AND c.relkind IN ('i', 'I')",
-      ),
-      parameters: {'name': spec.indexName},
-    );
-    if (verified.isEmpty || verified.first[0] != true) {
-      throw StateError(
-        'Studio index "${spec.indexName}" is not valid (indisvalid = false)',
+    var succeeded = false;
+    try {
+      final existing = await directSession.execute(
+        pg.Sql.named(
+          'SELECT pg_get_indexdef(i.indexrelid) AS indexdef, i.indisvalid '
+          'FROM pg_class c '
+          'JOIN pg_namespace n ON n.oid = c.relnamespace '
+          'JOIN pg_index i ON i.indexrelid = c.oid '
+          'WHERE n.nspname = current_schema() AND c.relname = @name '
+          "AND c.relkind IN ('i', 'I')",
+        ),
+        parameters: {'name': spec.indexName},
       );
+      if (existing.isNotEmpty) {
+        final indexDef = existing.first[0]! as String;
+        final isValid = existing.first[1]! as bool;
+        if (!_postgresIndexMatchesSpec(indexDef, spec)) {
+          throw StateError(
+            'Studio index "${spec.indexName}" already exists with an '
+            'incompatible definition: $indexDef',
+          );
+        }
+        if (isValid) {
+          succeeded = true;
+          return;
+        }
+        // Serialized under the per-index advisory lock, so an invalid entry
+        // cannot belong to an in-flight Studio build; clean up leftover from
+        // a failed/interrupted concurrent build before retrying creation.
+        await directSession.execute(
+          'DROP INDEX CONCURRENTLY IF EXISTS "${spec.indexName}"',
+        );
+      }
+      for (final sql in statements) {
+        await directSession.execute(sql);
+      }
+      final verified = await directSession.execute(
+        pg.Sql.named(
+          'SELECT i.indisvalid '
+          'FROM pg_class c '
+          'JOIN pg_namespace n ON n.oid = c.relnamespace '
+          'JOIN pg_index i ON i.indexrelid = c.oid '
+          'WHERE n.nspname = current_schema() AND c.relname = @name '
+          "AND c.relkind IN ('i', 'I')",
+        ),
+        parameters: {'name': spec.indexName},
+      );
+      if (verified.isEmpty || verified.first[0] != true) {
+        throw StateError(
+          'Studio index "${spec.indexName}" is not valid (indisvalid = false)',
+        );
+      }
+      succeeded = true;
+    } finally {
+      if (lockAcquired && directSession.isOpen) {
+        try {
+          await directSession.execute(
+            pg.Sql.named('SELECT pg_advisory_unlock($_advisoryLockKeyExpr)'),
+            parameters: {'name': spec.indexName},
+          );
+        } on Object {
+          if (succeeded) rethrow;
+        }
+      }
     }
   }
 

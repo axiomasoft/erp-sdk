@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:axioma_data/src/rls/policy_sql.dart'
-    show defaultAppRole, defaultGuardRole;
+    show defaultAppRole, defaultGuardRole, knownPairedRlsPolicies;
 import 'package:postgres/postgres.dart';
 
 /// One normalized `pg_class` + `pg_policy` row for catalog verification.
@@ -160,6 +160,14 @@ List<CatalogAuditIssue> auditPairedRlsCatalog(
             tableName: table,
             code: 'UNMANAGED_POLICY_PREFIX',
             message: 'Policy "$pol" does not have mandatory axg_ prefix',
+          ),
+        );
+      } else if (!knownPairedRlsPolicies.contains(pol)) {
+        issues.add(
+          CatalogAuditIssue(
+            tableName: table,
+            code: 'UNKNOWN_POLICY_NAME',
+            message: 'Unknown policy "$pol" is not part of the paired RLS set',
           ),
         );
       }

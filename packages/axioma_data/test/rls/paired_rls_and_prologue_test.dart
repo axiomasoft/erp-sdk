@@ -777,6 +777,51 @@ void main() {
             .directionColumn,
         'direction_id',
       );
+      expect(
+        cstSpecs.firstWhere((s) => s.name == 'fin_temporal_rate').allowDelete,
+        isFalse,
+      );
+      final temporalCompiled = authz.compileRlsForModules(
+        'public',
+        [_TestFinGuardModule()],
+        {
+          'org-1/u1': {
+            'fin.temporal_rate.read': [
+              authz.CompiledSource(
+                authz.SourceEntry('r', 'r', const []),
+                [
+                  (
+                    'p1',
+                    const authz.Binary(
+                      'eq',
+                      authz.Attr('resource.state'),
+                      authz.Lit('active'),
+                    ),
+                  ),
+                ],
+                const [],
+                const {},
+              ),
+            ],
+            'fin.temporal_rate.delete': [
+              authz.CompiledSource(
+                authz.SourceEntry('r', 'r', const []),
+                const [],
+                const [],
+                const {},
+              ),
+            ],
+          },
+        },
+      );
+      expect(
+        temporalCompiled.firstWhere(
+          (s) => s.startsWith(
+            'CREATE POLICY axg_scope_delete ON "public"."fin_temporal_rate"',
+          ),
+        ),
+        endsWith('USING (FALSE)'),
+      );
 
       final fixture = await h.Fixture.postgres();
       try {
@@ -1101,31 +1146,134 @@ void main() {
             await reopened.close();
           }
 
-          // Re-open once more to confirm valid authz-deployed policies with
-          // extra ABAC predicates are preserved (not overwritten).
+          // R4 Blocker 1: When a bitemporal table has a non-FALSE authz DELETE
+          // policy alongside ABAC SELECT/INSERT/UPDATE policies, re-opening via
+          // compose MUST repair ONLY `axg_scope_delete` -> FALSE and preserve
+          // the authz ABAC predicates on SELECT/INSERT/UPDATE.
+          await admin.execute(
+            'DROP POLICY axg_scope_select ON public.fin_temporal_rate',
+          );
+          await admin.execute(
+            'DROP POLICY axg_scope_insert ON public.fin_temporal_rate',
+          );
+          await admin.execute(
+            'DROP POLICY axg_scope_update ON public.fin_temporal_rate',
+          );
+          await admin.execute(
+            'DROP POLICY axg_scope_delete ON public.fin_temporal_rate',
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_select ON public.fin_temporal_rate '
+            'AS PERMISSIVE FOR SELECT TO "axioma_app" '
+            "USING ((SELECT axioma.current_org_id()) = '$org1' "
+            "AND code = 'VAT')",
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_insert ON public.fin_temporal_rate '
+            'AS PERMISSIVE FOR INSERT TO "axioma_app" '
+            "WITH CHECK ((SELECT axioma.current_org_id()) = '$org1' "
+            "AND code = 'VAT' AND NOT (SELECT axioma.is_sandbox()))",
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_update ON public.fin_temporal_rate '
+            'AS PERMISSIVE FOR UPDATE TO "axioma_app" '
+            "USING ((SELECT axioma.current_org_id()) = '$org1' "
+            "AND code = 'VAT' AND NOT (SELECT axioma.is_sandbox())) "
+            "WITH CHECK ((SELECT axioma.current_org_id()) = '$org1' "
+            "AND code = 'VAT' AND NOT (SELECT axioma.is_sandbox()))",
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_delete ON public.fin_temporal_rate '
+            'AS PERMISSIVE FOR DELETE TO "axioma_app" '
+            "USING ((SELECT axioma.current_org_id()) = '$org1' "
+            "AND code = 'VAT' AND NOT (SELECT axioma.is_sandbox()))",
+          );
+
+          // Also confirm an existing ABAC SELECT policy missing a mandatory
+          // barrier is tightened via AND instead of overwritten with TRUE.
           await admin.execute(
             'DROP POLICY axg_scope_select ON public.fin_sensitive_item',
           );
           await admin.execute(
             'CREATE POLICY axg_scope_select ON public.fin_sensitive_item '
             'AS PERMISSIVE FOR SELECT TO "axioma_app" '
-            'USING (amount_minor >= 0 '
-            'AND ("direction_id" IS NULL '
-            'OR (SELECT axioma.scope_all_directions()) '
-            'OR "direction_id" = ANY '
-            '((SELECT axioma.visible_direction_ids())::TEXT[])) '
-            'AND (NOT "is_sensitive" OR (SELECT axioma.can_read_sensitive())))',
+            'USING (amount_minor >= 0)',
           );
+
           final dbPreserved = await fixture.open(schema: composedModules);
+          final temporalPols = await admin.execute(
+            'SELECT polname, pg_get_expr(polqual, polrelid), '
+            'pg_get_expr(polwithcheck, polrelid) FROM pg_policy '
+            "WHERE polrelid = 'public.fin_temporal_rate'::regclass "
+            "AND polname LIKE 'axg_scope_%' ORDER BY polname",
+          );
+          final temporalByName = {
+            for (final r in temporalPols)
+              r[0]! as String: (r[1] as String?, r[2] as String?),
+          };
+          expect(
+            temporalByName['axg_scope_delete']!.$1?.trim().toLowerCase(),
+            'false',
+          );
+          expect(temporalByName['axg_scope_select']!.$1, contains('VAT'));
+          expect(temporalByName['axg_scope_insert']!.$2, contains('VAT'));
+          expect(temporalByName['axg_scope_update']!.$1, contains('VAT'));
+          expect(temporalByName['axg_scope_update']!.$2, contains('VAT'));
+
           final preservedExpr = await admin.execute(
             'SELECT pg_get_expr(polqual, polrelid) FROM pg_policy '
             "WHERE polrelid = 'public.fin_sensitive_item'::regclass "
             "AND polname = 'axg_scope_select'",
           );
-          expect(
-            preservedExpr.single.first! as String,
-            contains('amount_minor >= 0'),
-          );
+          final sensitiveSelExpr = preservedExpr.single.first! as String;
+          expect(sensitiveSelExpr, contains('amount_minor >= 0'));
+          expect(sensitiveSelExpr, contains('can_read_sensitive()'));
+          expect(sensitiveSelExpr, contains('visible_direction_ids()'));
+
+          // R4 Blocker 2: Extra/unknown PERMISSIVE policies (both with `axg_`
+          // prefix and without) MUST cause compose to fail closed and be
+          // flagged by catalog audit.
+          for (final extraPolicy in [
+            (
+              name: 'axg_extra_read',
+              code: 'UNKNOWN_POLICY_NAME',
+              role: '"axioma_app"',
+            ),
+            (
+              name: 'rogue_read',
+              code: 'UNMANAGED_POLICY_PREFIX',
+              role: 'PUBLIC',
+            ),
+          ]) {
+            await admin.execute(
+              'CREATE POLICY ${extraPolicy.name} ON public.fin_sensitive_item '
+              'AS PERMISSIVE FOR SELECT TO ${extraPolicy.role} USING (TRUE)',
+            );
+            try {
+              final rogueIssues = await verifyPairedRlsCatalog(
+                admin,
+                'public',
+                tenantTables: const {'fin_sensitive_item'},
+              );
+              expect(
+                rogueIssues.any((i) => i.code == extraPolicy.code),
+                isTrue,
+                reason: 'Expected ${extraPolicy.code} for ${extraPolicy.name}',
+              );
+              await expectLater(
+                AxiomaDatabase.compose(
+                  connection: conn,
+                  modules: composedModules,
+                ),
+                throwsStateError,
+              );
+            } finally {
+              await admin.execute(
+                'DROP POLICY IF EXISTS ${extraPolicy.name} '
+                'ON public.fin_sensitive_item',
+              );
+            }
+          }
 
           // R3 Major 1: 1-RTT PG prologue literal escaping MUST be invariant
           // under `standard_conforming_strings = off` and
