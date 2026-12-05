@@ -285,6 +285,7 @@
             "final AxStickyTotalsSpec? stickyTotals",
             "final AxWindowedGridSource? source",
             "final CatalogTable? page",
+            "final ValueChanged<CatalogCellEdit>? onCellChanged",
             "final ValueChanged<int>? onOpen",
             "final ValueChanged<int>? onPage",
             "final ValueChanged<int>? onRowTap"
@@ -347,7 +348,7 @@
           "header": "/// Rendering engine mode for [AxDataGrid].",
           "members": [
             "/// Editable spreadsheet-style operational grid delegated internally to /// vendored `trina_grid_lean`.",
-            "/// High-volume virtualized analytical / pivot grid powered by /// `two_dimensional_scrollables` [TableView] and [Int64List] minor-unit storage."
+            "/// High-volume virtualized analytical / pivot grid powered by /// `two_dimensional_scrollables` [TableView] and [Int64List] minor-unit /// storage."
           ]
         },
         "imports": [
@@ -437,7 +438,7 @@
           "members": [
             "/// Display string at data cell ([rowIndex], [colIndex]).",
             "/// Metadata for column [colIndex].",
-            "/// Optional integer minor-unit column buffer for exact summation without `double`.",
+            "/// Optional integer minor-unit column buffer for exact summation without /// `double`.",
             "/// Total columns.",
             "/// Total data rows (excluding header row)."
           ]
@@ -679,6 +680,23 @@
           "import 'package:flutter/material.dart' ;"
         ]
       },
+      "CatalogCellEdit": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Deterministic cell edit event emitted by editable sheet adapters.",
+          "members": [
+            "/// Creates an edit event describing a cell value change.",
+            "final String columnKey",
+            "final String newValue",
+            "final String? oldValue",
+            "final int rowIndex"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
       "CatalogColumn": {
         "origin": "package:axioma_ui/catalog/data_catalog.dart",
         "signature": {
@@ -687,6 +705,7 @@
             "/// Creates a catalog column from host inputs.",
             "final String key",
             "final String label",
+            "final bool editable",
             "final bool numeric"
           ]
         },
@@ -1042,7 +1061,7 @@
           "header": "/// Vendor types remain entirely inside this adapter.",
           "members": [
             "/// Creates a trina grid adapter from host inputs.",
-            "@ override Widget build ( CatalogTable page , { required ValueChanged < int > onOpen , required ValueChanged < int > onPage , } )"
+            "@ override Widget build ( CatalogTable page , { required ValueChanged < int > onOpen , required ValueChanged < int > onPage , ValueChanged < CatalogCellEdit > ? onCellChanged , } )"
           ]
         },
         "imports": [
@@ -1066,6 +1085,7 @@
             "final AxStickyTotalsSpec? stickyTotals",
             "final AxWindowedGridSource? source",
             "final CatalogTable? page",
+            "final ValueChanged<CatalogCellEdit>? onCellChanged",
             "final ValueChanged<int>? onOpen",
             "final ValueChanged<int>? onPage",
             "final ValueChanged<int>? onRowTap"
@@ -1086,7 +1106,7 @@
           "header": "/// Rendering engine mode for [AxDataGrid].",
           "members": [
             "/// Editable spreadsheet-style operational grid delegated internally to /// vendored `trina_grid_lean`.",
-            "/// High-volume virtualized analytical / pivot grid powered by /// `two_dimensional_scrollables` [TableView] and [Int64List] minor-unit storage."
+            "/// High-volume virtualized analytical / pivot grid powered by /// `two_dimensional_scrollables` [TableView] and [Int64List] minor-unit /// storage."
           ]
         },
         "imports": [
@@ -1126,7 +1146,7 @@
           "members": [
             "/// Display string at data cell ([rowIndex], [colIndex]).",
             "/// Metadata for column [colIndex].",
-            "/// Optional integer minor-unit column buffer for exact summation without `double`.",
+            "/// Optional integer minor-unit column buffer for exact summation without /// `double`.",
             "/// Total columns.",
             "/// Total data rows (excluding header row)."
           ]
@@ -1206,6 +1226,23 @@
           "import 'package:flutter/widgets.dart' ;"
         ]
       },
+      "CatalogCellEdit": {
+        "origin": "package:axioma_ui/catalog/data_catalog.dart",
+        "signature": {
+          "header": "/// Deterministic cell edit event emitted by editable sheet adapters.",
+          "members": [
+            "/// Creates an edit event describing a cell value change.",
+            "final String columnKey",
+            "final String newValue",
+            "final String? oldValue",
+            "final int rowIndex"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:flutter/widgets.dart' ;"
+        ]
+      },
       "CatalogColumn": {
         "origin": "package:axioma_ui/catalog/data_catalog.dart",
         "signature": {
@@ -1214,6 +1251,7 @@
             "/// Creates a catalog column from host inputs.",
             "final String key",
             "final String label",
+            "final bool editable",
             "final bool numeric"
           ]
         },

@@ -8487,6 +8487,17 @@
             "name": "values",
             "relativePath": "lib/src/values/rounding_mode.dart",
             "typeName": "List<RoundingMode>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": true,
+            "isWriteable": false,
+            "name": "halfAwayFromZero",
+            "relativePath": "lib/src/values/rounding_mode.dart",
+            "typeName": "RoundingMode"
           }
         ],
         "isDeprecated": false,

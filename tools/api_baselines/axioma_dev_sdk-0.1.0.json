@@ -21,7 +21,15 @@
         "packageVersion": "0.1.0"
       },
       {
+        "packageName": "axioma_ir",
+        "packageVersion": "0.1.0"
+      },
+      {
         "packageName": "axioma_module_api",
+        "packageVersion": "0.1.0"
+      },
+      {
+        "packageName": "axioma_query_dsl",
         "packageVersion": "0.1.0"
       }
     ],

@@ -318,23 +318,38 @@ final class KillSwitchCoordinator implements KillSwitchGatePort {
       ),
     );
 
+    _durablyPersisted.remove(moduleKey);
+
     // 2. Barrier 4: interrupt all active workers immediately.
-    final workers = _workers.remove(moduleKey);
+    // Retain handles that fail to interrupt so subsequent retries can still
+    // reach them, and continue interrupting remaining workers + hooks + DB.
+    Object? firstWorkerError;
+    StackTrace? firstWorkerStack;
+    final workers = _workers[moduleKey];
     if (workers != null) {
-      for (final worker in workers) {
-        worker.interrupt(reason ?? mode.parkState);
+      final snapshot = List<KillSwitchWorkerHandle>.of(workers);
+      for (final worker in snapshot) {
+        try {
+          worker.interrupt(reason ?? mode.parkState);
+          workers.remove(worker);
+        } catch (err, st) {
+          firstWorkerError ??= err;
+          firstWorkerStack ??= st;
+        }
+      }
+      if (workers.isEmpty) {
+        _workers.remove(moduleKey);
       }
     }
 
     // 3. Deactivate host SDK contributions (commands/routes/tools).
-    _durablyPersisted.remove(moduleKey);
     for (final hook in _unloadHooks) {
       await hook(moduleKey);
     }
 
     // 4. Durable plg_module_epoch bump + park queued jobs without bumping
-    // attempts. Only record durable completion once both calls succeed so
-    // `syncFromTuf` can retry transient unload/DB failures.
+    // attempts. Only record durable completion once workers and both DB calls
+    // succeed so `syncFromTuf` can retry transient worker/unload/DB failures.
     var parked = 0;
     final port = epochPort;
     if (port != null) {
@@ -349,6 +364,9 @@ final class KillSwitchCoordinator implements KillSwitchGatePort {
         moduleId: moduleKey,
         parkState: mode.parkState,
       );
+    }
+    if (firstWorkerError != null) {
+      Error.throwWithStackTrace(firstWorkerError, firstWorkerStack!);
     }
     _durablyPersisted.add(moduleKey);
     return parked;

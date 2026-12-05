@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:agentools/agentools.dart' as agt;
 import 'package:axioma_agentools/axioma_agentools.dart';
@@ -50,6 +52,36 @@ final class _TestFinPeriodSchemaModule extends SchemaModule {
       ],
       references: [_orgFk()],
     ),
+    SchemaTable(
+      name: 'fin_period_close',
+      tenant: true,
+      financePolicy: FinanceTablePolicy.period,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('created_at', StorageType.int64),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('period_end', StorageType.text),
+        SchemaColumn('kind', StorageType.text),
+        SchemaColumn('closed_by', StorageType.text),
+        SchemaColumn('closed_at', StorageType.int64),
+        SchemaColumn('reopened_by_id', StorageType.text, nullable: true),
+      ],
+      references: [
+        _orgFk(),
+        SchemaReference(
+          table: 'fin_period_close',
+          columns: const ['org_id', 'reopened_by_id'],
+          targetColumns: const ['org_id', 'id'],
+        ),
+      ],
+      indexes: [
+        SchemaIndex(
+          'fin_reopen_once',
+          const ['org_id', 'reopened_by_id'],
+          unique: true,
+        ),
+      ],
+    ),
   ];
 }
 
@@ -83,10 +115,14 @@ final class _MutableAuthz implements Authz {
 
 final class _FakeCommandBus extends CommandBus {
   int dispatchedCount = 0;
+  Future<void> Function(CommandEnvelope<Object?> envelope)? onDispatch;
 
   @override
   Future<Result<R>> dispatch<P, R>(CommandEnvelope<P> envelope) async {
     dispatchedCount++;
+    if (onDispatch != null) {
+      await onDispatch!(envelope as CommandEnvelope<Object?>);
+    }
     return Result.ok(<String, Object?>{'dispatched': true} as R);
   }
 }
@@ -352,6 +388,32 @@ void main() {
                 ),
                 throwsA(anything),
               );
+              // Multi-row INSERT with second row targeting orgA fails closed.
+              await expectLater(
+                txB.execute(
+                  txB.isPostgres
+                      ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            r'VALUES ($1, $2, $3), ($4, $5, $6)'
+                      : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            'VALUES (?, ?, ?), (?, ?, ?)',
+                  [
+                    ids.next().toString(),
+                    data.orgB.value.toString(),
+                    100,
+                    ids.next().toString(),
+                    data.orgA.value.toString(),
+                    200,
+                  ],
+                ),
+                throwsA(anything),
+              );
+              // Comma-separated FROM table list isolates all joined tables.
+              final commaLeaked = await txB.query(
+                'SELECT r.id, s.id AS sid FROM agt_run r, agt_session s '
+                'WHERE r.session_id = s.id',
+                const [],
+              );
+              expect(commaLeaked, isEmpty);
             });
           },
         );
@@ -569,7 +631,224 @@ void main() {
               ),
             );
 
-            // M5 TX2: party outside allowedPartyIds fails closed.
+            // M5 TX2: party outside allowedPartyIds fails closed, and
+            // tampering boundToken.allowedPartyIds cannot expand session bounds.
+            final expandedCopy = BoundConfirmationToken(
+              proposal: token2.proposal,
+              confirmationToken: token2.confirmationToken,
+              tokenDigestHex: token2.tokenDigestHex,
+              moduleId: token2.moduleId,
+              periodScopeKey: token2.periodScopeKey,
+              arguments: const {
+                'entry_id': 'entry-b3',
+                'amount_minor': 500,
+                'party_id': 'party-evil',
+              },
+              sessionId: token2.sessionId,
+              allowedPartyIds: const {'party-ok', 'party-evil'},
+            );
+            await expectLater(
+              coordinator.commit(
+                boundToken: expandedCopy,
+                idempotencyKey: 'at1:idem-expanded-party',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<ConfirmationFailure>()),
+            );
+            final emptyPartiesToken = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: args,
+              previewSummary: 'Empty party allow-list',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              periodScopeKey: '2026-07',
+              allowedPartyIds: const {},
+            );
+            await expectLater(
+              coordinator.commit(
+                boundToken: emptyPartiesToken,
+                idempotencyKey: 'at1:idem-empty-parties',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(
+                isA<CoCommitPreconditionException>().having(
+                  (e) => e.code,
+                  'code',
+                  'PARTY_OUTSIDE_FROZEN_BOUNDS',
+                ),
+              ),
+            );
+            final emptyToolsToken = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: const {'entry_id': 'entry-empty-tools', 'amount_minor': 10},
+              previewSummary: 'Empty write tools',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              periodScopeKey: '2026-07',
+              frozenWriteTools: const {},
+            );
+            await expectLater(
+              coordinator.commit(
+                boundToken: emptyToolsToken,
+                idempotencyKey: 'at1:idem-empty-tools',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(
+                isA<CoCommitPreconditionException>().having(
+                  (e) => e.code,
+                  'code',
+                  'TOOL_OUTSIDE_FROZEN_BOUNDS',
+                ),
+              ),
+            );
+            // B3: fin_period_close (period_end / reopened_by_id) works when
+            // open, blocks when closed, and unblocks when reopened.
+            final closeId = ids.next().toString();
+            final reopenId = ids.next().toString();
+            await storageA.runImmediateTransaction((tx) async {
+              await tx.execute(
+                tx.isPostgres
+                    ? 'INSERT INTO fin_period_close '
+                          '(id, created_at, org_id, period_end, kind, '
+                          'closed_by, closed_at) '
+                          r'VALUES ($1, $2, $3, $4, $5, $6, $7)'
+                    : 'INSERT INTO fin_period_close '
+                          '(id, created_at, org_id, period_end, kind, '
+                          'closed_by, closed_at) '
+                          'VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [
+                  closeId,
+                  clock.nowUtc().millisecondsSinceEpoch,
+                  data.orgA.value.toString(),
+                  '2026-07-31',
+                  'hard',
+                  principalId,
+                  clock.nowUtc().millisecondsSinceEpoch,
+                ],
+              );
+            });
+            await expectLater(
+              coordinator.commit(
+                boundToken: token2,
+                idempotencyKey: 'at1:idem-fin-period-closed',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<PeriodClosedFailure>()),
+            );
+            await storageA.runImmediateTransaction((tx) async {
+              await tx.execute(
+                tx.isPostgres
+                    ? 'INSERT INTO fin_period_close '
+                          '(id, created_at, org_id, period_end, kind, '
+                          'closed_by, closed_at, reopened_by_id) '
+                          r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8)'
+                    : 'INSERT INTO fin_period_close '
+                          '(id, created_at, org_id, period_end, kind, '
+                          'closed_by, closed_at, reopened_by_id) '
+                          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                  reopenId,
+                  clock.nowUtc().millisecondsSinceEpoch,
+                  data.orgA.value.toString(),
+                  '2026-07-31',
+                  'hard',
+                  principalId,
+                  clock.nowUtc().millisecondsSinceEpoch,
+                  closeId,
+                ],
+              );
+            });
+            // M4: CommandBus creating cmd_receipt during dispatch does not
+            // trigger duplicate INSERT in TX2.
+            final busReceiptToken = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: const {'entry_id': 'entry-bus-rcpt', 'amount_minor': 42},
+              previewSummary: 'Bus receipt check',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              periodScopeKey: '2026-07',
+            );
+            final busCmdId = ids.next();
+            commandBus.onDispatch = (env) async {
+              await storageA.runImmediateTransaction((tx) async {
+                await tx.recordCommandReceipt(
+                  commandId: env.commandId.toString(),
+                  commandKey: env.commandKey,
+                  idempotencyKey: env.idempotencyKey!,
+                  fingerprint: busReceiptToken.proposal.argsFingerprint.value,
+                  resultJson: '{"fromBus":true}',
+                  createdAt: clock.nowUtc().millisecondsSinceEpoch,
+                );
+              });
+            };
+            try {
+              final busOutcome = await coordinator.commit(
+                boundToken: busReceiptToken,
+                idempotencyKey: 'at1:idem-bus-receipt-01',
+                commandEnvelope: CommandEnvelope<Map<String, Object?>>(
+                  commandId: busCmdId,
+                  commandKey: 'post_journal_entry',
+                  payload: const {'entry_id': 'entry-bus-rcpt', 'amount_minor': 42},
+                  orgId: data.orgA,
+                  initiator: Initiator(
+                    actorKind: ActorKind.user,
+                    userId: data.id(901),
+                  ),
+                  correlationId: CorrelationId.fromUlid(ids.next()),
+                  idempotencyKey: 'at1:idem-bus-receipt-01',
+                ),
+                domainCommit: (tx, _) async => const {'ok': true},
+              );
+              expect(busOutcome.resultPayload['commandId'], busCmdId.toString());
+            } finally {
+              commandBus.onDispatch = null;
+            }
+            // B3: Token expiring while waiting on TX2 locks is rejected using
+            // post-lock clock before consumption.
+            var mutableNow = clock.nowUtc();
+            final lockCoord = AxiomaToolCoordinator(
+              storage: storageA,
+              stores: storesA,
+              authorizer: authorizer,
+              tokenKeys: HmacTokenKeyProvider(
+                keyId: 'k1',
+                secret: List<int>.filled(32, 7),
+              ),
+              ids: ids,
+              clock: () => mutableNow,
+            );
+            final expToken = await lockCoord.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: const {'entry_id': 'entry-exp', 'amount_minor': 10},
+              previewSummary: 'Expiry during lock wait',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              ttl: const Duration(minutes: 5),
+            );
+            await expectLater(
+              lockCoord.commit(
+                boundToken: expToken,
+                idempotencyKey: 'at1:idem-exp-postlock',
+                readCurrentVersion: (_) async {
+                  mutableNow = mutableNow.add(const Duration(minutes: 10));
+                  return 1;
+                },
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<ConfirmationFailure>()),
+            );
             final badPartyToken = await coordinator.propose(
               sessionId: ids.next().toString(),
               principalId: principalId,
@@ -838,6 +1117,119 @@ void main() {
             );
           },
         );
+
+        test(
+          'B2: editAndCommit verifies originalToken signature and agt_run '
+          'lineage before minting any successor token',
+          () async {
+            final principalId = data.id(901).toString();
+            final token = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: const {'entry_id': 'entry-b2', 'amount_minor': 100},
+              previewSummary: 'B2 edit test',
+              previewChanges: const [],
+            );
+
+            // Forged originalToken signature is rejected before creating a
+            // successor agt_run row or ProposalEditedByHuman event.
+            final forgedKeys = HmacTokenKeyProvider(
+              keyId: 'k1',
+              secret: List<int>.filled(32, 99),
+            );
+            final forgedOrig = BoundConfirmationToken(
+              proposal: token.proposal,
+              confirmationToken: agt.ConfirmationToken.issueAt1(
+                proposal: token.proposal,
+                tenantId: data.orgA.value.toString(),
+                keys: forgedKeys,
+                issuer: coordinator.issuer,
+                audience: coordinator.audience,
+                now: clock.nowUtc(),
+              ),
+              tokenDigestHex: token.tokenDigestHex,
+              moduleId: token.moduleId,
+              periodScopeKey: token.periodScopeKey,
+              arguments: token.arguments,
+              sessionId: token.sessionId,
+            );
+            await expectLater(
+              coordinator.editAndCommit(
+                originalToken: forgedOrig,
+                delta: EditableDraftDelta(
+                  patchedArguments: const {
+                    'entry_id': 'entry-b2',
+                    'amount_minor': 999,
+                  },
+                  editorPrincipal: principalId,
+                  idempotencyKey: 'at1:idem-b2-forged-edit',
+                ),
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<ConfirmationFailure>()),
+            );
+            final evAfterForged = await storesA.eventStore.load(
+              data.orgA.value.toString(),
+              token.proposal.actionId,
+            );
+            expect(evAfterForged.events, isEmpty);
+
+            // Tampered Proposal (mismatched toolName vs persisted agt_run) signed
+            // with another actionId/proposal is rejected in TX2 lineage check.
+            final mismatchedProposal = agt.Proposal(
+              proposalId: ids.next().toString(),
+              proposalVersion: token.proposal.proposalVersion,
+              actionId: ids.next().toString(),
+              toolName: token.proposal.toolName,
+              proposerId: principalId,
+              principal: principalId,
+              argsFingerprint: token.proposal.argsFingerprint,
+              descriptorDigest: token.proposal.descriptorDigest,
+              expiresAt: token.proposal.expiresAt,
+              preview: token.proposal.preview,
+            );
+            final validKeys = HmacTokenKeyProvider(
+              keyId: 'k1',
+              secret: List<int>.filled(32, 7),
+            );
+            final unbackedToken = agt.ConfirmationToken.issueAt1(
+              proposal: mismatchedProposal,
+              tenantId: data.orgA.value.toString(),
+              keys: validKeys,
+              issuer: coordinator.issuer,
+              audience: coordinator.audience,
+              now: clock.nowUtc(),
+            );
+            final mismatchedBound = BoundConfirmationToken(
+              proposal: mismatchedProposal,
+              confirmationToken: unbackedToken,
+              tokenDigestHex: sha256Hex(
+                Uint8List.fromList(utf8.encode(unbackedToken.value)),
+              ),
+              moduleId: token.moduleId,
+              periodScopeKey: token.periodScopeKey,
+              arguments: token.arguments,
+              sessionId: token.sessionId,
+            );
+            await expectLater(
+              coordinator.editAndCommit(
+                originalToken: mismatchedBound,
+                delta: EditableDraftDelta(
+                  patchedArguments: const {
+                    'entry_id': 'entry-b2',
+                    'amount_minor': 222,
+                  },
+                  editorPrincipal: principalId,
+                  idempotencyKey: 'at1:idem-b2-unbacked',
+                ),
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<ConfirmationFailure>()),
+            );
+          },
+        );
       },
     );
   }
@@ -987,15 +1379,25 @@ void main() {
   );
 
   test(
-    'Upstream AgenTools 213 behavior vectors pass when conformance package is '
-    'mounted',
-    () {
-      const vectorRoot =
-          '/home/vostrikov/projects/packages/agentools/fixtures/v1/vectors';
-      final rootDir = Directory(vectorRoot);
-      if (!rootDir.existsSync()) return;
+    'Candidate axioma_agentools adapter passes all 213 conformance vectors',
+    () async {
+      final pkgUri = await Isolate.resolvePackageUri(
+        Uri.parse('package:agentools/agentools.dart'),
+      );
+      expect(
+        pkgUri,
+        isNotNull,
+        reason: 'package:agentools URI must resolve in workspace',
+      );
+      final agentoolsRoot = Directory.fromUri(pkgUri!.resolve('../../..'));
+      final vectorRoot = Directory('${agentoolsRoot.path}/fixtures/v1/vectors');
+      expect(
+        vectorRoot.existsSync(),
+        isTrue,
+        reason: 'Conformance vectors directory must exist (no silent skip)',
+      );
       final vectorFiles =
-          rootDir
+          vectorRoot
               .listSync(recursive: true)
               .whereType<File>()
               .where((f) => f.path.endsWith('.json'))
@@ -1003,26 +1405,44 @@ void main() {
             ..sort((a, b) => a.path.compareTo(b.path));
       expect(vectorFiles.length, 213);
 
-      final runBin = File(
-        '/home/vostrikov/projects/packages/agentools/conformance/bin/run',
-      );
+      final runBin = File('${agentoolsRoot.path}/conformance/bin/run');
       expect(
         runBin.existsSync(),
         isTrue,
         reason: 'Upstream conformance runner binary must be present (no skip)',
       );
-      // Resolve workspace package_config.json (cwd is
-      // packages/axioma_agentools or repo root).
       final pkgConfig = File('.dart_tool/package_config.json').existsSync()
           ? File('.dart_tool/package_config.json').absolute.path
           : File('../../.dart_tool/package_config.json').absolute.path;
+      final candidateAdapter = File('tool/conformance_adapter.dart').existsSync()
+          ? File('tool/conformance_adapter.dart').absolute
+          : File('packages/axioma_agentools/tool/conformance_adapter.dart')
+                .absolute;
+      expect(
+        candidateAdapter.existsSync(),
+        isTrue,
+        reason: 'Candidate conformance_adapter.dart must exist',
+      );
+
       final reportDir = Directory.systemTemp.createTempSync('agt-conf-');
       try {
+        final adapterDill = '${reportDir.path}/candidate_adapter.dill';
+        final compile = Process.runSync(Platform.resolvedExecutable, [
+          'compile',
+          'kernel',
+          candidateAdapter.path,
+          '-o',
+          adapterDill,
+        ]);
+        expect(
+          compile.exitCode,
+          0,
+          reason:
+              'Candidate adapter compile failed:\n'
+              '${compile.stdout}\n${compile.stderr}',
+        );
         final reportPath = '${reportDir.path}/report.json';
-        const adapterPath =
-            '/home/vostrikov/projects/packages/agentools/dart/agentools/'
-            'conformance/adapter.dart';
-        final adapterCmd = 'dart --packages=$pkgConfig $adapterPath';
+        final adapterCmd = 'dart --packages=$pkgConfig $adapterDill';
         final result = Process.runSync(
           'php',
           [
@@ -1036,13 +1456,13 @@ void main() {
             '--report',
             reportPath,
           ],
-          workingDirectory: '/home/vostrikov/projects/packages/agentools',
+          workingDirectory: agentoolsRoot.path,
         );
         expect(
           result.exitCode,
           0,
           reason:
-              'Conformance harness failed:\n'
+              'Candidate conformance harness failed:\n'
               '${result.stdout}\n${result.stderr}',
         );
         final report =
@@ -1052,6 +1472,8 @@ void main() {
         expect(summary['total'], 213);
         expect(summary['pass'], 213);
         expect(summary['fail'], 0);
+        expect(summary['warn'], 0);
+        expect(summary['baseline-expected'], 0);
       } finally {
         reportDir.deleteSync(recursive: true);
       }
@@ -1059,9 +1481,102 @@ void main() {
   );
 
   test(
-    'Candidate security admission & semantic mutant gates block all '
-    'adversarial inputs',
+    'Candidate security admission & all 51 semantic mutants fail closed',
     () async {
+      final pkgUri = await Isolate.resolvePackageUri(
+        Uri.parse('package:agentools/agentools.dart'),
+      );
+      expect(pkgUri, isNotNull);
+      final agentoolsRoot = Directory.fromUri(pkgUri!.resolve('../../..'));
+      final gateFile = File(
+        '${agentoolsRoot.path}/fixtures/v1/gate-b-remediation.json',
+      );
+      expect(gateFile.existsSync(), isTrue);
+      final gateJson =
+          jsonDecode(gateFile.readAsStringSync()) as Map<String, Object?>;
+      expect(gateJson['mutation_reject_count'], 51);
+      final evidence = gateJson['evidence']! as List<Object?>;
+      expect(evidence, hasLength(51));
+
+      final venvPython = File('${agentoolsRoot.path}/.venv/bin/python3');
+      final pythonBin = venvPython.existsSync() ? venvPython.path : 'python3';
+      final lintRun = Process.runSync(
+        pythonBin,
+        [
+          '${agentoolsRoot.path}/tools/spec_lint.py',
+          '--gate-b-remediation-check',
+          '${agentoolsRoot.path}/fixtures/v1',
+        ],
+        workingDirectory: agentoolsRoot.path,
+      );
+      expect(
+        lintRun.exitCode,
+        0,
+        reason: '51-mutant gate failed:\n${lintRun.stdout}\n${lintRun.stderr}',
+      );
+      expect(lintRun.stdout.toString(), contains('51 mutants rejected'));
+
+      // Verify candidate adapter also catches a mutated vector when expected
+      // observations/outcome are tampered.
+      final pkgConfig = File('.dart_tool/package_config.json').existsSync()
+          ? File('.dart_tool/package_config.json').absolute.path
+          : File('../../.dart_tool/package_config.json').absolute.path;
+      final candidateAdapter = File('tool/conformance_adapter.dart').existsSync()
+          ? File('tool/conformance_adapter.dart').absolute
+          : File('packages/axioma_agentools/tool/conformance_adapter.dart')
+                .absolute;
+      final runBin = File('${agentoolsRoot.path}/conformance/bin/run');
+      final mutWork = Directory.systemTemp.createTempSync('agt-mut-cand-');
+      try {
+        final adapterDill = '${mutWork.path}/adapter.dill';
+        expect(
+          Process.runSync(Platform.resolvedExecutable, [
+            'compile',
+            'kernel',
+            candidateAdapter.path,
+            '-o',
+            adapterDill,
+          ]).exitCode,
+          0,
+        );
+        final mutFixtures = Directory('${mutWork.path}/fixtures/v1');
+        mutFixtures.createSync(recursive: true);
+        final srcVector = File(
+          '${agentoolsRoot.path}/fixtures/v1/vectors/l1/security-004.json',
+        );
+        final vecMap =
+            jsonDecode(srcVector.readAsStringSync()) as Map<String, Object?>;
+        final mutExpect = Map<String, Object?>.from(
+          vecMap['expect']! as Map<String, Object?>,
+        )..['final_state'] = 'failed';
+        vecMap['expect'] = mutExpect;
+        final mutVecDir = Directory('${mutFixtures.path}/vectors/l1')
+          ..createSync(recursive: true);
+        File('${mutVecDir.path}/security-004.json')
+            .writeAsStringSync(jsonEncode(vecMap));
+        final mutReport = '${mutWork.path}/mut-report.json';
+        final mutRun = Process.runSync(
+          'php',
+          [
+            runBin.path,
+            '--adapter',
+            'dart --packages=$pkgConfig $adapterDill',
+            '--vectors',
+            mutFixtures.path,
+            '--spec-rev',
+            'v1',
+            '--filter',
+            'security-004',
+            '--report',
+            mutReport,
+          ],
+          workingDirectory: agentoolsRoot.path,
+        );
+        expect(mutRun.exitCode, isNonZero);
+      } finally {
+        mutWork.deleteSync(recursive: true);
+      }
+
       const synth = AxiomaDescriptorSynthesizer();
       final readDesc = synth.synthesize(
         canonicalName: 'get_account_balance',

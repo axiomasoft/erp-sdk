@@ -271,4 +271,62 @@ void main() {
       );
     },
   );
+
+  test(
+    'sync_studio_ir does not update _bundle or ir-snapshot when '
+    'onSyncStudioIr fails',
+    () {
+      final base = createServer();
+      final originalBundle = base.currentBundle;
+      final failingServer = AxiomaDevMcpServer(
+        bundle: originalBundle,
+        onSyncStudioIr: (_) => throw StateError('Host disk write failed'),
+      );
+
+      final updatedBundle = AxiomaIrBundle.withComputedAttestation(
+        moduleKey: originalBundle.moduleKey,
+        version: '0.2.0',
+        title: 'Should Not Stick',
+        keyLedger: originalBundle.keyLedger,
+        verifiedAt: DateTime.utc(2026, 7, 29, 12),
+        catalogs: originalBundle.catalogs,
+      );
+
+      final syncRes = failingServer.handleHttpPost(
+        const {'Mcp-Protocol-Version': '2026-07-28'},
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': 99,
+          'method': 'tools/call',
+          'params': {
+            'name': 'sync_studio_ir',
+            'arguments': {'bundle': updatedBundle.toJson()},
+          },
+        }),
+      );
+      expect(
+        (syncRes.body['result']! as Map<String, Object?>)['isError'],
+        isTrue,
+      );
+
+      final snapshot = failingServer.handleHttpPost(
+        const {'Mcp-Protocol-Version': '2026-07-28'},
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': 100,
+          'method': 'resources/read',
+          'params': {'uri': 'axioma://workspace/ir-snapshot'},
+        }),
+      );
+      final text =
+          (((snapshot.body['result']! as Map<String, Object?>)['contents']!
+                      as List<Object?>)
+                  .single!
+              as Map<String, Object?>)['text']!
+              as String;
+      final snapshotJson = jsonDecode(text) as Map<String, Object?>;
+      expect(snapshotJson['version'], '0.1.0');
+      expect(failingServer.currentBundle.version, '0.1.0');
+    },
+  );
 }

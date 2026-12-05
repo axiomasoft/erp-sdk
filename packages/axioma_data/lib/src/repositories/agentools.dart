@@ -79,7 +79,7 @@ final class AgentoolsSqlSession {
   Future<int> execute(
     String sql, [
     List<Object?> params = const [],
-  ]) {
+  ]) async {
     final scoped = _scopeSql(sql, params, allowSelect: false);
     return _db.customUpdate(
       scoped.sql,
@@ -248,8 +248,48 @@ final class AgentoolsSqlSession {
       ? raw.substring(1, raw.length - 1)
       : raw;
 
+  static const Set<String> _legacyTenantTables = {
+    'ai_pending_action',
+    'ai_pending_action_journal',
+  };
+
+  static const Set<String> _fromTerminatorKeywords = {
+    'WHERE',
+    'GROUP',
+    'HAVING',
+    'WINDOW',
+    'ORDER',
+    'LIMIT',
+    'OFFSET',
+    'UNION',
+    'INTERSECT',
+    'EXCEPT',
+    'FOR',
+    'RETURNING',
+    'VALUES',
+    'SET',
+  };
+
+  static const Set<String> _sqlClauseKeywords = {
+    ..._fromTerminatorKeywords,
+    'JOIN',
+    'INNER',
+    'LEFT',
+    'RIGHT',
+    'FULL',
+    'CROSS',
+    'NATURAL',
+    'ON',
+    'USING',
+    'AND',
+    'OR',
+  };
+
+  final Set<String> _verifiedLegacyPhysicalTables = <String>{};
+
   void _assertAllowedTable(String tableName) {
-    if (!_db._catalog.containsKey(tableName)) {
+    if (!_db._catalog.containsKey(tableName) &&
+        !_verifiedLegacyPhysicalTables.contains(tableName)) {
       throw StateError(
         'Table "$tableName" not in database catalog for AgentoolsSqlSession',
       );
@@ -259,9 +299,59 @@ final class AgentoolsSqlSession {
   /// Returns `true` when [tableName] is registered in this database catalog.
   bool hasTable(String tableName) => _db._catalog.containsKey(tableName);
 
+  /// Returns `true` when [tableName] is in the catalog or physically present
+  /// in the underlying database (such as legacy upgrade tables).
+  Future<bool> hasPhysicalTable(String tableName) async {
+    if (_db._catalog.containsKey(tableName)) return true;
+    if (!RegExp(r'^[a-zA-Z_][a-zA-Z0-9_]*$').hasMatch(tableName)) {
+      return false;
+    }
+    final rows = await _db
+        .customSelect(
+          isPostgres
+              ? 'SELECT 1 FROM pg_catalog.pg_tables '
+                    r'WHERE schemaname = current_schema() AND tablename = $1 '
+                    'LIMIT 1'
+              : "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                    'AND name = ? LIMIT 1',
+          variables: [Variable<String>(tableName)],
+        )
+        .get();
+    final exists = rows.isNotEmpty;
+    if (exists && _legacyTenantTables.contains(tableName)) {
+      _verifiedLegacyPhysicalTables.add(tableName);
+    }
+    return exists;
+  }
+
   bool _isTenantTable(String tableName) {
     _assertAllowedTable(tableName);
-    return _db._catalog[tableName]!.definition.tenant;
+    if (_db._catalog.containsKey(tableName)) {
+      return _db._catalog[tableName]!.definition.tenant;
+    }
+    if (_verifiedLegacyPhysicalTables.contains(tableName)) {
+      return true;
+    }
+    return false;
+  }
+
+  static bool _hasTableAlias(
+    List<({String text, int start, int end, bool isKeyword, bool isParam})>
+    tokens,
+    int tableTokIdx,
+  ) {
+    if (tableTokIdx + 1 >= tokens.length) return false;
+    final next = tokens[tableTokIdx + 1];
+    if (next.text == ',' ||
+        next.text == ')' ||
+        next.text == '(' ||
+        next.isParam) {
+      return false;
+    }
+    if (!next.isKeyword) return true;
+    final upper = next.text.toUpperCase();
+    if (upper == 'AS') return true;
+    return !_sqlClauseKeywords.contains(upper);
   }
 
   ({String sql, List<Object?> params}) _scopeSqliteSelect(
@@ -282,10 +372,15 @@ final class AgentoolsSqlSession {
     var cursor = 0;
     var paramIdx = 0;
     final orgStr = orgId.value.toString();
+    final inFromStack = <bool>[false];
+    var expectTable = false;
 
     for (var ti = 0; ti < tokens.length; ti++) {
       final tok = tokens[ti];
       if (tok.isParam) {
+        if (expectTable) {
+          throw StateError('Expected table name in FROM/JOIN clause');
+        }
         if (paramIdx >= params.length) {
           throw StateError('Missing SQL parameter at index $paramIdx');
         }
@@ -294,24 +389,68 @@ final class AgentoolsSqlSession {
         cursor = tok.end;
         continue;
       }
-      if (tok.isKeyword &&
-          (tok.text.toUpperCase() == 'FROM' ||
-              tok.text.toUpperCase() == 'JOIN')) {
-        if (ti + 1 < tokens.length) {
-          final next = tokens[ti + 1];
-          if (next.text != '(') {
-            final tableName = _unquoteIdent(next.text);
-            if (_isTenantTable(tableName)) {
-              out.write(sql.substring(cursor, next.start));
-              out.write('(SELECT * FROM "$tableName" WHERE org_id = ?)');
-              outParams.add(orgStr);
-              cursor = next.end;
-              ti++;
-              continue;
-            }
+      if (tok.text == '(') {
+        if (expectTable) {
+          final nextTok = ti + 1 < tokens.length ? tokens[ti + 1] : null;
+          if (nextTok == null ||
+              !nextTok.isKeyword ||
+              nextTok.text.toUpperCase() != 'SELECT') {
+            throw StateError(
+              'Parenthesized table joins are not allowed in AgentoolsSqlSession',
+            );
           }
+          expectTable = false;
+        }
+        inFromStack.add(false);
+        continue;
+      }
+      if (tok.text == ')') {
+        if (expectTable) {
+          throw StateError('Expected table name in FROM/JOIN clause');
+        }
+        if (inFromStack.length > 1) {
+          inFromStack.removeLast();
+        }
+        continue;
+      }
+      if (tok.text == ',') {
+        if (expectTable) {
+          throw StateError('Expected table name after comma in FROM clause');
+        }
+        if (inFromStack.last) {
+          expectTable = true;
+        }
+        continue;
+      }
+      if (expectTable) {
+        expectTable = false;
+        final tableName = _unquoteIdent(tok.text);
+        if (_isTenantTable(tableName)) {
+          final hasAlias = _hasTableAlias(tokens, ti);
+          out.write(sql.substring(cursor, tok.start));
+          out.write(
+            hasAlias
+                ? '(SELECT * FROM "$tableName" WHERE org_id = ?)'
+                : '(SELECT * FROM "$tableName" WHERE org_id = ?) '
+                      'AS "$tableName"',
+          );
+          outParams.add(orgStr);
+          cursor = tok.end;
+        }
+        continue;
+      }
+      if (tok.isKeyword) {
+        final upper = tok.text.toUpperCase();
+        if (upper == 'FROM' || upper == 'JOIN') {
+          inFromStack[inFromStack.length - 1] = true;
+          expectTable = true;
+        } else if (_fromTerminatorKeywords.contains(upper)) {
+          inFromStack[inFromStack.length - 1] = false;
         }
       }
+    }
+    if (expectTable) {
+      throw StateError('Trailing FROM/JOIN without table name');
     }
     out.write(sql.substring(cursor));
     if (paramIdx != params.length) {
@@ -320,9 +459,47 @@ final class AgentoolsSqlSession {
     return (sql: out.toString(), params: outParams);
   }
 
+  static int _findClosingParen(String sql, int openIdx) {
+    var depth = 0;
+    var inSingle = false;
+    for (var i = openIdx; i < sql.length; i++) {
+      final ch = sql[i];
+      if (ch == "'") {
+        if (inSingle && i + 1 < sql.length && sql[i + 1] == "'") {
+          i++;
+          continue;
+        }
+        inSingle = !inSingle;
+        continue;
+      }
+      if (!inSingle) {
+        if (ch == '(') depth++;
+        if (ch == ')') {
+          depth--;
+          if (depth == 0) {
+            return i;
+          }
+        }
+      }
+    }
+    return -1;
+  }
+
+  static int _skipWhitespace(String sql, int pos) {
+    while (pos < sql.length) {
+      final code = sql.codeUnitAt(pos);
+      if (code == 0x20 || code == 0x09 || code == 0x0A || code == 0x0D) {
+        pos++;
+      } else {
+        break;
+      }
+    }
+    return pos;
+  }
+
   void _verifyInsertOrgId(String sql, List<Object?> params) {
     final match = RegExp(
-      r'^INSERT(?:\s+OR\s+IGNORE)?\s+INTO\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)',
+      r'^INSERT(?:\s+OR\s+IGNORE)?\s+INTO\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)\s*\(([^)]+)\)\s*VALUES\s*',
       caseSensitive: false,
       dotAll: true,
     ).firstMatch(sql);
@@ -342,72 +519,79 @@ final class AgentoolsSqlSession {
       throw StateError('INSERT into tenant table "$tableName" requires org_id');
     }
 
-    // Extract the VALUES (...) tuple cleanly by matching balanced parens.
-    final valuesIdx = sql.toUpperCase().indexOf('VALUES', match.start);
-    final valuesStart = sql.indexOf('(', valuesIdx);
-    var depth = 0;
-    var inSingle = false;
-    var valuesEnd = -1;
-    for (var i = valuesStart; i < sql.length; i++) {
-      final ch = sql[i];
-      if (ch == "'") {
-        if (inSingle && i + 1 < sql.length && sql[i + 1] == "'") {
-          i++;
-          continue;
+    final orgStr = orgId.value.toString();
+    var pos = match.end;
+    var tupleCount = 0;
+    while (pos < sql.length) {
+      pos = _skipWhitespace(sql, pos);
+      if (pos >= sql.length || sql[pos] != '(') {
+        if (tupleCount == 0) {
+          throw StateError('Malformed VALUES clause in INSERT');
         }
-        inSingle = !inSingle;
+        break;
+      }
+      final valuesStart = pos;
+      final valuesEnd = _findClosingParen(sql, valuesStart);
+      if (valuesEnd < 0) {
+        throw StateError('Malformed VALUES clause in INSERT');
+      }
+      tupleCount++;
+      final valuesBody = sql.substring(valuesStart + 1, valuesEnd);
+      final valueExprs = _splitTopLevelComma(valuesBody);
+      if (valueExprs.length != cols.length || orgColIdx >= valueExprs.length) {
+        throw StateError('VALUES count mismatch in INSERT into "$tableName"');
+      }
+      final orgExpr = valueExprs[orgColIdx].trim();
+      if (orgExpr == '?') {
+        final priorParams =
+            _tokenizeOutsideQuotes(
+              sql.substring(0, valuesStart + 1),
+            ).where((t) => t.isParam).length +
+            valueExprs
+                .take(orgColIdx)
+                .fold<int>(
+                  0,
+                  (sum, expr) =>
+                      sum +
+                      _tokenizeOutsideQuotes(
+                        expr,
+                      ).where((t) => t.isParam).length,
+                );
+        if (priorParams >= params.length || params[priorParams] != orgStr) {
+          throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+        }
+      } else if (RegExp(r'^\$[0-9]+$').hasMatch(orgExpr)) {
+        final idx = int.parse(orgExpr.substring(1)) - 1;
+        if (idx < 0 || idx >= params.length || params[idx] != orgStr) {
+          throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+        }
+      } else if (orgExpr.startsWith("'") && orgExpr.endsWith("'")) {
+        final lit = orgExpr
+            .substring(1, orgExpr.length - 1)
+            .replaceAll("''", "'");
+        if (lit != orgStr) {
+          throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+        }
+      } else {
+        throw StateError('org_id in INSERT into "$tableName" must be bound');
+      }
+
+      pos = _skipWhitespace(sql, valuesEnd + 1);
+      if (pos < sql.length && sql[pos] == ',') {
+        pos++;
         continue;
       }
-      if (!inSingle) {
-        if (ch == '(') depth++;
-        if (ch == ')') {
-          depth--;
-          if (depth == 0) {
-            valuesEnd = i;
-            break;
-          }
-        }
-      }
+      break;
     }
-    if (valuesEnd < 0) {
+    if (tupleCount == 0) {
       throw StateError('Malformed VALUES clause in INSERT');
     }
-    final valuesBody = sql.substring(valuesStart + 1, valuesEnd);
-    final valueExprs = _splitTopLevelComma(valuesBody);
-    if (orgColIdx >= valueExprs.length) {
-      throw StateError('VALUES count mismatch in INSERT into "$tableName"');
-    }
-    final orgExpr = valueExprs[orgColIdx].trim();
-    final orgStr = orgId.value.toString();
-    if (orgExpr == '?') {
-      final priorParams = _tokenizeOutsideQuotes(
-        sql.substring(0, valuesStart + 1),
-      ).where((t) => t.isParam).length +
-          valueExprs
-              .take(orgColIdx)
-              .fold<int>(
-                0,
-                (sum, expr) =>
-                    sum +
-                    _tokenizeOutsideQuotes(expr).where((t) => t.isParam).length,
-              );
-      if (priorParams >= params.length || params[priorParams] != orgStr) {
-        throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+    pos = _skipWhitespace(sql, pos);
+    if (pos < sql.length) {
+      final tailUpper = sql.substring(pos).toUpperCase();
+      if (!RegExp(r'^(?:ON\s+CONFLICT|RETURNING)\b').hasMatch(tailUpper)) {
+        throw StateError('Unsupported trailing INSERT syntax for "$tableName"');
       }
-    } else if (RegExp(r'^\$[0-9]+$').hasMatch(orgExpr)) {
-      final idx = int.parse(orgExpr.substring(1)) - 1;
-      if (idx < 0 || idx >= params.length || params[idx] != orgStr) {
-        throw StateError('Cross-tenant INSERT rejected for "$tableName"');
-      }
-    } else if (orgExpr.startsWith("'") && orgExpr.endsWith("'")) {
-      final lit = orgExpr
-          .substring(1, orgExpr.length - 1)
-          .replaceAll("''", "'");
-      if (lit != orgStr) {
-        throw StateError('Cross-tenant INSERT rejected for "$tableName"');
-      }
-    } else {
-      throw StateError('org_id in INSERT into "$tableName" must be bound');
     }
   }
 
@@ -477,6 +661,17 @@ final class AgentoolsSqlSession {
           : returningIdx >= 0
           ? tokens[returningIdx].start
           : sql.length;
+      if (tokens.skip(doIdx).any(
+            (t) =>
+                t.isKeyword &&
+                (t.text.toUpperCase() == 'SELECT' ||
+                    t.text.toUpperCase() == 'FROM' ||
+                    t.text.toUpperCase() == 'JOIN'),
+          )) {
+        throw StateError(
+          'Subqueries not allowed in ON CONFLICT DO UPDATE',
+        );
+      }
       if (setIdx >= 0 &&
           RegExp(r'\borg_id\s*=', caseSensitive: false).hasMatch(
             sql.substring(tokens[setIdx].end, setEnd),
@@ -700,37 +895,27 @@ final class AgentoolsSqlSession {
         RegExp(r'^\d{4}-\d{2}').hasMatch(scopeKey)) {
       final closes = await query(
         isPostgres
-            ? 'SELECT id, kind, start_date, end_date FROM fin_period_close '
-                  r'WHERE org_id = $1'
-            : 'SELECT id, kind, start_date, end_date FROM fin_period_close '
-                  'WHERE org_id = ?',
+            ? 'SELECT id, kind, period_end, reopened_by_id '
+                  'FROM fin_period_close '
+                  r'WHERE org_id = $1 FOR SHARE'
+            : 'SELECT id, kind, period_end, reopened_by_id '
+                  'FROM fin_period_close WHERE org_id = ?',
         [orgStr],
       );
       if (closes.isNotEmpty) {
-        final reopenRows = _db._catalog.containsKey('fin_period_reopen')
-            ? await query(
-                isPostgres
-                    ? 'SELECT close_id FROM fin_period_reopen '
-                          r'WHERE org_id = $1'
-                    : 'SELECT close_id FROM fin_period_reopen '
-                          'WHERE org_id = ?',
-                [orgStr],
-              )
-            : const <Map<String, Object?>>[];
-        final reopened = {
-          for (final r in reopenRows) r['close_id'] as String?,
+        final reopenedIds = <String>{
+          for (final row in closes)
+            if (row['reopened_by_id'] is String)
+              row['reopened_by_id']! as String,
         };
         final dayKey = scopeKey.length == 7 ? '$scopeKey-01' : scopeKey;
         for (final row in closes) {
+          if (row['reopened_by_id'] != null) continue;
           final closeId = row['id'] as String?;
-          if (reopened.contains(closeId)) continue;
-          final start = row['start_date'] as String?;
-          final end = row['end_date'] as String?;
-          if (start != null &&
-              end != null &&
-              dayKey.compareTo(start) >= 0 &&
-              dayKey.compareTo(end) <= 0) {
-            // Host contract throws PeriodClosedFailure when range is closed.
+          if (closeId != null && reopenedIds.contains(closeId)) continue;
+          final periodEnd = row['period_end'] as String?;
+          if (periodEnd != null && dayKey.compareTo(periodEnd) <= 0) {
+            // Host contract throws PeriodClosedFailure when period is closed.
             // ignore: only_throw_errors
             throw PeriodClosedFailure(
               message: 'ERR_PERIOD_CLOSED: period $scopeKey is closed',

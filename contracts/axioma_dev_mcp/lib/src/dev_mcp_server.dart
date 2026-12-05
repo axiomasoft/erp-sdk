@@ -406,8 +406,11 @@ final class AxiomaDevMcpServer {
 
     final id = decoded['id'];
     final method = decoded['method'];
-    final params =
-        decoded['params'] as Map<String, Object?>? ?? const <String, Object?>{};
+    final rawParams = decoded['params'];
+    if (rawParams != null && rawParams is! Map<String, Object?>) {
+      return _errorHttp(400, id, -32602, 'JSON-RPC params must be an object');
+    }
+    final params = rawParams as Map<String, Object?>? ?? const <String, Object?>{};
     if (method is! String) {
       return _errorHttp(400, id, -32600, 'Missing method');
     }
@@ -540,7 +543,14 @@ final class AxiomaDevMcpServer {
     Map<String, Object?> params,
   ) {
     final name = params['name'];
-    final args = params['arguments'] as Map<String, Object?>? ?? const {};
+    if (name is! String) {
+      return _errorHttp(400, id, -32602, 'Tool name must be a string');
+    }
+    final rawArgs = params['arguments'];
+    if (rawArgs != null && rawArgs is! Map<String, Object?>) {
+      return _errorHttp(400, id, -32602, 'Tool arguments must be an object');
+    }
+    final args = rawArgs as Map<String, Object?>? ?? const {};
     for (final key in args.keys) {
       if (_forbiddenContextArgs.contains(key.toLowerCase())) {
         return _errorHttp(
@@ -576,7 +586,7 @@ final class AxiomaDevMcpServer {
         'structuredContent': result,
         'isError': false,
       });
-    } on Exception catch (error) {
+    } on Object catch (error) {
       _lastPlaygroundError = {'tool': name, 'error': error.toString()};
       return _okHttp(id, {
         'content': [
@@ -778,8 +788,16 @@ final class AxiomaDevMcpServer {
     final target = bundleMap is Map<String, Object?>
         ? (AxiomaIrBundle.fromJson(bundleMap)..validate())
         : (_bundle..validate());
-    _bundle = target;
     final hookResult = onSyncStudioIr?.call(target);
+    if (hookResult != null &&
+        (hookResult['synced'] == false ||
+            hookResult['applied'] == false ||
+            hookResult['ok'] == false)) {
+      throw StateError(
+        'Host rejected sync_studio_ir: ${hookResult['error'] ?? hookResult}',
+      );
+    }
+    _bundle = target;
     return {
       'synced': true,
       'moduleKey': target.moduleKey,

@@ -266,7 +266,8 @@ final class AxiomaMcpServer {
     final headerTool =
         headers['Mcp-Name'] ?? headers['mcp-name'];
     final paramsRaw = decoded['params'];
-    final paramTool = paramsRaw is Map ? paramsRaw['name'] as String? : null;
+    final paramToolRaw = paramsRaw is Map ? paramsRaw['name'] : null;
+    final paramTool = paramToolRaw is String ? paramToolRaw : null;
     final targetTool = paramTool ?? headerTool;
     if (targetTool != null &&
         targetTool != '-' &&
@@ -292,10 +293,20 @@ final class AxiomaMcpServer {
       jsonRpcBody: decoded,
       dispatcher: (method, params, _) async {
         if (method == 'tools/call') {
-          final name = params['name']! as String;
-          final args = Map<String, Object?>.from(
-            params['arguments'] as Map<String, Object?>? ?? const {},
-          );
+          final rawName = params['name'];
+          if (rawName is! String) {
+            return {
+              'isError': true,
+              'content': const [
+                {'type': 'text', 'text': 'Invalid params: name must be string'},
+              ],
+            };
+          }
+          final name = rawName;
+          final rawArgs = params['arguments'];
+          final args = rawArgs is Map
+              ? Map<String, Object?>.from(rawArgs)
+              : const <String, Object?>{};
           if (_isBlockedByKillSwitch(name)) {
             return {
               'isError': true,

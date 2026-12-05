@@ -34,12 +34,17 @@
         "signature": {
           "header": "/// Active transactional SQL capability bound to a single tenant [OrgId].",
           "members": [
-            "/// Canonical step 1 lock in TX2: acquires period lock for `(orgId, scopeKey)`.",
+            "/// Canonical step 1 lock in TX2: acquires period lock for /// `(orgId, scopeKey)` and verifies `fin_period_lock` (and `fin_period_close` /// when applicable) is open.",
             "/// Canonical step 2 lock in TX2: verifies `plg_module_epoch` is not /// kill-switched and matches [expectedEpoch] (when table exists).",
-            "/// Executes a parameterized DML statement (`INSERT`, `UPDATE`, `DELETE`) /// returning affected row count.",
-            "/// Executes a parameterized `SELECT` statement returning unmodifiable row maps.",
-            "/// Records a durable command completion receipt when `cmd_receipt` is composed.",
+            "/// Executes a parameterized DML statement (`INSERT`, `UPDATE`, `DELETE`) /// returning affected row count, enforcing SQLite tenant isolation.",
+            "/// Executes a parameterized `SELECT` (or DML with `RETURNING`) statement /// returning unmodifiable row maps, enforcing SQLite tenant isolation.",
+            "/// Locks and verifies a durable auth/policy/engagement epoch fence inside /// `agt_epoch_fences` (when composed).",
+            "/// Looks up an existing `cmd_receipt` row for `(orgId, commandKey, /// idempotencyKey)` when `cmd_receipt` is composed.",
+            "/// Records a durable command completion receipt when `cmd_receipt` is /// composed. Fails on conflicting receipt instead of silently ignoring.",
+            "/// Returns `true` when [tableName] is in the catalog or physically present /// in the underlying database (such as legacy upgrade tables).",
+            "/// Returns `true` when [tableName] is registered in this database catalog.",
             "/// True when backed by PostgreSQL (`$1, $2` parameters + FORCE RLS).",
+            "/// Verifies both `('policy', 'org')` and `('engagement', engagementId)` /// epoch fences in a single SQL roundtrip when `agt_epoch_fences` exists.",
             "final OrgId orgId"
           ]
         },
@@ -50,8 +55,10 @@
         "signature": {
           "header": "/// Scoped tenant persistence capability consumed by `axioma_agentools` and /// `KillSwitchSnapshot` without exposing Drift outside `axioma_data`.",
           "members": [
+            "/// Atomically increments `(fenceKind, scopeId)` in `agt_epoch_fences`.",
             "/// Bound organization id.",
             "/// Executes [body] inside an immediate transaction with PostgreSQL RLS /// session context (`bindOrg`) or SQLite write reservation.",
+            "/// Reads current epoch for `(fenceKind, scopeId)` in `agt_epoch_fences`.",
             "/// True when backed by PostgreSQL.",
             "@ override Future < PluginEpochRecord > bumpEpoch ( { required String orgId , required String moduleId , bool killSwitched = false , String ? reason , } )",
             "@ override Future < PluginEpochRecord > readEpoch ( { required String orgId , required String moduleId , } )",

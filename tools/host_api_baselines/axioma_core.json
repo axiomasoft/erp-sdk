@@ -1125,6 +1125,17 @@
           "import 'package:riverpod/riverpod.dart' ;"
         ]
       },
+      "KillSwitchGatePort": {
+        "origin": "package:axioma_core/src/security/plugin_epoch_port.dart",
+        "signature": {
+          "header": "/// Fast synchronous edge gate blocking kill-switched plugins/tools without /// coupling host packages to `axioma_plugins`.",
+          "members": [
+            "/// Returns `true` when [moduleKey] has an active kill-switch entry.",
+            "/// Throws when [mcpToolName] or its owning module is currently kill-switched."
+          ]
+        },
+        "imports": []
+      },
       "LicenseVerifier": {
         "origin": "package:axioma_core/src/licensing/license_verifier.dart",
         "signature": {
@@ -1341,7 +1352,7 @@
       "PluginEpochRecord": {
         "origin": "package:axioma_core/src/security/plugin_epoch_port.dart",
         "signature": {
-          "header": "/// Snapshot of a tenant's durable epoch fence and kill-switch state for a module.",
+          "header": "/// Snapshot of a tenant's durable epoch fence and kill-switch state for a /// module.",
           "members": [
             "/// Creates an immutable module epoch state record.",
             "final String moduleId",

@@ -22,6 +22,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -31,12 +32,15 @@
         "signature": {
           "header": "/// Single registry for MCP tools and stateless MCP `2026-07-28` HTTP /// transport (`POST /mcp/v1`) delegated to [StatelessMcpServerProfile] from /// `axioma_agentools` (`agentools_mcp_dart`).",
           "members": [
-            "/// Builds a fresh [StatelessMcpServerProfile] (`2026-07-28`) over registered /// descriptors with Merkle catalog pinning.",
-            "/// Catalog gate: money-excluded and permission-denied tools are absent.",
-            "/// Handles `POST /mcp/v1` via [StatelessMcpServerProfile] (`agentools_mcp_dart`), /// enforcing `MCP-Protocol-Version`, `Mcp-Name`, forbidding `Mcp-Session-Id`, /// and running [ForbiddenContextArgumentGuard] before dispatching.",
-            "/// Invoke gate: repeats catalog rules before execution.",
-            "/// Registers a legacy [AxiomaTool] definition.",
-            "/// Registers a pre-synthesized canonical MCP descriptor record."
+            "/// Builds a fresh [StatelessMcpServerProfile] (`2026-07-28`) over registered /// descriptors with Merkle catalog pinning and optional caller filtering.",
+            "/// Catalog gate: money-excluded, kill-switched, and permission-denied tools /// are absent.",
+            "/// Creates an MCP server with an optional [KillSwitchGatePort] enforcing /// fail-closed plugin/tool cutoff at the HTTP & `tools/list`/`tools/call` /// edge.",
+            "/// Handles `POST /mcp/v1` via [StatelessMcpServerProfile] (`agentools_mcp_dart`), /// enforcing `MCP-Protocol-Version`, `Mcp-Name`, forbidding `Mcp-Session-Id`, /// checking [KillSwitchGatePort] (`503 PluginIncompatible`), filtering /// `aiForbidden` & unauthorized tools, and running /// [ForbiddenContextArgumentGuard] before dispatching.",
+            "/// Invoke gate: repeats catalog & kill-switch rules before execution.",
+            "/// Registers a legacy [AxiomaTool] definition. /// /// Tools marked `aiForbidden == true` are tracked internally so direct or /// normalized (`dot -> _`) invocations fail closed with `ai_forbidden`, and /// are excluded from public MCP descriptors (`tools/list`).",
+            "/// Registers a pre-synthesized canonical MCP descriptor record.",
+            "/// Unloads all tools/descriptors associated with [moduleKey].",
+            "final KillSwitchGatePort? killSwitch"
           ]
         },
         "imports": [
@@ -44,6 +48,7 @@
           "import 'dart:convert' ;",
           "import 'human_initiator.dart' ;",
           "import 'package:axioma_agentools/axioma_agentools.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
       },
@@ -93,6 +98,8 @@
             "final String policyHash",
             "final String summary",
             "final String tool",
+            "final String? proposalId",
+            "final String? tokenId",
             "final ToolActor actor",
             "final ToolTarget target"
           ]
@@ -101,6 +108,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -117,8 +125,9 @@
             "/// Removes an unloaded module's tool and invalidates its confirmations.",
             "@ override void registerTool ( Object tool )",
             "Future < HostToolResult > invoke ( String name , Map < String , Object ? > input , { required String correlationId , required String stepId , ToolConfirmation ? confirmation , bool Function ( ) ? cancelled , } )",
-            "HostMcpRegistry ( { required this . orgId , required this . actor , required this . authz , required this . clock , required this . audit , required this . satisfyObligation , required this . commands , required this . envelope , this . postHocReview , } )",
+            "HostMcpRegistry ( { required this . orgId , required this . actor , required this . authz , required this . clock , required this . audit , required this . satisfyObligation , required this . commands , required this . envelope , this . postHocReview , this . confirmationStorage , UlidGenerator ? ids , } )",
             "List < HostTool > catalog ( )",
+            "final AgentoolsStorage? confirmationStorage",
             "final Authz authz",
             "final Clock clock",
             "final CommandBus commands",
@@ -134,6 +143,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -160,6 +170,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -181,6 +192,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -210,6 +222,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -222,6 +235,7 @@
           "import 'dart:convert' ;",
           "import 'human_initiator.dart' ;",
           "import 'package:axioma_agentools/axioma_agentools.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
       },
@@ -239,6 +253,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -261,6 +276,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -281,6 +297,7 @@
           "import 'dart:convert' ;",
           "import 'human_initiator.dart' ;",
           "import 'package:axioma_agentools/axioma_agentools.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
       },
@@ -297,6 +314,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -316,6 +334,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
@@ -334,6 +353,7 @@
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'tool_tier.dart' ;"
         ]

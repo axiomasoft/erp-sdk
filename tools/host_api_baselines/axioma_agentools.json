@@ -27,6 +27,7 @@
             "final String permission",
             "final String resourceType",
             "final String toolName",
+            "final String? commandKey",
             "final bool aiForbidden"
           ]
         },
@@ -41,7 +42,7 @@
         "signature": {
           "header": "/// Synthesizes strict MCP tool descriptors compliant with /// `mcp-tool-descriptor.v1.schema.json` and `ForbiddenContextArgumentGuard`.",
           "members": [
-            "/// Builds, validates, and digests a complete MCP tool descriptor. /// /// Enforces: /// - 4-line description (`Purpose / Call when / Required arguments / Example`) /// - `ForbiddenContextArgumentGuard.validateDescriptor` /// - `annotations <-> _meta['dev.agentools/action']` `allOf` invariants /// - Valid `x-provenance` (`llm_free`, `server_resolved`, etc.) /// - Deterministic RFC 8785 JCS `schemaPin`.",
+            "/// Builds, validates, and digests a complete MCP tool descriptor. /// /// Enforces: /// - 4-line description (`Purpose / Call when / Required arguments / ///   Example`) /// - `ForbiddenContextArgumentGuard.validateDescriptor` /// - `annotations <-> _meta['dev.agentools/action']` `allOf` invariants /// - Per-property `x-provenance` (`llm_free`, `server_resolved`, etc.) /// - `com.axioma/security` + `com.axioma/schemaPin` /// - Deterministic RFC 8785 JCS `schemaPin` computed over final published ///   `inputSchema`.",
             "/// Creates a descriptor synthesizer."
           ]
         },
@@ -82,8 +83,10 @@
         "signature": {
           "header": "/// Enforces `aiForbidden == false` plus real `Pdp` ([Authz]) authorization at /// tool propose/commit boundaries.",
           "members": [
-            "/// Creates an authorizer evaluating [policies] via [authz] for [subject].",
+            "/// Authenticated [Subject] bound to this authorizer.",
+            "/// Creates an authorizer evaluating [policies] via [Authz] for [Subject].",
             "/// Evaluates rich PDP decision for [toolName] on optional [targetResource].",
+            "/// Returns registered commit policy for [toolName], if present.",
             "@ override Future < bool > isAllowed ( String principal , String toolName )"
           ]
         },
@@ -135,26 +138,25 @@
       "AxiomaToolCoordinator": {
         "origin": "package:axioma_agentools/src/coordinator/axioma_tool_coordinator.dart",
         "signature": {
-          "header": "/// Coordinator orchestrating L3 2-TX Co-Commit (`TX1` lease -> `TX2` /// `period -> epoch -> limit -> lease` + `CommandBus` + `ActionCommitted` event) /// and `< 10ms` deterministic `editAndCommit()`.",
+          "header": "/// Coordinator orchestrating L3 2-TX Co-Commit (`TX1` lease -> `TX2` /// `period -> epoch -> limit -> lease`, `CommandBus`, and `ActionCommitted`) /// and `< 10ms` deterministic `editAndCommit()`.",
           "members": [
             " int llmInvocationCount",
             "/// Checks whether [tokenId] is still `pending` (present in `agt_run` as /// `'pending'` and absent from consumed `agt_confirmation_tokens`).",
             "/// Constructs the coordinator for one tenant [AgentoolsStorage].",
-            "/// Deterministic UI draft-edit commit path requiring **0 LLM calls** and /// completing within `< 10ms` in-memory/SQLite. Supersedes original proposal /// in-flight and executes TX1 + TX2 co-commit directly.",
-            "/// Stage 1: authorizes [toolName] through [AxiomaPdpCommitAuthorizer], mints a /// host [agt.Proposal] + cryptographic [BoundConfirmationToken], and records /// a `pending` row in `agt_run` (token stays pending until TX2 succeeds).",
-            "/// Stage 2: L3 2-TX Co-Commit. /// /// - **TX1**: acquires an idempotency lease in `agt_idempotency_records`. /// - **TX2**: enforces strict lock order `period -> epoch -> limit -> lease`, ///   consumes [boundToken] via `ambientTx`, executes [domainCommit] (and ///   optional [CommandBus] dispatch / `cmd_receipt`), appends ///   `ActionCommitted` to `agt_events` (`ambientTx`), and finishes the lease. ///   Any exception inside TX2 rolls back atomically leaving [boundToken] ///   unspent (`pending`).",
+            "/// Deterministic UI draft-edit commit path requiring **0 LLM calls** and /// completing within `< 10ms` in-memory/SQLite. Supersedes original proposal /// atomically inside TX2 and executes TX1 + TX2 co-commit directly.",
+            "/// Stage 1: authorizes [toolName] through [AxiomaPdpCommitAuthorizer], /// mints a host [agt.Proposal] + cryptographic [BoundConfirmationToken], and /// records a `pending` row in `agt_run` (token stays pending until TX2 /// succeeds).",
+            "/// Stage 2: L3 2-TX Co-Commit. /// /// - **TX1**: verifies cryptographic confirmation token (`TokenEnvelope.parse`), ///   claims/subject/commandEnvelope bindings, and acquires an idempotency ///   lease in `agt_idempotency_records`. /// - **TX2**: enforces strict lock order `period -> epoch -> limit -> lease`, ///   re-evaluates PDP & live aggregate version & period/policy/engagement ///   epochs inside TX2, consumes [boundToken] via `ambientTx`, executes ///   [domainCommit] / [CommandBus] dispatch / `cmd_receipt`, appends ///   `ActionCommitted` to `agt_events` (`ambientTx`), and finishes the lease ///   with fresh commit timestamp. Any exception inside TX2 rolls back ///   atomically leaving [boundToken] unspent (`pending`).",
             "final String audience",
             "final String issuer"
           ]
         },
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"
@@ -167,24 +169,28 @@
           "members": [
             "/// Creates a bound host confirmation handle.",
             "final Map<String, Object?> arguments",
+            "final Set<String>? allowedPartyIds",
+            "final String engagementId",
             "final String moduleId",
             "final String periodScopeKey",
             "final String tokenDigestHex",
+            "final String? sessionId",
             "final agt.ConfirmationToken confirmationToken",
             "final agt.Proposal proposal",
             "final int expectedCostMinor",
+            "final int expectedEngagementEpoch",
             "final int expectedModuleEpoch",
+            "final int expectedPolicyEpoch",
             "final int expectedVersion"
           ]
         },
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"
@@ -197,7 +203,7 @@
           "members": [
             "/// Registers a synthesized tool record, rejecting duplicate canonical names, /// malformed plugin names, or ambiguous wire collisions.",
             "/// Resolves a registered wire name back to its canonical descriptor record.",
-            "/// Unmodifiable snapshot of all registered descriptors sorted by canonical name.",
+            "/// Unmodifiable snapshot of all registered descriptors sorted by canonical /// name.",
             "static final RegExp pluginToolNamePattern"
           ]
         },
@@ -225,13 +231,12 @@
           ]
         },
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"
@@ -249,13 +254,12 @@
           ]
         },
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"
@@ -263,15 +267,14 @@
       },
       "DomainCommitCallback": {
         "origin": "package:axioma_agentools/src/coordinator/axioma_tool_coordinator.dart",
-        "signature": "/// Callback executing domain writes inside TX2 after `period -> epoch -> limit -> lease` /// locks succeed. Any thrown error rolls back TX2 atomically.",
+        "signature": "/// Callback executing domain writes inside TX2 after /// `period -> epoch -> limit -> lease` locks succeed. Any thrown error rolls /// back TX2 atomically.",
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"
@@ -289,13 +292,12 @@
           ]
         },
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"
@@ -312,13 +314,12 @@
           ]
         },
         "imports": [
-          "import '../authz/axioma_pdp_commit_authorizer.dart' ;",
-          "import '../persistence/axioma_sql_stores.dart' ;",
           "import 'dart:convert' ;",
           "import 'dart:typed_data' ;",
           "import 'package:agentools/agentools.dart' as agt ;",
+          "import 'package:axioma_agentools/src/authz/axioma_pdp_commit_authorizer.dart' ;",
+          "import 'package:axioma_agentools/src/persistence/axioma_sql_stores.dart' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:meta/meta.dart' ;"

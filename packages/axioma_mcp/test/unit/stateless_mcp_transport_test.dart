@@ -232,6 +232,29 @@ void main() {
       expect(killedResp.statusCode, 503);
       expect(killedResp.body['error'], 'PluginIncompatible');
       expect(killedResp.body['retryable'], isFalse);
+
+      // Non-string params.name (int or object) returns structured JSON-RPC
+      // error instead of throwing an unhandled TypeError.
+      for (final invalidName in <Object?>[123, const {'bad': true}]) {
+        final invalidResp = await server.handleHttpPost(
+          headers: const {
+            'MCP-Protocol-Version': '2026-07-28',
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': 'list_journal_entries',
+          },
+          bodyJson: jsonEncode({
+            'jsonrpc': '2.0',
+            'id': 14,
+            'method': 'tools/call',
+            'params': {
+              'name': invalidName,
+              'arguments': {'limit': 1},
+            },
+          }),
+        );
+        expect(invalidResp.statusCode, greaterThanOrEqualTo(400));
+        expect(invalidResp.body['error'], isNotNull);
+      }
     },
   );
 }

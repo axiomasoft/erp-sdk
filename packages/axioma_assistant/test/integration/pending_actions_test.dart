@@ -353,6 +353,118 @@ void main() {
           });
         },
       );
+
+      test(
+        'migrates physically present legacy ai_pending_action after upgrade '
+        'even when _LegacyAiQueueSchemaModule is absent from catalog',
+        () async {
+          final orgAStr = data.orgA.value.toString();
+          final orgBStr = data.orgB.value.toString();
+          final legacyIdA = queue.ids.next().toString();
+          final legacyIdB = queue.ids.next().toString();
+          final nowMs = h.clock.nowUtc().millisecondsSinceEpoch;
+          await agtStorage.runImmediateTransaction((tx) async {
+            await tx.execute(
+              tx.isPostgres
+                  ? 'INSERT INTO ai_pending_action '
+                        '(id, org_id, device_id, idempotency_key, '
+                        'correlation_id, actor_id, intent, state, result, '
+                        'revision, attempt_count, created_at, updated_at, '
+                        'next_attempt_at) '
+                        r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, '
+                        r'1, 0, $10, $11, 0)'
+                  : 'INSERT INTO ai_pending_action '
+                        '(id, org_id, device_id, idempotency_key, '
+                        'correlation_id, actor_id, intent, state, result, '
+                        'revision, attempt_count, created_at, updated_at, '
+                        'next_attempt_at) '
+                        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, 0)',
+              [
+                legacyIdA,
+                orgAStr,
+                queue.deviceId,
+                'upgrade-idem-a',
+                'upgrade-corr-a',
+                host.uid(2),
+                '{"tool":"save","stepId":"s1","arguments":{"text":"ok"},'
+                    '"writeTools":["save"]}',
+                'queuedReconfirmation',
+                '{}',
+                nowMs,
+                nowMs,
+              ],
+            );
+          });
+          // Also seed an orgB legacy row that must remain isolated.
+          final accessB = fixture.db!.forOrganization(data.orgB);
+          await fixture.db!.agentools(accessB).runImmediateTransaction((
+            txB,
+          ) async {
+            await txB.execute(
+              txB.isPostgres
+                  ? 'INSERT INTO ai_pending_action '
+                        '(id, org_id, device_id, idempotency_key, '
+                        'correlation_id, actor_id, intent, state, result, '
+                        'revision, attempt_count, created_at, updated_at, '
+                        'next_attempt_at) '
+                        r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, '
+                        r'1, 0, $10, $11, 0)'
+                  : 'INSERT INTO ai_pending_action '
+                        '(id, org_id, device_id, idempotency_key, '
+                        'correlation_id, actor_id, intent, state, result, '
+                        'revision, attempt_count, created_at, updated_at, '
+                        'next_attempt_at) '
+                        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, 0)',
+              [
+                legacyIdB,
+                orgBStr,
+                queue.deviceId,
+                'upgrade-idem-b',
+                'upgrade-corr-b',
+                host.uid(2),
+                '{"tool":"save","stepId":"s1","arguments":{"text":"other"}}',
+                'queuedReconfirmation',
+                '{}',
+                nowMs,
+                nowMs,
+              ],
+            );
+          });
+
+          // Re-open upgraded database WITHOUT _LegacyAiQueueSchemaModule.
+          final upgradedDb = await fixture.open(
+            schema: data.modules(
+              extra: [
+                RuntimeAuthoritySchemaModule(),
+                const AgtSchemaModule(),
+              ],
+            ),
+          );
+          final upgradedAccess = upgradedDb.forOrganization(data.orgA);
+          final upgradedStorage = upgradedDb.agentools(upgradedAccess);
+          final upgradedAuthority = await upgradedAccess.claimAuthority(
+            'venue',
+            data.id(10).toString(),
+            ids: queue.ids,
+            anchorPort: _TestAnchorPort(orgAStr),
+            clock: h.clock,
+          );
+          final upgradedQueue = AssistantPendingActions(
+            storage: upgradedStorage,
+            authority: upgradedAuthority,
+            registry: h.registry,
+            clock: h.clock,
+            ids: queue.ids,
+            deviceId: data.id(11).toString(),
+            connected: () => online,
+          );
+
+          expect(await upgradedQueue.migrateLegacyQueue(), 1);
+          final got = await upgradedQueue.get(legacyIdA);
+          expect(got?.correlationId, 'upgrade-corr-a');
+          expect(await upgradedQueue.get(legacyIdB), isNull);
+        },
+      );
     });
   }
 }

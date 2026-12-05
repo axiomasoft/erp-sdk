@@ -428,5 +428,93 @@ void main() {
         throwsA(isA<IrValidationException>()),
       );
     });
+
+    test(
+      'ScenarioStepExecutor atomically writes COMPENSATED_NOOP tombstone and '
+      'neutralizes late forward step execution',
+      () async {
+        final store = InMemoryScenarioStepLedgerStore();
+        final executor = ScenarioStepExecutor(store);
+        final step = ScenarioStepSpec(
+          stepId: 'reserve_stock',
+          tool: 'plg_acme_inv_reserve',
+          compensateTool: 'plg_acme_inv_release',
+        );
+
+        var forwardCalls = 0;
+        var compensateCalls = 0;
+
+        // Compensating an uncommitted step writes COMPENSATED_NOOP tombstone
+        // atomically under both K_exec and K_comp without running compensation.
+        final tomb = await executor.compensateStep(
+          runId: 'run-tomb-1',
+          step: step,
+          onCompensate: (_) async {
+            compensateCalls++;
+            return const {'voided': true};
+          },
+        );
+        expect(tomb.status, ScenarioStepStatus.compensatedNoop);
+        expect(tomb.status.wireValue, ScenarioSpec.compensatedNoopStatus);
+        expect(compensateCalls, 0);
+        expect(
+          store.readByExecKey(
+            ScenarioSpec.deriveExecIdempotencyKey(
+              runId: 'run-tomb-1',
+              stepId: 'reserve_stock',
+            ),
+          )?.status,
+          ScenarioStepStatus.compensatedNoop,
+        );
+
+        // Late/retried forward execution observes the tombstone and returns
+        // COMPENSATED_NOOP without invoking forward callback.
+        final lateExec = await executor.executeStep(
+          runId: 'run-tomb-1',
+          step: step,
+          onExecute: (_) async {
+            forwardCalls++;
+            return const {'reserved': true};
+          },
+        );
+        expect(lateExec.status, ScenarioStepStatus.compensatedNoop);
+        expect(forwardCalls, 0);
+
+        // Normal forward step followed by compensation invokes both once.
+        final exec2 = await executor.executeStep(
+          runId: 'run-exec-2',
+          step: step,
+          onExecute: (kExec) async {
+            forwardCalls++;
+            return {'kExec': kExec};
+          },
+        );
+        expect(exec2.status, ScenarioStepStatus.executed);
+        expect(forwardCalls, 1);
+
+        final comp2 = await executor.compensateStep(
+          runId: 'run-exec-2',
+          step: step,
+          onCompensate: (kComp) async {
+            compensateCalls++;
+            return {'kComp': kComp};
+          },
+        );
+        expect(comp2.status, ScenarioStepStatus.compensated);
+        expect(compensateCalls, 1);
+
+        // Re-running compensation is idempotent.
+        final comp2Retry = await executor.compensateStep(
+          runId: 'run-exec-2',
+          step: step,
+          onCompensate: (_) async {
+            compensateCalls++;
+            return const {};
+          },
+        );
+        expect(comp2Retry.status, ScenarioStepStatus.compensated);
+        expect(compensateCalls, 1);
+      },
+    );
   });
 }

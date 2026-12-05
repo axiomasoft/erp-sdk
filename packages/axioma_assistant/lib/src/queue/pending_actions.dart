@@ -120,9 +120,9 @@ final class AssistantPendingActions {
 
   /// Migrates any pending rows and journals from legacy `ai_pending_action` +
   /// `ai_pending_action_journal` into `agt_session`, `agt_run`, and `agt_events`.
-  /// Safe no-op when legacy tables are not composed.
+  /// Safe no-op when legacy tables are not physically present.
   Future<int> migrateLegacyQueue() => storage.runImmediateTransaction((tx) async {
-    if (!tx.hasTable('ai_pending_action')) return 0;
+    if (!await tx.hasPhysicalTable('ai_pending_action')) return 0;
     final legacyRows = await tx.query(
       tx.isPostgres
           ? 'SELECT id, actor_id, correlation_id, state, revision, intent, '
@@ -145,7 +145,7 @@ final class AssistantPendingActions {
     AgentoolsSqlSession tx,
     String id,
   ) async {
-    if (!tx.hasTable('ai_pending_action')) return null;
+    if (!await tx.hasPhysicalTable('ai_pending_action')) return null;
     final legacyRows = await tx.query(
       tx.isPostgres
           ? 'SELECT id, actor_id, correlation_id, state, revision, intent, '
@@ -179,7 +179,7 @@ final class AssistantPendingActions {
     final createdAt = (row['created_at'] as int?) ?? nowMs;
     final sessionId = ids.next().toString();
 
-    final journalRows = tx.hasTable('ai_pending_action_journal')
+    final journalRows = await tx.hasPhysicalTable('ai_pending_action_journal')
         ? await tx.query(
             tx.isPostgres
                 ? 'SELECT state, sequence, payload FROM '
@@ -254,7 +254,7 @@ final class AssistantPendingActions {
   }
 
   Future<void> _deleteLegacyRow(AgentoolsSqlSession tx, String id) async {
-    if (tx.hasTable('ai_pending_action_journal')) {
+    if (await tx.hasPhysicalTable('ai_pending_action_journal')) {
       await tx.execute(
         tx.isPostgres
             ? 'DELETE FROM ai_pending_action_journal '
@@ -264,7 +264,7 @@ final class AssistantPendingActions {
         [_orgStr, id],
       );
     }
-    if (tx.hasTable('ai_pending_action')) {
+    if (await tx.hasPhysicalTable('ai_pending_action')) {
       await tx.execute(
         tx.isPostgres
             ? r'DELETE FROM ai_pending_action WHERE org_id = $1 AND id = $2'

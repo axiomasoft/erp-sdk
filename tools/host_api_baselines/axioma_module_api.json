@@ -8,13 +8,14 @@
         "signature": {
           "header": "/// Abstract base contract for SDK 2.0 accumulation registers.",
           "members": [
-            "/// Aggregatable numeric resources.",
-            "/// Balance + turnover vs turnover-only mode.",
+            "/// Aggregatable minor/scaled resources (`money_minor` / `qty_scaled11`).",
+            "/// Closing snapshot granularity (`month`).",
             "/// Converts into [AccumulationRegisterNode].",
             "/// Creates an accumulation register definition.",
-            "/// Logical register name.",
-            "/// Register dimensions.",
-            "/// Stable node ULID."
+            "/// Mode (`balances` vs `turnovers`).",
+            "/// Register key.",
+            "/// Register reference dimensions.",
+            "/// Stable register UUIDv7."
           ]
         },
         "imports": [
@@ -25,7 +26,7 @@
       "ActionBuilder": {
         "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
         "signature": {
-          "header": "/// Builder helper for assembling [ModuleActionSpec] cleanly in SDK 2.0.",
+          "header": "/// Builder helper for assembling [ModuleActionSpec] cleanly in SDK 2.0. // ignore: one_member_abstracts",
           "members": [
             "/// Builds a validated [ModuleActionSpec].",
             "/// Creates an action builder."
@@ -39,20 +40,24 @@
       "AxiomaModuleBuilder": {
         "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
         "signature": {
-          "header": "/// Abstract base class for SDK 2.0 declarative module compilation into IR.",
+          "header": "/// Abstract base class for SDK 2.0 declarative module compilation into /// `axioma-ir-v2.schema.json`-compliant [AxiomaIrBundle].",
           "members": [
-            "/// Builds and validates the canonical [AxiomaIrBundle].",
+            "/// Builds, closes [IrKeyLedger] over all entities/fields/collections/rules/ /// hooks, computes cryptographic `bundleAstSha256`, and validates the /// canonical [AxiomaIrBundle].",
+            "/// Canonical module key (`^[a-z][a-z0-9_.]*[a-z0-9]$`, e.g. `acme.fleet`).",
             "/// Creates a module builder.",
+            "/// Declared UI pages.",
             "/// Declared accumulation registers.",
+            "/// Declared analytical reports.",
             "/// Declared calculation registers.",
             "/// Declared catalogs.",
             "/// Declared documents.",
             "/// Declared information registers.",
             "/// Declared module actions.",
-            "/// Declared pages.",
-            "/// Reverse-domain module id.",
-            "/// Semantic version.",
-            "/// Short SQL prefix token (`^[a-z][a-z0-9_]*$`)."
+            "/// Declared multi-step scenarios.",
+            "/// Declared roles.",
+            "/// Human-readable module title.",
+            "/// Physical storage posture (`zero_ddl_cst` default).",
+            "/// Semantic version (`x.y.z`)."
           ]
         },
         "imports": [
@@ -81,13 +86,11 @@
         "signature": {
           "header": "/// Abstract base contract for SDK 2.0 calculation registers.",
           "members": [
-            "/// Computed minor-unit resources.",
             "/// Converts into [CalculationRegisterNode].",
             "/// Creates a calculation register definition.",
-            "/// Dimensions.",
-            "/// Logical name.",
-            "/// Period granularity (`month`, `day`, `shift`).",
-            "/// Stable node ULID."
+            "/// Predecessor calculation type keys that displace this register.",
+            "/// Register key.",
+            "/// Stable register UUIDv7."
           ]
         },
         "imports": [
@@ -100,12 +103,14 @@
         "signature": {
           "header": "/// Abstract base contract for SDK 2.0 reference catalogs.",
           "members": [
-            "/// Catalog fields.",
+            "/// Canonical catalog key.",
+            "/// Catalog fields (`minItems: 1`).",
             "/// Converts this catalog definition into a [CatalogNode].",
             "/// Creates a catalog definition.",
-            "/// Developer-facing name.",
-            "/// Hierarchical parent-child structure flag.",
-            "/// Stable node ULID."
+            "/// Hierarchy posture (`flat` vs `groups_and_items`).",
+            "/// Sequential code policy (`prefix` + `digits` 3..12).",
+            "/// Stable catalog UUIDv7.",
+            "/// Temporal tracking mode (`none` vs `effectiveDated`)."
           ]
         },
         "imports": [
@@ -118,14 +123,16 @@
         "signature": {
           "header": "/// Abstract base contract for SDK 2.0 transactional documents.",
           "members": [
-            "/// Converts into canonical [DocumentNode].",
+            "/// Converts into canonical [DocumentNode] while preserving named /// [LineCollectionSpec] structures cleanly without flattening.",
             "/// Creates a document definition.",
             "/// Declarative posting rules.",
-            "/// Developer-facing document name.",
+            "/// Document key.",
             "/// Header fields.",
-            "/// Optional line collection definitions.",
-            "/// Optional signed pro-code escape-hatch contributor reference.",
-            "/// Stable node ULID."
+            "/// Named tabular line collections.",
+            "/// Numerator cadence (`late_bound_gapless_year | late_bound_gapless_month`).",
+            "/// Stable document UUIDv7.",
+            "/// Typst print form templates.",
+            "/// WASI 0.2 sandboxed posting hooks."
           ]
         },
         "imports": [
@@ -136,16 +143,20 @@
       "FieldDef": {
         "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
         "signature": {
-          "header": "/// Typed field descriptor inside SDK 2.0 metadata builders.",
+          "header": "/// Typed field descriptor inside SDK 2.0 metadata builders mapped 1:1 to /// [IrFieldSpec] (`axioma-ir-v2.schema.json`).",
           "members": [
             "/// Converts to canonical [IrFieldSpec].",
-            "/// Creates a field descriptor mapped to [IrFieldSpec].",
-            "final IrFieldType type",
-            "final String name",
-            "final String? refUlid",
-            "final bool nullable",
-            "final bool requiredRef",
-            "final int? minorScale"
+            "/// Creates a field descriptor with an immutable UUIDv7 [irUid].",
+            "final IrFieldRefSpec? ref",
+            "final IrFieldType kind",
+            "final String irUid",
+            "final String key",
+            "final String? defaultAxfExpr",
+            "final String? refTarget",
+            "final bool indexed",
+            "final bool isSensitive",
+            "final bool readOnly",
+            "final bool required"
           ]
         },
         "imports": [
@@ -159,12 +170,12 @@
           "header": "/// Abstract base contract for SDK 2.0 information registers.",
           "members": [
             "/// Converts into [InfoRegisterNode].",
-            "/// Creates an information register definition.",
-            "/// Dimensions.",
-            "/// Logical register name.",
-            "/// Periodic time-sliced vs non-periodic.",
-            "/// Stable node ULID.",
-            "/// Values."
+            "/// Creates an information register definition (`bitemporal` always true).",
+            "/// Lookup dimensions.",
+            "/// Periodicity (`non_periodic`, `day`, `month`).",
+            "/// Register key.",
+            "/// Stable register UUIDv7.",
+            "/// Value fields."
           ]
         },
         "imports": [
@@ -175,11 +186,14 @@
       "LineCollectionDef": {
         "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
         "signature": {
-          "header": "/// Abstract base contract for document tabular line collections.",
+          "header": "/// Abstract base contract for document tabular line collections preserved /// intact as [LineCollectionSpec] in `DocumentNode.lineCollections`.",
           "members": [
-            "/// Collection field name.",
+            "/// Collection fields.",
+            "/// Converts this line collection into a canonical [LineCollectionSpec].",
             "/// Creates a line collection definition.",
-            "/// Line fields."
+            "/// Line collection key (e.g. `lines`, `routes`).",
+            "/// Maximum rows allowed per document (`1..100000`).",
+            "/// Stable UUIDv7 tracked in [IrKeyLedger]."
           ]
         },
         "imports": [
@@ -295,15 +309,17 @@
       "PageDef": {
         "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
         "signature": {
-          "header": "/// Abstract base contract for UI page declarations.",
+          "header": "/// Abstract base contract for UI page declarations (`$defs.axfPageSpec`).",
           "members": [
             "/// Converts into [PageNode].",
             "/// Creates a page definition.",
-            "/// Localization title key.",
-            "/// Logical page name.",
-            "/// Optional bound IR node ULID.",
-            "/// Route segment inside module namespace.",
-            "/// Stable node ULID."
+            "/// Declared slots.",
+            "/// Layout (`list | detailSplit | dashboard`).",
+            "/// Max 2D composition depth (`1..2`).",
+            "/// Max primary action count (`0..1`).",
+            "/// Route path (`^/[a-z0-9_/-]+$`).",
+            "/// Stable page UUIDv7.",
+            "/// Visibility expressions keyed by rule id."
           ]
         },
         "imports": [
@@ -372,7 +388,7 @@
             "final List<Map<String, Object?>> lines",
             "final Map<String, Object?> header",
             "final String documentId",
-            "final String documentUlid",
+            "final String documentUid",
             "final String orgId"
           ]
         },
@@ -386,7 +402,7 @@
         "signature": {
           "header": "/// Two-phase posting escape hatch prohibiting ad-hoc I/O during [contribute].",
           "members": [
-            "/// Batch prefetch phase returning read-only snapshot data needed by [contribute].",
+            "/// Batch prefetch phase returning read-only snapshot data needed by /// [contribute].",
             "/// Pure synchronous movement computation without DB/network side effects."
           ]
         },
@@ -400,11 +416,11 @@
         "signature": {
           "header": "/// Single deterministic movement emitted by a [PostingContributor].",
           "members": [
-            "/// Creates a posting entry bound to a register ULID.",
+            "/// Creates a posting entry bound to a register UUIDv7.",
             "final Map<String, Object?> dimensions",
             "final Map<String, int> minorResources",
-            "final PostingRuleAction action",
-            "final String registerUlid"
+            "final String action",
+            "final String registerUid"
           ]
         },
         "imports": [

@@ -313,6 +313,66 @@ void main() {
       expect(persisted.epoch, 1);
     },
   );
+
+  test(
+    'worker interrupt exception does not drop remaining workers or lose '
+    'failing handle on retry',
+    () async {
+      final epochPort = _InMemoryEpochPort();
+      final killSwitch = KillSwitchCoordinator(
+        orgId: 'org-1',
+        epochPort: epochPort,
+      );
+      final failingWorker = _FlakyWorkerHandle()..failNext = true;
+      final healthyWorkerA = _FakeWorkerHandle();
+      final healthyWorkerB = _FakeWorkerHandle();
+      killSwitch
+        ..registerWorkerHandle('plg_multi_worker', failingWorker)
+        ..registerWorkerHandle('plg_multi_worker', healthyWorkerA)
+        ..registerWorkerHandle('plg_multi_worker', healthyWorkerB);
+
+      final tuf = _FakeTufVerifier({'plg_multi_worker'});
+
+      // First attempt fails on failingWorker, yet still interrupts both healthy
+      // workers, bumps durable epoch, parks jobs, and keeps failingWorker for
+      // retry.
+      await expectLater(
+        killSwitch.syncFromTuf(tuf, channel: 'stable'),
+        throwsStateError,
+      );
+      expect(failingWorker.interrupted, isFalse);
+      expect(healthyWorkerA.interrupted, isTrue);
+      expect(healthyWorkerB.interrupted, isTrue);
+      expect(killSwitch.isDurablyPersisted('plg_multi_worker'), isFalse);
+      expect(
+        (await epochPort.readEpoch(
+          orgId: 'org-1',
+          moduleId: 'plg_multi_worker',
+        )).killSwitched,
+        isTrue,
+      );
+
+      // Subsequent retry still holds failingWorker handle and finishes barrier.
+      failingWorker.failNext = false;
+      final retried = await killSwitch.syncFromTuf(tuf, channel: 'stable');
+      expect(retried, {'plg_multi_worker'});
+      expect(failingWorker.interrupted, isTrue);
+      expect(killSwitch.isDurablyPersisted('plg_multi_worker'), isTrue);
+    },
+  );
+}
+
+final class _FlakyWorkerHandle implements KillSwitchWorkerHandle {
+  bool failNext = false;
+  bool interrupted = false;
+
+  @override
+  void interrupt(String reason) {
+    if (failNext) {
+      throw StateError('Worker interrupt failed transiently');
+    }
+    interrupted = true;
+  }
 }
 
 final class _FlakyEpochPort extends _InMemoryEpochPort {

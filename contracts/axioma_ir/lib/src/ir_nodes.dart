@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -1898,6 +1899,245 @@ final class ScenarioSpec extends AxiomaIrNode {
     'compensationPeriodPolicy': compensationPeriodPolicy.wireValue,
     'steps': [for (final s in steps) s.toJson()],
   };
+}
+
+/// Persistent execution/compensation state of a single scenario step.
+enum ScenarioStepStatus {
+  /// Step forward action executed and committed under `K_exec`.
+  executed('EXECUTED'),
+
+  /// Step forward action was reversed via `K_comp`.
+  compensated('COMPENSATED'),
+
+  /// Step was neutralized prior to forward commit via an atomic
+  /// `COMPENSATED_NOOP` tombstone so late/retried forward execution is skipped.
+  compensatedNoop(ScenarioSpec.compensatedNoopStatus);
+
+  const ScenarioStepStatus(this.wireValue);
+
+  /// Wire status identifier.
+  final String wireValue;
+
+  /// Parses from wire status string.
+  static ScenarioStepStatus fromWire(String raw) {
+    for (final v in values) {
+      if (v.wireValue == raw) return v;
+    }
+    throw FormatException('Unknown ScenarioStepStatus: $raw');
+  }
+}
+
+/// Immutable ledger record binding `K_exec` and `K_comp` for one step.
+@immutable
+final class ScenarioStepLedgerRecord {
+  /// Creates a step ledger record.
+  ScenarioStepLedgerRecord({
+    required this.runId,
+    required this.stepId,
+    required this.execKey,
+    required this.compKey,
+    required this.status,
+    Map<String, Object?> result = const {},
+  }) : result = Map.unmodifiable(result);
+
+  /// Scenario run identifier.
+  final String runId;
+
+  /// Step identifier within the scenario.
+  final String stepId;
+
+  /// Deterministic forward-execution idempotency key (`K_exec`).
+  final String execKey;
+
+  /// Deterministic backward-compensation idempotency key (`K_comp`).
+  final String compKey;
+
+  /// Recorded terminal/current step status.
+  final ScenarioStepStatus status;
+
+  /// Optional structured step payload/tombstone metadata.
+  final Map<String, Object?> result;
+}
+
+/// Transactional handle for atomic scenario step & `COMPENSATED_NOOP` tombstone
+/// reads/writes.
+abstract interface class ScenarioStepLedgerTx {
+  /// Reads record indexed by forward key `K_exec`.
+  ScenarioStepLedgerRecord? getByExecKey(String execKey);
+
+  /// Reads record indexed by compensation key `K_comp`.
+  ScenarioStepLedgerRecord? getByCompKey(String compKey);
+
+  /// Atomically writes [record] under both `K_exec` and `K_comp`.
+  void putAtomic(ScenarioStepLedgerRecord record);
+}
+
+/// Transactional store port backing [ScenarioStepExecutor].
+abstract interface class ScenarioStepLedgerStore {
+  /// Runs [body] atomically (rolling back all writes on exception).
+  Future<T> runAtomic<T>(Future<T> Function(ScenarioStepLedgerTx tx) body);
+}
+
+/// In-memory atomic [ScenarioStepLedgerStore] with rollback on error.
+final class InMemoryScenarioStepLedgerStore implements ScenarioStepLedgerStore {
+  final Map<String, ScenarioStepLedgerRecord> _byExecKey = {};
+  final Map<String, ScenarioStepLedgerRecord> _byCompKey = {};
+  Future<void> _tail = Future<void>.value();
+
+  /// Reads current committed state for [execKey].
+  ScenarioStepLedgerRecord? readByExecKey(String execKey) => _byExecKey[execKey];
+
+  /// Reads current committed state for [compKey].
+  ScenarioStepLedgerRecord? readByCompKey(String compKey) => _byCompKey[compKey];
+
+  @override
+  Future<T> runAtomic<T>(Future<T> Function(ScenarioStepLedgerTx tx) body) {
+    final completer = Completer<T>();
+    _tail = _tail.catchError((Object _) {}).then((_) async {
+      final stagedExec = Map<String, ScenarioStepLedgerRecord>.of(_byExecKey);
+      final stagedComp = Map<String, ScenarioStepLedgerRecord>.of(_byCompKey);
+      final tx = _InMemoryScenarioStepLedgerTx(stagedExec, stagedComp);
+      try {
+        final result = await body(tx);
+        _byExecKey
+          ..clear()
+          ..addAll(stagedExec);
+        _byCompKey
+          ..clear()
+          ..addAll(stagedComp);
+        completer.complete(result);
+      } on Object catch (err, st) {
+        completer.completeError(err, st);
+      }
+    });
+    return completer.future;
+  }
+}
+
+final class _InMemoryScenarioStepLedgerTx implements ScenarioStepLedgerTx {
+  _InMemoryScenarioStepLedgerTx(this._byExec, this._byComp);
+
+  final Map<String, ScenarioStepLedgerRecord> _byExec;
+  final Map<String, ScenarioStepLedgerRecord> _byComp;
+
+  @override
+  ScenarioStepLedgerRecord? getByExecKey(String execKey) => _byExec[execKey];
+
+  @override
+  ScenarioStepLedgerRecord? getByCompKey(String compKey) => _byComp[compKey];
+
+  @override
+  void putAtomic(ScenarioStepLedgerRecord record) {
+    _byExec[record.execKey] = record;
+    if (record.status != ScenarioStepStatus.executed) {
+      _byComp[record.compKey] = record;
+    }
+  }
+}
+
+/// Deterministic saga step executor enforcing atomic `COMPENSATED_NOOP`
+/// tombstones and short-circuiting late/re-executed forward steps.
+final class ScenarioStepExecutor {
+  /// Creates an executor backed by an atomic [store].
+  const ScenarioStepExecutor(this.store);
+
+  /// Atomic step ledger & tombstone store.
+  final ScenarioStepLedgerStore store;
+
+  /// Executes [step] forward under `K_exec` unless already executed or
+  /// neutralized by a `COMPENSATED_NOOP` tombstone.
+  Future<ScenarioStepLedgerRecord> executeStep({
+    required String runId,
+    required ScenarioStepSpec step,
+    required Future<Map<String, Object?>> Function(String execIdempotencyKey)
+    onExecute,
+  }) => store.runAtomic((tx) async {
+    final execKey = ScenarioSpec.deriveExecIdempotencyKey(
+      runId: runId,
+      stepId: step.stepId,
+    );
+    final compKey = ScenarioSpec.deriveCompIdempotencyKey(
+      runId: runId,
+      stepId: step.stepId,
+    );
+    final existing = tx.getByExecKey(execKey);
+    if (existing != null) {
+      return existing;
+    }
+    final result = await onExecute(execKey);
+    final record = ScenarioStepLedgerRecord(
+      runId: runId,
+      stepId: step.stepId,
+      execKey: execKey,
+      compKey: compKey,
+      status: ScenarioStepStatus.executed,
+      result: result,
+    );
+    tx.putAtomic(record);
+    return record;
+  });
+
+  /// Compensates [step] under `K_comp`. If forward execution never committed,
+  /// atomically writes a `COMPENSATED_NOOP` tombstone under both `K_exec` and
+  /// `K_comp` so any later forward re-execution returns `COMPENSATED_NOOP`
+  /// without invoking `onExecute`.
+  Future<ScenarioStepLedgerRecord> compensateStep({
+    required String runId,
+    required ScenarioStepSpec step,
+    Future<Map<String, Object?>> Function(String compIdempotencyKey)?
+    onCompensate,
+  }) => store.runAtomic((tx) async {
+    final execKey = ScenarioSpec.deriveExecIdempotencyKey(
+      runId: runId,
+      stepId: step.stepId,
+    );
+    final compKey = ScenarioSpec.deriveCompIdempotencyKey(
+      runId: runId,
+      stepId: step.stepId,
+    );
+    final existingComp = tx.getByCompKey(compKey);
+    if (existingComp != null) {
+      return existingComp;
+    }
+    final existingExec = tx.getByExecKey(execKey);
+    if (existingExec == null) {
+      final tombstone = ScenarioStepLedgerRecord(
+        runId: runId,
+        stepId: step.stepId,
+        execKey: execKey,
+        compKey: compKey,
+        status: ScenarioStepStatus.compensatedNoop,
+        result: const {
+          'status': ScenarioSpec.compensatedNoopStatus,
+          'tombstone': true,
+        },
+      );
+      tx.putAtomic(tombstone);
+      return tombstone;
+    }
+    if (existingExec.status == ScenarioStepStatus.compensatedNoop ||
+        existingExec.status == ScenarioStepStatus.compensated) {
+      return existingExec;
+    }
+    if (step.stepSemantics != StepExecutionSemantics.compensable) {
+      throw IrValidationException(
+        'Cannot compensate non-compensable step ${step.stepId}',
+      );
+    }
+    final compResult = onCompensate != null
+        ? await onCompensate(compKey)
+        : const <String, Object?>{};
+    final compensated = ScenarioStepLedgerRecord(
+      runId: runId,
+      stepId: step.stepId,
+      execKey: execKey,
+      compKey: compKey,
+      status: ScenarioStepStatus.compensated,
+      result: compResult,
+    );
+    tx.putAtomic(compensated);
+    return compensated;
+  });
 }
 
 /// Exception thrown when [AxiomaIrBundle.validate] finds a `required`

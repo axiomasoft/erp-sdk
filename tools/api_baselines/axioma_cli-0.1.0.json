@@ -414,6 +414,274 @@
           "Object"
         ],
         "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "message",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              }
+            ],
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "returnTypeName": "AstPatchException",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "message",
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "typeName": "String"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "AstPatchException",
+        "relativePath": "lib/src/studio_ast_patcher.dart",
+        "superTypeNames": [
+          "Object",
+          "Exception"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "patchedSource",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "changed",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "bool"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "discoveredClasses",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "List<String>"
+              }
+            ],
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "returnTypeName": "AstPatchResult",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "patchedSource",
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "changed",
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "discoveredClasses",
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "typeName": "List<String>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "AstPatchResult",
+        "relativePath": "lib/src/studio_ast_patcher.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_cli.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "listClasses",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "source",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              }
+            ],
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "returnTypeName": "List<String>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "ensureImport",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "source",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "packageUri",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              }
+            ],
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "returnTypeName": "AstPatchResult",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "upsertFieldGetterEntry",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "source",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "targetClass",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "fieldEntryCode",
+                "relativePath": "lib/src/studio_ast_patcher.dart",
+                "typeName": "String"
+              }
+            ],
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "returnTypeName": "AstPatchResult",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/studio_ast_patcher.dart",
+            "returnTypeName": "StudioAstPatcher",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "StudioAstPatcher",
+        "relativePath": "lib/src/studio_ast_patcher.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
       }
     ],
     "iosPlatformConstraints": null,
@@ -433,6 +701,10 @@
       },
       {
         "packageName": "axioma_contracts",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "axioma_ir",
         "packageVersion": "^0.1.0"
       },
       {

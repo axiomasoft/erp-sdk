@@ -17,6 +17,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -36,6 +37,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -51,6 +53,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -63,6 +66,7 @@
             "/// Serializes the compiled AST to JSON for `axioma_data` `QueryCompiler`.",
             "/// True when every child projection uses a grouped subquery/CTE strategy.",
             "final List<ChildAggregateSpec> childAggregates",
+            "final List<JoinOneSpec> joinOnes",
             "final List<QueryFilterPredicate> filters",
             "final List<String> orderBy",
             "final List<String> selectedColumns",
@@ -75,6 +79,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -87,6 +92,26 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "JoinOneSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Grain-preserving N:1 reference join projection (`joinOne`).",
+          "members": [
+            "/// Creates a cardinality-safe N:1 lookup join specification.",
+            "/// Serializes to JSON.",
+            "final List<String> selectedColumns",
+            "final String aliasPrefix",
+            "final String leftKey",
+            "final String rightKey",
+            "final String targetSource"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -99,13 +124,14 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
       "QueryFanoutError": {
         "origin": "package:axioma_query_dsl/src/source_query.dart",
         "signature": {
-          "header": "/// Error thrown when a query attempts an operation that would cause join fan-out.",
+          "header": "/// Error thrown when a query attempts an operation that would cause join /// fan-out.",
           "members": [
             "/// Creates a fan-out prevention error.",
             "@ override String toString ( )",
@@ -113,6 +139,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -130,6 +157,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -142,6 +170,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -154,6 +183,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -169,6 +199,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -187,6 +218,7 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
@@ -198,16 +230,17 @@
             "/// Adds an equality predicate.",
             "/// Adds an inclusive range predicate.",
             "/// Adds an ordering clause.",
-            "/// Applies a point-in-time cutoff (`asOf`). Must be UTC.",
+            "/// Applies a bi-temporal cutoff (`[valid_from, valid_to) x [tx_from, tx_to)`) /// using a calendar [BusinessDate] and optional UTC `knowledgeAt` instant.",
+            "/// Attaches a cardinality-safe N:1 lookup join preserving [TRootGrain].",
             "/// Attaches a pre-aggregated child collection projection, preventing raw /// 1:N join fan-out across sibling child collections.",
             "/// Bounds returned row count.",
             "/// Compiles into an immutable, fan-out-safe [CompiledQueryAst].",
+            "/// Correlated per-left-row bitemporal join lookup (`asOfEach`), evaluating /// `[valid_from, valid_to) x [tx_from, tx_to)` against each outer row's /// [leftDateField] without fan-out.",
             "/// Queries accumulation register virtual net balances (`balances`).",
             "/// Queries accumulation register virtual period turnovers (`turnovers`).",
             "/// Selects explicit columns (immutably returns a new query).",
-            "/// Slices periodic/temporal data along [dimension] buckets (`asOfEach`).",
             "/// Starts an immutable query from a catalog/document header source.",
-            "/// Starts an immutable query from an arbitrary source with explicit [TRootGrain].",
+            "/// Starts an immutable query from an arbitrary source with explicit /// [TRootGrain].",
             "final RegisterSliceSpec? registerSlice",
             "final String sourceName",
             "final String? irNodeUlid",
@@ -216,23 +249,28 @@
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       },
       "TemporalSliceSpec": {
         "origin": "package:axioma_query_dsl/src/source_query.dart",
         "signature": {
-          "header": "/// Temporal slicing mode for queries over bi-temporal or periodic data.",
+          "header": "/// Temporal slicing mode for queries over bi-temporal or periodic data /// (`[valid_from, valid_to) x [tx_from, tx_to)`).",
           "members": [
-            "/// Creates a temporal point-in-time or periodic partition slice.",
+            "/// Canonical PostgreSQL bitemporal predicate shape.",
+            "/// Creates a temporal point-in-time or correlated per-row slice.",
             "/// Serializes to JSON.",
-            "final DateTime? asOfUtc",
-            "final DateTime? rangeEndUtc",
-            "final DateTime? rangeStartUtc",
-            "final String? asOfEachDimension"
+            "final BusinessDate? validAt",
+            "final DateTime? knowledgeAtUtc",
+            "final String? asOfEachLeftDateField",
+            "final String? asOfEachLeftKey",
+            "final String? asOfEachRightKey",
+            "final String? asOfEachRightSource"
           ]
         },
         "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:meta/meta.dart' ;"
         ]
       }

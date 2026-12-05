@@ -95,6 +95,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -110,6 +111,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -118,13 +120,15 @@
         "signature": {
           "header": "/// Retrieved content remains in a distinct data channel.",
           "members": [
-            "const AssistantData ( this . source , this . content )",
+            "const AssistantData ( this . source , this . content , { this . untrusted = false } )",
             "final String content",
-            "final String source"
+            "final String source",
+            "final bool untrusted"
           ]
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -133,7 +137,7 @@
         "signature": {
           "header": "/// Bounded planner/executor/verifier. Cancellation stops future dispatches; an /// already dispatched write requires command receipt reconciliation, never /// retry.",
           "members": [
-            "AssistantOrchestrator ( { required this . registry , required this . availability , required this . cloud , required this . deterministic , this . local , this . maxRounds = 8 , this . maxCalls = 64 , this . timeout = const Duration ( seconds : 30 ) , this . onProgress , this . queueOffline , } )",
+            "AssistantOrchestrator ( { required this . registry , required this . availability , required this . cloud , required this . deterministic , this . local , this . maxRounds = 8 , this . maxCalls = 64 , this . timeout = const Duration ( seconds : 30 ) , this . onProgress , this . queueOffline , SpotlightingEncoder ? spotlighter , PiiScrubber ? piiScrubber , } )",
             "Future < AssistantTurn > run ( AssistantPlan plan , AssistantCancellation cancellation , { Map < String , ToolConfirmation > confirmations = const { } , } )",
             "final AssistantAvailability Function() availability",
             "final AssistantPlanner cloud",
@@ -142,6 +146,8 @@
             "final Duration timeout",
             "final Future<String> Function(AssistantPlan plan, AssistantStep step)? queueOffline",
             "final HostMcpRegistry registry",
+            "final PiiScrubber piiScrubber",
+            "final SpotlightingEncoder spotlighter",
             "final int maxCalls",
             "final int maxRounds",
             "final void Function(AssistantProgress)? onProgress"
@@ -149,6 +155,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -160,7 +167,8 @@
             "/// Authenticated host composes [AgentoolsStorage], authority, and registry.",
             "/// Called by the orchestrator when an offline Tier 2+ step is blocked.",
             "/// Host calls after actual human signoff on [inspection].",
-            "/// Reads one persisted proposal record by `agt_run.id`, or `null` if missing.",
+            "/// Migrates any pending rows and journals from legacy `ai_pending_action` + /// `ai_pending_action_journal` into `agt_session`, `agt_run`, and `agt_events`. /// Safe no-op when legacy tables are not physically present.",
+            "/// Reads one persisted proposal record by `agt_run.id`, or `null` if missing. /// Automatically migrates matching rows from legacy `ai_pending_action` if /// still present.",
             "/// Reconnect requires a new inspection; no previous confirmation is accepted.",
             "/// Returns chronological state transition entries from `agt_events` for [runId].",
             "final AgentoolsStorage storage",
@@ -199,6 +207,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -207,8 +216,10 @@
         "signature": {
           "header": "/// Plan-time write surface supplied by the authenticated host, not the model.",
           "members": [
-            "AssistantPlan ( { required this . correlationId , required Iterable < String > writeTools , required this . instruction , Iterable < AssistantData > data = const [ ] , } )",
+            "AssistantPlan ( { required this . correlationId , required Iterable < String > writeTools , required this . instruction , Iterable < AssistantData > data = const [ ] , Iterable < String > allowedPartyIds = const [ ] , this . bounds , } )",
+            "final FrozenPlanBounds? bounds",
             "final List<AssistantData> data",
+            "final Set<String> allowedPartyIds",
             "final Set<String> writeTools",
             "final String correlationId",
             "final String instruction"
@@ -216,6 +227,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -224,6 +236,7 @@
         "signature": "/// Planner sees results as data. It does not choose permissions or tiers.",
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -241,6 +254,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -256,6 +270,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -273,6 +288,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -290,6 +306,7 @@
         },
         "imports": [
           "import 'dart:async' ;",
+          "import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
         ]
       },
@@ -442,7 +459,11 @@
             "/// Creates frozen execution bounds for one turn/run.",
             "/// Current consumed steps.",
             "/// Current cumulative spend in minor units.",
-            "/// Verifies and consumes one tool invocation step + optional spend.",
+            "/// Monotonic taint latch: `true` once untrusted OCR/RAG/external data enters /// context; can never revert to `false`.",
+            "/// Sets taint state monotonically; attempting `false` when already tainted /// throws [PlanBoundViolationException].",
+            "/// Transitions the taint latch monotonically to `true`.",
+            "/// Verifies and consumes one tool invocation step + optional spend & party.",
+            "final Set<String> allowedPartyIds",
             "final Set<String> allowedTools",
             "final String orgId",
             "final int maxBudgetMinor",
@@ -697,10 +718,14 @@
       "PiiScrubber": {
         "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
         "signature": {
-          "header": "/// Low-overhead O(N) PII scrubber (`< 0.4ms` per 4 KiB) masking emails, /// phones, tax IDs (10/12 digits), SNILS, passport numbers, and payment PANs /// before LLM egress.",
+          "header": "/// Low-overhead O(N) PII scrubber (`< 0.4ms` per 4 KiB) masking emails, /// phones, tax IDs (10/12 digits with optional checksum verification), SNILS, /// passport numbers, payment PANs, and Cyrillic FIO before LLM egress.",
           "members": [
-            "/// Creates a linear-time PII scrubber.",
-            "/// Redacts detected PII patterns in a single O(N) pass (`< 0.4ms` / 4 KiB)."
+            "/// Creates a linear-time PII scrubber. /// /// When [indexedSurrogates] is `true`, emits numbered entity surrogates such /// as `[[PERSON_01]]`, `[[INN_FL_01]]`, `[[INN_UL_01]]`, `[[SNILS_01]]`. /// When [strictChecksums] is `true`, validates RU INN (10/12 digit) and /// SNILS control digits before redaction.",
+            "/// Redacts detected PII patterns in a single O(N) pass (`< 0.4ms` / 4 KiB).",
+            "/// Validates a 10-digit (legal entity) or 12-digit (individual) RU INN.",
+            "/// Validates an 11-digit RU SNILS control number.",
+            "final bool indexedSurrogates",
+            "final bool strictChecksums"
           ]
         },
         "imports": [
@@ -803,7 +828,10 @@
           "header": "/// Encodes retrieved RAG/OCR/web text inside an explicit delimiter-isolated /// data channel with nonce fencing to defend against indirect prompt injection (XPIA).",
           "members": [
             "/// Creates an encoder using [random] for nonce generation when omitted.",
-            "/// Wraps untrusted [rawText] in a non-spoofable nonce envelope and neutralizes /// nested pseudo-system control tags."
+            "/// Strips PUA code units (`U+E000..U+F8FF`), zero-width / BiDi controls /// from untrusted input so external payloads cannot forge spotlighting frames.",
+            "/// Wraps untrusted [rawText] in a non-spoofable nonce + PUA delimiter /// envelope and neutralizes nested pseudo-system control tags.",
+            "static const String puaFrameEnd = '\\uE102'",
+            "static const String puaFrameStart = '\\uE101'"
           ]
         },
         "imports": [
@@ -877,7 +905,7 @@
       "UngroundedNumberException": {
         "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
         "signature": {
-          "header": "/// Exception thrown when LLM narrative contains an ungrounded raw number /// absent from verified [NumberSlot] anchors (`ZeroRawNumberValidator`).",
+          "header": "/// Exception thrown when LLM narrative contains an ungrounded raw number /// absent from verified [VerifiedNumberSlot] anchors (`ZeroRawNumberValidator`).",
           "members": [
             "/// Creates an ungrounded number validation error.",
             "@ override String toString ( )",
@@ -925,7 +953,7 @@
       "ZeroRawNumberValidator": {
         "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
         "signature": {
-          "header": "/// Rejects LLM narrative outputs containing ungrounded monetary/quantitative /// numbers that do not trace back to verified [NumberSlot]s.",
+          "header": "/// Rejects LLM narrative outputs containing ungrounded monetary/quantitative /// numbers that do not trace back to verified [VerifiedNumberSlot]s.",
           "members": [
             "/// Creates a strict number-grounding validator.",
             "/// Validates [narrative] against [verifiedSlots]; throws /// [UngroundedNumberException] if any quantitative number lacks a matching slot.",

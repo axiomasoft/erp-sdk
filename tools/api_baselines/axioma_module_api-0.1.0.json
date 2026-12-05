@@ -778,6 +778,1746 @@
         "relativePath": "lib/src/plugin/axioma_plugin.dart",
         "superTypeNames": [],
         "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrField",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "IrFieldSpec",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "irUid",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "key",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "kind",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "IrFieldType"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "refTarget",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "ref",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "IrFieldRefSpec?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "required",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "bool"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "readOnly",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "bool"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "indexed",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "bool"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "isSensitive",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "bool"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "defaultAxfExpr",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String?"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "FieldDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "kind",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "IrFieldType"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "refTarget",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "ref",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "IrFieldRefSpec?"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "required",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "readOnly",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "indexed",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "isSensitive",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "defaultAxfExpr",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String?"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "FieldDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrSpec",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "LineCollectionSpec",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "LineCollectionDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "maxRows",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "int"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "fields",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<FieldDef>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "LineCollectionDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrNode",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "CatalogNode",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "CatalogDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "temporalMode",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "CatalogTemporalMode"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "hierarchyMode",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "CatalogHierarchyMode"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "codePolicy",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "CodePolicySpec"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "fields",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<FieldDef>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "CatalogDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrNode",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "AccumulationRegisterNode",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "AccumulationRegisterDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "registerKind",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "checkpointGrain",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "dimensions",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<RegisterDimensionSpec>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "resources",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<RegisterResourceSpec>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "AccumulationRegisterDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrNode",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "InfoRegisterNode",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "InfoRegisterDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "periodicity",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "dimensions",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<RegisterDimensionSpec>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "fields",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<FieldDef>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "InfoRegisterDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrNode",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "CalculationRegisterNode",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "CalculationRegisterDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "displacingCalcTypes",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<String>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "CalculationRegisterDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "orgId",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "documentUid",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "documentId",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "header",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "Map<String, Object?>"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "lines",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "List<Map<String, Object?>>"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "postingInstantUtc",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "DateTime"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "PostingContext",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "orgId",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "documentUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "documentId",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "header",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "Map<String, Object?>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "lines",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<Map<String, Object?>>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "postingInstantUtc",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "DateTime"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PostingContext",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "registerUid",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "action",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "dimensions",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "Map<String, Object?>"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "minorResources",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "Map<String, int>"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "PostingEntry",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "registerUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "action",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "dimensions",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "Map<String, Object?>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "minorResources",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "Map<String, int>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PostingEntry",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "prefetch",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "context",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "PostingContext"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "Future<Map<String, Object?>>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "contribute",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "context",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "PostingContext"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": false,
+                "isRequired": true,
+                "name": "prefetched",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "Map<String, Object?>"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "List<PostingEntry>",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "PostingContributor",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PostingContributor",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrNode",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "DocumentNode",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "DocumentDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "key",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "numeratorPolicy",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "headerFields",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<FieldDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "lineCollections",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<LineCollectionDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "postingRules",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<DeclarativePostingRule>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "proCodeHooks",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<ProCodeHookRef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "printTemplates",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<PrintTemplateSpec>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "DocumentDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "toIrNode",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "PageNode",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "PageDef",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "irUid",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "route",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "layout",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "maxNestingDepth",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "int"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "primaryActionCount",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "int"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "slots",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<String>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "visibleRules",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "Map<String, String>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "PageDef",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "name",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "permission",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "tier",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": true,
+                "name": "inputSchema",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "Map<String, Object?>"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "aiForbidden",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "bool"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "requiresConfirmation",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "bool"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "ModuleActionSpec",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "name",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "permission",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "tier",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "inputSchema",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "Map<String, Object?>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "aiForbidden",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "bool"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "requiresConfirmation",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "bool"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "ModuleActionSpec",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "buildAction",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "ModuleActionSpec",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "ActionBuilder",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "ActionBuilder",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
+      },
+      {
+        "entryPoints": [
+          "axioma_module_api.dart"
+        ],
+        "executableDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "buildIrBundle",
+            "parameters": [
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "verifiedAt",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "DateTime?"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "verifierId",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String"
+              },
+              {
+                "isDeprecated": false,
+                "isExperimental": false,
+                "isNamed": true,
+                "isRequired": false,
+                "name": "signatureEd25519",
+                "relativePath": "lib/src/sdk2/module_builder.dart",
+                "typeName": "String?"
+              }
+            ],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "AxiomaIrBundle",
+            "type": "method",
+            "typeParameterNames": []
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isStatic": false,
+            "name": "new",
+            "parameters": [],
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "returnTypeName": "AxiomaModuleBuilder",
+            "type": "constructor",
+            "typeParameterNames": []
+          }
+        ],
+        "fieldDeclarations": [
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "moduleKey",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "version",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "title",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "String"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "storageTier",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "StorageTier"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "catalogs",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<CatalogDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "documents",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<DocumentDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "accumulationRegisters",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<AccumulationRegisterDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "infoRegisters",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<InfoRegisterDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "calculationRegisters",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<CalculationRegisterDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "reports",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<ReportNode>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "roles",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<RoleNode>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "pages",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<PageDef>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "scenarios",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<ScenarioSpec>"
+          },
+          {
+            "entryPoints": [],
+            "isDeprecated": false,
+            "isExperimental": false,
+            "isReadable": true,
+            "isStatic": false,
+            "isWriteable": false,
+            "name": "actions",
+            "relativePath": "lib/src/sdk2/module_builder.dart",
+            "typeName": "List<ActionBuilder>"
+          }
+        ],
+        "isDeprecated": false,
+        "isExperimental": false,
+        "isRequired": false,
+        "isSealed": false,
+        "name": "AxiomaModuleBuilder",
+        "relativePath": "lib/src/sdk2/module_builder.dart",
+        "superTypeNames": [
+          "Object"
+        ],
+        "typeParameterNames": []
       }
     ],
     "iosPlatformConstraints": null,
@@ -785,6 +2525,14 @@
     "packageDependencies": [
       {
         "packageName": "axioma_contracts",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "axioma_ir",
+        "packageVersion": "^0.1.0"
+      },
+      {
+        "packageName": "axioma_query_dsl",
         "packageVersion": "^0.1.0"
       },
       {

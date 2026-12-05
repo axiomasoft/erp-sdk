@@ -124,7 +124,7 @@
         "signature": {
           "header": "/// Result returned synchronously by Barrier 1 (HTTP edge) checks.",
           "members": [
-            "/// Blocked HTTP edge response (`503`, `PluginIncompatible`, `retryable: false`).",
+            "/// Blocked HTTP edge response (`503`, `PluginIncompatible`, /// `retryable: false`).",
             "/// Module key blocked (when [allowed] is `false`).",
             "/// Optional revocation reason.",
             "/// Permitted request.",
@@ -144,14 +144,17 @@
       "KillSwitchCoordinator": {
         "origin": "package:axioma_plugins/src/security/kill_switch.dart",
         "signature": {
-          "header": "/// Atomic 4-barrier kill-switch coordinator backed by `plg_module_epoch` /// ([PluginEpochPort]) and `TufVerifierPort` (zero dependency on `axioma_regcontent`).",
+          "header": "/// Atomic 4-barrier kill-switch coordinator backed by `plg_module_epoch` /// ([PluginEpochPort]) and `TufVerifierPort` (zero dependency on /// `axioma_regcontent`).",
           "members": [
             "/// Atomically activates the 4-barrier kill switch in `< 5ms`: /// 1. Swaps immutable [KillSwitchSnapshot] in memory (HTTP + MCP + Command). /// 2. Interrupts active worker/WASM handles (Barrier 4). /// 3. Deactivates registry contributions synchronously/immediately. /// 4. Persists durable `plg_module_epoch` bump + parks queued jobs in ///    `PARKED_BY_KILL_SWITCH` / `PARKED_IN_DOUBT` without incrementing ///    `attempt_count`.",
             "/// Creates a kill-switch coordinator for one tenant [orgId].",
             "/// Lock-free current atomic snapshot.",
             "/// Registers a WASM / background worker handle for Barrier 4 interruption.",
             "/// Registers an internal registry cleanup callback when kill switch fires.",
-            "/// Synchronizes security revocations published via [TufVerifierPort] /// (`axioma_core`) without importing `axioma_regcontent`.",
+            "/// Synchronizes security revocations published via [TufVerifierPort] /// (`axioma_core`) without importing `axioma_regcontent`. /// /// Retries modules whose in-memory snapshot was set earlier if registry unload /// hooks or durable `PluginEpochPort` writes had previously failed.",
+            "/// Whether [moduleKey] completed both unload hooks and durable DB persistence /// (`bumpEpoch` + `parkJobs`).",
+            "@ override bool isModuleKilled ( String moduleKey )",
+            "@ override void assertMcpToolAllowed ( String mcpToolName )",
             "final PluginEpochPort? epochPort",
             "final String orgId"
           ]
@@ -186,7 +189,7 @@
         "signature": {
           "header": "/// Revocation severity mode controlling job parking status.",
           "members": [
-            "/// Confirmed security revocation -> jobs transition to `PARKED_BY_KILL_SWITCH`.",
+            "/// Confirmed security revocation -> jobs transition to /// `PARKED_BY_KILL_SWITCH`.",
             "/// Suspected compromise / metadata doubt -> jobs transition to `PARKED_IN_DOUBT`.",
             "const KillSwitchMode ( this . parkState )",
             "final String parkState"
@@ -212,7 +215,7 @@
         "signature": {
           "header": "/// Lock-free O(1) immutable read snapshot shared across all 4 enforcement /// barriers (`HTTP`, `MCP`, `CommandBus/PDP/plg_module_epoch`, `WASM/worker`).",
           "members": [
-            "/// Barrier 1 (HTTP edge): returns `503` (`PluginIncompatible`, `retryable: false`).",
+            "/// Barrier 1 (HTTP edge): returns `503` (`PluginIncompatible`, /// `retryable: false`).",
             "/// Barrier 2 (MCP edge `Mcp-Name`): rejects killed plugin tools fail-closed.",
             "/// Barrier 3 (CommandBus / PDP + `plg_module_epoch`): rejects killed modules /// or stale caller epoch `< entry.epoch`.",
             "/// Creates an immutable kill-switch snapshot at [generation].",
@@ -220,6 +223,7 @@
             "/// Extracts plugin module key (`plg_<vendor>_<module>`) or returns input if /// formatted directly, mapping MCP `plg_<vendor>__<module>__<action>`.",
             "/// O(1) check whether [moduleKey] is currently kill-switched.",
             "/// Returns a new snapshot with [entry] added or updated.",
+            "@ override bool isModuleKilled ( String moduleKey )",
             "final Map<String, KillSwitchEntry> entries",
             "final int generation"
           ]
@@ -254,7 +258,7 @@
       "KillSwitchWorkerHandle": {
         "origin": "package:axioma_plugins/src/security/kill_switch.dart",
         "signature": {
-          "header": "/// Active worker / WASM isolate handle interrupted immediately by Barrier 4.",
+          "header": "/// Active worker / WASM isolate handle interrupted immediately by Barrier 4. // ignore: one_member_abstracts",
           "members": [
             "/// Synchronously aborts or interrupts in-flight module execution."
           ]
