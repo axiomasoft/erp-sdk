@@ -30,29 +30,54 @@ const String _t4 =
 
 const List<String> _fiveTraits = [_t0, _t1, _t2, _t3, _t4];
 
+// 2026-12-04T00:00:00Z: after issuedAt (1796320800), well before expiresAt.
+const int _validWallUtc = 1796342400;
+
 Future<SimpleKeyPair> _testKeyPair() => Ed25519().newKeyPairFromSeed(
   sha256Bytes(Uint8List.fromList(utf8.encode(_testSeedUtf8))),
 );
 
+Future<TrustedImportClock> _openClock({
+  ClockStateStore? stateStore,
+  int Function()? nowWallUtcEpochSec,
+  int Function()? monotonicElapsedSec,
+  Future<void> Function(ClockReanchorAuditEvent event)? onAuditEvent,
+  Map<String, Uint8List>? recoveryKeys,
+}) async {
+  final guard = await MonotonicClockGuard.open(
+    stateStore: stateStore ?? InMemoryClockStateStore(),
+    recoveryAuthorityKeysById:
+        recoveryKeys ?? {_testKeyId: base64Decode(_testPublicKeyBase64)},
+    onAuditEvent: onAuditEvent ?? (_) async {},
+    nowWallUtcEpochSec: nowWallUtcEpochSec ?? () => _validWallUtc,
+    monotonicElapsedSec: monotonicElapsedSec,
+  );
+  return TrustedImportClock(guard);
+}
+
 Map<String, Object?> _onpremPayload({
   int envelopeSeq = 5,
+  String accountId = '01JEC9Q7K1M4N8P2R6S9T3V5WX',
+  String instanceId = 'inst_01JEC9Q7K1M4N8P2R6S9T3V5WX',
   String issuedAt = '2026-12-03T18:00:00Z',
-  String expiresAt = '2027-12-03T23:59:59Z',
+  String? expiresAt = '2027-12-03T23:59:59Z',
+  bool includePaidThroughKey = true,
   String? paidThroughPeriod = '2027-12',
   Map<String, String>? slotPaidThrough,
+  int tarifflerPolicyEpoch = 4,
   int monotonicClockAnchorEpochSec = 1796320800,
 }) => {
   'schema': 'axioma.entitlement.envelope.v1',
   'envelopeId': '01JEC9P0A4B8C2D6E1F5G9H3JK',
   'envelopeSeq': envelopeSeq,
-  'accountId': '01JEC9Q7K1M4N8P2R6S9T3V5WX',
+  'accountId': accountId,
   'issuedAt': issuedAt,
   'planeAInstance': {
     'contour': 'onprem_enterprise',
-    'instanceId': 'inst_01JEC9Q7K1M4N8P2R6S9T3V5WX',
+    'instanceId': instanceId,
     'leaseMode': 'annual_subscription',
     'expiresAt': expiresAt,
-    'paidThroughPeriod': ?paidThroughPeriod,
+    if (includePaidThroughKey) 'paidThroughPeriod': paidThroughPeriod,
     'graceDays': 14,
     'warnBeforeDays': 14,
     'monotonicClockAnchorEpochSec': monotonicClockAnchorEpochSec,
@@ -77,7 +102,7 @@ Map<String, Object?> _onpremPayload({
   },
   'planeCTariffler': {
     'assignmentRevisionId': 'trf_rev_01JEC9R2T5V8W1X4Y7Z0A3B6C9',
-    'tarifflerPolicyEpoch': 4,
+    'tarifflerPolicyEpoch': tarifflerPolicyEpoch,
     'fundingMode': 'direct',
     'activeSlots': [
       'app:accounting',
@@ -241,8 +266,9 @@ void main() {
       final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
         _testKeyId: _testPublicKeyBase64,
       });
+      final clock = await _openClock();
 
-      final res1 = await verifier.verify(envelope: partnerVector);
+      final res1 = await verifier.verify(envelope: partnerVector, clock: clock);
       expect(res1.status, EnvelopeVerificationStatus.active);
       expect(partnerVector.planeAInstance.paidThroughPeriod, '2027-12');
       expect(
@@ -252,6 +278,7 @@ void main() {
 
       final res2 = await verifier.verify(
         envelope: onpremVector,
+        clock: clock,
         observedTraitDigests: _fiveTraits,
       );
       expect(res2.status, EnvelopeVerificationStatus.active);
@@ -259,7 +286,65 @@ void main() {
     });
 
     test(
-      'supports key rotation and K=3/5 hardware quorum vs 2/5 drift',
+      'fails closed when observedTraitDigests is omitted for hwBinding and '
+      'enforces explicit paidThroughPeriod null preservation and strict schema',
+      () async {
+        final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        });
+        final clock = await _openClock();
+
+        final onpremWithNullPaidThrough = await _signEnvelope(
+          _onpremPayload(paidThroughPeriod: null),
+        );
+        // Missing observed traits on hwBinding envelope must NOT return ACTIVE.
+        final missingTraits = await verifier.verify(
+          envelope: onpremWithNullPaidThrough,
+          clock: clock,
+        );
+        expect(missingTraits.status, EnvelopeVerificationStatus.driftReadOnly);
+        expect(missingTraits.quorumResult?.matchedCount, 0);
+
+        // With traits present, explicit null paidThroughPeriod round-trips
+        // identically to the signed JCS payload.
+        final accepted = await verifier.verify(
+          envelope: onpremWithNullPaidThrough,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
+        );
+        expect(accepted.status, EnvelopeVerificationStatus.active);
+
+        // Missing required keys (even nullable ones like expiresAt) must fail.
+        final payloadMissingExpiresAt = _onpremPayload();
+        (payloadMissingExpiresAt['planeAInstance']! as Map<String, Object?>)
+            .remove('expiresAt');
+        expect(
+          () => AxiomaEntitlementEnvelope.fromJson({
+            'envelopeVersion': 1,
+            'keyId': _testKeyId,
+            'payload': payloadMissingExpiresAt,
+            'signatureEd25519': onpremWithNullPaidThrough.signatureEd25519,
+          }),
+          throwsFormatException,
+        );
+
+        // Unknown extra keys are rejected (additionalProperties: false).
+        final payloadExtraKey = _onpremPayload()..['unexpected'] = true;
+        expect(
+          () => AxiomaEntitlementEnvelope.fromJson({
+            'envelopeVersion': 1,
+            'keyId': _testKeyId,
+            'payload': payloadExtraKey,
+            'signatureEd25519': onpremWithNullPaidThrough.signatureEd25519,
+          }),
+          throwsFormatException,
+        );
+      },
+    );
+
+    test(
+      'supports key rotation and K=3/5 hardware quorum vs 2/5 drift, and '
+      'rejects duplicate trait kinds',
       () async {
         final rotatedKp = await Ed25519().newKeyPair();
         final rotatedPub = await rotatedKp.extractPublicKey();
@@ -281,16 +366,19 @@ void main() {
             rotatedKeyId: Uint8List.fromList(rotatedPub.bytes),
           },
         );
+        final clock = await _openClock();
 
         final quorum5 = await verifier.verify(
           envelope: envelope,
+          clock: clock,
           observedTraitDigests: _fiveTraits,
         );
         expect(quorum5.status, EnvelopeVerificationStatus.active);
         expect(quorum5.quorumResult?.matchedCount, 5);
 
-        final quorum3 = await verifier.verify(
+        final quorum3 = await verifier.evaluateActive(
           envelope: envelope,
+          clock: clock,
           observedTraitDigests: [
             _fiveTraits[0],
             _fiveTraits[1],
@@ -302,8 +390,9 @@ void main() {
         expect(quorum3.status, EnvelopeVerificationStatus.active);
         expect(quorum3.quorumResult?.matchedCount, 3);
 
-        final drift2 = await verifier.verify(
+        final drift2 = await verifier.evaluateActive(
           envelope: envelope,
+          clock: clock,
           observedTraitDigests: [
             _fiveTraits[0],
             _fiveTraits[1],
@@ -313,23 +402,46 @@ void main() {
         expect(drift2.status, EnvelopeVerificationStatus.driftReadOnly);
         expect(drift2.status.code, 'DRIFT_READ_ONLY');
         expect(drift2.quorumResult?.matchedCount, 2);
+
+        // 5 distinct digests of the SAME trait kind must be rejected.
         expect(
-          envelope.planeCTariffler.slotPaidThrough,
-          {'app:accounting': '2027-12', 'conf:trade_warehouse': '2027-06'},
+          () => HardwareBindingSpec(
+            installSaltHex: '9f86d081884c7d659a2feaa0c55ad015',
+            traitDigests: [
+              for (var i = 0; i < 5; i++)
+                'os_machine_id:sha256:${'$i' * 64}',
+            ],
+          ),
+          throwsFormatException,
+        );
+
+        // Conflicting observed digests for the same trait kind are rejected.
+        expect(
+          () => HardwareQuorumEvaluator.verifyKOfN(
+            expected: envelope.planeAInstance.hwBinding!,
+            observedTraitDigests: [
+              _fiveTraits[0],
+              'os_machine_id:sha256:${'a' * 64}',
+              _fiveTraits[1],
+              _fiveTraits[2],
+            ],
+          ),
+          throwsFormatException,
         );
       },
     );
 
     test(
-      'enforces monotonic envelopeSeq 7 -> 8 -> 7, NOOP, and conflict',
+      'enforces stateful (accountId, instanceId) anti-rollback, policyEpoch '
+      'monotonicity, NOOP, and conflict quarantine without optional args',
       () async {
+        final stateStore = InMemoryEnvelopeStateStore();
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
-        });
+        }, stateStore: stateStore);
+        final clock = await _openClock();
 
-        final seq7 = await _signEnvelope(
-          _onpremPayload(envelopeSeq: 7),
-        );
+        final seq7 = await _signEnvelope(_onpremPayload(envelopeSeq: 7));
         final seq8 = await _signEnvelope(
           _onpremPayload(envelopeSeq: 8, issuedAt: '2026-12-03T19:00:00Z'),
         );
@@ -343,22 +455,42 @@ void main() {
             paidThroughPeriod: '2028-03',
           ),
         );
-
-        final accept7 = await verifier.verify(envelope: seq7);
-        expect(accept7.status, EnvelopeVerificationStatus.active);
-
-        final accept8 = await verifier.verify(
-          envelope: seq8,
-          storedEnvelopeSeq: 7,
-          storedPayloadSha256Hex: accept7.payloadSha256Hex,
+        final seq9LowerPolicyEpoch = await _signEnvelope(
+          _onpremPayload(
+            envelopeSeq: 9,
+            tarifflerPolicyEpoch: 3,
+          ),
         );
-        expect(accept8.status, EnvelopeVerificationStatus.active);
+        final otherAccountSeq1 = await _signEnvelope(
+          _onpremPayload(
+            envelopeSeq: 1,
+            accountId: '01JEC9M4R8W2X7K5N3P6Q1V8YZ',
+            instanceId: 'inst_01JEC9M4R8W2X7K5N3P6Q1V8YZ',
+          ),
+        );
 
-        // 7 -> 8 -> 7 rejected even with newer issuedAt, without TAMPER.
+        expect(
+          (await verifier.verify(
+            envelope: seq7,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
+        );
+        expect(
+          (await verifier.verify(
+            envelope: seq8,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
+        );
+
+        // 7 -> 8 -> 7 rejected automatically without caller passing storedSeq.
         final replay7 = await verifier.verify(
           envelope: seq7LaterClock,
-          storedEnvelopeSeq: 8,
-          storedPayloadSha256Hex: accept8.payloadSha256Hex,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
         );
         expect(
           replay7.status,
@@ -369,23 +501,147 @@ void main() {
         // Idempotent NOOP on matching hash at equal seq.
         final noop8 = await verifier.verify(
           envelope: seq8,
-          storedEnvelopeSeq: 8,
-          storedPayloadSha256Hex: accept8.payloadSha256Hex,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
         );
         expect(noop8.status, EnvelopeVerificationStatus.idempotentNoop);
         expect(noop8.status.code, 'NOOP');
 
-        // Different signed payload at equal seq enters quarantine, not TAMPER.
+        // Different signed payload at equal seq enters quarantine.
         final conflict8 = await verifier.verify(
           envelope: seq8Conflict,
-          storedEnvelopeSeq: 8,
-          storedPayloadSha256Hex: accept8.payloadSha256Hex,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
         );
         expect(
           conflict8.status,
           EnvelopeVerificationStatus.envelopeConflictQuarantine,
         );
         expect(conflict8.status.code, 'ENVELOPE_CONFLICT_QUARANTINE');
+
+        // Higher envelopeSeq with rolled-back tarifflerPolicyEpoch is rejected.
+        final staleEpoch = await verifier.verify(
+          envelope: seq9LowerPolicyEpoch,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
+        );
+        expect(
+          staleEpoch.status,
+          EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
+        );
+
+        // Independent (accountId, instanceId) starts cleanly at seq=1.
+        final otherAccepted = await verifier.verify(
+          envelope: otherAccountSeq1,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
+        );
+        expect(otherAccepted.status, EnvelopeVerificationStatus.active);
+      },
+    );
+
+    test(
+      'evaluates expiresAt, warn, grace, and slotPaidThrough after grace',
+      () async {
+        final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        });
+        // expiresAt = 2027-12-03T23:59:59Z (epoch 1827878399), graceDays=14
+        final envelope = await _signEnvelope(
+          _onpremPayload(
+            includePaidThroughKey: false,
+            slotPaidThrough: {
+              'app:accounting': '2027-12',
+              'conf:trade_warehouse': '2027-06',
+            },
+          ),
+        );
+        final expiresSec =
+            envelope.planeAInstance.expiresAtUtc!.millisecondsSinceEpoch ~/
+            1000;
+
+        // Within warn window (5 days before expiry): WARN_EXPIRING.
+        final warnClock = await _openClock(
+          nowWallUtcEpochSec: () => expiresSec - 5 * 86400,
+        );
+        expect(
+          (await verifier.verify(
+            envelope: envelope,
+            clock: warnClock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.warnExpiring,
+        );
+
+        // Inside 14-day grace: GRACE.
+        final graceClock = await _openClock(
+          nowWallUtcEpochSec: () => expiresSec + 5 * 86400,
+        );
+        expect(
+          (await verifier.evaluateActive(
+            envelope: envelope,
+            clock: graceClock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.grace,
+        );
+
+        // Past grace (15 days after expiry): slotPaidThrough enables
+        // LEGACY_STATUTORY_COMPLETION even without global paidThroughPeriod.
+        final postGraceClock = await _openClock(
+          nowWallUtcEpochSec: () => expiresSec + 15 * 86400,
+        );
+        final slotCompletion = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-06',
+          targetSlot: 'conf:trade_warehouse',
+        );
+        expect(
+          slotCompletion.status,
+          EnvelopeVerificationStatus.legacyStatutoryCompletion,
+        );
+        expect(slotCompletion.completableSlots, ['conf:trade_warehouse']);
+
+        // Without targetSlot, eligible slots cover activePeriod 2027-08.
+        final anySlotCompletion = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-08',
+        );
+        expect(
+          anySlotCompletion.status,
+          EnvelopeVerificationStatus.legacyStatutoryCompletion,
+        );
+        expect(anySlotCompletion.completableSlots, ['app:accounting']);
+
+        // Past slotPaidThrough (2027-07 > 2027-06) -> READ_ONLY_DETERMINISTIC.
+        final expiredSlot = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-07',
+          targetSlot: 'conf:trade_warehouse',
+        );
+        expect(
+          expiredSlot.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+
+        // Unpaid slot (not in slotPaidThrough) -> READ_ONLY_DETERMINISTIC.
+        final unpaidSlot = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-06',
+          targetSlot: 'conf:payroll_zup',
+        );
+        expect(
+          unpaidSlot.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
       },
     );
 
@@ -395,9 +651,9 @@ void main() {
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
         });
+        final clock = await _openClock();
         final valid = await _signEnvelope(_onpremPayload(envelopeSeq: 9));
 
-        // Flip 1 bit in signatureEd25519.
         final sigBytes = base64Decode(valid.signatureEd25519);
         sigBytes[0] ^= 0x01;
         final tamperedSig = AxiomaEntitlementEnvelope.fromJson({
@@ -407,11 +663,14 @@ void main() {
           'signatureEd25519': base64Encode(sigBytes),
         });
         expect(
-          (await verifier.verify(envelope: tamperedSig)).status,
+          (await verifier.verify(
+            envelope: tamperedSig,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
           EnvelopeVerificationStatus.tamperFailClosed,
         );
 
-        // Flip 1 bit in payload (tarifflerPolicyEpoch 4 -> 5) keeping old sig.
         final mutatedPayload = Map<String, Object?>.from(valid.toPayloadMap());
         final mutatedC = Map<String, Object?>.from(
           mutatedPayload['planeCTariffler']! as Map<String, Object?>,
@@ -424,116 +683,175 @@ void main() {
           'signatureEd25519': valid.signatureEd25519,
         });
         expect(
-          (await verifier.verify(envelope: tamperedPayload)).status,
+          (await verifier.verify(
+            envelope: tamperedPayload,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
           EnvelopeVerificationStatus.tamperFailClosed,
         );
       },
     );
 
     test(
-      'MonotonicClockGuard / TrustedImportClock detects 301s rollback '
-      '(persistent & session) and recovers via reanchorAfterVerifiedRollback',
+      'catches 301s lag vs signed anchor on first import, persists HWM and '
+      'rollback lock across restarts, and keeps lock if audit fails',
       () async {
-        const baseWall = 1796400000;
-        var currentWall = baseWall;
-        var monotonicSec = 0;
-        final wormAudit = <ClockReanchorAuditEvent>[];
-
-        final guard = MonotonicClockGuard(
-          initialMaxObservedUtcEpochSec: baseWall,
-          nowWallUtcEpochSec: () => currentWall,
-          monotonicElapsedSec: () => monotonicSec,
-          onAuditEvent: wormAudit.add,
-        );
-        final trustedClock = TrustedImportClock(guard);
-
-        // Advance session monotonic elapsed by 500s while wall clock stays at
-        // baseWall + 500s.
-        monotonicSec = 500;
-        currentWall = baseWall + 500;
-        expect(trustedClock.currentTrustedTime().isValid, isTrue);
-        expect(trustedClock.maxObservedUtcEpochSec, baseWall + 500);
-
-        // 300s skew is tolerated.
-        currentWall = baseWall + 500 - 300;
-        expect(trustedClock.currentTrustedTime().isValid, isTrue);
-
-        // 301s rollback locks into READ_ONLY_DETERMINISTIC.
-        currentWall = baseWall + 500 - 301;
-        final rollbackResult = trustedClock.currentTrustedTime();
-        expect(rollbackResult.isValid, isFalse);
-        expect(rollbackResult.isRollbackDetected, isTrue);
-        expect(
-          rollbackResult.status,
-          EnvelopeVerificationStatus.readOnlyDeterministic,
-        );
-        expect(trustedClock.isReadOnlyDeterministic, isTrue);
-
+        const anchorSec = 1796400000;
+        final clockStore = InMemoryClockStateStore();
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
         });
+
+        // 1. Local clock lags signed anchor by 301s -> FIRST import fails
+        // closed immediately with READ_ONLY_DETERMINISTIC.
+        final laggingClock = await _openClock(
+          stateStore: clockStore,
+          nowWallUtcEpochSec: () => anchorSec - 301,
+        );
         final envelope = await _signEnvelope(
           _onpremPayload(
             envelopeSeq: 10,
-            monotonicClockAnchorEpochSec: baseWall,
+            monotonicClockAnchorEpochSec: anchorSec,
           ),
         );
-        final blockedRes = await verifier.verify(
+        final firstImport = await verifier.verify(
           envelope: envelope,
-          clock: trustedClock,
+          clock: laggingClock,
+          observedTraitDigests: _fiveTraits,
         );
         expect(
-          blockedRes.status,
+          firstImport.status,
           EnvelopeVerificationStatus.readOnlyDeterministic,
         );
+        expect(laggingClock.isReadOnlyDeterministic, isTrue);
 
-        // Session monotonic rollback test on a fresh guard without higher
-        // persistent HWM.
-        var sessionWall = 1800000000;
-        var sessionMono = 0;
-        final sessionGuard = MonotonicClockGuard(
-          nowWallUtcEpochSec: () => sessionWall,
-          monotonicElapsedSec: () => sessionMono,
+        // 2. Restarting MonotonicClockGuard with persisted store keeps rollback
+        // lock even if wall clock moves forward.
+        final restartedLocked = await _openClock(
+          stateStore: clockStore,
+          nowWallUtcEpochSec: () => anchorSec + 100,
         );
-        sessionMono = 400; // session floor is now 1800000400
-        sessionWall = 1800000400 - 301;
-        final sessionRollback = sessionGuard.evaluate();
-        expect(sessionRollback.isRollbackDetected, isTrue);
-        expect(
-          sessionRollback.status,
-          EnvelopeVerificationStatus.readOnlyDeterministic,
-        );
+        expect(restartedLocked.isReadOnlyDeterministic, isTrue);
+        expect(restartedLocked.maxObservedUtcEpochSec, anchorSec);
+        expect((await restartedLocked.currentTrustedTime()).isValid, isFalse);
 
-        // Auditable recovery via reanchorAfterVerifiedRollback.
-        const recoveredUtc = baseWall + 600;
+        // 3. Re-opening on rolled-back clock without prior lock detects
+        // rollback against persisted max_observed_utc.
+        final freshStore = InMemoryClockStateStore();
+        final runningGuard = await _openClock(
+          stateStore: freshStore,
+          nowWallUtcEpochSec: () => anchorSec,
+        );
+        expect((await runningGuard.currentTrustedTime()).isValid, isTrue);
+        final restartedRolledBack = await _openClock(
+          stateStore: freshStore,
+          nowWallUtcEpochSec: () => anchorSec - 301,
+        );
+        expect(restartedRolledBack.isReadOnlyDeterministic, isTrue);
+
+        // 4. If WORM audit fails during reanchor, lock MUST NOT be cleared.
+        final wormAudit = <ClockReanchorAuditEvent>[];
+        var shouldFailAudit = true;
+        final guardedForRecovery = await _openClock(
+          stateStore: freshStore,
+          nowWallUtcEpochSec: () => anchorSec + 600,
+          onAuditEvent: (event) async {
+            if (shouldFailAudit) {
+              throw StateError('WORM audit unavailable');
+            }
+            wormAudit.add(event);
+          },
+        );
+        const recoveredUtc = anchorSec + 600;
         final kp = await _testKeyPair();
         final proofBytes = Rfc8785Jcs.encodeUtf8({
           'adminActorId': 'admin_01JEC9Q7',
-          'previousMaxObservedUtcEpochSec': trustedClock.maxObservedUtcEpochSec,
+          'authorityKeyId': _testKeyId,
+          'previousMaxObservedUtcEpochSec':
+              guardedForRecovery.maxObservedUtcEpochSec,
           'reason': 'CMOS battery replaced and NTP verified',
           'verifiedUtcEpochSec': recoveredUtc,
         });
         final proofSig = await Ed25519().sign(proofBytes, keyPair: kp);
 
-        final auditEvent = await trustedClock.reanchorAfterVerifiedRollback(
-          adminActorId: 'admin_01JEC9Q7',
-          adminConfirmed: true,
-          verifiedUtcEpochSec: recoveredUtc,
-          cryptographicProofSignature: Uint8List.fromList(proofSig.bytes),
-          authorityPublicKey: base64Decode(_testPublicKeyBase64),
-          reason: 'CMOS battery replaced and NTP verified',
+        await expectLater(
+          guardedForRecovery.reanchorAfterVerifiedRollback(
+            adminActorId: 'admin_01JEC9Q7',
+            adminConfirmed: true,
+            verifiedUtcEpochSec: recoveredUtc,
+            authorityKeyId: _testKeyId,
+            cryptographicProofSignature: Uint8List.fromList(proofSig.bytes),
+            reason: 'CMOS battery replaced and NTP verified',
+          ),
+          throwsStateError,
         );
+        expect(guardedForRecovery.isReadOnlyDeterministic, isTrue);
+        expect((await freshStore.read())?.isRollbackDetected, isTrue);
+
+        // Unknown authorityKeyId is rejected.
+        shouldFailAudit = false;
+        await expectLater(
+          guardedForRecovery.reanchorAfterVerifiedRollback(
+            adminActorId: 'admin_01JEC9Q7',
+            adminConfirmed: true,
+            verifiedUtcEpochSec: recoveredUtc,
+            authorityKeyId: 'axioma-lic-ed25519-2099-q4',
+            cryptographicProofSignature: Uint8List.fromList(proofSig.bytes),
+            reason: 'CMOS battery replaced and NTP verified',
+          ),
+          throwsStateError,
+        );
+
+        // Successful auditable recovery unlocks guard and persists state.
+        final auditEvent = await guardedForRecovery
+            .reanchorAfterVerifiedRollback(
+              adminActorId: 'admin_01JEC9Q7',
+              adminConfirmed: true,
+              verifiedUtcEpochSec: recoveredUtc,
+              authorityKeyId: _testKeyId,
+              cryptographicProofSignature: Uint8List.fromList(proofSig.bytes),
+              reason: 'CMOS battery replaced and NTP verified',
+            );
         expect(wormAudit, hasLength(1));
         expect(auditEvent.newAnchorUtcEpochSec, recoveredUtc);
-        expect(trustedClock.isReadOnlyDeterministic, isFalse);
+        expect(guardedForRecovery.isReadOnlyDeterministic, isFalse);
+        expect((await freshStore.read())?.isRollbackDetected, isFalse);
 
-        currentWall = recoveredUtc;
         final resumed = await verifier.verify(
           envelope: envelope,
-          clock: trustedClock,
+          clock: guardedForRecovery,
           observedTraitDigests: _fiveTraits,
         );
         expect(resumed.status, EnvelopeVerificationStatus.active);
+      },
+    );
+
+    test(
+      'MonotonicClockGuard detects session monotonic rollback beyond 300s',
+      () async {
+        var sessionWall = 1800000000;
+        var sessionMono = 0;
+        final guard = await MonotonicClockGuard.open(
+          stateStore: InMemoryClockStateStore(),
+          recoveryAuthorityKeysById: {
+            _testKeyId: base64Decode(_testPublicKeyBase64),
+          },
+          onAuditEvent: (_) async {},
+          nowWallUtcEpochSec: () => sessionWall,
+          monotonicElapsedSec: () => sessionMono,
+        );
+        sessionMono = 400; // session floor is now 1800000400
+        sessionWall = 1800000400 - 300;
+        expect((await guard.evaluate()).isValid, isTrue);
+
+        sessionWall = 1800000400 - 301;
+        final sessionRollback = await guard.evaluate();
+        expect(sessionRollback.isRollbackDetected, isTrue);
+        expect(
+          sessionRollback.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
       },
     );
   });

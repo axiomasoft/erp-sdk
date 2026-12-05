@@ -80,16 +80,22 @@ export 'src/di/providers.dart'
 export 'src/errors/infra_failure_mapper.dart' show guardInfra, mapInfraFailure;
 export 'src/licensing/entitlement_envelope.dart'
     show
+        AccountEntitlementRecord,
         AxiomaEntitlementEnvelope,
         ClockCheckResult,
+        ClockGuardState,
         ClockReanchorAuditEvent,
+        ClockStateStore,
         Ed25519EnvelopeVerifier,
         EntitlementQuotas,
+        EnvelopeStateStore,
         EnvelopeVerificationResult,
         EnvelopeVerificationStatus,
         HardwareBindingSpec,
         HardwareQuorumEvaluator,
         HardwareQuorumResult,
+        InMemoryClockStateStore,
+        InMemoryEnvelopeStateStore,
         MonotonicClockGuard,
         PlaneAInstanceEntitlement,
         PlaneBRegcontentEntitlement,

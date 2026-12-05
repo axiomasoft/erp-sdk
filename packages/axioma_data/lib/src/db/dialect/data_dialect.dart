@@ -28,8 +28,22 @@ final class _DataDialect {
     ..._FinanceDialect(db).constraints(table),
   ];
 
+  static final String _sqliteUlidGlob =
+      '[0-7]${'[0-9A-HJKMNP-TV-Z]' * 25}';
+
   Iterable<String> _constraints(SchemaTable table) sync* {
     if (table.tenant) yield 'UNIQUE ("org_id", "id")';
+    for (final column in table.columns) {
+      if (column.isUlid) {
+        final col = quote(column.name);
+        final expr = db.executor.dialect == SqlDialect.postgres
+            ? "$col ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}\$'"
+            : "(length($col) = 26 AND $col GLOB '$_sqliteUlidGlob')";
+        yield column.nullable
+            ? 'CHECK ($col IS NULL OR $expr)'
+            : 'CHECK ($expr)';
+      }
+    }
     if (table.name == 'ext_field_def' && table.temporalKey.isNotEmpty) {
       yield 'UNIQUE ("scope_key", "id")';
       yield "CHECK ((org_id IS NULL AND scope_key = 'global' "

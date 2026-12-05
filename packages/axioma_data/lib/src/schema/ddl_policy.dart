@@ -77,6 +77,9 @@ final class DdlPolicy {
     for (final column in table.columns) {
       identifier(column.name);
       if (!names.add(column.name)) throw StateError('Duplicate column');
+      if (column.isUlid && column.type != StorageType.text) {
+        throw StateError('ULID constraint requires text column ${column.name}');
+      }
       final value = column.defaultValue;
       if (value != null &&
           !switch (column.type) {

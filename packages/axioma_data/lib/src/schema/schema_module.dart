@@ -23,6 +23,7 @@ final class SchemaColumn {
     this.type, {
     this.nullable = false,
     this.defaultValue,
+    this.isUlid = false,
   });
 
   /// SQL identifier, or the user-facing display name on a record.
@@ -36,6 +37,9 @@ final class SchemaColumn {
 
   /// Typed constant used for newly inserted rows.
   final Object? defaultValue;
+
+  /// Whether DDL CHECK constraints enforce 26-char Crockford ULID format.
+  final bool isUlid;
 }
 
 /// Composite reference; tenant references must include org_id on both sides.

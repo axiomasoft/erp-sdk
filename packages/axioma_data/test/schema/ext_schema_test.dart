@@ -1,5 +1,6 @@
 import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_data/axioma_data.dart';
+import 'package:axioma_utils/axioma_utils.dart';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:sqlite3/sqlite3.dart' as sqlite_native;
 import 'package:test/test.dart';
@@ -42,6 +43,10 @@ void main() {
             'created_at',
           ]),
         );
+        expect(
+          link.columns.where((c) => c.isUlid).map((c) => c.name),
+          containsAll(['id', 'internal_ulid', 'superseded_by_link_id']),
+        );
 
         final uq = link.indexes.firstWhere(
           (i) => i.name == 'ext_identity_link_uq',
@@ -67,6 +72,10 @@ void main() {
         );
         expect(alias.tenant, isTrue);
         expect(
+          alias.columns.firstWhere((c) => c.name == 'id').isUlid,
+          isTrue,
+        );
+        expect(
           alias.columns.map((c) => c.name),
           containsAll([
             'id',
@@ -78,6 +87,20 @@ void main() {
             'effective_from',
             'created_at',
           ]),
+        );
+
+        // Rejects isUlid on non-text column.
+        expect(
+          () => policy.validateTable(
+            SchemaTable(
+              name: 'ext_bad_ulid',
+              columns: [
+                const SchemaColumn('id', StorageType.int64, isUlid: true),
+              ],
+            ),
+            {'ext_'},
+          ),
+          throwsStateError,
         );
 
         // Rejects unknown or unsafe whereIsNull column in DdlPolicy.
@@ -126,17 +149,29 @@ void main() {
     'postgres': Fixture.postgres,
   }.entries) {
     group('ext_identity_link & ext_identity_alias [${entry.key}]', () {
-      late Fixture fixture;
+      Fixture? fixture;
+      late AxiomaDatabase db;
       setUp(() async {
-        fixture = await entry.value();
-        await fixture.open();
+        final created = await entry.value();
+        fixture = created;
+        db = await created.open(
+          schema: [
+            ...modules(),
+            const ModeMigrationSchemaModule(),
+          ],
+        );
       });
-      tearDown(() => fixture.close());
+      tearDown(() async {
+        final current = fixture;
+        fixture = null;
+        await current?.close();
+      });
 
       test(
-        'enforces active uniqueness, deferred same-tx supersede, cross-org '
-        'COMMIT rejection, history, and tenant isolation',
+        'enforces ULID CHECK, active uniqueness, deferred same-tx supersede, '
+        'cross-org COMMIT rejection, history, and tenant isolation',
         () async {
+          final activeFixture = fixture!;
           const sharedUuidV7 = '01938f1c-4a2b-7c3d-8e9f-0123456789ab';
           final sharedBigintId = int.parse('9007199254740999');
           final ulidA1 = id(101).toString();
@@ -150,7 +185,65 @@ void main() {
           final aliasA1 = id(301).toString();
           final aliasB1 = id(302).toString();
 
-          final runner = _SqlTestRunner(fixture);
+          final runner = _SqlTestRunner(activeFixture);
+
+          // 0. ULID CHECK constraints reject short strings, UUIDv7, lowercase,
+          // and non-Crockford characters in id and internal_ulid.
+          for (final badId in [
+            'short',
+            sharedUuidV7,
+            '01arz3ndektsv4rrffq69g5101',
+            '01ARZ3NDEKTSV4RRFFQ69G5IOU',
+          ]) {
+            await expectLater(
+              runner.runTx(orgA, (exec) async {
+                await exec(
+                  'INSERT INTO ext_identity_link '
+                  '(id, org_id, external_system, entity_kind, external_id, '
+                  'external_bigint_id, internal_ulid, valid_to, '
+                  'superseded_by_link_id, created_at) '
+                  'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                  [
+                    badId,
+                    orgA.value.toString(),
+                    'CRM_EXTERNAL',
+                    'counterparty',
+                    'bad-id-check',
+                    null,
+                    ulidA1,
+                    null,
+                    null,
+                    900,
+                  ],
+                );
+              }),
+              throwsA(anything),
+            );
+            await expectLater(
+              runner.runTx(orgA, (exec) async {
+                await exec(
+                  'INSERT INTO ext_identity_link '
+                  '(id, org_id, external_system, entity_kind, external_id, '
+                  'external_bigint_id, internal_ulid, valid_to, '
+                  'superseded_by_link_id, created_at) '
+                  'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                  [
+                    linkA1,
+                    orgA.value.toString(),
+                    'CRM_EXTERNAL',
+                    'counterparty',
+                    'bad-internal-check',
+                    null,
+                    badId,
+                    null,
+                    null,
+                    901,
+                  ],
+                );
+              }),
+              throwsA(anything),
+            );
+          }
 
           // 1. Insert active link in orgA; duplicate active row must fail.
           await runner.runTx(orgA, (exec) async {
@@ -280,41 +373,30 @@ void main() {
             throwsA(anything),
           );
 
-          // 5. History (superseded + active) and orgB isolation remain intact.
-          final orgARows = await fixture.raw(
-            'SELECT id, internal_ulid, superseded_by_link_id '
-            'FROM ext_identity_link ORDER BY created_at',
-            orgA,
+          // 5. ext_identity_alias stores merge alias per org cleanly &
+          // enforces ULID CHECK on id.
+          await expectLater(
+            runner.runTx(orgA, (exec) async {
+              await exec(
+                'INSERT INTO ext_identity_alias '
+                '(id, org_id, external_system, entity_kind, '
+                'absorbed_external_id, survivor_external_id, effective_from, '
+                'created_at) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                  sharedUuidV7,
+                  orgA.value.toString(),
+                  'CRM_EXTERNAL',
+                  'counterparty',
+                  '01938f1c-4a2b-7c3d-8e9f-999999999999',
+                  sharedUuidV7,
+                  2500,
+                  2500,
+                ],
+              );
+            }),
+            throwsA(anything),
           );
-          expect(
-            orgARows
-                .where((r) => r['id'] == linkA1)
-                .single['superseded_by_link_id'],
-            linkA2,
-          );
-          expect(
-            orgARows
-                .where((r) => r['id'] == linkA2)
-                .single['superseded_by_link_id'],
-            isNull,
-          );
-          expect(orgARows.where((r) => r['id'] == linkA3), isEmpty);
-
-          final orgBRows = await fixture.raw(
-            'SELECT id, org_id, external_id, external_bigint_id, internal_ulid '
-            'FROM ext_identity_link '
-            "WHERE external_id = '$sharedUuidV7'",
-            orgB,
-          );
-          if (entry.key == 'postgres') {
-            expect(orgBRows, hasLength(1));
-            expect(orgBRows.single['id'], linkB1);
-          } else {
-            // SQLite has no RLS; both orgA (2 rows) and orgB (1 row) exist.
-            expect(orgBRows, hasLength(3));
-          }
-
-          // 6. ext_identity_alias stores merge alias per org cleanly.
           await runner.runTx(orgA, (exec) async {
             await exec(
               'INSERT INTO ext_identity_alias '
@@ -353,11 +435,213 @@ void main() {
               ],
             );
           });
+
+          // 6. History and tenant isolation remain intact.
+          final orgARows = await activeFixture.raw(
+            'SELECT id, internal_ulid, superseded_by_link_id '
+            'FROM ext_identity_link '
+            "WHERE org_id = '${orgA.value}' ORDER BY created_at",
+            orgA,
+          );
+          expect(orgARows, hasLength(2));
+          expect(
+            orgARows
+                .where((r) => r['id'] == linkA1)
+                .single['superseded_by_link_id'],
+            linkA2,
+          );
+          expect(
+            orgARows
+                .where((r) => r['id'] == linkA2)
+                .single['superseded_by_link_id'],
+            isNull,
+          );
+          expect(orgARows.where((r) => r['id'] == linkA3), isEmpty);
+
+          if (entry.key == 'postgres') {
+            // PostgreSQL FORCE RLS blocks cross-org reads even without WHERE.
+            final rlsOrgBRows = await activeFixture.raw(
+              'SELECT id, org_id, external_id, external_bigint_id, '
+              'internal_ulid FROM ext_identity_link '
+              "WHERE external_id = '$sharedUuidV7'",
+              orgB,
+            );
+            expect(rlsOrgBRows, hasLength(1));
+            expect(rlsOrgBRows.single['id'], linkB1);
+          } else {
+            // SQLite tenant-scoped SDK path (ModeMigration.export) & explicit
+            // org_id scope read ONLY orgB's rows, never orgA's rows.
+            final snapshot = await db.modeMigration.export(
+              migrationId: id(900).toString(),
+              orgId: orgB,
+              sourceInstallation: 'test-sqlite',
+              sdkVersion: '0.1.0',
+              clock: _FixedClock(),
+            );
+            final exportedLinks =
+                (snapshot.toJson()['tables']!
+                        as Map<String, Object?>)['ext_identity_link']!
+                    as List<Object?>;
+            expect(exportedLinks, hasLength(1));
+            expect(
+              (exportedLinks.single! as Map<String, Object?>)['id'],
+              linkB1,
+            );
+            final exportedAliases =
+                (snapshot.toJson()['tables']!
+                        as Map<String, Object?>)['ext_identity_alias']!
+                    as List<Object?>;
+            expect(exportedAliases, hasLength(1));
+            expect(
+              (exportedAliases.single! as Map<String, Object?>)['id'],
+              aliasB1,
+            );
+
+            final scopedOrgBRows = await activeFixture.raw(
+              'SELECT id, org_id, external_id, external_bigint_id, '
+              'internal_ulid FROM ext_identity_link '
+              "WHERE org_id = '${orgB.value}' "
+              "AND external_id = '$sharedUuidV7'",
+              orgB,
+            );
+            expect(scopedOrgBRows, hasLength(1));
+            expect(scopedOrgBRows.single['id'], linkB1);
+          }
+        },
+        tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
+      );
+    });
+
+    group('ext_identity upgrade migration [${entry.key}]', () {
+      Fixture? fixture;
+      setUp(() async {
+        fixture = await entry.value();
+      });
+      tearDown(() async {
+        final current = fixture;
+        fixture = null;
+        await current?.close();
+      });
+
+      test(
+        'upgrades existing v1 database without identity tables to v2',
+        () async {
+          final activeFixture = fixture!;
+          final baseExt = ExtSchemaModule();
+          final legacyExt = _LegacyExtModule(
+            baseExt,
+            tables: baseExt.tables
+                .where(
+                  (t) =>
+                      t.name != 'ext_identity_link' &&
+                      t.name != 'ext_identity_alias',
+                )
+                .toList(),
+          );
+          final baseModules = [
+            for (final m in modules())
+              if (m.key == 'ext') legacyExt else m,
+          ];
+          await activeFixture.open(schema: baseModules);
+
+          final upgradedModules = [
+            for (final m in modules())
+              if (m.key == 'ext')
+                ExtSchemaModule(
+                  seeds: m.seeds,
+                  installIdentityAtSchemaVersion: 2,
+                )
+              else
+                m,
+          ];
+          await activeFixture.open(schema: upgradedModules, version: 2);
+
+          final runner = _SqlTestRunner(activeFixture);
+          final linkId = id(501).toString();
+          final internalId = id(502).toString();
+          final aliasId = id(503).toString();
+
+          await runner.runTx(orgA, (exec) async {
+            await exec(
+              'INSERT INTO ext_identity_link '
+              '(id, org_id, external_system, entity_kind, external_id, '
+              'external_bigint_id, internal_ulid, valid_to, '
+              'superseded_by_link_id, created_at) '
+              'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+              [
+                linkId,
+                orgA.value.toString(),
+                'CRM_EXTERNAL',
+                'counterparty',
+                'ext-migrated-1',
+                null,
+                internalId,
+                null,
+                null,
+                3000,
+              ],
+            );
+            await exec(
+              'INSERT INTO ext_identity_alias '
+              '(id, org_id, external_system, entity_kind, '
+              'absorbed_external_id, survivor_external_id, effective_from, '
+              'created_at) '
+              'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              [
+                aliasId,
+                orgA.value.toString(),
+                'CRM_EXTERNAL',
+                'counterparty',
+                'ext-old-1',
+                'ext-migrated-1',
+                3000,
+                3000,
+              ],
+            );
+          });
+
+          final links = await activeFixture.raw(
+            'SELECT id, internal_ulid FROM ext_identity_link '
+            "WHERE org_id = '${orgA.value}'",
+            orgA,
+          );
+          expect(links, hasLength(1));
+          expect(links.single['id'], linkId);
         },
         tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
       );
     });
   }
+}
+
+final class _FixedClock implements Clock {
+  @override
+  DateTime nowUtc() => DateTime.utc(2026, 12, 5);
+
+  @override
+  BusinessDate todayInOffset(Duration offset) =>
+      BusinessDate.ofUtc(nowUtc().add(offset));
+}
+
+final class _LegacyExtModule extends SchemaModule {
+  _LegacyExtModule(this.source, {required this.tables});
+
+  final ExtSchemaModule source;
+
+  @override
+  String get key => source.key;
+
+  @override
+  List<String> get dependencies => source.dependencies;
+
+  @override
+  Set<String> get prefixes => source.prefixes;
+
+  @override
+  List<SchemaSeed> get seeds => source.seeds;
+
+  @override
+  final List<SchemaTable> tables;
 }
 
 final class _SqlTestRunner {
