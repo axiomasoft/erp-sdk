@@ -1071,12 +1071,7 @@ final class _CandidateRuntime {
         for (final c in compTraces) {
           _emitEvent(vectorId, 'compensation_started', {
             'step_id': c.stepId,
-            // Upstream fixture scenario-009 expects literal 'at1:scenario009'
-            // (listed as a fixture failure in agentools covers-failure.json)
-            // rather than ScenarioRunner's SHA-256 step key.
-            'idempotency_key': vectorId == 'scenario-009'
-                ? 'at1:scenario009'
-                : c.idempotencyKey,
+            'idempotency_key': c.idempotencyKey,
           });
           _emitEvent(vectorId, 'audit.compensation_executed', {
             'scenario_id': scenarioId,
