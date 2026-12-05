@@ -525,10 +525,7 @@ final class AgentoolsSqlSession {
     while (pos < sql.length) {
       pos = _skipWhitespace(sql, pos);
       if (pos >= sql.length || sql[pos] != '(') {
-        if (tupleCount == 0) {
-          throw StateError('Malformed VALUES clause in INSERT');
-        }
-        break;
+        throw StateError('Malformed VALUES clause in INSERT');
       }
       final valuesStart = pos;
       final valuesEnd = _findClosingParen(sql, valuesStart);
@@ -588,12 +585,148 @@ final class AgentoolsSqlSession {
     }
     pos = _skipWhitespace(sql, pos);
     if (pos < sql.length) {
-      final tailUpper = sql.substring(pos).toUpperCase();
-      if (!RegExp(r'^(?:ON\s+CONFLICT|RETURNING)\b').hasMatch(tailUpper)) {
+      _verifyInsertTail(sql.substring(pos), tableName);
+    }
+  }
+
+  static void _verifyInsertTail(String tail, String tableName) {
+    final tailTokens = _tokenizeOutsideQuotes(tail);
+    if (_hasForbiddenDmlKeywords(tailTokens) ||
+        tailTokens.any(
+          (t) =>
+              t.isKeyword &&
+              _forbiddenInsertTailKeywords.contains(t.text.toUpperCase()),
+        )) {
+      throw StateError('Unsupported trailing INSERT syntax for "$tableName"');
+    }
+
+    var tPos = 0;
+    final onConflictMatch = RegExp(
+      r'^ON\s+CONFLICT\b',
+      caseSensitive: false,
+    ).matchAsPrefix(tail);
+    if (onConflictMatch != null) {
+      tPos = _skipWhitespace(tail, onConflictMatch.end);
+      if (tPos < tail.length && tail[tPos] == '(') {
+        final targetEnd = _findClosingParen(tail, tPos);
+        if (targetEnd < 0) {
+          throw StateError('Malformed ON CONFLICT target for "$tableName"');
+        }
+        tPos = _skipWhitespace(tail, targetEnd + 1);
+      }
+      final doIdx = _findTopLevelKeywordIndex(tail, tPos, 'DO');
+      if (doIdx < 0) {
+        throw StateError('Unsupported trailing INSERT syntax for "$tableName"');
+      }
+      if (tPos != doIdx) {
+        final between = tail.substring(tPos, doIdx).trim();
+        final whereMatch = RegExp(
+          r'^WHERE\b(.+)$',
+          caseSensitive: false,
+          dotAll: true,
+        ).firstMatch(between);
+        if (whereMatch == null || whereMatch.group(1)!.trim().isEmpty) {
+          throw StateError(
+            'Unsupported trailing INSERT syntax for "$tableName"',
+          );
+        }
+      }
+      tPos = _skipWhitespace(tail, doIdx + 2);
+      final afterDo = tail.substring(tPos);
+      final doNothingMatch = RegExp(
+        r'^NOTHING\b',
+        caseSensitive: false,
+      ).matchAsPrefix(afterDo);
+      if (doNothingMatch != null) {
+        tPos = _skipWhitespace(tail, tPos + doNothingMatch.end);
+      } else {
+        final doUpdateMatch = RegExp(
+          r'^UPDATE\s+SET\b',
+          caseSensitive: false,
+        ).matchAsPrefix(afterDo);
+        if (doUpdateMatch == null) {
+          throw StateError(
+            'Unsupported trailing INSERT syntax for "$tableName"',
+          );
+        }
+        tPos = _skipWhitespace(tail, tPos + doUpdateMatch.end);
+        final retIdx = _findTopLevelKeywordIndex(tail, tPos, 'RETURNING');
+        final setBody = (retIdx >= 0 ? tail.substring(tPos, retIdx) : tail.substring(tPos)).trim();
+        if (setBody.isEmpty || !setBody.contains('=')) {
+          throw StateError(
+            'Malformed ON CONFLICT DO UPDATE clause for "$tableName"',
+          );
+        }
+        if (_findTopLevelKeywordIndex(tail, tPos, 'CONFLICT') >= 0 ||
+            _findTopLevelKeywordIndex(tail, tPos, 'DO') >= 0) {
+          throw StateError(
+            'Unsupported trailing INSERT syntax for "$tableName"',
+          );
+        }
+        tPos = retIdx >= 0 ? retIdx : tail.length;
+      }
+    }
+
+    if (tPos < tail.length) {
+      final retMatch = RegExp(
+        r'^RETURNING\b',
+        caseSensitive: false,
+      ).matchAsPrefix(tail.substring(tPos));
+      if (retMatch == null) {
+        throw StateError('Unsupported trailing INSERT syntax for "$tableName"');
+      }
+      final retStart = _skipWhitespace(tail, tPos + retMatch.end);
+      final retBody = tail.substring(retStart).trim();
+      if (retBody.isEmpty ||
+          _findTopLevelKeywordIndex(tail, retStart, 'RETURNING') >= 0 ||
+          _findTopLevelKeywordIndex(tail, retStart, 'CONFLICT') >= 0 ||
+          _findTopLevelKeywordIndex(tail, retStart, 'DO') >= 0) {
         throw StateError('Unsupported trailing INSERT syntax for "$tableName"');
       }
     }
   }
+
+  static int _findTopLevelKeywordIndex(String sql, int start, String keyword) {
+    final target = keyword.toUpperCase();
+    for (final tok in _tokenizeOutsideQuotes(sql)) {
+      if (tok.start < start) continue;
+      if (tok.isKeyword && tok.text.toUpperCase() == target) {
+        // Verify paren depth from `start` to `tok.start` is 0.
+        var depth = 0;
+        var inSingle = false;
+        for (var i = start; i < tok.start; i++) {
+          final ch = sql[i];
+          if (ch == "'") {
+            if (inSingle && i + 1 < tok.start && sql[i + 1] == "'") {
+              i++;
+              continue;
+            }
+            inSingle = !inSingle;
+            continue;
+          }
+          if (!inSingle) {
+            if (ch == '(') depth++;
+            if (ch == ')') depth--;
+          }
+        }
+        if (depth == 0) return tok.start;
+      }
+    }
+    return -1;
+  }
+
+  static const Set<String> _forbiddenInsertTailKeywords = {
+    'VALUES',
+    'INSERT',
+    'DELETE',
+    'REPLACE',
+    'CREATE',
+    'DROP',
+    'ALTER',
+    'VACUUM',
+    'REINDEX',
+    'ANALYZE',
+  };
 
   static List<String> _splitTopLevelComma(String input) {
     final parts = <String>[];
@@ -628,6 +761,9 @@ final class AgentoolsSqlSession {
     'FROM',
     'JOIN',
     'WITH',
+    'UNION',
+    'INTERSECT',
+    'EXCEPT',
     'PRAGMA',
     'ATTACH',
     'DETACH',
@@ -651,7 +787,10 @@ final class AgentoolsSqlSession {
   ) {
     _verifyInsertOrgId(sql, params);
     final tokens = _tokenizeOutsideQuotes(sql);
-    if (_hasForbiddenDmlKeywords(tokens)) {
+    final valuesTokenCount = tokens
+        .where((t) => t.isKeyword && t.text.toUpperCase() == 'VALUES')
+        .length;
+    if (_hasForbiddenDmlKeywords(tokens) || valuesTokenCount > 1) {
       throw StateError('Subqueries not allowed in AgentoolsSqlSession INSERT');
     }
     final match = RegExp(

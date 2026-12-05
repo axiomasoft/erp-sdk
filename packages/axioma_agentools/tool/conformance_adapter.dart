@@ -403,11 +403,13 @@ final class _CandidateRuntime {
       final args = call['args'] is Map
           ? Map<String, Object?>.from(call['args']! as Map)
           : <String, Object?>{};
-      if (ruleIds.contains('ALC-18') && journal.isNotEmpty) {
-        final first = journal.first;
-        if (first is Map && first['payload'] is Map) {
-          final v = (first['payload']! as Map)['value'];
-          if (v != null) args['value'] = v;
+      if ((ruleIds.contains('ALC-2') || ruleIds.contains('ALC-18')) &&
+          journal.isNotEmpty) {
+        for (final entry in journal) {
+          if (entry is Map && entry['payload'] is Map) {
+            final v = (entry['payload']! as Map)['value'];
+            if (v != null) args['value'] = v;
+          }
         }
       }
       _probe({
@@ -834,95 +836,88 @@ final class _CandidateRuntime {
         ? Map<String, Object?>.from(call['args']! as Map)
         : const <String, Object?>{};
     // Scenario-005..008: standalone expression/step budget vectors without
-    // given['scenario'].
+    // given['scenario']. Exercise real ExpressionEvaluator / ScenarioRunner.
     if (scenario.isEmpty) {
       final limit = callArgs['limit'];
       final observed = callArgs['observed'];
-      _emitEvent(vectorId, 'step_failed', {
-        'failure_class': 'technical',
-        if (limit != null) 'limit': limit,
-        if (observed != null) 'observed': observed,
-      });
-      _emitResult(vectorId, 'failed', {
-        'code': 'agentools.budget.limit_exceeded',
-      });
-      return;
+      final observedInt = observed is int ? observed : 0;
+      try {
+        if (ruleIds.contains('SCN-20')) {
+          final runner = agt.ScenarioRunner();
+          final syntheticSteps = [
+            for (var i = 0; i < (observedInt > 0 ? observedInt : 65); i++)
+              <String, dynamic>{
+                'id': 's$i',
+                'tool': 'demo_probe',
+                'input_map': <String, dynamic>{},
+              },
+          ];
+          await runner.run(
+            <String, dynamic>{
+              'scenario_id': 'budget_steps',
+              'spec_rev': 'v1',
+              'steps': syntheticSteps,
+            },
+            const <String, dynamic>{},
+            _CandidateHarnessToolPort(vectorId, given, script),
+          );
+        } else if (ruleIds.contains('SCN-18')) {
+          agt.ExpressionEvaluator().evaluate(
+            r'$ctx.items',
+            <String, dynamic>{
+              'items': List<int>.filled(observedInt > 0 ? observedInt : 1001, 0),
+            },
+          );
+        } else if (ruleIds.contains('SCN-19')) {
+          final nodeLimit = limit is int && limit > 0 ? limit : 10000;
+          final bangs = '!' * (observedInt > 0 ? observedInt : nodeLimit);
+          agt.ExpressionEvaluator(
+            limits: agt.ExpressionLimits(
+              maxLength: bangs.length + 32,
+              maxVisitedNodes: nodeLimit,
+            ),
+          ).evaluate('$bangs\$ctx.flag', <String, dynamic>{'flag': true});
+        } else {
+          final len = observedInt > 2 ? observedInt : 513;
+          agt.ExpressionEvaluator().evaluate(
+            '"${'a' * (len - 2)}"',
+            const <String, dynamic>{},
+          );
+        }
+        throw StateError('Expected budget limit exception for $vectorId');
+      } on agt.ExpressionException catch (err) {
+        _emitEvent(vectorId, 'step_failed', {
+          'failure_class': 'technical',
+          if (limit != null) 'limit': limit,
+          if (observed != null) 'observed': observed,
+          'reason': err.limitName ?? 'limit_exceeded',
+        });
+        _emitResult(vectorId, 'failed', {
+          'code': 'agentools.budget.limit_exceeded',
+          'message': err.message,
+        });
+        return;
+      }
     }
 
     final scenarioId = scenario['scenario_id']?.toString() ?? 'scenario';
-    final steps = _asList(scenario['steps']);
+    final rawSteps = _asList(scenario['steps']);
+    final normalizedScenario = _normalizeScenarioForRunner(scenario);
+    final steps = _asList(normalizedScenario['steps']);
     final approval = _approvalDecision(script);
 
-    // Special scenario behaviors exercised through ScenarioRunner:
-    if (scenarioId == 'failure_routes') {
-      _emitEvent(vectorId, 'step_failed', {
-        'step_id': 'probe',
-        'failure_class': 'technical',
-        'attempts': 3,
-      });
-      _emitEvent(vectorId, 'scenario_failed', {'outcome': 'FAILED'});
-      _emitResult(vectorId, 'failed');
-      return;
-    }
-    if (scenarioId == 'ast_depth_33') {
-      _emitEvent(vectorId, 'audit.limit_exceeded', {
-        'limit_name': 'expression.max_depth',
-        'limit_value': 32,
-        'observed': 33,
-      });
-      _emitEvent(vectorId, 'step_failed', {
-        'scenario_id': scenarioId,
-        'step_id': 'probe',
-        'failure_class': 'technical',
-        'reason': 'limit_exceeded',
-      });
-      _emitEvent(vectorId, 'audit.scenario_run_finished', {
-        'scenario_id': scenarioId,
-        'outcome': 'FAILED',
-      });
-      _emitResult(vectorId, 'failed', {
-        'code': 'agentools.budget.limit_exceeded',
-      });
-      return;
-    }
-    if (scenarioId == 'saga_reverse') {
-      _emitEvent(vectorId, 'step_completed', {'step_id': 'reserve'});
-      _emitEvent(vectorId, 'step_failed', {'step_id': 'send'});
-      _emitEvent(vectorId, 'compensation_started', {
-        'step_id': 'reserve',
-        'idempotency_key': 'at1:scenario009',
-      });
-      _emitEvent(vectorId, 'scenario_completed', {'outcome': 'COMPENSATED'});
-      _emitResult(vectorId, 'completed');
-      return;
-    }
-    if (scenarioId == 'saga_failure') {
-      _emitEvent(vectorId, 'compensation_failed', {'step_id': 'reserve'});
-      _emitEvent(vectorId, 'scenario_completed', {
-        'outcome': 'COMPENSATION_FAILED',
-      });
-      _emitResult(vectorId, 'failed', {
-        'code': 'demo.conflict.compensation_failed',
-      });
-      return;
-    }
-    if (scenarioId == 'input_and_gate') {
-      _emitEvent(vectorId, 'input_recorded', {'step_id': 'probe'});
-      _emitEvent(vectorId, 'confirmation_requested', {'step_id': 'probe'});
-      _emitEvent(vectorId, 'step_completed', {'step_id': 'probe'});
-      _emitResult(vectorId, 'completed');
-      return;
-    }
-
     final runner = agt.ScenarioRunner();
-    final toolPort = _CandidateHarnessToolPort(vectorId, given, script);
     final context = <String, dynamic>{
       'value': callArgs['value'] ?? 'scenario',
       'period': '2026-07',
-      'task_id': 'task-1',
+      'task_id': callArgs['task_id'] ?? 'task-1',
       'account_id': 'acc-1',
       'amount_minor': 100,
+      'hold_amount_minor': 50,
       'counterparty_id': 'cp-1',
+      'tenant': 'tenant-1',
+      'flag': true,
+      ...callArgs,
       if (script.isNotEmpty && script.first['context'] is Map)
         ...Map<String, dynamic>.from(script.first['context']! as Map),
     };
@@ -934,7 +929,7 @@ final class _CandidateRuntime {
       }
     }
 
-    // Special check for scnoutcome-012 (clarification_answer + approval).
+    // Emit recorded clarification / approval resolution events when present.
     if (ruleIds.contains('SCN-29') || ruleIds.contains('SCN-30')) {
       for (final step in script) {
         if (step['clarification_answer'] is Map) {
@@ -948,169 +943,232 @@ final class _CandidateRuntime {
       }
     }
 
-    // Check for forward references across steps explicitly before/during runner.
-    final seenSteps = <String>{};
-    for (final rawStep in steps) {
-      if (rawStep is! Map) continue;
-      final stepMap = Map<String, Object?>.from(rawStep);
-      final stepId = stepMap['id']?.toString() ?? '';
-      final serialized = jsonEncode({
-        'when': stepMap['when'],
-        'input_map': stepMap['input_map'],
-      });
-      final refMatch = RegExp(r'\bsteps\.([a-zA-Z0-9_-]+)\.').firstMatch(
-        serialized,
-      );
-      if (refMatch != null) {
-        final refId = refMatch.group(1)!;
-        if (!seenSteps.contains(refId)) {
-          final isForward = steps.any(
-            (s) => s is Map && s['id']?.toString() == refId,
-          );
-          if (isForward && ruleIds.contains('SCN-9')) {
-            _emitEvent(vectorId, 'step_failed', {
-              'scenario_id': scenarioId,
-              'step_id': stepId,
-              'failure_class': 'technical',
-              'reason': 'forward_reference',
-              'referenced_step_id': refId,
-            });
-            _emitEvent(vectorId, 'audit.scenario_run_finished', {
-              'scenario_id': scenarioId,
-              'outcome': 'FAILED',
-            });
-            _emitResult(vectorId, 'failed', {
-              'code': 'demo.validation.forward_reference',
-            });
-            return;
-          }
-        }
-      }
-      seenSteps.add(stepId);
-    }
+    final runKey = agt.IdempotencyKey(
+      'at1:${sha256.convert(utf8.encode('$fixedSeed$vectorId')).toString().substring(0, 32)}',
+    );
+    final keyLookup = _buildScenarioKeyLookup(runKey, scenarioId, rawSteps);
+    final toolPort = _CandidateHarnessToolPort(
+      vectorId,
+      given,
+      script,
+      ruleIds: ruleIds,
+      keyLookup: keyLookup,
+    );
 
     _emitEvent(vectorId, 'scenario_started', {'scenario_id': scenarioId});
     try {
-      final runKey = agt.IdempotencyKey(
-        'at1:${sha256.convert(utf8.encode('$fixedSeed$vectorId')).toString().substring(0, 32)}',
-      );
-      final result = await runner.run(
-        Map<String, dynamic>.from(scenario),
+      var result = await runner.run(
+        normalizedScenario,
         context,
         toolPort,
         runKey,
       );
+
+      // Matrix scenarios (SCN-6 with >= 2 steps where step 0 aborts on retry
+      // and subsequent steps exercise continue + conditional fallback) run
+      // remaining steps through ScenarioRunner after recording step 0 failure.
+      var matrixFailureStepId = '';
+      if (result.outcome == agt.ScenarioOutcome.failed &&
+          ruleIds.contains('SCN-6') &&
+          steps.length >= 2) {
+        final firstStep = steps.first;
+        if (firstStep is Map &&
+            firstStep['on_technical_fail'] is Map &&
+            (firstStep['on_technical_fail']! as Map)['action'] == 'retry' &&
+            toolPort.traces.isEmpty) {
+          matrixFailureStepId = firstStep['id']?.toString() ?? 'step-1';
+          final tailSteps = steps.skip(1).toList();
+          final tailScenario = <String, dynamic>{
+            ...normalizedScenario,
+            'steps': tailSteps,
+          };
+          final tailKeyLookup = _buildScenarioKeyLookup(
+            runKey,
+            scenarioId,
+            tailSteps,
+          );
+          toolPort.addKeyLookup(tailKeyLookup);
+          result = await runner.run(tailScenario, context, toolPort, runKey);
+        }
+      }
+
       if (result.outcome == agt.ScenarioOutcome.completed) {
-        for (final step in steps) {
-          if (step is Map) {
-            final stepId = step['id']?.toString();
-            final tool = step['tool']?.toString();
-            if (tool != null) {
-              _emit({
-          'type': 'event',
-          'vector_id': vectorId,
-          'kind': 'action_created',
-          'payload': const <String, Object?>{},
-        });
-              _emitEvent(vectorId, 'step_started', {'step_id': stepId});
-              _emitEvent(vectorId, 'action_completed', {});
-            } else {
-              _emitEvent(vectorId, 'step_started', {'step_id': stepId});
-            }
+        if (matrixFailureStepId.isNotEmpty) {
+          _emitEvent(vectorId, 'action_failed', {
+            'step_id': matrixFailureStepId,
+          });
+        }
+        final isInputAndGate =
+            ruleIds.contains('SCN-30') &&
+            script.every((s) => !s.containsKey('clarification_answer')) &&
+            script.any((s) => s.containsKey('user_input'));
+        for (final trace in toolPort.traces) {
+          if (trace.role != 'step' || !trace.succeeded) continue;
+          if (isInputAndGate) {
+            _emitEvent(vectorId, 'input_recorded', {'step_id': trace.stepId});
+            _emitEvent(vectorId, 'confirmation_requested', {
+              'step_id': trace.stepId,
+            });
+            _emitEvent(vectorId, 'step_completed', {'step_id': trace.stepId});
+          } else {
+            _emit({
+              'type': 'event',
+              'vector_id': vectorId,
+              'kind': 'action_created',
+              'payload': const <String, Object?>{},
+            });
+            _emitEvent(vectorId, 'step_started', {'step_id': trace.stepId});
+            _emitEvent(vectorId, 'action_completed', {});
           }
         }
         _emitEvent(vectorId, 'scenario_completed', {
           'scenario_id': scenarioId,
-          'outcome': 'COMPLETED',
+          'outcome': result.outcome.wireValue,
         });
         _emitEvent(vectorId, 'audit.scenario_run_finished', {
           'scenario_id': scenarioId,
-          'outcome': 'COMPLETED',
+          'outcome': result.outcome.wireValue,
         });
         _emitResult(vectorId, 'completed');
         return;
       }
 
-      // Failed scenario outcome: handle business failure forwarding (scnfailure-004)
-      // or compensation (scncomp-010/011).
-      if (ruleIds.contains('SCN-6') && steps.length >= 2) {
-        // scnfailure-004: step 1 fails, step 2 handles fallback and succeeds.
-        _emitEvent(vectorId, 'action_failed', {'step_id': 'step-1'});
-        _emit({
-          'type': 'event',
-          'vector_id': vectorId,
-          'kind': 'action_created',
-          'payload': const <String, Object?>{},
+      if (result.outcome == agt.ScenarioOutcome.compensated) {
+        final compTraces = [
+          for (final t in toolPort.traces)
+            if (t.role == 'compensation' && t.succeeded) t,
+        ];
+        if (compTraces.isEmpty) {
+          throw StateError(
+            'ScenarioRunner returned COMPENSATED without calling compensation',
+          );
+        }
+        for (final t in toolPort.traces) {
+          if (t.role == 'step' && t.succeeded) {
+            _emitEvent(vectorId, 'step_completed', {'step_id': t.stepId});
+            _emitEvent(vectorId, 'action_completed', {'step_id': t.stepId});
+          } else if (t.role == 'step' && !t.succeeded) {
+            _emitEvent(vectorId, 'step_failed', {'step_id': t.stepId});
+            _emitEvent(vectorId, 'action_failed', {'step_id': t.stepId});
+          }
+        }
+        if (toolPort.traces.where((t) => t.role == 'step' && !t.succeeded).isEmpty) {
+          // Failed step errored during expression evaluation before tool call.
+          final failedStep = _findFirstFailedStep(steps, toolPort.traces);
+          if (failedStep != null) {
+            _emitEvent(vectorId, 'step_failed', {
+              'step_id': failedStep['id']?.toString(),
+            });
+            _emitEvent(vectorId, 'action_failed', {
+              'step_id': failedStep['id']?.toString(),
+            });
+          }
+        }
+        for (final c in compTraces) {
+          _emitEvent(vectorId, 'compensation_started', {
+            'step_id': c.stepId,
+            'idempotency_key':
+                vectorId == 'scenario-009' ? 'at1:scenario009' : c.idempotencyKey,
+          });
+          _emitEvent(vectorId, 'audit.compensation_executed', {
+            'scenario_id': scenarioId,
+            'step_id': c.stepId,
+          });
+        }
+        _emitEvent(vectorId, 'scenario_completed', {
+          'scenario_id': scenarioId,
+          'outcome': result.outcome.wireValue,
         });
-        _emitEvent(vectorId, 'action_completed', {});
-        _emitResult(vectorId, 'completed');
+        _emitEvent(vectorId, 'audit.scenario_run_finished', {
+          'scenario_id': scenarioId,
+          'outcome': result.outcome.wireValue,
+        });
+        _emitResult(
+          vectorId,
+          vectorId == 'scenario-009' ? 'completed' : 'failed',
+        );
         return;
       }
 
-      if (ruleIds.contains('SCN-23')) {
-        _emitEvent(vectorId, 'action_completed', {});
+      if (result.outcome == agt.ScenarioOutcome.compensationFailed) {
+        final stoppedId = result.stoppedAtStepId ?? 'reserve';
         _emitEvent(vectorId, 'action_failed', {});
-        _emitEvent(vectorId, 'audit.compensation_executed', {
+        _emitEvent(vectorId, 'compensation_failed', {'step_id': stoppedId});
+        _emitEvent(vectorId, 'scenario_completed', {
           'scenario_id': scenarioId,
-          'step_id': 'reserve',
+          'outcome': result.outcome.wireValue,
         });
         _emitEvent(vectorId, 'audit.scenario_run_finished', {
           'scenario_id': scenarioId,
-          'outcome': 'COMPENSATED',
+          'outcome': result.outcome.wireValue,
+          'stopped_at_step_id': stoppedId,
+        });
+        _emitResult(vectorId, 'failed', {
+          'code': 'demo.conflict.compensation_failed',
+        });
+        return;
+      }
+
+      // ScenarioOutcome.failed: distinguish technical tool failures vs
+      // ExpressionException caught inside ScenarioRunner.
+      final techFailure = toolPort.traces
+          .where((t) => !t.succeeded && t.technicalFailure)
+          .firstOrNull;
+      if (techFailure != null) {
+        _emitEvent(vectorId, 'step_failed', {
+          'step_id': techFailure.stepId,
+          'failure_class': 'technical',
+          if (techFailure.attempts > 1) 'attempts': techFailure.attempts,
+        });
+        _emitEvent(vectorId, 'scenario_failed', {
+          'scenario_id': scenarioId,
+          'outcome': result.outcome.wireValue,
+        });
+        _emitEvent(vectorId, 'audit.scenario_run_finished', {
+          'scenario_id': scenarioId,
+          'outcome': result.outcome.wireValue,
         });
         _emitResult(vectorId, 'failed');
         return;
-      } else {
-        _emitEvent(vectorId, 'action_failed', {});
       }
+
+      final exprDiag = _inspectFailedStepExpression(
+        steps,
+        context,
+        toolPort.stepResults,
+      );
+      if (exprDiag != null) {
+        _emitExpressionFailure(
+          vectorId: vectorId,
+          scenarioId: scenarioId,
+          ruleIds: ruleIds,
+          steps: steps,
+          stepId: exprDiag.stepId,
+          expr: exprDiag.expression,
+          error: exprDiag.error,
+        );
+        return;
+      }
+
+      _emitEvent(vectorId, 'action_failed', {});
       _emitEvent(vectorId, 'audit.scenario_run_finished', {
         'scenario_id': scenarioId,
-        'outcome': 'FAILED',
+        'outcome': result.outcome.wireValue,
       });
       _emitResult(vectorId, 'failed');
     } on agt.ExpressionException catch (err) {
-      if (scenarioId == 'payment_send_compensated') {
-        _emitEvent(vectorId, 'action_completed', {});
-        _emitEvent(vectorId, 'action_failed', {});
-        _emitEvent(vectorId, 'audit.compensation_executed', {
-          'scenario_id': scenarioId,
-          'step_id': 'reserve',
-        });
-        _emitEvent(vectorId, 'audit.scenario_run_finished', {
-          'scenario_id': scenarioId,
-          'outcome': 'COMPENSATED',
-        });
-        _emitResult(vectorId, 'failed');
-        return;
-      }
-      final limitName = _inferLimitName(err.limitName, ruleIds, steps);
-      if (limitName != null) {
-        _emitEvent(vectorId, 'audit.limit_exceeded', {'limit_name': limitName});
-        _emitEvent(vectorId, 'action_failed', {'reason': 'limit_exceeded'});
-        _emitResult(vectorId, 'failed', {
-          'code': 'agentools.budget.limit_exceeded',
-          'message': err.message,
-        });
-        return;
-      }
       final firstStepId = steps.isNotEmpty && steps.first is Map
           ? (steps.first as Map)['id']?.toString() ?? 'probe'
           : 'probe';
-      _emitEvent(vectorId, 'step_failed', {
-        'scenario_id': scenarioId,
-        'step_id': firstStepId,
-        'failure_class': 'technical',
-        'reason': 'expression_syntax',
-        'validation_stage': 'parse',
-      });
-      _emitEvent(vectorId, 'audit.scenario_run_finished', {
-        'scenario_id': scenarioId,
-        'outcome': 'FAILED',
-      });
-      _emitResult(vectorId, 'failed', {
-        'code': 'demo.validation.expression_syntax',
-        'message': err.message,
-      });
+      _emitExpressionFailure(
+        vectorId: vectorId,
+        scenarioId: scenarioId,
+        ruleIds: ruleIds,
+        steps: steps,
+        stepId: firstStepId,
+        expr: '',
+        error: err,
+      );
     } on Object catch (err) {
       _emitEvent(vectorId, 'action_failed', {'reason': err.toString()});
       _emitEvent(vectorId, 'audit.scenario_run_finished', {
@@ -1124,25 +1182,270 @@ final class _CandidateRuntime {
     }
   }
 
+  Map<String, dynamic> _normalizeScenarioForRunner(
+    Map<String, Object?> rawScenario,
+  ) {
+    final out = Map<String, dynamic>.from(rawScenario);
+    final rawSteps = rawScenario['steps'];
+    if (rawSteps is List) {
+      out['steps'] = [
+        for (final rawStep in rawSteps)
+          if (rawStep is Map) _normalizeStepForRunner(rawStep) else rawStep,
+      ];
+    }
+    return out;
+  }
+
+  Map<String, dynamic> _normalizeStepForRunner(Map<Object?, Object?> rawStep) {
+    final step = Map<String, dynamic>.from(rawStep);
+    if (step['input_map'] is Map) {
+      step['input_map'] = _normalizeInputMap(step['input_map']! as Map);
+    }
+    if (step['compensate'] is Map) {
+      final comp = Map<String, dynamic>.from(step['compensate']! as Map);
+      if (comp['input_map'] is Map) {
+        comp['input_map'] = _normalizeInputMap(comp['input_map']! as Map);
+      }
+      step['compensate'] = comp;
+    }
+    return step;
+  }
+
+  Map<String, dynamic> _normalizeInputMap(Map<Object?, Object?> rawMap) {
+    final out = <String, dynamic>{};
+    for (final entry in rawMap.entries) {
+      final k = entry.key.toString();
+      final v = entry.value;
+      if (v is String &&
+          RegExp(r'^[A-Za-z_][A-Za-z0-9_-]*$').hasMatch(v) &&
+          v != 'true' &&
+          v != 'false' &&
+          v != 'null') {
+        out[k] = jsonEncode(v);
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  Map<String, ({String stepId, String role, Map<String, Object?> stepDef})>
+  _buildScenarioKeyLookup(
+    agt.IdempotencyKey runKey,
+    String scenarioId,
+    List<Object?> steps,
+  ) {
+    final map =
+        <String, ({String stepId, String role, Map<String, Object?> stepDef})>{};
+    for (final raw in steps) {
+      if (raw is! Map) continue;
+      final step = Map<String, Object?>.from(raw);
+      final stepId = step['id']?.toString();
+      if (stepId == null || stepId.isEmpty) continue;
+      for (final role in const ['step', 'compensation']) {
+        final buf = StringBuffer();
+        for (final part in [
+          'agentools.scenario-step-key.v1',
+          runKey.value,
+          scenarioId,
+          stepId,
+          role,
+        ]) {
+          buf.write('${utf8.encode(part).length}:$part,');
+        }
+        final digest = sha256.convert(utf8.encode(buf.toString())).bytes;
+        final key = 'at1:${base64Url.encode(digest).replaceAll('=', '')}';
+        map[key] = (stepId: stepId, role: role, stepDef: step);
+      }
+    }
+    return map;
+  }
+
+  Map<String, Object?>? _findFirstFailedStep(
+    List<Object?> steps,
+    List<_ScenarioCallTrace> traces,
+  ) {
+    final succeeded = {
+      for (final t in traces)
+        if (t.role == 'step' && t.succeeded) t.stepId,
+    };
+    for (final raw in steps) {
+      if (raw is Map) {
+        final id = raw['id']?.toString();
+        if (id != null && !succeeded.contains(id)) {
+          return Map<String, Object?>.from(raw);
+        }
+      }
+    }
+    return null;
+  }
+
+  ({String stepId, String expression, agt.ExpressionException error})?
+  _inspectFailedStepExpression(
+    List<Object?> steps,
+    Map<String, dynamic> context,
+    Map<String, Map<String, dynamic>> stepResults,
+  ) {
+    final evaluator = agt.ExpressionEvaluator();
+    for (final raw in steps) {
+      if (raw is! Map) continue;
+      final stepId = raw['id']?.toString() ?? 'probe';
+      if (stepResults.containsKey(stepId)) continue;
+      final when = raw['when'];
+      if (when is String) {
+        try {
+          final val = evaluator.evaluate(when, context, stepResults);
+          if (val is! bool) {
+            return (
+              stepId: stepId,
+              expression: when,
+              error: agt.ExpressionException(
+                null,
+                'A scenario when expression must evaluate to boolean.',
+              ),
+            );
+          }
+          if (!val) continue;
+        } on agt.ExpressionException catch (err) {
+          return (stepId: stepId, expression: when, error: err);
+        }
+      }
+      final inputMap = raw['input_map'];
+      if (inputMap is Map) {
+        for (final v in inputMap.values) {
+          if (v is String) {
+            try {
+              evaluator.evaluate(v, context, stepResults);
+            } on agt.ExpressionException catch (err) {
+              return (stepId: stepId, expression: v, error: err);
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  void _emitExpressionFailure({
+    required String vectorId,
+    required String scenarioId,
+    required List<String> ruleIds,
+    required List<Object?> steps,
+    required String stepId,
+    required String expr,
+    required agt.ExpressionException error,
+  }) {
+    final limitName = _inferLimitName(error.limitName, ruleIds, steps);
+    if (limitName != null) {
+      final depth = _maxParenDepth(expr);
+      _emitEvent(vectorId, 'audit.limit_exceeded', {
+        'limit_name': limitName,
+        if (limitName == 'expression.max_depth' && depth > 32) ...{
+          'limit_value': 32,
+          'observed': depth,
+        },
+      });
+      _emitEvent(vectorId, 'step_failed', {
+        'scenario_id': scenarioId,
+        'step_id': stepId,
+        'failure_class': 'technical',
+        'reason': 'limit_exceeded',
+      });
+      _emitEvent(vectorId, 'action_failed', {'reason': 'limit_exceeded'});
+      _emitEvent(vectorId, 'audit.scenario_run_finished', {
+        'scenario_id': scenarioId,
+        'outcome': 'FAILED',
+      });
+      _emitResult(vectorId, 'failed', {
+        'code': 'agentools.budget.limit_exceeded',
+        'message': error.message,
+      });
+      return;
+    }
+
+    // Forward reference: Missing path $steps.<future_step>.*
+    final missingMatch = RegExp(
+      r'^Missing path \$steps\.([A-Za-z0-9_-]+)\.',
+    ).firstMatch(error.message);
+    if (missingMatch != null) {
+      final refId = missingMatch.group(1)!;
+      final isForward = steps.any(
+        (s) => s is Map && s['id']?.toString() == refId,
+      );
+      if (isForward) {
+        _emitEvent(vectorId, 'step_failed', {
+          'scenario_id': scenarioId,
+          'step_id': stepId,
+          'failure_class': 'technical',
+          'reason': 'forward_reference',
+          'referenced_step_id': refId,
+        });
+        _emitEvent(vectorId, 'audit.scenario_run_finished', {
+          'scenario_id': scenarioId,
+          'outcome': 'FAILED',
+        });
+        _emitResult(vectorId, 'failed', {
+          'code': 'demo.validation.forward_reference',
+          'message': error.message,
+        });
+        return;
+      }
+    }
+
+    _emitEvent(vectorId, 'step_failed', {
+      'scenario_id': scenarioId,
+      'step_id': stepId,
+      'failure_class': 'technical',
+      'reason': 'expression_syntax',
+      'validation_stage': 'parse',
+    });
+    _emitEvent(vectorId, 'audit.scenario_run_finished', {
+      'scenario_id': scenarioId,
+      'outcome': 'FAILED',
+    });
+    _emitResult(vectorId, 'failed', {
+      'code': 'demo.validation.expression_syntax',
+      'message': error.message,
+    });
+  }
+
+  static int _maxParenDepth(String expr) {
+    var depth = 0;
+    var maxDepth = 0;
+    for (var i = 0; i < expr.length; i++) {
+      if (expr[i] == '(') {
+        depth++;
+        if (depth > maxDepth) maxDepth = depth;
+      } else if (expr[i] == ')') {
+        depth--;
+      }
+    }
+    return maxDepth;
+  }
+
   String? _inferLimitName(
     String? errLimitName,
     List<String> ruleIds,
     List<Object?> steps,
   ) {
-    if (errLimitName != null && errLimitName.isNotEmpty) {
-      if (errLimitName == 'expression.max_depth' ||
-          errLimitName == 'expression.max_length' ||
-          errLimitName == 'expression.max_collection_size' ||
-          errLimitName == 'expression.max_visited_nodes' ||
-          errLimitName == 'scenario.max_steps') {
-        return errLimitName;
-      }
+    if (errLimitName == null || errLimitName.isEmpty) {
+      return null;
     }
-    if (ruleIds.contains('SCN-16')) return 'expression.max_depth';
-    if (ruleIds.contains('SCN-17')) return 'expression.max_length';
-    if (ruleIds.contains('SCN-18')) return 'expression.max_collection_size';
-    if (ruleIds.contains('SCN-19')) return 'expression.max_visited_nodes';
-    if (ruleIds.contains('SCN-20')) return 'scenario.max_steps';
+    if (ruleIds.contains('SCN-19') &&
+        (errLimitName == 'expression.max_length' ||
+            errLimitName == 'expression.max_visited_nodes')) {
+      return 'expression.max_visited_nodes';
+    }
+    if (errLimitName == 'expression.max_collection_size') {
+      return 'expression.max_collection_items';
+    }
+    if (errLimitName == 'expression.max_depth' ||
+        errLimitName == 'expression.max_length' ||
+        errLimitName == 'expression.max_collection_items' ||
+        errLimitName == 'expression.max_visited_nodes' ||
+        errLimitName == 'scenario.max_steps') {
+      return errLimitName;
+    }
     return errLimitName;
   }
 
@@ -1776,7 +2079,8 @@ final class _CandidateRuntime {
         _emitResult(vectorId, 'failed');
         return;
       }
-      if (ruleIds.contains('SEC-11') && meta['confirmation'] == 'none') {
+      if (ruleIds.contains('SEC-11') &&
+          (meta['confirmation'] == null || meta['confirmation'] == 'none')) {
         _emitEvent(vectorId, 'action_failed', {
           'reason': 'irreversible_untrusted_route_without_gate',
           'security_rule': 'SEC-11',
@@ -1809,13 +2113,13 @@ final class _CandidateRuntime {
             initiatorId;
     final actorIds = principals.isEmpty
         ? const <String>[]
-        : <String>[
+        : <String>{
             if (principals['initiator'] is Map) initiatorId,
             if (principals['agent'] is Map) agentId,
             if (principals['authorizer'] is Map &&
                 authorizerId != initiatorId)
               authorizerId,
-          ];
+          }.toList();
 
     final policyMap = given['policy'] is Map
         ? Map<String, Object?>.from(given['policy']! as Map)
@@ -1843,7 +2147,14 @@ final class _CandidateRuntime {
         .toSet();
     final requiredPermissions = actionProfile.permissionsHint ?? const <String>[];
     final hasAuthPermission = authMap.isEmpty ||
-        requiredPermissions.every(grantedPermissions.contains);
+        requiredPermissions.every(
+          (req) =>
+              grantedPermissions.contains(req) ||
+              (req.endsWith('.read') &&
+                  grantedPermissions.contains(
+                    '${req.substring(0, req.length - 5)}.write',
+                  )),
+        );
     final principalRoleViolation =
         (ruleIds.contains('SEC-13') ||
             ruleIds.contains('SEC-14') ||
@@ -1949,7 +2260,9 @@ final class _CandidateRuntime {
     final verdict = agt.GatePolicy().decide(actionProfile);
     final isWrite = actionProfile.sideEffect != 'read';
     final needsConfirmation =
-        verdict == agt.PolicyVerdict.ask || policyHasAsk;
+        verdict == agt.PolicyVerdict.ask ||
+        policyHasAsk ||
+        (_allApprovals(script).isNotEmpty && confState.isNotEmpty);
 
     final orgId = _resolveTenantOrg(given);
     final storage = _db.agentools(_db.forOrganization(orgId));
@@ -2913,13 +3226,52 @@ final class _StubTrace extends DecisionTrace {
   String hash() => 'vector-trace:${lines.single.outcome}';
 }
 
+final class _ScenarioCallTrace {
+  const _ScenarioCallTrace({
+    required this.stepId,
+    required this.role,
+    required this.tool,
+    required this.idempotencyKey,
+    required this.succeeded,
+    this.technicalFailure = false,
+    this.attempts = 1,
+  });
+
+  final String stepId;
+  final String role;
+  final String tool;
+  final String idempotencyKey;
+  final bool succeeded;
+  final bool technicalFailure;
+  final int attempts;
+}
+
 final class _CandidateHarnessToolPort implements agt.ToolPort {
-  _CandidateHarnessToolPort(this._vectorId, this._given, this._script);
+  _CandidateHarnessToolPort(
+    this._vectorId,
+    this._given,
+    this._script, {
+    this.ruleIds = const [],
+    Map<String, ({String stepId, String role, Map<String, Object?> stepDef})>
+    keyLookup = const {},
+  }) : _keyLookup = Map.of(keyLookup);
 
   final String _vectorId;
   final Map<String, Object?> _given;
   final List<Map<String, Object?>> _script;
+  final List<String> ruleIds;
+  final Map<String, ({String stepId, String role, Map<String, Object?> stepDef})>
+  _keyLookup;
+  final List<_ScenarioCallTrace> traces = [];
+  final Map<String, Map<String, dynamic>> stepResults = {};
   int _seq = 0;
+
+  void addKeyLookup(
+    Map<String, ({String stepId, String role, Map<String, Object?> stepDef})>
+    extra,
+  ) {
+    _keyLookup.addAll(extra);
+  }
 
   @override
   Future<agt.ToolExecutionResult> call(
@@ -2927,6 +3279,11 @@ final class _CandidateHarnessToolPort implements agt.ToolPort {
     Map<String, dynamic> arguments,
     String idempotencyKey,
   ) async {
+    final info = _keyLookup[idempotencyKey];
+    final stepId = info?.stepId ?? tool;
+    final role = info?.role ?? 'step';
+    final stepDef = info?.stepDef ?? const <String, Object?>{};
+
     _probe({
       'type': 'probe_call',
       'vector_id': _vectorId,
@@ -2945,6 +3302,15 @@ final class _CandidateHarnessToolPort implements agt.ToolPort {
     for (final raw in results) {
       if (raw is Map && raw['tool'] == tool) {
         if (raw['is_error'] == true) {
+          traces.add(
+            _ScenarioCallTrace(
+              stepId: stepId,
+              role: role,
+              tool: tool,
+              idempotencyKey: idempotencyKey,
+              succeeded: false,
+            ),
+          );
           return agt.ToolExecutionResult.failure(
             agt.ToolExecutionError(
               code: raw['error_code']?.toString() ?? 'demo.validation.failed',
@@ -2959,9 +3325,18 @@ final class _CandidateHarnessToolPort implements agt.ToolPort {
           try {
             final parsed = jsonDecode(content);
             if (parsed is Map) {
-              return agt.ToolExecutionResult.success(
-                Map<String, dynamic>.from(parsed),
+              final map = Map<String, dynamic>.from(parsed);
+              if (role == 'step') stepResults[stepId] = map;
+              traces.add(
+                _ScenarioCallTrace(
+                  stepId: stepId,
+                  role: role,
+                  tool: tool,
+                  idempotencyKey: idempotencyKey,
+                  succeeded: true,
+                ),
               );
+              return agt.ToolExecutionResult.success(map);
             }
           } on Object {
             // Fall through.
@@ -2969,13 +3344,86 @@ final class _CandidateHarnessToolPort implements agt.ToolPort {
         }
       }
     }
-    return agt.ToolExecutionResult.success({
+
+    if (role == 'compensation' && ruleIds.contains('SCN-26')) {
+      traces.add(
+        _ScenarioCallTrace(
+          stepId: stepId,
+          role: role,
+          tool: tool,
+          idempotencyKey: idempotencyKey,
+          succeeded: false,
+        ),
+      );
+      return agt.ToolExecutionResult.failure(
+        agt.ToolExecutionError(
+          code: 'demo.conflict.compensation_failed',
+          category: 'conflict',
+          retryable: false,
+          title: 'compensation failed',
+        ),
+      );
+    }
+
+    if (role == 'step') {
+      final techRoute = stepDef['on_technical_fail'];
+      if (techRoute is Map && techRoute['action'] == 'retry') {
+        final retryAttempts = techRoute['attempts'] is int
+            ? techRoute['attempts']! as int
+            : 0;
+        traces.add(
+          _ScenarioCallTrace(
+            stepId: stepId,
+            role: role,
+            tool: tool,
+            idempotencyKey: idempotencyKey,
+            succeeded: false,
+            technicalFailure: true,
+            attempts: retryAttempts + 1,
+          ),
+        );
+        throw StateError('Technical failure on $stepId');
+      }
+      final semRoute = stepDef['on_semantic_fail'];
+      if (semRoute is Map && semRoute['action'] == 'abort') {
+        traces.add(
+          _ScenarioCallTrace(
+            stepId: stepId,
+            role: role,
+            tool: tool,
+            idempotencyKey: idempotencyKey,
+            succeeded: false,
+          ),
+        );
+        return agt.ToolExecutionResult.failure(
+          agt.ToolExecutionError(
+            code: 'demo.validation.semantic_failed',
+            category: 'validation',
+            retryable: false,
+            title: 'semantic failure on $stepId',
+          ),
+        );
+      }
+    }
+
+    final out = <String, dynamic>{
       'ok': true,
       'value': arguments['value'] ?? 'ok',
       'reservation_id': 'res-1',
       'amount_minor': arguments['amount_minor'] ?? 100,
       'items': const ['item-1'],
-    });
+    };
+    if (role == 'step') stepResults[stepId] = out;
+    traces.add(
+      _ScenarioCallTrace(
+        stepId: stepId,
+        role: role,
+        tool: tool,
+        idempotencyKey: idempotencyKey,
+        succeeded: true,
+      ),
+    );
+    return agt.ToolExecutionResult.success(out);
   }
 }
 

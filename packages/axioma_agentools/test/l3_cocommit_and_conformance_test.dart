@@ -409,6 +409,90 @@ void main() {
                 ),
                 throwsA(anything),
               );
+              // Compound UNION ALL / extra VALUES / trailing continuation after
+              // VALUES or ON CONFLICT / RETURNING fails closed (B1).
+              await expectLater(
+                txB.execute(
+                  txB.isPostgres
+                      ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            r'VALUES ($1, $2, $3) UNION ALL VALUES ($4, $5, $6)'
+                      : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            'VALUES (?, ?, ?) UNION ALL VALUES (?, ?, ?)',
+                  [
+                    ids.next().toString(),
+                    data.orgB.value.toString(),
+                    100,
+                    ids.next().toString(),
+                    data.orgA.value.toString(),
+                    200,
+                  ],
+                ),
+                throwsA(anything),
+              );
+              await expectLater(
+                txB.execute(
+                  txB.isPostgres
+                      ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            r'VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING '
+                            r'UNION ALL VALUES ($4, $5, $6)'
+                      : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            'VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING '
+                            'UNION ALL VALUES (?, ?, ?)',
+                  [
+                    ids.next().toString(),
+                    data.orgB.value.toString(),
+                    100,
+                    ids.next().toString(),
+                    data.orgA.value.toString(),
+                    200,
+                  ],
+                ),
+                throwsA(anything),
+              );
+              await expectLater(
+                txB.execute(
+                  txB.isPostgres
+                      ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            r'VALUES ($1, $2, $3), ON CONFLICT DO NOTHING'
+                      : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            'VALUES (?, ?, ?), ON CONFLICT DO NOTHING',
+                  [ids.next().toString(), data.orgB.value.toString(), 100],
+                ),
+                throwsA(anything),
+              );
+              await expectLater(
+                txB.query(
+                  txB.isPostgres
+                      ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            r'VALUES ($1, $2, $3) RETURNING id '
+                            r'UNION ALL VALUES ($4, $5, $6)'
+                      : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            'VALUES (?, ?, ?) RETURNING id '
+                            'UNION ALL VALUES (?, ?, ?)',
+                  [
+                    ids.next().toString(),
+                    data.orgB.value.toString(),
+                    100,
+                    ids.next().toString(),
+                    data.orgA.value.toString(),
+                    200,
+                  ],
+                ),
+                throwsA(anything),
+              );
+              // Legitimate ON CONFLICT DO NOTHING + RETURNING for own org passes.
+              final validRetId = ids.next().toString();
+              final retRows = await txB.query(
+                txB.isPostgres
+                    ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                          r'VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING '
+                          'RETURNING id'
+                    : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                          'VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING '
+                          'RETURNING id',
+                [validRetId, data.orgB.value.toString(), 50],
+              );
+              expect(retRows.single['id'], validRetId);
               // Comma-separated FROM table list isolates all joined tables.
               final commaLeaked = await txB.query(
                 'SELECT r.id, s.id AS sid FROM agt_run r, agt_session s '
@@ -1497,28 +1581,80 @@ void main() {
       );
       expect(lintRun.stdout.toString(), contains('51 mutants rejected'));
 
-      // Verify candidate adapter also catches a mutated vector when expected
-      // observations/outcome are tampered.
+      // Verify candidate adapter catches ALL 38 behavior mutants from
+      // gate-b-remediation.json (swapping negative->positive expectations or
+      // flipping final_state when expectations match), plus a mutated
+      // scenario-009 (saga_reverse) compensation expectation.
       final runBin = File('${agentoolsRoot.path}/conformance/bin/run');
+      final vectorIndex = <String, File>{};
+      for (final entity in Directory(
+        '${agentoolsRoot.path}/fixtures/v1/vectors',
+      ).listSync(recursive: true)) {
+        if (entity is File && entity.path.endsWith('.json')) {
+          final doc =
+              jsonDecode(entity.readAsStringSync()) as Map<String, Object?>;
+          final vid = doc['id']?.toString();
+          if (vid != null) vectorIndex[vid] = entity;
+        }
+      }
+
       final mutWork = Directory.systemTemp.createTempSync('agt-mut-cand-');
       try {
         final adapterDir = Directory('${mutWork.path}/adapter')..createSync();
         final adapterCmd = _buildCandidateAdapterExecutable(adapterDir);
         final mutFixtures = Directory('${mutWork.path}/fixtures/v1');
-        mutFixtures.createSync(recursive: true);
-        final srcVector = File(
-          '${agentoolsRoot.path}/fixtures/v1/vectors/l1/security-004.json',
-        );
-        final vecMap =
-            jsonDecode(srcVector.readAsStringSync()) as Map<String, Object?>;
-        final mutExpect = Map<String, Object?>.from(
-          vecMap['expect']! as Map<String, Object?>,
+
+        var behaviorMutantCount = 0;
+        for (final rawEntry in evidence) {
+          final entry = rawEntry! as Map<String, Object?>;
+          if (entry['carrier_class'] != 'behavior') continue;
+          final carriers = (entry['carrier_ids']! as List<Object?>)
+              .cast<String>();
+          expect(carriers, hasLength(2));
+          final negFile = vectorIndex[carriers[0]]!;
+          final posFile = vectorIndex[carriers[1]]!;
+          final negDoc =
+              jsonDecode(negFile.readAsStringSync()) as Map<String, Object?>;
+          final posDoc =
+              jsonDecode(posFile.readAsStringSync()) as Map<String, Object?>;
+          final negExpectStr = jsonEncode(negDoc['expect']);
+          final posExpectStr = jsonEncode(posDoc['expect']);
+          if (negExpectStr != posExpectStr) {
+            negDoc['expect'] = posDoc['expect'];
+          } else {
+            final mutExpect = Map<String, Object?>.from(
+              negDoc['expect']! as Map<String, Object?>,
+            );
+            mutExpect['final_state'] =
+                mutExpect['final_state'] == 'failed' ? 'completed' : 'failed';
+            negDoc['expect'] = mutExpect;
+          }
+          final levelDir = negFile.parent.uri.pathSegments
+              .where((s) => s.isNotEmpty)
+              .last;
+          final mutVecDir = Directory('${mutFixtures.path}/vectors/$levelDir')
+            ..createSync(recursive: true);
+          File('${mutVecDir.path}/${carriers[0]}.json')
+              .writeAsStringSync(jsonEncode(negDoc));
+          behaviorMutantCount++;
+        }
+        expect(behaviorMutantCount, 38);
+
+        // Also mutate scenario-009 (saga_reverse) to expect FAILED instead of
+        // COMPENSATED so compensation execution is verified against the candidate.
+        final sagaDoc =
+            jsonDecode(vectorIndex['scenario-009']!.readAsStringSync())
+                as Map<String, Object?>;
+        final sagaMutExpect = Map<String, Object?>.from(
+          sagaDoc['expect']! as Map<String, Object?>,
         )..['final_state'] = 'failed';
-        vecMap['expect'] = mutExpect;
-        final mutVecDir = Directory('${mutFixtures.path}/vectors/l1')
+        sagaDoc['expect'] = sagaMutExpect;
+        final l2MutDir = Directory('${mutFixtures.path}/vectors/l2')
           ..createSync(recursive: true);
-        File('${mutVecDir.path}/security-004.json')
-            .writeAsStringSync(jsonEncode(vecMap));
+        File('${l2MutDir.path}/scenario-009.json')
+            .writeAsStringSync(jsonEncode(sagaDoc));
+
+        final expectedTotal = behaviorMutantCount + 1;
         final mutReport = '${mutWork.path}/mut-report.json';
         final mutRun = Process.runSync(
           'php',
@@ -1530,15 +1666,19 @@ void main() {
             mutFixtures.path,
             '--spec-rev',
             'v1',
-            '--filter',
-            'security-004',
             '--report',
             mutReport,
           ],
           workingDirectory: agentoolsRoot.path,
         );
         expect(mutRun.exitCode, isNonZero);
-        expect(mutRun.stdout.toString(), contains('1 fail'));
+        final mutJson =
+            jsonDecode(File(mutReport).readAsStringSync())
+                as Map<String, Object?>;
+        final mutSummary = mutJson['summary']! as Map<String, Object?>;
+        expect(mutSummary['total'], expectedTotal);
+        expect(mutSummary['fail'], expectedTotal);
+        expect(mutSummary['pass'], 0);
       } finally {
         mutWork.deleteSync(recursive: true);
       }
