@@ -2,6 +2,52 @@ import 'package:axioma_fiscal/src/domain/fiscal.dart';
 import 'package:axioma_tax/axioma_tax.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 
+/// Canonical Russian FFD 1.2 tag `1199` VAT rate codes (Order FNS
+/// ED-7-20/1050@, including 425-FZ 2026+ rates `7..12`).
+///
+/// Strictly isolated inside `packages/axioma_fiscal/lib/src/adapters/ru_ffd/`.
+abstract final class RuFfd12Tag1199 {
+  /// 5% special simplified tag `1199` code `7`.
+  static const int code5Pct = 7;
+
+  /// 7% special simplified tag `1199` code `8`.
+  static const int code7Pct = 8;
+
+  /// Calculated 5/105 tag `1199` code `9`.
+  static const int code5Over105 = 9;
+
+  /// Calculated 7/107 tag `1199` code `10`.
+  static const int code7Over107 = 10;
+
+  /// Standard 22% (425-FZ) tag `1199` code `11`.
+  static const int code22Pct = 11;
+
+  /// Calculated 22/122 (425-FZ) tag `1199` code `12`.
+  static const int code22Over122 = 12;
+
+  /// Nano-rate (`10^9`) mapping for FFD 1.2 tag `1199` codes `7..12`.
+  ///
+  /// Calculated fractions (`5/105`, `7/107`, `22/122`) are keyed by their
+  /// rounded nano representations (`47619048`, `65420561`, `180327869`) as well
+  /// as explicit fractional descriptors in [calculatedRateCodes].
+  static const Map<int, int> extendedNanoRateCodes = {
+    50000000: code5Pct,
+    70000000: code7Pct,
+    47619048: code5Over105,
+    65420561: code7Over107,
+    220000000: code22Pct,
+    180327869: code22Over122,
+  };
+
+  /// Explicit fractional rate string keys (`'5/105'`, `'7/107'`, `'22/122'`)
+  /// for FFD 1.2 tag `1199` codes `9`, `10`, `12`.
+  static const Map<String, int> calculatedRateCodes = {
+    '5/105': code5Over105,
+    '7/107': code7Over107,
+    '22/122': code22Over122,
+  };
+}
+
 /// Versioned reviewed country/driver dictionaries; tax rates themselves are
 /// content.
 final class RuFfdMapping {
@@ -16,9 +62,11 @@ final class RuFfdMapping {
     required this.defaultMethod,
     required Iterable<int> subjects,
     required Iterable<int> methods,
+    Map<String, int> calculatedRateCodes = const {},
   }) : regimes = Map.unmodifiable(regimes),
        measures = Map.unmodifiable(measures),
        rateCodes = Map.unmodifiable(rateCodes),
+       calculatedRateCodes = Map.unmodifiable(calculatedRateCodes),
        subjects = Set.unmodifiable(subjects),
        methods = Set.unmodifiable(methods) {
     if (version.isEmpty ||
@@ -29,6 +77,31 @@ final class RuFfdMapping {
       throw ArgumentError('Invalid reviewed FFD dictionary');
     }
   }
+
+  /// Convenience factory adding FFD 1.2 tag `1199` codes `7..12` (`5%`, `7%`,
+  /// `5/105`, `7/107`, `22%`, `22/122`) on top of caller-supplied [rateCodes].
+  factory RuFfdMapping.withFfd12Tag1199({
+    required String version,
+    required Map<String, int> regimes,
+    required Map<String, int> measures,
+    required int noTaxCode,
+    required int defaultSubject,
+    required int defaultMethod,
+    required Iterable<int> subjects,
+    required Iterable<int> methods,
+    Map<int, int> baseRateCodes = const {},
+  }) => RuFfdMapping(
+    version: version,
+    regimes: regimes,
+    measures: measures,
+    rateCodes: {...RuFfd12Tag1199.extendedNanoRateCodes, ...baseRateCodes},
+    calculatedRateCodes: RuFfd12Tag1199.calculatedRateCodes,
+    noTaxCode: noTaxCode,
+    defaultSubject: defaultSubject,
+    defaultMethod: defaultMethod,
+    subjects: subjects,
+    methods: methods,
+  );
 
   /// Pinned country mapping build/hash, stored with each part.
   final String version;
@@ -41,6 +114,10 @@ final class RuFfdMapping {
 
   /// Resolved nano rates to country driver values; not a rate selection policy.
   final Map<int, int> rateCodes;
+
+  /// Optional fractional calculated VAT rate keys (e.g. `'5/105'`, `'7/107'`,
+  /// `'22/122'`) to FFD 1.2 tag `1199` codes (`9`, `10`, `12`).
+  final Map<String, int> calculatedRateCodes;
 
   /// Distinct code for no tax, preserving null versus zero rate.
   final int noTaxCode;
@@ -56,6 +133,17 @@ final class RuFfdMapping {
 
   /// Closed allowed settlement methods.
   final Set<int> methods;
+
+  /// Resolves FFD 1.2 tag `1199` code from either an explicit fractional
+  /// calculated rate key (`'5/105'`, `'7/107'`, `'22/122'`) or a resolved
+  /// integer [rateNano]. Returns `null` if unknown (fail-closed).
+  int? resolveTag1199({int? rateNano, String? calculatedRateKey}) {
+    if (calculatedRateKey != null) {
+      return calculatedRateCodes[calculatedRateKey];
+    }
+    if (rateNano == null) return noTaxCode;
+    return rateCodes[rateNano];
+  }
 }
 
 /// Real resolver/calculate/persistence bridge; country core cannot invent
@@ -138,8 +226,14 @@ final class RuFfdPreparer extends FiscalPreparer {
         throw StateError('Unproven fiscal tax/exemption result');
       }
       final rate = exempt ? null : rates.singleOrNull;
+      final calculatedRateKey =
+          item.caseFields['tax.calculated_rate'] as String?;
+      final resolvedTaxCode = mapping.resolveTag1199(
+        rateNano: rate,
+        calculatedRateKey: calculatedRateKey,
+      );
       final taxAmount = result.amountsPerTax[taxCode]?.amountMinor;
-      if ((rate != null && !mapping.rateCodes.containsKey(rate)) ||
+      if (resolvedTaxCode == null ||
           (taxAmount != null &&
               (taxAmount < 0 || taxAmount > item.totalMinor))) {
         throw StateError('Unsupported fiscal tax mapping');
@@ -154,7 +248,11 @@ final class RuFfdPreparer extends FiscalPreparer {
           !mapping.subjects.contains(subject) ||
           !mapping.methods.contains(method) ||
           item.caseFields.keys.any(
-            (k) => !const {'payment.subject', 'payment.method'}.contains(k),
+            (k) => !const {
+              'payment.subject',
+              'payment.method',
+              'tax.calculated_rate',
+            }.contains(k),
           )) {
         throw StateError('Unsupported FFD unit/case field');
       }
@@ -170,7 +268,7 @@ final class RuFfdPreparer extends FiscalPreparer {
         'qtyNano': item.qty.valueNano,
         'totalMinor': item.totalMinor,
         'taxAmountMinor': taxAmount,
-        'taxCode': rate == null ? mapping.noTaxCode : mapping.rateCodes[rate],
+        'taxCode': resolvedTaxCode,
         'rateNano': rate,
         'calculationId': calculationId,
         'tags': {

@@ -357,6 +357,228 @@ void _keys(Map<String, Object?> json, Set<String> expected) {
   }
 }
 
+/// Result of applying a signed delta against a monotonic annual cap.
+final class MonotonicCapDeltaResult {
+  /// Captures pre/post cumulative values and the exact capped/excess slices.
+  const MonotonicCapDeltaResult({
+    required this.priorCumulativeMinor,
+    required this.newCumulativeMinor,
+    required this.cappedDeltaMinor,
+    required this.excessDeltaMinor,
+    required this.remainingCapMinor,
+  });
+
+  /// Unclamped cumulative base before this delta.
+  final int priorCumulativeMinor;
+
+  /// Unclamped cumulative base after this delta.
+  final int newCumulativeMinor;
+
+  /// Signed portion of the delta falling inside `[0, annualCapMinor]`.
+  final int cappedDeltaMinor;
+
+  /// Signed portion of the delta outside `[0, annualCapMinor]`.
+  final int excessDeltaMinor;
+
+  /// Remaining non-negative room under `annualCapMinor` after this delta.
+  final int remainingCapMinor;
+}
+
+/// Monotonic annual-cap distributor over signed integer deltas (including
+/// negative reversals).
+///
+/// Guarantees telescoping path independence:
+/// `sum(cappedDeltaMinor) == clamp(sum(deltaBaseMinor), 0, annualCapMinor)`.
+MonotonicCapDeltaResult applyMonotonicCapDelta({
+  required int priorCumulativeMinor,
+  required int deltaBaseMinor,
+  required int annualCapMinor,
+}) {
+  if (annualCapMinor < 0) {
+    throw ArgumentError.value(
+      annualCapMinor,
+      'annualCapMinor',
+      'Annual cap must be non-negative',
+    );
+  }
+  final capBig = BigInt.from(annualCapMinor);
+  final priorBig = BigInt.from(priorCumulativeMinor);
+  final deltaBig = BigInt.from(deltaBaseMinor);
+  final afterBig = priorBig + deltaBig;
+
+  BigInt clamp(BigInt v) {
+    if (v <= BigInt.zero) return BigInt.zero;
+    if (v >= capBig) return capBig;
+    return v;
+  }
+
+  final clampedBefore = clamp(priorBig);
+  final clampedAfter = clamp(afterBig);
+  final cappedDelta = clampedAfter - clampedBefore;
+  final excessDelta = deltaBig - cappedDelta;
+  final remaining = capBig - clampedAfter;
+
+  return MonotonicCapDeltaResult(
+    priorCumulativeMinor: priorCumulativeMinor,
+    newCumulativeMinor: checkedToInt(afterBig),
+    cappedDeltaMinor: checkedToInt(cappedDelta),
+    excessDeltaMinor: checkedToInt(excessDelta),
+    remainingCapMinor: checkedToInt(remaining),
+  );
+}
+
+/// Result of splitting accrued tax buckets on an actual cash payout event.
+final class CashBasisSplitResult {
+  /// Freezes per-bucket incremental deltas and new cumulative recognized map.
+  CashBasisSplitResult({
+    required this.eventId,
+    required this.effectiveDate,
+    required this.cumulativePaidAfterMinor,
+    required Map<String, int> recognizedDeltaByBucket,
+    required Map<String, int> cumulativeRecognizedByBucket,
+  }) : recognizedDeltaByBucket = Map.unmodifiable(recognizedDeltaByBucket),
+       cumulativeRecognizedByBucket = Map.unmodifiable(
+         cumulativeRecognizedByBucket,
+       );
+
+  /// Source split event identifier.
+  final String eventId;
+
+  /// Cash payout business date.
+  final BusinessDate effectiveDate;
+
+  /// Cumulative actual payout applied against `plannedPayoutMinor`.
+  final int cumulativePaidAfterMinor;
+
+  /// Incremental tax minor units recognized on this payout per bucket key.
+  final Map<String, int> recognizedDeltaByBucket;
+
+  /// Cumulative tax minor units recognized across all payouts up to this event.
+  final Map<String, int> cumulativeRecognizedByBucket;
+
+  /// Total incremental tax recognized in this payout event.
+  int get totalDeltaMinor => checkedToInt(
+    recognizedDeltaByBucket.values.fold<BigInt>(
+      BigInt.zero,
+      (s, v) => s + BigInt.from(v),
+    ),
+  );
+}
+
+/// Cash-basis proportional split event allocating accrued tax buckets by the
+/// actual payout fraction `P_actual / P_planned` through
+/// `MoneyAllocation.allocateKeyed` without floating-point drift.
+final class CashBasisSplitEvent {
+  /// Declares a cash payout event against accrued tax buckets.
+  CashBasisSplitEvent({
+    required this.eventId,
+    required this.effectiveDate,
+    required this.currencyCode,
+    required this.plannedPayoutMinor,
+    required this.actualPayoutMinor,
+    required Map<String, int> accruedTaxByBucket,
+    this.cumulativePaidBeforeMinor = 0,
+    Map<String, int> alreadyRecognizedByBucket = const {},
+    this.rounding = RoundingMode.halfUp,
+  }) : accruedTaxByBucket = Map.unmodifiable(accruedTaxByBucket),
+       alreadyRecognizedByBucket = Map.unmodifiable(alreadyRecognizedByBucket) {
+    if (eventId.isEmpty ||
+        currencyCode.isEmpty ||
+        plannedPayoutMinor <= 0 ||
+        actualPayoutMinor < 0 ||
+        cumulativePaidBeforeMinor < 0) {
+      throw ArgumentError('Invalid CashBasisSplitEvent parameters');
+    }
+    if (accruedTaxByBucket.values.any((v) => v < 0)) {
+      throw ArgumentError('Accrued tax buckets must be non-negative');
+    }
+  }
+
+  /// Stable event identity.
+  final String eventId;
+
+  /// Effective cash payment date.
+  final BusinessDate effectiveDate;
+
+  /// Currency code for `MoneyAllocation.allocateKeyed`.
+  final String currencyCode;
+
+  /// Total planned payout gross/net base (`P_planned > 0`).
+  final int plannedPayoutMinor;
+
+  /// Actual cash paid in this tranche (`P_actual >= 0`).
+  final int actualPayoutMinor;
+
+  /// Cumulative cash paid before this event.
+  final int cumulativePaidBeforeMinor;
+
+  /// Total accrued tax per bucket key (e.g. tax tier / budget code).
+  final Map<String, int> accruedTaxByBucket;
+
+  /// Tax already recognized in prior payout tranches per bucket key.
+  final Map<String, int> alreadyRecognizedByBucket;
+
+  /// Exact integer rounding mode for intermediate cumulative proportions.
+  final RoundingMode rounding;
+
+  /// Computes telescopic proportional recognition using `BigInt` and
+  /// `MoneyAllocation.allocateKeyed`. When cumulative payouts reach
+  /// `plannedPayoutMinor`, 100% of every bucket converges to the exact minor
+  /// unit (`0` residual kopecks).
+  CashBasisSplitResult evaluate() {
+    final cumAfterBig =
+        BigInt.from(cumulativePaidBeforeMinor) + BigInt.from(actualPayoutMinor);
+    final plannedBig = BigInt.from(plannedPayoutMinor);
+    final effectiveCum = cumAfterBig > plannedBig ? plannedBig : cumAfterBig;
+
+    final totalAccrued = accruedTaxByBucket.values.fold<BigInt>(
+      BigInt.zero,
+      (s, v) => s + BigInt.from(v),
+    );
+    final sortedKeys = accruedTaxByBucket.keys.toList()..sort();
+    final targetByBucket = <String, int>{};
+
+    if (totalAccrued == BigInt.zero || effectiveCum == BigInt.zero) {
+      for (final key in sortedKeys) {
+        targetByBucket[key] = 0;
+      }
+    } else if (effectiveCum == plannedBig) {
+      for (final key in sortedKeys) {
+        targetByBucket[key] = accruedTaxByBucket[key]!;
+      }
+    } else {
+      final targetTotal = checkedToInt(
+        divRounded(totalAccrued * effectiveCum, plannedBig, rounding),
+      );
+      final nonZero = <({String key, BigInt weight})>[
+        for (final key in sortedKeys)
+          if (accruedTaxByBucket[key]! > 0)
+            (key: key, weight: BigInt.from(accruedTaxByBucket[key]!)),
+      ];
+      final allocated = Money(targetTotal, currencyCode).allocateKeyed(nonZero);
+      for (final key in sortedKeys) {
+        targetByBucket[key] = allocated[key]?.amountMinor ?? 0;
+      }
+    }
+
+    final deltaByBucket = <String, int>{};
+    for (final key in sortedKeys) {
+      final prev = alreadyRecognizedByBucket[key] ?? 0;
+      deltaByBucket[key] = checkedToInt(
+        BigInt.from(targetByBucket[key]!) - BigInt.from(prev),
+      );
+    }
+
+    return CashBasisSplitResult(
+      eventId: eventId,
+      effectiveDate: effectiveDate,
+      cumulativePaidAfterMinor: checkedToInt(effectiveCum),
+      recognizedDeltaByBucket: deltaByBucket,
+      cumulativeRecognizedByBucket: targetByBucket,
+    );
+  }
+}
+
 /// Application boundary over a host-owned, committed posting journal.
 abstract interface class PayerStateProjector {
   /// Consumes the full ascending tail; repeated notifications are idempotent.

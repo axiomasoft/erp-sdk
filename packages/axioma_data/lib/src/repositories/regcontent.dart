@@ -133,6 +133,26 @@ final class RegcontentStorage {
     return runZoned(body, zoneValues: {_regcontentSnapshotKey: database});
   });
 
+  /// Runs [body] inside a named SQL `SAVEPOINT` within the active transaction.
+  ///
+  /// On any thrown error, issues `ROLLBACK TO SAVEPOINT <name>` and
+  /// `RELEASE SAVEPOINT <name>` before rethrowing, preserving earlier
+  /// transaction state without downtime.
+  Future<T> withSavepoint<T>(String name, Future<T> Function() body) async {
+    const DdlPolicy().identifier(name);
+    final sp = _db._dialectAdapter.quote(name);
+    await _db.customStatement('SAVEPOINT $sp');
+    try {
+      final result = await body();
+      await _db.customStatement('RELEASE SAVEPOINT $sp');
+      return result;
+    } on Object {
+      await _db.customStatement('ROLLBACK TO SAVEPOINT $sp');
+      await _db.customStatement('RELEASE SAVEPOINT $sp');
+      rethrow;
+    }
+  }
+
   /// Reads the finite registry/content catalog with optional tenant binding.
   Future<List<Map<String, Object?>>> rows(String name, {OrgId? orgId}) async {
     if (!_mutable.contains(name) && !_immutable.contains(name)) {

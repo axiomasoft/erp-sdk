@@ -2,10 +2,20 @@
 library;
 
 export 'src/application/context.dart' show FinanceContext;
+export 'src/application/cumulative_target_poster.dart';
 export 'src/application/fx.dart';
 export 'src/application/ledger.dart';
 export 'src/application/period_close.dart'
-    show CloseRequest, PeriodCloseRecord, PeriodCloseService, ReopenRequest;
+    show
+        AdjustmentTargetResolution,
+        CloseRequest,
+        LateDocumentKind,
+        PeriodCloseKind,
+        PeriodCloseRecord,
+        PeriodCloseService,
+        ReopenRequest,
+        TaxPeriodLockStatus;
+export 'src/application/settlement.dart';
 export 'src/application/vat_facade.dart'
     show BaseClassification, TaxSelection, TaxSelector, VatCalculator;
 export 'src/domain/account.dart';

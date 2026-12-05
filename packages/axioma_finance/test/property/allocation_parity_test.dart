@@ -37,7 +37,7 @@ Future<List<List<(PostingSide, Money, int)>>> _postAllocations({
     for (var trial = 0; trial < 32; trial++) {
       final total = Money(
         trial == 0
-            ? int.parse('9007199254740993')
+            ? maxJournalLineMagnitude
             : random.nextInt(1000000) + 100,
         'RUB',
       );

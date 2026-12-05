@@ -33,7 +33,30 @@ final class BalanceProjection {
       var credit = BigInt.zero;
       for (final line in entry.lines) {
         final amount = BigInt.from(line['base_amount_minor']! as int);
-        if (amount <= BigInt.zero || (line['amount_minor']! as int) <= 0) {
+        final amtMinor = line['amount_minor']! as int;
+        final nuMinor = (line['nu_amount_minor'] as int?) ?? 0;
+        final qtyMicro = (line['qty_micro'] as int?) ?? 0;
+        final isRed =
+            line['is_red_storno'] == true || line['is_red_storno'] == 1;
+        if (isRed) {
+          if (amount > BigInt.zero ||
+              amtMinor > 0 ||
+              nuMinor > 0 ||
+              qtyMicro > 0 ||
+              (amount == BigInt.zero &&
+                  amtMinor == 0 &&
+                  nuMinor == 0 &&
+                  qtyMicro == 0)) {
+            throw StateError('Invalid committed leg');
+          }
+        } else if (amount < BigInt.zero ||
+            amtMinor < 0 ||
+            nuMinor < 0 ||
+            qtyMicro < 0 ||
+            (amount == BigInt.zero &&
+                amtMinor == 0 &&
+                nuMinor == 0 &&
+                qtyMicro == 0)) {
           throw StateError('Invalid committed leg');
         }
         if (line['side'] == 'debit') {

@@ -10,6 +10,7 @@ environment:
 dependencies:
   archive: 4.3.0
   axioma_contracts: ^0.1.0
+  axioma_core: ^0.1.0
   axioma_data: ^0.1.0
   axioma_tax: ^0.1.0
   axioma_utils: ^0.1.0

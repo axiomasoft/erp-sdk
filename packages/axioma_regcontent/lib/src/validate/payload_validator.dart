@@ -1,9 +1,21 @@
+import 'dart:convert';
 import 'package:axioma_data/axioma_data.dart';
+import 'package:axioma_regcontent/src/format/manifest.dart';
 import 'package:axioma_regcontent/src/format/rule_change.dart';
+import 'package:axioma_regcontent/src/ks/ks_rule_ast.dart';
 import 'package:axioma_regcontent/src/validate/strict_json.dart';
 import 'package:axioma_tax/axioma_tax.dart';
 
-/// Strict portable row validation; full dry-run references/non-overlap in P7.6.
+/// Four deterministic territorial tax coverage states in
+/// `catalogs/coverage_registry.json`.
+const Set<String> kTerritoryTaxCoverageStates = {
+  'VERIFIED_NOT_INTRODUCED',
+  'VERIFIED_RATE_ACTIVE',
+  'CONDITIONAL_EXEMPTION',
+  'UNVERIFIED_NO_PACK_COVERAGE',
+};
+
+/// Strict portable row & `.atcp` v2 artifact validator.
 final class PayloadValidator {
   /// Builds the finite current field/type registry from owning schema modules.
   PayloadValidator()
@@ -17,8 +29,7 @@ final class PayloadValidator {
       };
   final Map<String, SchemaTable> _tables;
 
-  /// Rejects unknown payload fields/types before a future write adapter is
-  /// called.
+  /// Rejects unknown v1 payload fields/types before a write adapter is called.
   void validate(String path, Object? input, {required int jsonDepth}) {
     if (path.startsWith('rules/')) {
       final change = RuleChange.fromJson(input);
@@ -63,7 +74,7 @@ final class PayloadValidator {
         contentObject(
           input,
           _tables[table]?.columns.map((c) => c.name).toSet() ??
-              {
+              const {
                 'id',
                 'created_at',
                 'scheme_key',
@@ -79,7 +90,7 @@ final class PayloadValidator {
       return;
     }
     if (path == 'dictionaries/coa-template.jsonl') {
-      final row = contentObject(input, {
+      final row = contentObject(input, const {
         'code',
         'kind',
         'currency',
@@ -103,7 +114,7 @@ final class PayloadValidator {
       return;
     }
     if (path.startsWith('golden/')) {
-      final row = contentObject(input, {
+      final row = contentObject(input, const {
         'id',
         'facts',
         'expected',
@@ -118,7 +129,7 @@ final class PayloadValidator {
       return;
     }
     if (path == 'provenance.jsonl') {
-      final row = contentObject(input, {
+      final row = contentObject(input, const {
         'rule_version_id',
         'eo_number',
         'reviewer',
@@ -148,6 +159,309 @@ final class PayloadValidator {
       return;
     }
     throw const FormatException('Unsupported payload path');
+  }
+
+  /// Validates one `.atcp` v2 payload entry enforcing Invariant P9 (allowed
+  /// non-executable extensions, no `tuf/`), XSD safety (no `DOCTYPE`/XXE/XSLT),
+  /// multi-file vs single-file XSD mapping (`oneOf` `files[]` vs `sections`),
+  /// `catalogs/coverage_registry.json`, `ks_rules/*.json` (`maxAstDepth <= 24`),
+  /// and `golden_tests/*.json`.
+  void validateV2Bytes(
+    String path,
+    List<int> bytes, {
+    required int jsonDepth,
+    int maxAstDepth = kMaxKsAstDepth,
+  }) {
+    validateAtcpV2PayloadPath(path);
+    if (path.endsWith('.ttf') || path.endsWith('.otf')) {
+      if (!path.startsWith('fonts/') || bytes.length < 4) {
+        throw FormatException('Invalid font asset: $path');
+      }
+      return;
+    }
+    final text = utf8.decode(bytes);
+    if (path.endsWith('.xsd')) {
+      _validateXsd(path, text);
+      return;
+    }
+    if (path.endsWith('.typ')) {
+      if (!path.startsWith('templates/typst/')) {
+        throw FormatException('Typst template outside templates/typst/: $path');
+      }
+      if (text.contains('@preview/') ||
+          text.contains('http://') ||
+          text.contains('https://')) {
+        throw FormatException('External network/package import forbidden: $path');
+      }
+      return;
+    }
+    // Remaining `.json` files must be strict JSON within depth limit.
+    final decoded = strictJson(text, jsonDepth);
+    if (decoded is! Map<String, Object?>) {
+      throw FormatException('.atcp v2 JSON artifact must be an object: $path');
+    }
+    if (path == 'catalogs/coverage_registry.json') {
+      _validateCoverageRegistry(decoded);
+      return;
+    }
+    if (RegExp(
+      r'^forms/(fns|sfr|rosstat|cbr)/[A-Za-z0-9_.-]+/mapping\.json$',
+    ).hasMatch(path)) {
+      validateXsdMappingV2(decoded, maxAstDepth: maxAstDepth);
+      return;
+    }
+    if (path.startsWith('ks_rules/')) {
+      KsRuleSet.fromJson(decoded, maxDepth: maxAstDepth);
+      return;
+    }
+    if (path.startsWith('golden_tests/')) {
+      _validateGoldenV2(decoded);
+      return;
+    }
+    // `tax_rules/*.json`, `catalogs/*.json`, `calendars/*.json`,
+    // `forms/*/print_pdf417.json` validated as strict JSON above.
+  }
+
+  /// Strictly validates an `.atcp` v2 `forms/{agency}/{knd}_{vers}/mapping.json`
+  /// document matching `atcp-v2-xsd-mapping.schema.json`, including `oneOf`
+  /// (`files[]` multi-file vs single-file `sections`) and embedded `ksRules`.
+  void validateXsdMappingV2(
+    Map<String, Object?> json, {
+    int maxAstDepth = kMaxKsAstDepth,
+  }) {
+    final m = contentObject(json, const {
+      'schema',
+      'agency',
+      'formKnd',
+      'formatVersion',
+      'encoding',
+      'externalEntitiesForbidden',
+      'files',
+      'xsdPath',
+      'xsdSha256',
+      'fileIdTemplate',
+      'roundingPlugPolicy',
+      'sections',
+      'ksRules',
+    });
+    if (contentString(m, 'schema') != 'axioma.regcontent.xsd_mapping.v2') {
+      throw const FormatException('Invalid xsd_mapping schema');
+    }
+    final agency = contentString(m, 'agency');
+    if (!const {'fns', 'sfr', 'rosstat', 'cbr'}.contains(agency)) {
+      throw FormatException('Invalid agency: $agency');
+    }
+    final formKnd = contentString(m, 'formKnd');
+    if (!RegExp(r'^([0-9]{7}|ON_[A-Z0-9_]+|EFS_1)$').hasMatch(formKnd)) {
+      throw FormatException('Invalid formKnd: $formKnd');
+    }
+    contentString(m, 'formatVersion');
+    final encoding = contentString(m, 'encoding');
+    if (!const {'windows-1251', 'UTF-8'}.contains(encoding)) {
+      throw FormatException('Invalid encoding: $encoding');
+    }
+    if (m['externalEntitiesForbidden'] != true) {
+      throw const FormatException('externalEntitiesForbidden must be true');
+    }
+
+    final hasFiles = m.containsKey('files');
+    final hasSingleFields =
+        m.containsKey('xsdPath') ||
+        m.containsKey('xsdSha256') ||
+        m.containsKey('fileIdTemplate') ||
+        m.containsKey('sections');
+    if (hasFiles == hasSingleFields) {
+      throw const FormatException(
+        'XSD mapping must declare strictly oneOf files[] or single-file '
+        'sections/xsdPath/xsdSha256/fileIdTemplate',
+      );
+    }
+
+    if (hasFiles) {
+      final rawFiles = m['files'];
+      if (rawFiles is! List || rawFiles.isEmpty || rawFiles.length > 16) {
+        throw const FormatException('files[] must contain 1..16 file units');
+      }
+      for (final rawUnit in rawFiles) {
+        if (rawUnit is! Map) {
+          throw const FormatException('Invalid fileUnitMapping');
+        }
+        _validateFileUnit(rawUnit.cast<String, Object?>());
+      }
+    } else {
+      _validateXsdPath(contentString(m, 'xsdPath'));
+      _validateSha256(contentString(m, 'xsdSha256'));
+      contentString(m, 'fileIdTemplate');
+      _validateSections(m['sections']);
+    }
+
+    final rawKs = m['ksRules'];
+    if (rawKs is! List || rawKs.isEmpty) {
+      throw const FormatException('XSD mapping requires non-empty ksRules');
+    }
+    for (final rawRule in rawKs) {
+      if (rawRule is! Map) throw const FormatException('Invalid ksRule entry');
+      KsRule.fromJson(rawRule.cast<String, Object?>(), maxDepth: maxAstDepth);
+    }
+  }
+
+  void _validateFileUnit(Map<String, Object?> unit) {
+    final u = contentObject(unit, const {
+      'fileRole',
+      'xsdPath',
+      'xsdSha256',
+      'fileIdTemplate',
+      'priznSvedSource',
+      'emitWhenRowsNonEmpty',
+      'sections',
+    });
+    final role = contentString(u, 'fileRole');
+    if (!RegExp(r'^[A-Z][A-Z0-9_]{1,63}$').hasMatch(role)) {
+      throw FormatException('Invalid fileRole: $role');
+    }
+    _validateXsdPath(contentString(u, 'xsdPath'));
+    _validateSha256(contentString(u, 'xsdSha256'));
+    contentString(u, 'fileIdTemplate');
+    if (u['priznSvedSource'] != null && u['priznSvedSource'] is! String) {
+      throw const FormatException('Invalid priznSvedSource');
+    }
+    if (u['emitWhenRowsNonEmpty'] != null &&
+        u['emitWhenRowsNonEmpty'] is! bool) {
+      throw const FormatException('Invalid emitWhenRowsNonEmpty');
+    }
+    _validateSections(u['sections']);
+  }
+
+  void _validateSections(Object? rawSections) {
+    if (rawSections is! List || rawSections.isEmpty) {
+      throw const FormatException('sections must be non-empty');
+    }
+    for (final rawSection in rawSections) {
+      if (rawSection is! Map) {
+        throw const FormatException('Invalid sectionMapping');
+      }
+      final s = contentObject(rawSection.cast<String, Object?>(), const {
+        'sectionId',
+        'xmlPath',
+        'repeatOver',
+        'cells',
+      });
+      contentString(s, 'sectionId');
+      final xmlPath = contentString(s, 'xmlPath');
+      if (!xmlPath.startsWith('/')) {
+        throw FormatException('xmlPath must start with /: $xmlPath');
+      }
+      if (s['repeatOver'] != null && s['repeatOver'] is! String) {
+        throw const FormatException('Invalid repeatOver');
+      }
+      final rawCells = s['cells'];
+      if (rawCells is! List || rawCells.isEmpty) {
+        throw const FormatException('section cells must be non-empty');
+      }
+      for (final rawCell in rawCells) {
+        if (rawCell is! Map) throw const FormatException('Invalid cellMapping');
+        final c = contentObject(rawCell.cast<String, Object?>(), const {
+          'lineCode',
+          'xmlTargetKind',
+          'xmlTarget',
+          'sourceKind',
+          'sourceRef',
+          'unitScale',
+          'gnivcType',
+        });
+        contentString(c, 'lineCode');
+        final kind = contentString(c, 'xmlTargetKind');
+        if (!const {'attribute', 'element'}.contains(kind)) {
+          throw FormatException('Invalid xmlTargetKind: $kind');
+        }
+        contentString(c, 'xmlTarget');
+        final sourceKind = contentString(c, 'sourceKind');
+        if (!const {
+          'semantic_metric',
+          'row_field',
+          'org_attribute',
+          'constant',
+        }.contains(sourceKind)) {
+          throw FormatException('Invalid sourceKind: $sourceKind');
+        }
+        contentString(c, 'sourceRef');
+        KsUnitScale.parse(contentString(c, 'unitScale'));
+      }
+    }
+  }
+
+  void _validateXsdPath(String xsdPath) {
+    if (!RegExp(
+      r'^schemas/(fns|sfr|rosstat|cbr)/[A-Za-z0-9_.-]+\.xsd$',
+    ).hasMatch(xsdPath)) {
+      throw FormatException('Invalid xsdPath: $xsdPath');
+    }
+  }
+
+  void _validateSha256(String sha) {
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(sha)) {
+      throw FormatException('Invalid sha256: $sha');
+    }
+  }
+
+  void _validateXsd(String path, String xml) {
+    final lower = xml.toLowerCase();
+    if (lower.contains('<!doctype') ||
+        lower.contains('<!entity') ||
+        RegExp(
+          r'schemalocation\s*=\s*["\x27]https?://',
+          caseSensitive: false,
+        ).hasMatch(xml) ||
+        lower.contains('<xsl:')) {
+      throw FormatException(
+        'XSD violates P9/XXE safety (DOCTYPE/ENTITY/external schemaLocation / '
+        'XSLT forbidden): $path',
+      );
+    }
+  }
+
+  void _validateCoverageRegistry(Map<String, Object?> json) {
+    final entries = json['entries'];
+    if (entries is! List || entries.isEmpty) {
+      throw const FormatException('coverage_registry.json requires entries[]');
+    }
+    for (final raw in entries) {
+      if (raw is! Map) {
+        throw const FormatException('Invalid coverage_registry entry');
+      }
+      final e = raw.cast<String, Object?>();
+      final state = contentString(e, 'state');
+      if (!kTerritoryTaxCoverageStates.contains(state)) {
+        throw FormatException('Unknown TerritoryTaxCoverageState: $state');
+      }
+      contentString(e, 'taxSlot');
+      contentString(e, 'regionOrOktmo');
+    }
+  }
+
+  void _validateGoldenV2(Map<String, Object?> json) {
+    final cases = json['cases'];
+    if (cases is! List || cases.isEmpty) {
+      throw const FormatException('golden_tests/*.json requires cases[]');
+    }
+    for (final raw in cases) {
+      if (raw is! Map) throw const FormatException('Invalid v2 golden case');
+      final c = raw.cast<String, Object?>();
+      contentString(c, 'id');
+      if (c.containsKey('facts')) {
+        taxFactsFromSnapshot((c['facts']! as Map).cast<String, Object?>());
+        if (c['expected'] is! Map<String, Object?>) {
+          throw const FormatException('Golden expected object required');
+        }
+        DateTime.parse(contentString(c, 'ruleset_knowledge_at'));
+      } else if (c.containsKey('expectedPass')) {
+        if (c['expectedPass'] is! bool) {
+          throw const FormatException('Golden expectedPass must be bool');
+        }
+      } else {
+        throw const FormatException('Golden v2 case missing facts/expectedPass');
+      }
+    }
   }
 
   void _row(String name, Map<String, Object?> row, {required int jsonDepth}) {

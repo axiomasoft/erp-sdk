@@ -5,13 +5,24 @@ import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_regcontent/src/application/content_pack_service.dart';
 import 'package:axioma_regcontent/src/format/bounded_zip.dart';
 import 'package:axioma_regcontent/src/format/content_pack.dart';
+import 'package:axioma_regcontent/src/format/manifest.dart';
 import 'package:axioma_regcontent/src/format/rule_change.dart';
 import 'package:axioma_regcontent/src/validate/strict_json.dart';
 import 'package:axioma_regcontent/src/verify/tuf.dart';
 import 'package:axioma_tax/axioma_tax.dart';
 import 'package:axioma_utils/axioma_utils.dart';
+import 'package:pub_semver/pub_semver.dart';
 
-/// Verified transport -> staged content -> golden -> accepted state,
+/// Explicit outcome of [RegulatoryClient.applyWithOutcome].
+enum ApplyOutcome {
+  /// New higher version was staged, passed golden tests, and committed.
+  applied,
+
+  /// Identical version and digest was already applied; zero DB mutations.
+  noopAlreadyInstalled,
+}
+
+/// Verified transport -> staged content -> SAVEPOINT golden -> accepted state,
 /// atomically.
 /// The host owns trust bootstrap, entitlement and SQLite scheduling.
 final class RegulatoryClient implements ContentPackService {
@@ -65,9 +76,19 @@ final class RegulatoryClient implements ContentPackService {
         }
         final trust = await _trust();
         final metas = await verifier.verify(c, trust.floors, trust.time);
-        final pack = (await parser.parse(
-          BoundedZipReader(raw, parser.limits),
-        )).getOrThrow();
+        final parsed = await parser.parse(BoundedZipReader(raw, parser.limits));
+        if (parsed.isErr) {
+          final fail = parsed.failureOrNull!;
+          if (fail is ContentPackRejected) {
+            throw _ApplyRejected(
+              fail.reasonCode ?? 'content_pack_rejected',
+              fail.message,
+              fail.packId,
+            );
+          }
+          throw FormatException(fail.message);
+        }
+        final pack = parsed.getOrThrow();
         final custom = verifier.targetCustom(c);
         if (pack.manifest.channel != verifier.channel ||
             pack.manifest.contentSchemaVersion !=
@@ -76,6 +97,7 @@ final class RegulatoryClient implements ContentPackService {
         }
         return _Verified(this, pack, c, metas, sha256Hex(raw));
       });
+
   @override
   Future<Result<VerifiedPack>> verify(ParsedPack pack) async => Result.failure(
     ContentPackRejected(
@@ -90,6 +112,21 @@ final class RegulatoryClient implements ContentPackService {
       throw const FormatException('Foreign/forged verification capability');
     }
     return pack;
+  }
+
+  String _storagePackageId(ContentManifest m) =>
+      m.isV2 ? '${m.packageId}@${m.version}' : m.packageId;
+
+  Version _parseComparableVersion(String raw) {
+    final parts = raw.split('.');
+    if (parts.length != 3) {
+      throw FormatException('Unsupported pack version format: $raw');
+    }
+    return Version(
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+      int.parse(parts[2]),
+    );
   }
 
   Future<({Map<String, String> floors, DateTime time})> _trust() async {
@@ -150,6 +187,7 @@ final class RegulatoryClient implements ContentPackService {
       /* deliberate dry-run rollback */
     }
   });
+
   @override
   Future<Result<void>> golden(VerifiedPack candidate) => _result(() async {
     final p = _owned(candidate);
@@ -167,14 +205,36 @@ final class RegulatoryClient implements ContentPackService {
       /* staged check never persists */
     }
   });
+
   @override
-  Future<Result<void>> apply(VerifiedPack candidate) => _result(() async {
+  Future<Result<void>> apply(VerifiedPack candidate) async {
+    final res = await applyWithOutcome(candidate);
+    if (res.isErr) return Result.failure(res.failureOrNull!);
+    return const Result.ok(null);
+  }
+
+  /// Applies [candidate] enforcing the deterministic 4-case version matrix,
+  /// `regional_overlay` `parentBaseVersionRange` compatibility, and
+  /// transactional `SAVEPOINT sp_atcp_golden` dry-run rollback on golden
+  /// failures.
+  Future<Result<ApplyOutcome>> applyWithOutcome(
+    VerifiedPack candidate,
+  ) => _result(() async {
     final p = _owned(candidate);
+    final manifest = p.pack.manifest;
+    if (manifest.minSdkVersion > parser.sdkVersion) {
+      throw _ApplyRejected(
+        'MinSdkUnsupported',
+        'Pack requires SDK >= ${manifest.minSdkVersion}, '
+            'current ${parser.sdkVersion}',
+        manifest.packageId,
+      );
+    }
     if (!await entitled(
       ContentManifestScope(
         verifier.jurisdiction,
         verifier.channel,
-        p.pack.manifest.scope,
+        manifest.scope,
       ),
     )) {
       throw const FormatException('Subscription does not permit new updates');
@@ -182,6 +242,7 @@ final class RegulatoryClient implements ContentPackService {
     if (!await idle()) {
       throw const FormatException('Apply scheduled: idle window unavailable');
     }
+    var outcome = ApplyOutcome.applied;
     var applied = false;
     try {
       await _storage.transaction(
@@ -192,7 +253,7 @@ final class RegulatoryClient implements ContentPackService {
                 ContentManifestScope(
                   verifier.jurisdiction,
                   verifier.channel,
-                  p.pack.manifest.scope,
+                  manifest.scope,
                 ),
               ) ||
               !await idle()) {
@@ -200,34 +261,116 @@ final class RegulatoryClient implements ContentPackService {
               'Update admission changed while waiting',
             );
           }
-          // Recheck under the repository writer lock; stale verified
-          // capabilities
-          // cannot race a newer accepted chain or apply after their expiry.
+          // Recheck under the repository writer lock.
           final trust = await _trust();
           final roles = await verifier.verify(
             p.candidate,
             trust.floors,
             trust.time,
           );
-          final existing = await _storage.packageById(
-            p.pack.manifest.packageId,
+
+          final storagePkgId = _storagePackageId(manifest);
+          final incomingManifestHash = sha256Hex(
+            p.pack.entries['manifest.json']!.bytes,
           );
+
+          // 4-case deterministic version matrix over applied packages for this
+          // logical (packId, channel).
+          final allPackages = await _storage.rows('regc_package');
+          final appliedLogs = (await _storage.rows(
+            'regc_apply_log',
+          )).where((r) => r['status'] == 'applied').toList();
+          final appliedIds = {
+            for (final log in appliedLogs) log['package_id']! as String,
+          };
+
+          Map<String, Object?>? currentInstalled;
+          Version? currentVersion;
+          for (final pkg in allPackages) {
+            final pkgStorageId = pkg['id']! as String;
+            if (!appliedIds.contains(pkgStorageId)) continue;
+            if (pkg['channel'] != manifest.channel) continue;
+            final meta = (jsonDecode(pkg['signature_meta']! as String) as Map)
+                .cast<String, Object?>();
+            final logicalId = (meta['pack_id'] as String?) ?? pkgStorageId;
+            if (logicalId != manifest.packageId) continue;
+            final v = _parseComparableVersion(pkg['version']! as String);
+            if (currentVersion == null || v > currentVersion) {
+              currentVersion = v;
+              currentInstalled = pkg;
+            }
+          }
+
+          if (currentInstalled != null && currentVersion != null) {
+            final incomingVersion = _parseComparableVersion(manifest.version);
+            if (incomingVersion < currentVersion) {
+              throw _ApplyRejected(
+                'DowngradeForbidden',
+                'Incoming version ${manifest.version} < installed '
+                    '${currentInstalled['version']}',
+                manifest.packageId,
+              );
+            }
+            if (incomingVersion == currentVersion) {
+              final existingMeta =
+                  (jsonDecode(currentInstalled['signature_meta']! as String)
+                          as Map)
+                      .cast<String, Object?>();
+              final sameManifestHash =
+                  currentInstalled['manifest_hash'] == incomingManifestHash;
+              final sameTargetDigest =
+                  existingMeta['target_digest'] == p.verificationDigest;
+              if (sameManifestHash && sameTargetDigest) {
+                outcome = ApplyOutcome.noopAlreadyInstalled;
+                return;
+              }
+              throw _ApplyRejected(
+                'ManifestDigestConflict',
+                'Version ${manifest.version} already installed with a '
+                    'different manifest/target SHA-256',
+                manifest.packageId,
+              );
+            }
+          }
+
+          // Also check exact storage ID collision (e.g. v1 package re-issued
+          // with different bytes or failed prior attempt).
+          final existing = await _storage.packageById(storagePkgId);
           if (existing != null) {
             final evidence =
                 jsonDecode(existing['signature_meta']! as String) as Map;
-            if (evidence['target_digest'] != p.verificationDigest) {
-              throw const FormatException(
-                'Package identity has different bytes',
+            if (evidence['target_digest'] != p.verificationDigest ||
+                existing['manifest_hash'] != incomingManifestHash) {
+              throw _ApplyRejected(
+                'ManifestDigestConflict',
+                'Package identity $storagePkgId has different bytes',
+                manifest.packageId,
               );
             }
-            if ((await _storage.appliedPackages([
-              p.pack.manifest.packageId,
-            ])).isNotEmpty) {
+            if ((await _storage.appliedPackages([storagePkgId])).isNotEmpty) {
+              outcome = ApplyOutcome.noopAlreadyInstalled;
               return;
             }
           }
-          await _stage(p);
-          await _golden(p);
+
+          // Validate `regional_overlay` against installed `parentBasePackId`
+          // and `parentBaseVersionRange`.
+          if (manifest.isV2 && manifest.packKind == 'regional_overlay') {
+            _verifyOverlayParentCompatibility(
+              manifest: manifest,
+              allPackages: allPackages,
+              appliedIds: appliedIds,
+            );
+          }
+
+          // Stage content and run golden verification inside a transactional
+          // SAVEPOINT (`sp_atcp_golden`). Any golden failure rolls back to
+          // `sp_atcp_golden` leaving previously active `tax_rule` rows intact.
+          await _storage.withSavepoint('sp_atcp_golden', () async {
+            await _stage(p);
+            await _golden(p);
+          });
+
           await _register(p, roles, failed: false);
           final now = clock.nowUtc().microsecondsSinceEpoch;
           for (final e in roles.entries) {
@@ -247,31 +390,95 @@ final class RegulatoryClient implements ContentPackService {
             });
           }
           applied = true;
+          outcome = ApplyOutcome.applied;
         },
       );
     } on Object catch (error) {
       // A failed receipt is separate from the rolled-back content transaction.
       // Logging failure never replaces the original apply failure.
-      try {
-        await _storage.transaction(
-          verifier.jurisdiction,
-          verifier.channel,
-          () => _register(p, p.roles, failed: true, error: error.toString()),
-        );
-      } on Object catch (_) {
-        /* original error is the authoritative outcome */
+      final shouldLogFailure =
+          error is! _ApplyRejected ||
+          (error.reasonCode != 'ManifestDigestConflict' &&
+              error.reasonCode != 'DowngradeForbidden' &&
+              error.reasonCode != 'MinSdkUnsupported');
+      if (shouldLogFailure) {
+        try {
+          await _storage.transaction(
+            verifier.jurisdiction,
+            verifier.channel,
+            () => _register(p, p.roles, failed: true, error: error.toString()),
+          );
+        } on Object catch (_) {
+          /* original error is the authoritative outcome */
+        }
       }
       rethrow;
     }
     if (applied) {
-      cache.invalidateByPackage(p.pack.manifest.packageId);
-      // Content is already committed. Delivery failure must not label it failed
-      // or retry applying; callers may retry their idempotent notification.
+      cache.invalidateByPackage(manifest.packageId);
       try {
-        await notify(p.pack.manifest.packageId);
+        await notify(manifest.packageId);
       } on Object catch (_) {}
     }
+    return outcome;
   });
+
+  void _verifyOverlayParentCompatibility({
+    required ContentManifest manifest,
+    required List<Map<String, Object?>> allPackages,
+    required Set<String> appliedIds,
+  }) {
+    final parentId = manifest.parentBasePackId!;
+    final constraint = VersionConstraint.parse(
+      manifest.parentBaseVersionRange!,
+    );
+    Map<String, Object?>? bestBase;
+    Version? bestVersion;
+    for (final pkg in allPackages) {
+      final pkgStorageId = pkg['id']! as String;
+      if (!appliedIds.contains(pkgStorageId)) continue;
+      final meta = (jsonDecode(pkg['signature_meta']! as String) as Map)
+          .cast<String, Object?>();
+      final logicalId = (meta['pack_id'] as String?) ?? pkgStorageId;
+      if (logicalId != parentId) continue;
+      final v = _parseComparableVersion(pkg['version']! as String);
+      if (bestVersion == null || v > bestVersion) {
+        bestVersion = v;
+        bestBase = pkg;
+      }
+    }
+    if (bestBase == null || bestVersion == null) {
+      throw _ApplyRejected(
+        'ParentBaseVersionIncompatible',
+        'Required federal_base pack $parentId is not installed',
+        manifest.packageId,
+      );
+    }
+    if (!constraint.allows(bestVersion)) {
+      throw _ApplyRejected(
+        'ParentBaseVersionIncompatible',
+        'Installed base $parentId@$bestVersion does not satisfy '
+            '${manifest.parentBaseVersionRange}',
+        manifest.packageId,
+      );
+    }
+    final meta = (jsonDecode(bestBase['signature_meta']! as String) as Map)
+        .cast<String, Object?>();
+    final allowedSlots = ((meta['extension_slots'] as List?) ?? const [])
+        .cast<String>()
+        .toSet();
+    if (allowedSlots.isNotEmpty) {
+      for (final slot in manifest.populatedSlots) {
+        if (!allowedSlots.contains(slot)) {
+          throw _ApplyRejected(
+            'ParentBaseVersionIncompatible',
+            'Overlay populates slot $slot not declared in base $parentId',
+            manifest.packageId,
+          );
+        }
+      }
+    }
+  }
 
   Future<void> _register(
     _Verified p,
@@ -280,29 +487,35 @@ final class RegulatoryClient implements ContentPackService {
     String? error,
   }) async {
     final m = p.pack.manifest;
+    final storagePkgId = _storagePackageId(m);
     final now = clock.nowUtc().microsecondsSinceEpoch;
     await _package(p, roles);
     final previous = await _storage.appliedPackages(m.supersedes);
+    final itemsApplied = failed
+        ? 0
+        : m.isV2
+        ? m.fileEntries.length
+        : m.itemCounts.entries
+              .where(
+                (e) =>
+                    e.key.startsWith('rules/') ||
+                    e.key.startsWith('dictionaries/'),
+              )
+              .fold<int>(0, (n, e) => n + e.value);
     await _storage.append('regc_apply_log', {
       'id': ids.next().toString(),
       'created_at': now,
-      'package_id': m.packageId,
+      'package_id': storagePkgId,
       'applied_at': now,
       'sdk_version': parser.sdkVersion.toString(),
-      'items_applied': failed
-          ? 0
-          : m.itemCounts.entries
-                .where(
-                  (e) =>
-                      e.key.startsWith('rules/') ||
-                      e.key.startsWith('dictionaries/'),
-                )
-                .fold<int>(0, (n, e) => n + e.value),
+      'items_applied': itemsApplied,
       'golden_passed': !failed,
       'status': failed ? 'failed' : 'applied',
       'accepted_metadata': jsonEncode({
         'jurisdiction': verifier.jurisdiction,
         'channel': verifier.channel,
+        'pack_id': m.packageId,
+        'version': m.version,
         'roles': roles,
         'target_digest': p.verificationDigest,
       }),
@@ -313,10 +526,11 @@ final class RegulatoryClient implements ContentPackService {
 
   Future<void> _package(_Verified p, Map<String, String> roles) async {
     final m = p.pack.manifest;
+    final storagePkgId = _storagePackageId(m);
     final now = clock.nowUtc().microsecondsSinceEpoch;
-    if (await _storage.packageById(m.packageId) == null) {
+    if (await _storage.packageById(storagePkgId) == null) {
       await _storage.append('regc_package', {
-        'id': m.packageId,
+        'id': storagePkgId,
         'created_at': now,
         'version': m.version,
         'channel': m.channel,
@@ -326,6 +540,11 @@ final class RegulatoryClient implements ContentPackService {
         'signature_meta': jsonEncode({
           'jurisdiction': verifier.jurisdiction,
           'channel': verifier.channel,
+          'pack_id': m.packageId,
+          if (m.packKind != null) 'pack_kind': m.packKind,
+          if (m.extensionSlots.isNotEmpty) 'extension_slots': m.extensionSlots,
+          if (m.parentBasePackId != null)
+            'parent_base_pack_id': m.parentBasePackId,
           'roles': roles,
           'target_digest': p.verificationDigest,
         }),
@@ -344,6 +563,10 @@ final class RegulatoryClient implements ContentPackService {
 
   Future<void> _stage(_Verified p) async {
     await _package(p, p.roles);
+    if (p.pack.manifest.isV2) {
+      await _stageV2(p);
+      return;
+    }
     final paths =
         p.pack.entries.keys.where((k) => k.startsWith('dictionaries/')).toList()
           // Parent jurisdictions precede reference dictionaries and rules.
@@ -472,6 +695,49 @@ final class RegulatoryClient implements ContentPackService {
     }
   }
 
+  Future<void> _stageV2(_Verified p) async {
+    final storagePkgId = _storagePackageId(p.pack.manifest);
+    final ruleFiles =
+        p.pack.entries.keys
+            .where((k) => k.startsWith('tax_rules/') && k.endsWith('.json'))
+            .toList()
+          ..sort();
+    for (final path in ruleFiles) {
+      final decoded =
+          strictJson(
+                utf8.decode(p.pack.entries[path]!.bytes),
+                parser.limits.jsonDepth,
+              )!
+              as Map<String, Object?>;
+      final rules = decoded['rules'];
+      if (rules is! List) continue;
+      for (final raw in rules) {
+        final c = RuleChange.fromJson(raw);
+        final row = Map<String, Object?>.of(c.payload);
+        if (row.containsKey('content_package_id')) {
+          row['content_package_id'] = storagePkgId;
+        }
+        final table = row.containsKey('date_basis')
+            ? 'tax_rule'
+            : 'tax_deadline_rule';
+        final normalized = {
+          for (final e in row.entries)
+            e.key: e.value is Map || e.value is List
+                ? CanonicalJson.canonicalize(e.value)
+                : e.value,
+        };
+        final rowId = Ulid.parse(row['id']! as String);
+        await database
+            .temporal(
+              codec: TaxTemporalCodec(table),
+              clock: clock,
+              ids: _PackId(rowId),
+            )
+            .supersede(TaxTemporalRecord(normalized), supersedes: c.supersedes);
+      }
+    }
+  }
+
   Future<void> _golden(_Verified p) async {
     final repositories = TaxTemporalRepositories(
       database: database,
@@ -485,38 +751,87 @@ final class RegulatoryClient implements ContentPackService {
       clock: clock,
     );
     var count = 0;
+
+    Future<void> runTaxGoldenCase(Map<String, Object?> row) async {
+      count++;
+      final facts = taxFactsFromSnapshot(
+        (row['facts']! as Map).cast<String, Object?>(),
+      );
+      final requestedKnowledge = DateTime.parse(
+        row['ruleset_knowledge_at']! as String,
+      ).toUtc();
+      final stagedKnowledge = clock.nowUtc();
+      final knowledge = requestedKnowledge.isAfter(stagedKnowledge)
+          ? requestedKnowledge
+          : stagedKnowledge;
+      final rules = await resolver.resolve(
+        dates: facts.dates,
+        jurisdictionId: facts.jurisdictionId,
+        context: facts,
+        regimeCode: facts.regimeCode,
+        knowledgeAt: knowledge,
+      );
+      final result = calculate(ruleset: rules, facts: facts);
+      final actual = {
+        for (final e in result.amountsPerTax.entries)
+          e.key: e.value.amountMinor,
+      };
+      if (CanonicalJson.canonicalize(actual) !=
+          CanonicalJson.canonicalize(row['expected'])) {
+        throw _ApplyRejected(
+          'GoldenTestFailed',
+          'Golden mismatch on case ${row['id']}: actual=$actual != '
+              'expected=${row['expected']}',
+          p.pack.manifest.packageId,
+        );
+      }
+    }
+
+    if (p.pack.manifest.isV2) {
+      final goldenPaths =
+          p.pack.entries.keys
+              .where((k) => k.startsWith('golden_tests/') && k.endsWith('.json'))
+              .toList()
+            ..sort();
+      for (final path in goldenPaths) {
+        final decoded =
+            strictJson(
+                  utf8.decode(p.pack.entries[path]!.bytes),
+                  parser.limits.jsonDepth,
+                )!
+                as Map<String, Object?>;
+        final cases = decoded['cases']! as List;
+        for (final raw in cases) {
+          final row = (raw as Map).cast<String, Object?>();
+          if (row.containsKey('facts')) {
+            await runTaxGoldenCase(row);
+          } else {
+            count++;
+            if (row['expectedPass'] != true) {
+              throw _ApplyRejected(
+                'GoldenTestFailed',
+                'Golden v2 case ${row['id']} failed',
+                p.pack.manifest.packageId,
+              );
+            }
+          }
+        }
+      }
+      if (count == 0) {
+        throw _ApplyRejected(
+          'GoldenTestFailed',
+          'Golden corpus required in golden_tests/*.json',
+          p.pack.manifest.packageId,
+        );
+      }
+      return;
+    }
+
     for (final path in p.pack.entries.keys.where(
       (k) => k.startsWith('golden/'),
     )) {
       for (final row in _lines(p, path)) {
-        count++;
-        final facts = taxFactsFromSnapshot(
-          (row['facts']! as Map).cast<String, Object?>(),
-        );
-        // knowledge in a fixture cannot bypass freshly staged versions.
-        final requestedKnowledge = DateTime.parse(
-          row['ruleset_knowledge_at']! as String,
-        ).toUtc();
-        final stagedKnowledge = clock.nowUtc();
-        final knowledge = requestedKnowledge.isAfter(stagedKnowledge)
-            ? requestedKnowledge
-            : stagedKnowledge;
-        final rules = await resolver.resolve(
-          dates: facts.dates,
-          jurisdictionId: facts.jurisdictionId,
-          context: facts,
-          regimeCode: facts.regimeCode,
-          knowledgeAt: knowledge,
-        );
-        final result = calculate(ruleset: rules, facts: facts);
-        final actual = {
-          for (final e in result.amountsPerTax.entries)
-            e.key: e.value.amountMinor,
-        };
-        if (CanonicalJson.canonicalize(actual) !=
-            CanonicalJson.canonicalize(row['expected'])) {
-          throw const FormatException('Golden mismatch');
-        }
+        await runTaxGoldenCase(row);
       }
     }
     if (count == 0) throw const FormatException('Golden corpus required');
@@ -525,6 +840,14 @@ final class RegulatoryClient implements ContentPackService {
   Future<Result<T>> _result<T>(Future<T> Function() body) async {
     try {
       return Result.ok(await body());
+    } on _ApplyRejected catch (e) {
+      return Result.failure(
+        ContentPackRejected(
+          message: e.message,
+          packId: e.packId,
+          reasonCode: e.reasonCode,
+        ),
+      );
     } on Object catch (error) {
       return Result.failure(
         ContentPackRejected(
@@ -548,7 +871,7 @@ final class RegulatoryClient implements ContentPackService {
       return false;
     }
     return (await _storage.appliedPackages([
-      p.pack.manifest.packageId,
+      _storagePackageId(p.pack.manifest),
     ])).isEmpty;
   }
 
@@ -562,10 +885,7 @@ final class RegulatoryClient implements ContentPackService {
     );
     final at = latest == null
         ? null
-        : DateTime.fromMicrosecondsSinceEpoch(
-            latest,
-            isUtc: true,
-          );
+        : DateTime.fromMicrosecondsSinceEpoch(latest, isUtc: true);
     return ContentStaleness(
       at,
       warning: at == null || clock.nowUtc().difference(at) > warning,
@@ -581,7 +901,7 @@ final class ContentManifestScope {
   /// Pinned repository jurisdiction path.
   final String jurisdiction;
 
-  /// Independent stable or urgent lane.
+  /// Independent version lane.
   final String channel;
 
   /// Signed federal/region scopes required by this package.
@@ -629,4 +949,13 @@ final class _PackId implements UlidGenerator {
 
 final class _DryRollback implements Exception {
   const _DryRollback();
+}
+
+final class _ApplyRejected implements Exception {
+  const _ApplyRejected(this.reasonCode, this.message, this.packId);
+  final String reasonCode;
+  final String message;
+  final String packId;
+  @override
+  String toString() => '$reasonCode: $message';
 }

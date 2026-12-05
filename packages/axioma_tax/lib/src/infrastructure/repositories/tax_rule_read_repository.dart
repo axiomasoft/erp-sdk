@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:axioma_tax/src/application/ruleset_cache.dart';
 import 'package:axioma_tax/src/application/tax_rule_resolver.dart';
 import 'package:axioma_tax/src/domain/facts.dart';
@@ -102,7 +104,9 @@ final class TaxRuleReadRepository implements TaxRuleReadPort {
       final v = await content.schedule(id);
       if (v == null) throw RulesetBuildError('Missing schedule $id');
       final rows = await content.brackets(id);
-      if (rows.isEmpty) throw RulesetBuildError('Empty schedule $id');
+      if (rows.isEmpty && v['application'] != 'windowed_slice') {
+        throw RulesetBuildError('Empty schedule $id');
+      }
       final bs = <Bracket>[];
       for (var i = 0; i < rows.length; i++) {
         final b = rows[i];
@@ -134,6 +138,15 @@ final class TaxRuleReadRepository implements TaxRuleReadPort {
         'marginal' => MarginalSchedule(id: id, baseRef: base, brackets: bs),
         'switch' => SwitchSchedule(id: id, baseRef: base, brackets: bs),
         'split_base' => SplitBaseSchedule(id: id, baseRef: base, brackets: bs),
+        'windowed_slice' => WindowedSliceSchedule(
+          id: id,
+          baseRef: base,
+          spec: WindowedSliceSpec.fromJson(
+            (jsonDecode(contentString(v, 'window_slice_spec_json')) as Map)
+                .cast<String, Object?>(),
+          ),
+          brackets: bs,
+        ),
         _ => throw const TaxContentError('Unknown schedule application'),
       };
       scheduleCache[id] = result;

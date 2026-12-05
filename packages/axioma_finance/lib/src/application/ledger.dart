@@ -5,6 +5,7 @@ import 'package:axioma_finance/src/application/context.dart';
 import 'package:axioma_finance/src/application/fx.dart';
 import 'package:axioma_finance/src/application/period_close.dart';
 import 'package:axioma_finance/src/application/vat_facade.dart';
+import 'package:axioma_finance/src/domain/account.dart';
 import 'package:axioma_finance/src/domain/journal.dart';
 import 'package:axioma_tax/axioma_tax.dart';
 import 'package:axioma_utils/axioma_utils.dart';
@@ -46,6 +47,108 @@ final class Ledger {
   Future<Result<PostedEntry>> postSimple(SimplePostRequest request) =>
       post(request.toPost());
 
+  /// Posts a single-sided off-balance operation by automatically pairing it
+  /// with the technical off-balance bridge account `'000.OB'` so invariant I1b
+  /// (`Σ Dr(off_balance) == Σ Cr(off_balance)`) holds strictly.
+  Future<Result<PostedEntry>> postSingleOffBalance({
+    required Ulid accountId,
+    required PostingSide side,
+    required Money amount,
+    required BusinessDate occurredOn,
+    required String description,
+    required String idempotencyKey,
+    String bookCode = 'RSBU',
+    String origin = 'manual',
+    int nuAmountMinor = 0,
+    int qtyMicro = 0,
+    Ulid? articleId,
+    Ulid? directionId,
+    Ulid? partyId,
+    String? contractId,
+    String? dimensionSetId,
+    String? openItemId,
+    bool isSensitiveEntry = false,
+    bool isRedStorno = false,
+    String? reason,
+    Map<String, Object?> ext = const {},
+  }) => financeResult(() async {
+    _commandBoundary();
+    final target = await storage.account(accountId.toString());
+    if (target == null) {
+      throw FinanceRefusal(
+        NotFoundFailure(
+          entityType: 'fin.account',
+          entityId: accountId.toString(),
+        ),
+      );
+    }
+    final version = await storage.accountVersion(
+      accountId.toString(),
+      occurredOn.toString(),
+    );
+    if (version == null) {
+      throw ArgumentError('Account version absent at business date');
+    }
+    final accountClass = version['account_class'] as String? ?? 'balance';
+    if (accountClass != 'off_balance') {
+      throw FinanceRefusal(
+        ValidationFailure(
+          code: 'ERR_I1B_OFFBALANCE_MISMATCH',
+          message:
+              'postSingleOffBalance requires an off_balance account, '
+              'got $accountClass',
+        ),
+      );
+    }
+    final bridgeAccountId = await AccountRepository(
+      access: context.access,
+      clock: context.clock,
+      ids: context.ids,
+    ).ensureOffBalanceBridge(currency: amount.currencyCode);
+    final req = PostRequest(
+      occurredOn: occurredOn,
+      description: description,
+      origin: origin,
+      idempotencyKey: idempotencyKey,
+      bookCode: bookCode,
+      reason: reason,
+      legs: [
+        PostLeg(
+          accountId: accountId,
+          side: side,
+          amount: amount,
+          nuAmountMinor: nuAmountMinor,
+          qtyMicro: qtyMicro,
+          articleId: articleId,
+          directionId: directionId,
+          partyId: partyId,
+          contractId: contractId,
+          dimensionSetId: dimensionSetId,
+          openItemId: openItemId,
+          isSensitiveEntry: isSensitiveEntry,
+          isRedStorno: isRedStorno,
+          ext: ext,
+        ),
+        PostLeg(
+          accountId: bridgeAccountId,
+          side: side.reversed,
+          amount: amount,
+          nuAmountMinor: nuAmountMinor,
+          qtyMicro: qtyMicro,
+          articleId: articleId,
+          directionId: directionId,
+          partyId: partyId,
+          contractId: contractId,
+          dimensionSetId: dimensionSetId,
+          isSensitiveEntry: isSensitiveEntry,
+          isRedStorno: isRedStorno,
+          ext: ext,
+        ),
+      ],
+    );
+    return (await post(req)).getOrThrow();
+  });
+
   /// Checks current rights, stamps versions and atomically saves every effect.
   Future<Result<PostedEntry>> post(
     PostRequest request,
@@ -74,7 +177,16 @@ final class Ledger {
         reason: request.reason,
       );
       if (retry != null) return retry;
-      await checkPeriod(context, request.occurredOn, request.reason);
+      await checkPeriod(
+        context,
+        request.occurredOn,
+        request.reason,
+        bookCode: request.bookCode,
+        entryKind: request.entryKind,
+        closeRunId: request.closeRunId,
+        vatPeriod: request.vatPeriod,
+        vatSheetKind: request.vatSheetKind,
+      );
       Map<String, Object?>? doc;
       if (request.documentId != null) {
         await storage.lockDocument(request.documentId.toString());
@@ -114,7 +226,35 @@ final class Ledger {
       final factor = checkedToInt(BigInt.from(10).pow(exponent));
       final at = context.clock.nowUtc().microsecondsSinceEpoch;
       final id = context.ids.next().toString();
+      final postingPeriod = request.occurredOn.toString().substring(0, 7);
+      if (request.postingPeriod != null &&
+          request.postingPeriod != postingPeriod) {
+        throw FinanceRefusal(
+          ValidationFailure(
+            code: 'ERR_POSTING_PERIOD_MISMATCH',
+            message:
+                'posting_period ${request.postingPeriod} does not match '
+                'occurred_on $postingPeriod',
+          ),
+        );
+      }
+
+      // Enforce entry-wide sensitivity homogeneity (`ERR_SENSITIVE_ASYMMETRY`).
+      final hasSensitive = request.legs.any((l) => l.isSensitiveEntry);
+      final hasNonSensitive = request.legs.any((l) => !l.isSensitiveEntry);
+      if (hasSensitive && hasNonSensitive) {
+        throw FinanceRefusal(
+          ValidationFailure(
+            code: 'ERR_SENSITIVE_ASYMMETRY',
+            message:
+                'ERR_SENSITIVE_ASYMMETRY: entry mixes sensitive and '
+                'non-sensitive legs',
+          ),
+        );
+      }
+
       final legs = <Map<String, Object?>>[];
+      final legClasses = <String>[];
       for (final (i, leg) in request.legs.indexed) {
         final account = await storage.account(leg.accountId.toString());
         if (account == null) {
@@ -141,45 +281,116 @@ final class Ledger {
         if (version == null) {
           throw ArgumentError('Account version absent at business date');
         }
-        final conversion = await FxConverter(
-          storage,
-          fxPolicy,
-        ).convert(leg.amount, functional, request.occurredOn);
+        if (version['is_postable'] == false) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'synthetic_account_posting',
+              message:
+                  'SYNTHETIC_ACCOUNT_POSTING: account ${account['code']} is '
+                  'non-postable',
+            ),
+          );
+        }
+        final accountClass = version['account_class'] as String? ?? 'balance';
+        legClasses.add(accountClass);
+
+        final int baseAmountMinor;
+        final String? rateId;
+        if (leg.amount.amountMinor < 0) {
+          final absConv = await FxConverter(storage, fxPolicy).convert(
+            Money(-leg.amount.amountMinor, leg.amount.currencyCode),
+            functional,
+            request.occurredOn,
+          );
+          baseAmountMinor = -absConv.baseAmountMinor;
+          rateId = absConv.rateId;
+        } else {
+          final conversion = await FxConverter(
+            storage,
+            fxPolicy,
+          ).convert(leg.amount, functional, request.occurredOn);
+          baseAmountMinor = conversion.baseAmountMinor;
+          rateId = conversion.rateId;
+        }
+
         legs.add({
           'id': context.ids.next().toString(),
           'created_at': at,
           'entry_id': id,
-          'line_no': i,
+          'book_code': request.bookCode,
+          'line_no': i + 1,
           'side': leg.side.name,
           'account_version_id': version['id'],
           'amount_minor': leg.amount.amountMinor,
           'currency': leg.amount.currencyCode,
-          'base_amount_minor': conversion.baseAmountMinor,
-          'exchange_rate_id': conversion.rateId,
+          'base_amount_minor': baseAmountMinor,
+          'nu_amount_minor': leg.nuAmountMinor,
+          'qty_micro': leg.qtyMicro,
+          'exchange_rate_id': rateId,
           'article_id': leg.articleId?.toString(),
           'direction_id': leg.directionId?.toString(),
           'party_id': leg.partyId?.toString(),
+          'contract_id': leg.contractId,
+          'dimension_set_id': leg.dimensionSetId,
+          'open_item_id': leg.openItemId,
           'tax_calculation_id': null,
+          'is_red_storno': leg.isRedStorno,
+          'storno_of_line_id': leg.stornoOfLineId,
+          'recon_bridge_code': leg.reconBridgeCode,
+          'pbu18_origin': leg.pbu18Origin,
+          'tax_diff_code': leg.taxDiffCode,
+          'is_sensitive_entry': leg.isSensitiveEntry,
           'ext': CanonicalJson.canonicalize(leg.ext),
         });
       }
-      _balance(legs);
+      final debitTurnover = _dualBalance(legs, legClasses);
+      final corrPairs = _buildCorrPairs(
+        entryId: id,
+        at: at,
+        legs: legs,
+        legClasses: legClasses,
+        requested: request.corrPairs,
+        expectedDebitTurnover: debitTurnover,
+      );
+
+      // INV-FIN-03 cross-book reconciliation bridge enforcement.
+      if (request.postingGroupId != null) {
+        final peers = await storage.entriesByPostingGroup(
+          request.postingGroupId!,
+        );
+        for (final peer in peers) {
+          if (peer.header['book_code'] == request.bookCode) continue;
+          final peerDr = peer.lines
+              .where((l) => l['side'] == 'debit')
+              .fold<BigInt>(
+                BigInt.zero,
+                (s, l) => s + BigInt.from(l['base_amount_minor']! as int),
+              );
+          if (peerDr != debitTurnover &&
+              (request.reconBridgeCode == 'IDENTICAL' ||
+                  request.reconBridgeCode == 'VAT_EXTRACTION_BRIDGE')) {
+            throw FinanceRefusal(
+              ValidationFailure(
+                code: 'ERR_RECON_BRIDGE_VIOLATION',
+                message:
+                    'ERR_RECON_BRIDGE_VIOLATION: cross-book impact mismatch '
+                    'requires explicit non-identical recon_bridge_code',
+              ),
+            );
+          }
+        }
+      }
+
       final decision = context.authorize(
         'fin.entry.post',
         reason: request.reason,
         attrs: {
           'origin': request.origin,
           'occurred_on': request.occurredOn.toString(),
+          'book_code': request.bookCode,
           'state': 'draft',
           'currency': functional,
-          'amount_minor': checkedToInt(
-            legs
-                .where((l) => l['side'] == 'debit')
-                .fold(
-                  BigInt.zero,
-                  (s, l) => s + BigInt.from(l['base_amount_minor']! as int),
-                ),
-          ),
+          'amount_minor': checkedToInt(debitTurnover),
           'functional_currency': functional,
           'document_id': request.documentId?.toString(),
         },
@@ -266,6 +477,20 @@ final class Ledger {
         'created_at': at,
         'document_id': request.documentId?.toString(),
         'occurred_on': request.occurredOn.toString(),
+        'posting_period': postingPeriod,
+        'economic_date': (request.economicDate ?? request.occurredOn)
+            .toString(),
+        'doc_signed_on': request.docSignedOn?.toString(),
+        'tax_period_nu': request.taxPeriodNu,
+        'vat_period': request.vatPeriod,
+        'vat_sheet_kind': request.vatSheetKind?.wireName,
+        'book_code': request.bookCode,
+        'posting_group_id': request.postingGroupId,
+        'entry_kind': request.entryKind,
+        'recon_bridge_code': request.reconBridgeCode,
+        'storno_mode': StornoMode.redNegative.wireName,
+        'storno_scope': null,
+        'close_run_id': request.closeRunId,
         'posted_at': at,
         'description': request.description,
         'reversal_of_id': null,
@@ -281,7 +506,12 @@ final class Ledger {
           calculation?.result.emissions?.map((e) => e.toJson()).toList() ?? [],
         ),
       };
-      await storage.append(header: header, lines: legs, groups: groups);
+      await storage.append(
+        header: header,
+        lines: legs,
+        groups: groups,
+        corrPairs: corrPairs,
+      );
       if (doc != null) {
         await storage.postDocument(
           id: request.documentId.toString(),
@@ -309,13 +539,19 @@ final class Ledger {
     return entry;
   });
 
-  /// Full version-bound reversal; no current account/FX/tax recalculation.
+  /// Full or partial version-bound storno enforcing invariant I3, O(1)
+  /// `fin_storno_ceiling`, analytic/sensitivity identity, and unallocation
+  /// guard.
   Future<Result<PostedEntry>> reverse(
     ReverseRequest request,
   ) => financeResult(() async {
     _commandBoundary();
     if (request.idempotencyKey.isEmpty || request.description.trim().isEmpty) {
       throw ArgumentError('Reversal key/description required');
+    }
+    if (request.stornoScope == StornoScope.partial &&
+        (request.partialLines == null || request.partialLines!.isEmpty)) {
+      throw ArgumentError('Partial storno requires explicit partialLines');
     }
     final hash = hashJson(request.toJson());
     final entry = await storage.transaction(() async {
@@ -335,6 +571,7 @@ final class Ledger {
           ),
         );
       }
+      final origBook = original.header['book_code'] as String? ?? 'RSBU';
       final decision = context.authorize(
         'fin.entry.reverse',
         id: request.originalId.toString(),
@@ -344,56 +581,372 @@ final class Ledger {
         },
         reason: request.reason,
       );
-      if (original.header['reversal_of_id'] != null ||
-          await storage.reversalOf(request.originalId.toString()) != null) {
+      if (original.header['reversal_of_id'] != null) {
         throw FinanceRefusal(
           ConflictFailure(
-            message: 'Original is already reversed or is itself a reversal',
+            message: 'Original is already a reversal and cannot be reversed',
           ),
         );
       }
-      await checkPeriod(context, request.occurredOn, request.reason);
+      if (await storage.fullReversalOf(
+            request.originalId.toString(),
+            bookCode: origBook,
+          ) !=
+          null) {
+        throw FinanceRefusal(
+          ConflictFailure(message: 'Original already has a full storno'),
+        );
+      }
+
+      // Guard: refuse storno of an entry with allocated/settled open items
+      // until UNALLOCATION has restored full open balances.
+      final linkedOpenItems = await storage.openItems(
+        entryId: request.originalId.toString(),
+      );
+      for (final item in linkedOpenItems) {
+        final origAmt = item['orig_amount_minor']! as int;
+        final openAmt = item['open_amount_minor']! as int;
+        final origBu = item['orig_bu_base_minor']! as int;
+        final openBu = item['open_bu_base_minor']! as int;
+        final origNu = item['orig_nu_base_minor']! as int;
+        final openNu = item['open_nu_base_minor']! as int;
+        final origVat = item['orig_vat_minor']! as int;
+        final openVat = item['open_vat_minor']! as int;
+        if (openAmt < origAmt ||
+            openBu < origBu ||
+            openNu < origNu ||
+            openVat < origVat) {
+          throw FinanceRefusal(
+            ConflictFailure(
+              message:
+                  'ERR_STORNO_REQUIRES_UNALLOCATION: open item ${item['id']} '
+                  'has active allocations; unallocate before storno',
+            ),
+          );
+        }
+      }
+
+      await checkPeriod(
+        context,
+        request.occurredOn,
+        request.reason,
+        bookCode: origBook,
+        entryKind: 'storno',
+        closeRunId: request.closeRunId,
+        vatPeriod: request.vatPeriod,
+        vatSheetKind: request.vatSheetKind,
+      );
+
       final at = context.clock.nowUtc().microsecondsSinceEpoch;
       final id = context.ids.next().toString();
-      final legs = [
-        for (final row in original.lines)
-          {
+      final postingPeriod = request.occurredOn.toString().substring(0, 7);
+      final origLinesById = {
+        for (final row in original.lines) row['id']! as String: row,
+      };
+      final isRed = request.stornoMode == StornoMode.redNegative;
+
+      final legs = <Map<String, Object?>>[];
+      final legClasses = <String>[];
+
+      if (request.partialLines != null) {
+        final totalOrigAbs = original.lines.fold<BigInt>(
+          BigInt.zero,
+          (s, r) => s + BigInt.from((r['base_amount_minor']! as int).abs()),
+        );
+        var cumTotalAfter = BigInt.zero;
+        final alreadyCounted = <String>{};
+        for (final orig in original.lines) {
+          final c = await storage.stornoCeiling(orig['id']! as String);
+          if (c != null) {
+            cumTotalAfter += BigInt.from(c['cum_base_minor']! as int);
+          }
+        }
+        final batchLineTotals = <String, ({int a, int b, int n, int q})>{};
+
+        for (final (i, adj) in request.partialLines!.indexed) {
+          final orig = origLinesById[adj.origLineId];
+          if (orig == null) {
+            throw FinanceRefusal(
+              ValidationFailure(
+                code: 'I3_STORNO_HEADER_LINE_MISMATCH',
+                message:
+                    'I3_STORNO_HEADER_LINE_MISMATCH: line ${adj.origLineId} '
+                    'does not belong to original ${request.originalId}',
+              ),
+            );
+          }
+          final origSide = PostingSide.values.byName(orig['side']! as String);
+          final targetSide =
+              adj.sideOverride ?? (isRed ? origSide : origSide.reversed);
+          final targetAv =
+              adj.accountVersionIdOverride ??
+              orig['account_version_id']! as String;
+          final targetCurrency =
+              adj.currencyOverride ?? orig['currency']! as String;
+          final targetSensitive =
+              adj.isSensitiveEntryOverride ??
+              ((orig['is_sensitive_entry'] as bool?) ?? false);
+          final targetParty = adj.partyIdOverride ?? orig['party_id'];
+          final targetContract = adj.contractIdOverride ?? orig['contract_id'];
+          final targetDir = adj.directionIdOverride ?? orig['direction_id'];
+          final targetArticle = adj.articleIdOverride ?? orig['article_id'];
+          final targetDim =
+              adj.dimensionSetIdOverride ?? orig['dimension_set_id'];
+
+          // I3 analytic & sensitivity identity check.
+          if (targetCurrency != orig['currency'] ||
+              targetSensitive !=
+                  ((orig['is_sensitive_entry'] as bool?) ?? false) ||
+              targetParty != orig['party_id'] ||
+              targetContract != orig['contract_id'] ||
+              targetDir != orig['direction_id'] ||
+              targetArticle != orig['article_id'] ||
+              targetDim != orig['dimension_set_id']) {
+            throw FinanceRefusal(
+              ValidationFailure(
+                code: 'I3_STORNO_ANALYTIC_MUTATION',
+                message:
+                    'I3_STORNO_ANALYTIC_MUTATION: storno cannot alter '
+                    'currency, sensitivity, or analytics of ${adj.origLineId}',
+              ),
+            );
+          }
+
+          // I3 side & account-version rules.
+          if (isRed) {
+            if (targetSide != origSide ||
+                targetAv != orig['account_version_id']) {
+              throw FinanceRefusal(
+                ValidationFailure(
+                  code: 'I3_RED_STORNO_SIDE_MUTATION',
+                  message:
+                      'I3_RED_STORNO_SIDE_MUTATION: red storno must retain '
+                      'side and account_version_id',
+                ),
+              );
+            }
+            if (adj.amountMinor > 0 ||
+                adj.baseAmountMinor > 0 ||
+                adj.nuAmountMinor > 0 ||
+                adj.qtyMicro > 0 ||
+                (adj.amountMinor == 0 &&
+                    adj.baseAmountMinor == 0 &&
+                    adj.nuAmountMinor == 0 &&
+                    adj.qtyMicro == 0)) {
+              throw FinanceRefusal(
+                ValidationFailure(
+                  code: 'I3_RED_STORNO_POLARITY',
+                  message: 'Red storno magnitudes must be <= 0 with at least '
+                      'one < 0',
+                ),
+              );
+            }
+          } else {
+            if (targetSide == origSide ||
+                targetAv != orig['account_version_id']) {
+              throw FinanceRefusal(
+                ValidationFailure(
+                  code: 'I3_COUNTER_ENTRY_SIDE_VIOLATION',
+                  message:
+                      'I3_COUNTER_ENTRY_SIDE_VIOLATION: counter_entry must use '
+                      'opposite side on the exact same account_version_id',
+                ),
+              );
+            }
+            if (adj.amountMinor < 0 ||
+                adj.baseAmountMinor < 0 ||
+                adj.nuAmountMinor < 0 ||
+                adj.qtyMicro < 0 ||
+                (adj.amountMinor == 0 &&
+                    adj.baseAmountMinor == 0 &&
+                    adj.nuAmountMinor == 0 &&
+                    adj.qtyMicro == 0)) {
+              throw FinanceRefusal(
+                ValidationFailure(
+                  code: 'I3_COUNTER_ENTRY_POLARITY',
+                  message: 'Counter-entry magnitudes must be >= 0 with at '
+                      'least one > 0',
+                ),
+              );
+            }
+          }
+
+          // O(1) 4-column ceiling check (`fin_storno_ceiling`).
+          final prevCeiling = await storage.stornoCeiling(adj.origLineId);
+          final prevBatch = batchLineTotals[adj.origLineId];
+          final cumAmt =
+              (prevCeiling?['cum_amount_minor'] as int? ?? 0) +
+              (prevBatch?.a ?? 0) +
+              adj.amountMinor.abs();
+          final cumBase =
+              (prevCeiling?['cum_base_minor'] as int? ?? 0) +
+              (prevBatch?.b ?? 0) +
+              adj.baseAmountMinor.abs();
+          final cumNu =
+              (prevCeiling?['cum_nu_minor'] as int? ?? 0) +
+              (prevBatch?.n ?? 0) +
+              adj.nuAmountMinor.abs();
+          final cumQty =
+              (prevCeiling?['cum_qty_micro'] as int? ?? 0) +
+              (prevBatch?.q ?? 0) +
+              adj.qtyMicro.abs();
+          final origAmtAbs = (orig['amount_minor']! as int).abs();
+          final origBaseAbs = (orig['base_amount_minor']! as int).abs();
+          final origNuAbs = ((orig['nu_amount_minor'] as int?) ?? 0).abs();
+          final origQtyAbs = ((orig['qty_micro'] as int?) ?? 0).abs();
+          if (cumAmt > origAmtAbs ||
+              cumBase > origBaseAbs ||
+              cumNu > origNuAbs ||
+              cumQty > origQtyAbs) {
+            throw FinanceRefusal(
+              ValidationFailure(
+                code: 'I3_STORNO_OVERFLOW',
+                message:
+                    'I3_STORNO_OVERFLOW: cumulative storno exceeds original '
+                    'line ${adj.origLineId}',
+              ),
+            );
+          }
+          batchLineTotals[adj.origLineId] = (
+            a: (prevBatch?.a ?? 0) + adj.amountMinor.abs(),
+            b: (prevBatch?.b ?? 0) + adj.baseAmountMinor.abs(),
+            n: (prevBatch?.n ?? 0) + adj.nuAmountMinor.abs(),
+            q: (prevBatch?.q ?? 0) + adj.qtyMicro.abs(),
+          );
+          alreadyCounted.add(adj.origLineId);
+          cumTotalAfter += BigInt.from(adj.baseAmountMinor.abs());
+
+          final av = await storage.accountVersionById(targetAv);
+          legClasses.add(av?['account_class'] as String? ?? 'balance');
+          legs.add({
+            ...orig,
+            'id': context.ids.next().toString(),
+            'created_at': at,
+            'entry_id': id,
+            'book_code': origBook,
+            'line_no': i + 1,
+            'side': targetSide.name,
+            'account_version_id': targetAv,
+            'amount_minor': adj.amountMinor,
+            'base_amount_minor': adj.baseAmountMinor,
+            'nu_amount_minor': adj.nuAmountMinor,
+            'qty_micro': adj.qtyMicro,
+            'currency': targetCurrency,
+            'party_id': targetParty,
+            'contract_id': targetContract,
+            'direction_id': targetDir,
+            'article_id': targetArticle,
+            'dimension_set_id': targetDim,
+            'is_sensitive_entry': targetSensitive,
+            'is_red_storno': isRed,
+            'storno_of_line_id': adj.origLineId,
+          });
+        }
+        if (request.stornoScope == StornoScope.full &&
+            cumTotalAfter != totalOrigAbs) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_FULL_STORNO_INCOMPLETE',
+              message:
+                  'ERR_FULL_STORNO_INCOMPLETE: full storno cumulative sum '
+                  '$cumTotalAfter != original $totalOrigAbs',
+            ),
+          );
+        }
+      } else {
+        // Automatic full storno of all remaining unstornoed amounts.
+        var lineNo = 0;
+        for (final row in original.lines) {
+          final origId = row['id']! as String;
+          final ceiling = await storage.stornoCeiling(origId);
+          final remAmt =
+              (row['amount_minor']! as int).abs() -
+              (ceiling?['cum_amount_minor'] as int? ?? 0);
+          final remBase =
+              (row['base_amount_minor']! as int).abs() -
+              (ceiling?['cum_base_minor'] as int? ?? 0);
+          final remNu =
+              ((row['nu_amount_minor'] as int?) ?? 0).abs() -
+              (ceiling?['cum_nu_minor'] as int? ?? 0);
+          final remQty =
+              ((row['qty_micro'] as int?) ?? 0).abs() -
+              (ceiling?['cum_qty_micro'] as int? ?? 0);
+          if (remAmt == 0 && remBase == 0 && remNu == 0 && remQty == 0) {
+            continue;
+          }
+          lineNo++;
+          final av = await storage.accountVersionById(
+            row['account_version_id']! as String,
+          );
+          legClasses.add(av?['account_class'] as String? ?? 'balance');
+          final origSide = PostingSide.values.byName(row['side']! as String);
+          legs.add({
             ...row,
             'id': context.ids.next().toString(),
             'created_at': at,
             'entry_id': id,
-            'side': row['side'] == 'debit' ? 'credit' : 'debit',
-          },
-      ];
+            'book_code': origBook,
+            'line_no': lineNo,
+            'side': isRed ? origSide.name : origSide.reversed.name,
+            'amount_minor': isRed ? -remAmt : remAmt,
+            'base_amount_minor': isRed ? -remBase : remBase,
+            'nu_amount_minor': isRed ? -remNu : remNu,
+            'qty_micro': isRed ? -remQty : remQty,
+            'is_red_storno': isRed,
+            'storno_of_line_id': origId,
+          });
+        }
+        if (legs.length < 2) {
+          throw FinanceRefusal(
+            ConflictFailure(
+              message: 'Original entry has no remaining balance to storno',
+            ),
+          );
+        }
+      }
+
+      final debitTurnover = _dualBalance(legs, legClasses);
+      final corrPairs = _buildCorrPairs(
+        entryId: id,
+        at: at,
+        legs: legs,
+        legClasses: legClasses,
+        requested: null,
+        expectedDebitTurnover: debitTurnover,
+      );
+
       final head = await storage.head(storage.orgId);
       final state = await payer.catchUp();
       if (state.watermark != head) {
         throw FinanceRefusal(ConflictFailure(message: 'Stale reversal source'));
       }
       final deltas = <PayerMetricDelta>[];
-      for (final row in original.groups) {
-        final p = PayerPosting.fromJson(
-          row['sequence']! as int,
-          (jsonDecode(row['payload']! as String) as Map)
-              .cast<String, Object?>(),
-        );
-        if (p.orgId != context.subject.orgId) {
-          throw ArgumentError('Foreign reversal source');
-        }
-        for (final d in p.deltas) {
-          deltas.add(
-            d.rawDecimal != null
-                ? PayerMetricDelta.raw(
-                    metricKey: d.metricKey,
-                    partyId: d.partyId,
-                    rawDecimal: (-Decimal.parse(d.rawDecimal!)).toString(),
-                  )
-                : PayerMetricDelta(
-                    metricKey: d.metricKey,
-                    partyId: d.partyId,
-                    valueMinor: checkedToInt(-BigInt.from(d.valueMinor!)),
-                  ),
+      if (request.stornoScope == StornoScope.full &&
+          request.partialLines == null) {
+        for (final row in original.groups) {
+          final p = PayerPosting.fromJson(
+            row['sequence']! as int,
+            (jsonDecode(row['payload']! as String) as Map)
+                .cast<String, Object?>(),
           );
+          if (p.orgId != context.subject.orgId) {
+            throw ArgumentError('Foreign reversal source');
+          }
+          for (final d in p.deltas) {
+            deltas.add(
+              d.rawDecimal != null
+                  ? PayerMetricDelta.raw(
+                      metricKey: d.metricKey,
+                      partyId: d.partyId,
+                      rawDecimal: (-Decimal.parse(d.rawDecimal!)).toString(),
+                    )
+                  : PayerMetricDelta(
+                      metricKey: d.metricKey,
+                      partyId: d.partyId,
+                      valueMinor: checkedToInt(-BigInt.from(d.valueMinor!)),
+                    ),
+            );
+          }
         }
       }
       final p = PayerPosting(
@@ -408,6 +961,17 @@ final class Ledger {
         'created_at': at,
         'document_id': null,
         'occurred_on': request.occurredOn.toString(),
+        'posting_period': postingPeriod,
+        'tax_period_nu':
+            request.taxPeriodNu ?? original.header['tax_period_nu'],
+        'vat_period': request.vatPeriod ?? original.header['vat_period'],
+        'vat_sheet_kind':
+            request.vatSheetKind?.wireName ?? original.header['vat_sheet_kind'],
+        'book_code': origBook,
+        'entry_kind': 'storno',
+        'storno_mode': request.stornoMode.wireName,
+        'storno_scope': request.stornoScope.name,
+        'close_run_id': request.closeRunId,
         'posted_at': at,
         'description': request.description,
         'reversal_of_id': request.originalId.toString(),
@@ -430,12 +994,15 @@ final class Ledger {
             'payload': CanonicalJson.canonicalize(p.toJson()),
           },
         ],
+        corrPairs: corrPairs,
       );
       await context.audit(
         'fin.entry.reverse',
         id,
         payload: {
           'original': request.originalId.toString(),
+          'stornoMode': request.stornoMode.wireName,
+          'stornoScope': request.stornoScope.name,
           'decision': decision.trace.hash(),
         },
         reason: request.reason,
@@ -445,6 +1012,7 @@ final class Ledger {
     await _notify(entry);
     return entry;
   });
+
   Future<PostedEntry?> _retry(
     String? key,
     String hash, {
@@ -487,7 +1055,10 @@ final class Ledger {
 
   void _validate(PostRequest r) {
     if (r.legs.length < 2 ||
+        r.legs.length > maxJournalLinesPerEntry ||
         r.description.trim().isEmpty ||
+        r.bookCode.trim().isEmpty ||
+        !canonicalReconBridgeCodes.contains(r.reconBridgeCode) ||
         !const {
           'manual',
           'import',
@@ -500,25 +1071,209 @@ final class Ledger {
         (r.idempotencyKey == null &&
             (r.origin != 'local' ||
                 context.authzContext.channel != 'system')) ||
-        (r.documentId == null) != (r.documentStamp == null) ||
-        r.legs.any((l) => l.amount.amountMinor <= 0)) {
+        (r.documentId == null) != (r.documentStamp == null)) {
       throw ArgumentError('Invalid post command');
+    }
+    for (final leg in r.legs) {
+      if (leg.taxDiffCode != null &&
+          !canonicalTaxDiffCodes.contains(leg.taxDiffCode)) {
+        throw ArgumentError('Invalid tax_diff_code: ${leg.taxDiffCode}');
+      }
+      if (leg.pbu18Origin != null &&
+          !canonicalPbu18Origins.contains(leg.pbu18Origin)) {
+        throw ArgumentError('Invalid pbu18_origin: ${leg.pbu18Origin}');
+      }
+      if (leg.amount.amountMinor.abs() > maxJournalLineMagnitude ||
+          leg.nuAmountMinor.abs() > maxJournalLineMagnitude ||
+          leg.qtyMicro.abs() > maxJournalLineMagnitude) {
+        throw ArgumentError('Leg magnitude exceeds 10^15 - 1 limit');
+      }
+      if (leg.isRedStorno) {
+        if (leg.amount.amountMinor > 0 ||
+            leg.nuAmountMinor > 0 ||
+            leg.qtyMicro > 0 ||
+            (leg.amount.amountMinor == 0 &&
+                leg.nuAmountMinor == 0 &&
+                leg.qtyMicro == 0)) {
+          throw ArgumentError('Invalid red storno leg amounts');
+        }
+      } else {
+        if (leg.amount.amountMinor <= 0) {
+          throw ArgumentError('Invalid post command');
+        }
+      }
     }
   }
 
-  void _balance(List<Map<String, Object?>> legs) {
-    var debit = BigInt.zero;
-    var credit = BigInt.zero;
-    for (final row in legs) {
+  BigInt _dualBalance(
+    List<Map<String, Object?>> legs,
+    List<String> legClasses,
+  ) {
+    var balDr = BigInt.zero;
+    var balCr = BigInt.zero;
+    var offDr = BigInt.zero;
+    var offCr = BigInt.zero;
+    for (var i = 0; i < legs.length; i++) {
+      final row = legs[i];
+      final cls = legClasses[i];
+      final base = BigInt.from(row['base_amount_minor']! as int);
       if (row['side'] == 'debit') {
-        debit += BigInt.from(row['base_amount_minor']! as int);
+        if (cls == 'off_balance') {
+          offDr += base;
+        } else {
+          balDr += base;
+        }
       } else {
-        credit += BigInt.from(row['base_amount_minor']! as int);
+        if (cls == 'off_balance') {
+          offCr += base;
+        } else {
+          balCr += base;
+        }
       }
     }
-    checkedToInt(debit);
-    checkedToInt(credit);
-    if (debit != credit) throw ArgumentError('Unbalanced functional amounts');
+    checkedToInt(balDr);
+    checkedToInt(balCr);
+    checkedToInt(offDr);
+    checkedToInt(offCr);
+    if (balDr != balCr) {
+      throw FinanceRefusal(
+        ValidationFailure(
+          code: 'ERR_I1A_BALANCE_MISMATCH',
+          message:
+              'ERR_I1A_BALANCE_MISMATCH: balance Dr=$balDr != Cr=$balCr',
+        ),
+      );
+    }
+    if (offDr != offCr) {
+      throw FinanceRefusal(
+        ValidationFailure(
+          code: 'ERR_I1B_OFFBALANCE_MISMATCH',
+          message:
+              'ERR_I1B_OFFBALANCE_MISMATCH: off-balance Dr=$offDr != Cr=$offCr',
+        ),
+      );
+    }
+    final totalDr = balDr + offDr;
+    checkedToInt(totalDr);
+    return totalDr;
+  }
+
+  List<Map<String, Object?>> _buildCorrPairs({
+    required String entryId,
+    required int at,
+    required List<Map<String, Object?>> legs,
+    required List<String> legClasses,
+    required List<CorrPairInput>? requested,
+    required BigInt expectedDebitTurnover,
+  }) {
+    final pairs = <Map<String, Object?>>[];
+    if (requested != null) {
+      var sum = BigInt.zero;
+      for (final p in requested) {
+        if (p.debitLineIndex < 0 ||
+            p.debitLineIndex >= legs.length ||
+            p.creditLineIndex < 0 ||
+            p.creditLineIndex >= legs.length) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_CORR_PAIR_INDEX_INVALID',
+              message: 'Correspondence pair index out of range',
+            ),
+          );
+        }
+        final dr = legs[p.debitLineIndex];
+        final cr = legs[p.creditLineIndex];
+        if (dr['side'] != 'debit' || cr['side'] != 'credit') {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_CORR_PAIR_SIDE_MISMATCH',
+              message: 'Correspondence pair must link debit -> credit',
+            ),
+          );
+        }
+        if (legClasses[p.debitLineIndex] != legClasses[p.creditLineIndex]) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_CORR_PAIR_CLASS_MISMATCH',
+              message: 'Correspondence pair cannot mix balance and off_balance',
+            ),
+          );
+        }
+        sum += BigInt.from(p.baseAmountMinor);
+        pairs.add({
+          'id': context.ids.next().toString(),
+          'created_at': at,
+          'entry_id': entryId,
+          'debit_line_id': dr['id'],
+          'credit_line_id': cr['id'],
+          'base_amount_minor': p.baseAmountMinor,
+          'is_intra_synthetic': p.isIntraSynthetic,
+        });
+      }
+      if (sum != expectedDebitTurnover) {
+        throw FinanceRefusal(
+          ValidationFailure(
+            code: 'ERR_CORR_PAIR_SUM_MISMATCH',
+            message:
+                'ERR_CORR_PAIR_SUM_MISMATCH: corr_pair sum $sum != debit '
+                'turnover $expectedDebitTurnover',
+          ),
+        );
+      }
+      return pairs;
+    }
+
+    // Deterministic pairing per account class (`balance` and `off_balance`).
+    for (final cls in const ['balance', 'off_balance']) {
+      final debits = <(String id, BigInt rem)>[];
+      final credits = <(String id, BigInt rem)>[];
+      for (var i = 0; i < legs.length; i++) {
+        if (legClasses[i] != cls) continue;
+        final row = legs[i];
+        final amt = BigInt.from(row['base_amount_minor']! as int);
+        if (amt == BigInt.zero) continue;
+        if (row['side'] == 'debit') {
+          debits.add((row['id']! as String, amt));
+        } else {
+          credits.add((row['id']! as String, amt));
+        }
+      }
+      if (debits.isEmpty || credits.isEmpty) continue;
+      // Only auto-pair when all legs in the class share the same sign.
+      final signPositive = debits.first.$2 > BigInt.zero;
+      final uniformSign =
+          debits.every((d) => (d.$2 > BigInt.zero) == signPositive) &&
+          credits.every((c) => (c.$2 > BigInt.zero) == signPositive);
+      if (!uniformSign) continue;
+      var di = 0;
+      var ci = 0;
+      var dRem = debits[0].$2.abs();
+      var cRem = credits[0].$2.abs();
+      while (di < debits.length && ci < credits.length) {
+        final take = dRem < cRem ? dRem : cRem;
+        final signedTake = signPositive ? take : -take;
+        pairs.add({
+          'id': context.ids.next().toString(),
+          'created_at': at,
+          'entry_id': entryId,
+          'debit_line_id': debits[di].$1,
+          'credit_line_id': credits[ci].$1,
+          'base_amount_minor': checkedToInt(signedTake),
+          'is_intra_synthetic': false,
+        });
+        dRem -= take;
+        cRem -= take;
+        if (dRem == BigInt.zero) {
+          di++;
+          if (di < debits.length) dRem = debits[di].$2.abs();
+        }
+        if (cRem == BigInt.zero) {
+          ci++;
+          if (ci < credits.length) cRem = credits[ci].$2.abs();
+        }
+      }
+    }
+    return pairs;
   }
 
   Map<String, Object?> _entryAttrs(JournalEntry entry) => {

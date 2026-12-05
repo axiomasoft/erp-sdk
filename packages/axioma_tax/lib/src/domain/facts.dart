@@ -6,12 +6,18 @@ import 'package:decimal/decimal.dart';
 /// All supported event dates; missing derived dates fall back to docDate.
 final class FactDates {
   /// Supplies independent valid-time dates for each rule basis.
+  ///
+  /// When [taxPointDateOverride] is supplied (e.g. a corrective document or
+  /// return referencing a prior-period shipment), [byBasis] resolves rules as
+  /// of [taxPointDateOverride] so historical statutory rates apply.
   const FactDates({
     required this.docDate,
     this.shipmentDate,
     this.paymentDate,
     this.paymentDueDate,
     this.registrationDate,
+    this.taxPointDateOverride,
+    this.overrideReason,
   });
 
   /// Document calendar date.
@@ -29,13 +35,23 @@ final class FactDates {
   /// Payer registration date.
   final BusinessDate? registrationDate;
 
+  /// Optional historical tax-point override date (e.g. original shipment date
+  /// on a corrective document).
+  final BusinessDate? taxPointDateOverride;
+
+  /// Optional provenance reason explaining why [taxPointDateOverride] was set.
+  final String? overrideReason;
+
   /// Rule-specific date, never an ambient clock.
-  BusinessDate byBasis(DateBasis basis) => switch (basis) {
-    DateBasis.accrual => shipmentDate ?? docDate,
-    DateBasis.cash => paymentDate ?? docDate,
-    DateBasis.paymentDue => paymentDueDate ?? docDate,
-    DateBasis.registration => registrationDate ?? docDate,
-  };
+  BusinessDate byBasis(DateBasis basis) {
+    if (taxPointDateOverride != null) return taxPointDateOverride!;
+    return switch (basis) {
+      DateBasis.accrual => shipmentDate ?? docDate,
+      DateBasis.cash => paymentDate ?? docDate,
+      DateBasis.paymentDue => paymentDueDate ?? docDate,
+      DateBasis.registration => registrationDate ?? docDate,
+    };
+  }
 
   /// Selection fingerprint input.
   List<String> get basisDates =>

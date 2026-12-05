@@ -69,12 +69,13 @@ final class SchemaReference {
 /// Declarative index; all identifiers are validated before SQL lowering.
 final class SchemaIndex {
   /// Declares an index with immutable column ordering and optional
-  /// `WHERE "<whereIsNull>" IS NULL` predicate.
+  /// `WHERE "<whereIsNull>" IS NULL` or validated [whereClause] predicate.
   SchemaIndex(
     this.name,
     Iterable<String> columns, {
     this.unique = false,
     this.whereIsNull,
+    this.whereClause,
   }) : columns = List.unmodifiable(columns);
 
   /// SQL identifier, or the user-facing display name on a record.
@@ -88,6 +89,9 @@ final class SchemaIndex {
 
   /// Optional column constrained by `IS NULL` in a partial index.
   final String? whereIsNull;
+
+  /// Optional bounded partial-index predicate validated by DDL policy.
+  final String? whereClause;
 }
 
 /// Typed table description lowered to private Drift TableInfo objects.

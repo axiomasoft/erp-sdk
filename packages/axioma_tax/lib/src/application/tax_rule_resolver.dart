@@ -91,11 +91,16 @@ final class TaxRuleResolver {
     final zones = context.specialZoneIds.toList()..sort();
     final fingerprint = CanonicalJson.canonicalize({
       'dates': dates.basisDates,
+      if (dates.taxPointDateOverride != null)
+        'tax_point_override': dates.taxPointDateOverride.toString(),
       'jurisdiction': jurisdictionId,
       'special_zones': zones,
       'regime': regimeCode,
     });
-    final key = CacheKey(orgId: context.orgId, date: dates.docDate);
+    final key = CacheKey(
+      orgId: context.orgId,
+      date: dates.taxPointDateOverride ?? dates.docDate,
+    );
     var candidates = knowledgeAt == null ? _cache.get(key) : null;
     if (candidates?.fingerprint != fingerprint) candidates = null;
     if (candidates == null) {
@@ -181,7 +186,33 @@ final class TaxRuleResolver {
           candidates!.parameters[year]?[key] ??
           (throw RulesetBuildError('Missing parameter $key for $year'));
       var schedule = winner.schedule;
-      if (schedule != null &&
+      if (schedule is WindowedSliceSchedule) {
+        final spec = schedule.spec;
+        var floorMinor = spec.minMonthlyFloorMinor;
+        if (spec.minMonthlyFloorParamRef != null) {
+          final p = parameter(spec.minMonthlyFloorParamRef!);
+          floorMinor =
+              p.valueMinor ??
+              (throw RulesetBuildError(
+                'Window floor ${p.key} is not in minor units',
+              ));
+        }
+        var capMinor = spec.annualCapMinor;
+        if (spec.annualCapParamRef != null) {
+          final p = parameter(spec.annualCapParamRef!);
+          capMinor =
+              p.valueMinor ??
+              (throw RulesetBuildError(
+                'Window annual cap ${p.key} is not in minor units',
+              ));
+        }
+        schedule = schedule.withSpec(
+          spec.materialize(
+            minMonthlyFloorMinor: floorMinor,
+            annualCapMinor: capMinor,
+          ),
+        );
+      } else if (schedule != null &&
           schedule.brackets.any((b) => b.lowerParamRef != null)) {
         final bs = schedule.brackets;
         final lowers = bs.map((b) {

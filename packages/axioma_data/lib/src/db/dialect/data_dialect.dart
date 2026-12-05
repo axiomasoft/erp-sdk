@@ -234,9 +234,11 @@ final class _DataDialect {
         );
         await Migrator(db).addColumn(mapped, mapped.$columns.single);
       case CreateIndex(:final table, :final index):
-        final whereClause = index.whereIsNull == null
-            ? ''
-            : ' WHERE ${quote(index.whereIsNull!)} IS NULL';
+        final whereClause = index.whereIsNull != null
+            ? ' WHERE ${quote(index.whereIsNull!)} IS NULL'
+            : index.whereClause != null
+            ? ' WHERE ${index.whereClause}'
+            : '';
         await db.customStatement(
           'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX '
           '${quote(index.name)} ON ${quote(table)} (${names(index.columns)})'

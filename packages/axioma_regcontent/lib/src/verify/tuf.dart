@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_core/axioma_core.dart';
 import 'package:axioma_regcontent/src/validate/strict_json.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:cryptography_plus/cryptography_plus.dart';
@@ -38,7 +40,11 @@ final class TufCandidate {
 }
 
 /// Client-supported four-role TUF profile, without delegated targets.
-final class TufVerifier {
+///
+/// Implements [TufVerifierPort] from `axioma_core` so callers such as
+/// `axioma_plugins` can verify targets and query security revocations without
+/// importing `axioma_regcontent`.
+final class TufVerifier implements TufVerifierPort {
   /// Pins host-provisioned trust independently from the candidate.
   TufVerifier({
     required this.jurisdiction,
@@ -46,11 +52,12 @@ final class TufVerifier {
     required this.bootstrapRoot,
     this.metadataBytes = 1048576,
     this.maxRootUpdates = 100,
-  }) {
+    Map<String, String> acceptedMetadata = const {},
+  }) : _acceptedMetadata = Map.unmodifiable(acceptedMetadata) {
     if (metadataBytes < 1 ||
         maxRootUpdates < 1 ||
         jurisdiction.isEmpty ||
-        !{'stable', 'urgent'}.contains(channel)) {
+        !{'stable', 'urgent', 'rc', 'law_watch_delta'}.contains(channel)) {
       throw ArgumentError('Invalid TUF host profile');
     }
   }
@@ -58,7 +65,7 @@ final class TufVerifier {
   /// Country/path identifying this TUF repository.
   final String jurisdiction;
 
-  /// Independent stable or urgent version lane.
+  /// Independent version lane (`stable`, `urgent`, `rc`, `law_watch_delta`).
   final String channel;
 
   /// Trusted out-of-band root; candidate roots cannot replace it.
@@ -69,6 +76,127 @@ final class TufVerifier {
 
   /// Host limit on sequential root updates in a single candidate.
   final int maxRootUpdates;
+
+  final Map<String, String> _acceptedMetadata;
+
+  @override
+  Future<Result<TufVerificationOutcome>> verifyTargetMetadata({
+    required String channel,
+    required String targetKey,
+    required String expectedSha256Hex,
+    required int nowEpochMs,
+  }) async {
+    try {
+      if (channel != this.channel) {
+        return Result.failure(
+          ContentPackRejected(
+            message:
+                'TUF channel mismatch: expected ${this.channel}, got $channel',
+            packId: targetKey,
+            reasonCode: 'tuf_channel_mismatch',
+          ),
+        );
+      }
+      final targetsRaw = _acceptedMetadata['targets'];
+      if (targetsRaw == null) {
+        return Result.failure(
+          ContentPackRejected(
+            message: 'TUF targets metadata unavailable for channel $channel',
+            packId: targetKey,
+            reasonCode: 'tuf_metadata_missing',
+          ),
+        );
+      }
+      final now = DateTime.fromMillisecondsSinceEpoch(nowEpochMs, isUtc: true);
+      final root = _meta(_acceptedMetadata['root'] ?? bootstrapRoot, 'root');
+      await _threshold(root, root, 'root');
+      _fresh(root, now);
+      final targetsMeta = _meta(targetsRaw, 'targets');
+      _fresh(targetsMeta, now);
+      await _threshold(targetsMeta, root, 'targets');
+      final targetsMap = _object(targetsMeta.signed['targets']);
+      final entryObj = targetsMap[targetKey];
+      if (entryObj == null) {
+        return Result.failure(
+          ContentPackRejected(
+            message: 'TUF target not found: $targetKey',
+            packId: targetKey,
+            reasonCode: 'tuf_target_not_found',
+          ),
+        );
+      }
+      final entry = _object(entryObj);
+      final hashes = _object(entry['hashes']);
+      final actualSha256 = (hashes['sha256'] as String? ?? '').toLowerCase();
+      final custom = entry['custom'] is Map<String, Object?>
+          ? entry['custom']! as Map<String, Object?>
+          : const <String, Object?>{};
+      final isRevoked = custom['security_revoked'] == true;
+      final revocationReason = custom['revocation_reason'] as String?;
+      final matches = actualSha256 == expectedSha256Hex.toLowerCase();
+      return Result.ok(
+        TufVerificationOutcome(
+          isValid: matches && !isRevoked,
+          targetSha256Hex: actualSha256,
+          targetVersion: targetsMeta.version,
+          isSecurityRevoked: isRevoked,
+          revocationReason: revocationReason,
+          verifiedAtEpochMs: nowEpochMs,
+        ),
+      );
+    } on FormatException catch (e) {
+      return Result.failure(
+        ContentPackRejected(
+          message: e.message,
+          packId: targetKey,
+          reasonCode: 'tuf_verification_failed',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<Set<String>>> listSecurityRevokedTargets({
+    required String channel,
+  }) async {
+    try {
+      if (channel != this.channel) {
+        return Result.failure(
+          ContentPackRejected(
+            message:
+                'TUF channel mismatch: expected ${this.channel}, got $channel',
+            packId: channel,
+            reasonCode: 'tuf_channel_mismatch',
+          ),
+        );
+      }
+      final targetsRaw = _acceptedMetadata['targets'];
+      if (targetsRaw == null) return const Result.ok(<String>{});
+      final root = _meta(_acceptedMetadata['root'] ?? bootstrapRoot, 'root');
+      await _threshold(root, root, 'root');
+      final targetsMeta = _meta(targetsRaw, 'targets');
+      await _threshold(targetsMeta, root, 'targets');
+      final targetsMap = _object(targetsMeta.signed['targets']);
+      final revoked = <String>{};
+      for (final e in targetsMap.entries) {
+        final entry = _object(e.value);
+        final custom = entry['custom'];
+        if (custom is Map<String, Object?> &&
+            custom['security_revoked'] == true) {
+          revoked.add(e.key);
+        }
+      }
+      return Result.ok(Set.unmodifiable(revoked));
+    } on FormatException catch (e) {
+      return Result.failure(
+        ContentPackRejected(
+          message: e.message,
+          packId: channel,
+          reasonCode: 'tuf_revocation_list_failed',
+        ),
+      );
+    }
+  }
 
   /// Reads persisted role floors derived from accepted append-only evidence.
   Future<Map<String, String>> verify(

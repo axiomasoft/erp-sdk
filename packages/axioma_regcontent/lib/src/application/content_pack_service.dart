@@ -2,12 +2,13 @@ import 'dart:convert';
 import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_regcontent/src/format/content_pack.dart';
 import 'package:axioma_regcontent/src/format/manifest.dart';
+import 'package:axioma_regcontent/src/ks/ks_rule_ast.dart';
 import 'package:axioma_regcontent/src/validate/payload_validator.dart';
 import 'package:axioma_regcontent/src/validate/strict_json.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:pub_semver/pub_semver.dart';
 
-/// RC2 named-entry parser; ZIP decoding and TUF verification belong to P7.6.
+/// Strict untrusted `.atcp` v1 / v2 archive parser.
 final class ContentPackParser {
   /// Requires explicit resource and compatibility lanes from the host.
   ContentPackParser({
@@ -27,7 +28,7 @@ final class ContentPackParser {
   /// Current SDK SemVer, including prerelease precedence.
   final Version sdkVersion;
 
-  /// Finite field/type/temporal row validator.
+  /// Finite field/type/temporal/v2 artifact validator.
   final PayloadValidator validator;
 
   /// Parses untrusted data without writes or a signature/trust assertion.
@@ -38,7 +39,7 @@ final class ContentPackParser {
       var decoded = 0;
       await for (final entry in reader.read()) {
         if (entry.isSymlink ||
-            !_allowed(entry.name) ||
+            !_preAllow(entry.name) ||
             entries.containsKey(entry.name)) {
           throw const FormatException('Unsafe or duplicate archive entry');
         }
@@ -59,18 +60,56 @@ final class ContentPackParser {
       final manifest = ContentManifest.fromJson(
         strictJson(utf8.decode(manifestEntry.bytes), limits.jsonDepth),
       );
+      if (manifest.minSdkVersion > sdkVersion) {
+        return Result.failure(
+          ContentPackRejected(
+            message:
+                'MinSdkUnsupported: pack requires SDK >= '
+                '${manifest.minSdkVersion}, current $sdkVersion',
+            packId: manifest.packageId,
+            reasonCode: 'MinSdkUnsupported',
+          ),
+        );
+      }
       if (manifest.contentSchemaVersion < 1 ||
           !{
             contentSchemaVersion,
             contentSchemaVersion - 1,
-          }.contains(manifest.contentSchemaVersion) ||
-          manifest.minSdkVersion > sdkVersion) {
+          }.contains(manifest.contentSchemaVersion)) {
         throw const FormatException('Incompatible content or SDK lane');
       }
       final payloads = entries.keys.where((k) => k != 'manifest.json').toSet();
       if (payloads.length != manifest.hashes.length ||
           !payloads.containsAll(manifest.hashes.keys)) {
         throw const FormatException('Manifest file coverage mismatch');
+      }
+
+      if (manifest.isV2) {
+        final byPath = {for (final f in manifest.fileEntries) f.path: f};
+        final maxAstDepth = manifest.maxAstDepth ?? kMaxKsAstDepth;
+        for (final path in payloads) {
+          final bytes = entries[path]!.bytes;
+          final expected = byPath[path];
+          if (expected == null ||
+              bytes.length != expected.bytes ||
+              sha256Hex(bytes) != expected.sha256) {
+            throw const FormatException('Payload hash/size mismatch');
+          }
+          validator.validateV2Bytes(
+            path,
+            bytes,
+            jsonDepth: limits.jsonDepth,
+            maxAstDepth: maxAstDepth,
+          );
+        }
+        return Result.ok(ParsedPack(manifest, entries));
+      }
+
+      // v1 strict allowlist & JSONL row validation.
+      for (final path in payloads) {
+        if (!_allowedV1(path)) {
+          throw const FormatException('Unsafe or unsupported v1 archive entry');
+        }
       }
       final jsonl = payloads.where((p) => p.endsWith('.jsonl')).toSet();
       if (jsonl.length != manifest.itemCounts.length ||
@@ -149,35 +188,47 @@ final class ContentPackParser {
     }
   }
 
-  bool _allowed(String path) {
+  bool _preAllow(String path) {
     if (path.contains(r'\') ||
         path.contains('..') ||
         path.startsWith('/') ||
+        path.startsWith('.') ||
+        path.contains('/.') ||
         path.contains(':') ||
-        path.contains('\u0000')) {
+        path.contains('\u0000') ||
+        path == 'tuf' ||
+        path.startsWith('tuf/')) {
       return false;
     }
-    return const {
-          'manifest.json',
-          'release-notes.md',
-          'provenance.jsonl',
-          'dictionaries/jurisdictions-delta.jsonl',
-          'dictionaries/activity-sets.jsonl',
-          'dictionaries/params.jsonl',
-          'dictionaries/currencies.jsonl',
-          'dictionaries/identifier-schemes.jsonl',
-          'dictionaries/industry-schemes.jsonl',
-          'dictionaries/party-status-kinds.jsonl',
-          'dictionaries/coa-template.jsonl',
-        }.contains(path) ||
-        RegExp(r'^rules/(federal|region-[0-9]+)\.jsonl$').hasMatch(path) ||
-        RegExp(r'^dictionaries/calendar-[0-9]{4}\.jsonl$').hasMatch(path) ||
-        RegExp(r'^golden/[a-z0-9_-]+\.cases\.jsonl$').hasMatch(path);
+    if (path == 'manifest.json') return true;
+    if (_allowedV1(path)) return true;
+    return RegExp(
+      '^(tax_rules|catalogs|calendars|schemas|forms|ks_rules|'
+      'templates/typst|fonts|golden_tests)/'
+      r'[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*\.(json|xsd|typ|ttf|otf)$',
+    ).hasMatch(path);
   }
+
+  bool _allowedV1(String path) =>
+      const {
+        'manifest.json',
+        'release-notes.md',
+        'provenance.jsonl',
+        'dictionaries/jurisdictions-delta.jsonl',
+        'dictionaries/activity-sets.jsonl',
+        'dictionaries/params.jsonl',
+        'dictionaries/currencies.jsonl',
+        'dictionaries/identifier-schemes.jsonl',
+        'dictionaries/industry-schemes.jsonl',
+        'dictionaries/party-status-kinds.jsonl',
+        'dictionaries/coa-template.jsonl',
+      }.contains(path) ||
+      RegExp(r'^rules/(federal|region-[0-9]+)\.jsonl$').hasMatch(path) ||
+      RegExp(r'^dictionaries/calendar-[0-9]{4}\.jsonl$').hasMatch(path) ||
+      RegExp(r'^golden/[a-z0-9_-]+\.cases\.jsonl$').hasMatch(path);
 }
 
-/// Verification evidence is supplied only by the future trusted verifier
-/// adapter.
+/// Verification evidence is supplied only by the trusted verifier adapter.
 abstract interface class VerifiedPack {
   /// Original immutable parsed target bound by verification evidence.
   ParsedPack get pack;
@@ -186,7 +237,7 @@ abstract interface class VerifiedPack {
   String get verificationDigest;
 }
 
-/// RC3 orchestration boundary. No default verifier/apply implementation exists.
+/// RC3 orchestration boundary.
 abstract interface class ContentPackService {
   /// Verifies the TUF chain and target; never upgrades parsing into trust
   /// alone.
@@ -196,7 +247,7 @@ abstract interface class ContentPackService {
   /// state.
   Future<Result<void>> validate(VerifiedPack pack);
 
-  /// Applies content and golden validation atomically; implemented in P7.6.
+  /// Applies content and golden validation atomically.
   Future<Result<void>> apply(VerifiedPack pack);
 
   /// Reports golden checks on the exact candidate applied state.

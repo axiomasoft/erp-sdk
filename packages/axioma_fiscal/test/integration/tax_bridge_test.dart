@@ -175,6 +175,158 @@ void main() {
           }
         },
       );
+
+      test(
+        'FFD 1.2 tag 1199 codes 7..12 map all 6 rates and reject unmapped '
+        'rates fail-closed',
+        () async {
+          final ffd12Mapping = RuFfdMapping.withFfd12Tag1199(
+            version: 'ru-ffd-1.2-425fz/2026',
+            regimes: {'A': 1},
+            measures: {'piece': 0},
+            baseRateCodes: {100000000: 2, 0: 5},
+            noTaxCode: 6,
+            defaultSubject: 1,
+            defaultMethod: 4,
+            subjects: [1],
+            methods: [4],
+          );
+
+          final cases =
+              <
+                ({
+                  int nanoRate,
+                  String? calculatedKey,
+                  int expectedTag1199,
+                  int grossMinor,
+                })
+              >[
+                (
+                  nanoRate: 50000000,
+                  calculatedKey: null,
+                  expectedTag1199: RuFfd12Tag1199.code5Pct,
+                  grossMinor: 1050,
+                ),
+                (
+                  nanoRate: 70000000,
+                  calculatedKey: null,
+                  expectedTag1199: RuFfd12Tag1199.code7Pct,
+                  grossMinor: 1070,
+                ),
+                (
+                  nanoRate: 47619048,
+                  calculatedKey: '5/105',
+                  expectedTag1199: RuFfd12Tag1199.code5Over105,
+                  grossMinor: 1050,
+                ),
+                (
+                  nanoRate: 65420561,
+                  calculatedKey: '7/107',
+                  expectedTag1199: RuFfd12Tag1199.code7Over107,
+                  grossMinor: 1070,
+                ),
+                (
+                  nanoRate: 220000000,
+                  calculatedKey: null,
+                  expectedTag1199: RuFfd12Tag1199.code22Pct,
+                  grossMinor: 1220,
+                ),
+                (
+                  nanoRate: 180327869,
+                  calculatedKey: '22/122',
+                  expectedTag1199: RuFfd12Tag1199.code22Over122,
+                  grossMinor: 1220,
+                ),
+              ];
+
+          String? prevRuleId;
+          var tick = 1;
+          for (final c in cases) {
+            f.clock.now = DateTime.utc(2026, 2, tick++);
+            final inserted = await f.taxRule(
+              jurisdiction,
+              value: c.nanoRate,
+              supersedes: prevRuleId == null ? const [] : [prevRuleId],
+            );
+            prevRuleId = inserted.id;
+
+            final p = RuFfdPreparer(
+              resolver: f.resolver(),
+              calculations: calculations,
+              taxCode: 'test',
+              mapping: ffd12Mapping,
+              collectFacts: (receipt, item, index) async => TaxFacts(
+                orgId: receipt.orgId,
+                dates: FactDates(docDate: receipt.businessDate),
+                payerKind: 'person',
+                jurisdictionId: jurisdiction,
+                regimeCode: 'A',
+                minorPerMajor: 100,
+                lines: [
+                  LineFacts(
+                    lineId: '$index',
+                    amount: const Money(1000, 'RUB'),
+                  ),
+                ],
+              ),
+            );
+
+            final r = NormalizedReceipt(
+              orgId: data.orgA.value.toString(),
+              kind: ReceiptKind.income,
+              businessDate: const BusinessDate(2026, 2, 15),
+              items: [
+                ChargeItem(
+                  title: 'item-${c.expectedTag1199}',
+                  unitPrice: Money(c.grossMinor, 'RUB'),
+                  qty: const Quantity(1000000000, 'piece'),
+                  caseFields: {
+                    if (c.calculatedKey != null)
+                      'tax.calculated_rate': c.calculatedKey,
+                  },
+                ),
+              ],
+              payments: [
+                PayItem(PayKind.electronic, Money(c.grossMinor, 'RUB')),
+              ],
+            );
+
+            final parts = await p.prepare(r);
+            final line = (parts.single.payload['items']! as List).single as Map;
+            expect(line['taxCode'], c.expectedTag1199);
+          }
+
+          // Negative case: unmapped rate (e.g. 13%) fails closed without
+          // fallback.
+          f.clock.now = DateTime.utc(2026, 2, tick++);
+          await f.taxRule(
+            jurisdiction,
+            value: 130000000,
+            supersedes: [prevRuleId!],
+          );
+          final badPrep = RuFfdPreparer(
+            resolver: f.resolver(),
+            calculations: calculations,
+            taxCode: 'test',
+            mapping: ffd12Mapping,
+            collectFacts: (receipt, item, index) async => TaxFacts(
+              orgId: receipt.orgId,
+              dates: FactDates(docDate: receipt.businessDate),
+              payerKind: 'person',
+              jurisdictionId: jurisdiction,
+              regimeCode: 'A',
+              minorPerMajor: 100,
+              lines: [
+                LineFacts(lineId: '$index', amount: const Money(1000, 'RUB')),
+              ],
+            ),
+          );
+          await expectLater(
+            badPrep.prepare(receipt(amounts: [1130])),
+            throwsStateError,
+          );
+        },
+      );
     });
   }
 }

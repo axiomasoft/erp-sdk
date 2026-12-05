@@ -88,8 +88,377 @@ final class FinanceStorage implements ProjectionSource {
       _readEntry('idempotency_key', key);
 
   /// Finds the single full reversal of an own original.
-  Future<StoredFinanceEntry?> reversalOf(String id) =>
-      _readEntry('reversal_of_id', id);
+  Future<StoredFinanceEntry?> reversalOf(String id) => fullReversalOf(id);
+
+  /// Finds the single full reversal of an own original (optionally scoped by
+  /// [bookCode]).
+  Future<StoredFinanceEntry?> fullReversalOf(
+    String id, {
+    String? bookCode,
+  }) => _access.transaction(() async {
+    final headers = await _rows(
+      'fin_journal_entry',
+      field: 'reversal_of_id',
+      value: id,
+    );
+    final full = headers.where((h) {
+      final scope = h['storno_scope'] as String?;
+      final matchesScope = scope == null || scope == 'full';
+      final matchesBook = bookCode == null || h['book_code'] == bookCode;
+      return matchesScope && matchesBook;
+    }).toList();
+    if (full.isEmpty) return null;
+    final h = full.single;
+    return StoredFinanceEntry(
+      h,
+      await _rows(
+        'fin_journal_line',
+        field: 'entry_id',
+        value: h['id'],
+        order: 'line_no',
+      ),
+      await _rows(
+        'fin_posting_group',
+        field: 'entry_id',
+        value: h['id'],
+        order: 'sequence',
+      ),
+    );
+  });
+
+  /// Reads all storno entries (partial and full) targeting [originalId].
+  Future<List<StoredFinanceEntry>> stornosOf(
+    String originalId, {
+    String? bookCode,
+  }) => _access.transaction(() async {
+    final headers = await _rows(
+      'fin_journal_entry',
+      field: 'reversal_of_id',
+      value: originalId,
+      order: 'sequence',
+    );
+    final result = <StoredFinanceEntry>[];
+    for (final h in headers) {
+      if (bookCode != null && h['book_code'] != bookCode) continue;
+      result.add(
+        StoredFinanceEntry(
+          h,
+          await _rows(
+            'fin_journal_line',
+            field: 'entry_id',
+            value: h['id'],
+            order: 'line_no',
+          ),
+          await _rows(
+            'fin_posting_group',
+            field: 'entry_id',
+            value: h['id'],
+            order: 'sequence',
+          ),
+        ),
+      );
+    }
+    return List.unmodifiable(result);
+  });
+
+  /// Reads all own entries belonging to [postingGroupId].
+  Future<List<StoredFinanceEntry>> entriesByPostingGroup(
+    String postingGroupId,
+  ) => _access.transaction(() async {
+    final headers = await _rows(
+      'fin_journal_entry',
+      field: 'posting_group_id',
+      value: postingGroupId,
+      order: 'sequence',
+    );
+    return List.unmodifiable([
+      for (final h in headers)
+        StoredFinanceEntry(
+          h,
+          await _rows(
+            'fin_journal_line',
+            field: 'entry_id',
+            value: h['id'],
+            order: 'line_no',
+          ),
+          await _rows(
+            'fin_posting_group',
+            field: 'entry_id',
+            value: h['id'],
+            order: 'sequence',
+          ),
+        ),
+    ]);
+  });
+
+  /// Deduplicates and lexicographically sorts [keys] before acquiring
+  /// transaction-scoped locks (`pg_advisory_xact_lock` on PG; writer lock on
+  /// SQLite) to prevent cross-key deadlocks in multi-party clearing.
+  Future<void> lockOrderedKeys(Iterable<String> keys) =>
+      _DriftWorkPersistence(_access).lockOrderedKeys(keys);
+
+  /// Looks up an own account lineage by account [code].
+  Future<Map<String, Object?>?> accountByCode(String code) async =>
+      (await _rows('fin_account', field: 'code', value: code)).singleOrNull;
+
+  /// Reads an own account version by its surrogate [id].
+  Future<Map<String, Object?>?> accountVersionById(String id) async =>
+      (await _rows('fin_account_version', field: 'id', value: id)).singleOrNull;
+
+  /// Reads an own journal line by its [id].
+  Future<Map<String, Object?>?> journalLine(String id) async =>
+      (await _rows('fin_journal_line', field: 'id', value: id)).singleOrNull;
+
+  /// Reads the O(1) storno ceiling counter for [origLineId].
+  Future<Map<String, Object?>?> stornoCeiling(String origLineId) async =>
+      (await _rows(
+        'fin_storno_ceiling',
+        field: 'orig_line_id',
+        value: origLineId,
+      )).singleOrNull;
+
+  /// Reads explicit correspondence pairs recorded for [entryId].
+  Future<List<Map<String, Object?>>> corrPairs(String entryId) =>
+      _rows('fin_journal_corr_pair', field: 'entry_id', value: entryId);
+
+  /// Reads a `fin_period_lock` row, taking `FOR SHARE` on PostgreSQL when
+  /// [forShare] is `true`.
+  Future<Map<String, Object?>?> periodLock(
+    String bookCode,
+    String periodId, {
+    bool forShare = false,
+  }) => _access.transaction(() async {
+    if (!_db._catalog.containsKey('fin_period_lock')) return null;
+    if (_db.executor.dialect == SqlDialect.postgres) {
+      final suffix = forShare ? ' FOR SHARE' : '';
+      final rows = await _db
+          .customSelect(
+            'SELECT * FROM "fin_period_lock" '
+            r'WHERE org_id = $1 AND book_code = $2 AND period_id = $3'
+            '$suffix',
+            variables: [
+              Variable<String>(orgId.value.toString()),
+              Variable<String>(bookCode),
+              Variable<String>(periodId),
+            ],
+          )
+          .get();
+      return rows.isEmpty ? null : Map.unmodifiable(rows.single.data);
+    }
+    final rows = await _rows(
+      'fin_period_lock',
+      field: 'period_id',
+      value: periodId,
+    );
+    final match = rows.where((r) => r['book_code'] == bookCode).singleOrNull;
+    return match == null ? null : Map.unmodifiable(match);
+  });
+
+  /// Inserts or updates a `fin_period_lock` row inside the current org lock.
+  Future<Map<String, Object?>> upsertPeriodLock(Map<String, Object?> row) =>
+      transaction(() async {
+        final validated = _validate('fin_period_lock', row);
+        final bookCode = validated['book_code']! as String;
+        final periodId = validated['period_id']! as String;
+        final existing = await periodLock(bookCode, periodId);
+        if (existing == null) {
+          await _insert('fin_period_lock', validated);
+          return Map.unmodifiable(validated);
+        }
+        final t = _db._table('fin_period_lock');
+        final patch = Map<String, Object?>.of(validated)
+          ..remove('id')
+          ..remove('created_at')
+          ..remove('org_id')
+          ..remove('book_code')
+          ..remove('period_id');
+        await (_db.update(t)..where(
+              (tbl) =>
+                  _own(tbl) &
+                  tbl.columnsByName['book_code']!.equals(bookCode) &
+                  tbl.columnsByName['period_id']!.equals(periodId),
+            ))
+            .write(_db._dialectAdapter._row(t, patch));
+        return (await periodLock(bookCode, periodId))!;
+      });
+
+  /// Reads a `tax_period_lock` row, taking `FOR SHARE` on PostgreSQL when
+  /// [forShare] is `true`.
+  Future<Map<String, Object?>?> taxPeriodLock(
+    String taxRegime,
+    String periodId, {
+    bool forShare = false,
+  }) => _access.transaction(() async {
+    if (!_db._catalog.containsKey('tax_period_lock')) return null;
+    if (_db.executor.dialect == SqlDialect.postgres) {
+      final suffix = forShare ? ' FOR SHARE' : '';
+      final rows = await _db
+          .customSelect(
+            'SELECT * FROM "tax_period_lock" '
+            r'WHERE org_id = $1 AND tax_regime = $2 AND period_id = $3'
+            '$suffix',
+            variables: [
+              Variable<String>(orgId.value.toString()),
+              Variable<String>(taxRegime),
+              Variable<String>(periodId),
+            ],
+          )
+          .get();
+      return rows.isEmpty ? null : Map.unmodifiable(rows.single.data);
+    }
+    final rows = await _rows(
+      'tax_period_lock',
+      field: 'period_id',
+      value: periodId,
+    );
+    final match = rows.where((r) => r['tax_regime'] == taxRegime).singleOrNull;
+    return match == null ? null : Map.unmodifiable(match);
+  });
+
+  /// Inserts or updates a `tax_period_lock` row inside the current org lock.
+  Future<Map<String, Object?>> upsertTaxPeriodLock(Map<String, Object?> row) =>
+      transaction(() async {
+        final validated = _validate('tax_period_lock', row);
+        final regime = validated['tax_regime']! as String;
+        final periodId = validated['period_id']! as String;
+        final existing = await taxPeriodLock(regime, periodId);
+        if (existing == null) {
+          await _insert('tax_period_lock', validated);
+          return Map.unmodifiable(validated);
+        }
+        final t = _db._table('tax_period_lock');
+        final patch = Map<String, Object?>.of(validated)
+          ..remove('id')
+          ..remove('created_at')
+          ..remove('org_id')
+          ..remove('tax_regime')
+          ..remove('period_id');
+        await (_db.update(t)..where(
+              (tbl) =>
+                  _own(tbl) &
+                  tbl.columnsByName['tax_regime']!.equals(regime) &
+                  tbl.columnsByName['period_id']!.equals(periodId),
+            ))
+            .write(_db._dialectAdapter._row(t, patch));
+        return (await taxPeriodLock(regime, periodId))!;
+      });
+
+  /// Looks up a deduplicated `fin_dimension_set` by its canonical digest.
+  Future<Map<String, Object?>?> dimensionSetByHash(String blake3Hex) async =>
+      (await _rows(
+        'fin_dimension_set',
+        field: 'canonical_blake3_hex',
+        value: blake3Hex,
+      )).singleOrNull;
+
+  /// Inserts a deduplicated `fin_dimension_set` and its entries atomically.
+  Future<void> createDimensionSet(
+    Map<String, Object?> setRow,
+    List<Map<String, Object?>> entries,
+  ) => transaction(() async {
+    await _insert('fin_dimension_set', setRow);
+    for (final e in entries) {
+      await _insert('fin_dimension_set_entry', e);
+    }
+  });
+
+  /// Reads one `fin_open_item` by [id].
+  Future<Map<String, Object?>?> openItem(String id) async =>
+      (await _rows('fin_open_item', field: 'id', value: id)).singleOrNull;
+
+  /// Lists own `fin_open_item` rows filtered by optional selectors.
+  Future<List<Map<String, Object?>>> openItems({
+    String? entryId,
+    String? partyId,
+    String? contractId,
+    String? status,
+  }) => _access.transaction(() async {
+    if (!_db._catalog.containsKey('fin_open_item')) return const [];
+    final q = _db.select(_db._table('fin_open_item'))
+      ..where((t) {
+        var pred = _own(t);
+        if (entryId != null) {
+          pred = pred & t.columnsByName['entry_id']!.equals(entryId);
+        }
+        if (partyId != null) {
+          pred = pred & t.columnsByName['party_id']!.equals(partyId);
+        }
+        if (contractId != null) {
+          pred = pred & t.columnsByName['contract_id']!.equals(contractId);
+        }
+        if (status != null) {
+          pred = pred & t.columnsByName['status']!.equals(status);
+        }
+        return pred;
+      })
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.columnsByName['economic_date']!),
+      ]);
+    return List.unmodifiable(
+      (await q.get()).map(Map<String, Object?>.unmodifiable),
+    );
+  });
+
+  /// Creates a new `fin_open_item` row.
+  Future<void> createOpenItem(Map<String, Object?> row) =>
+      transaction(() => _insert('fin_open_item', row));
+
+  /// Updates open balances / status of an existing `fin_open_item`.
+  Future<void> updateOpenItem(String id, Map<String, Object?> values) =>
+      transaction(() async {
+        final patch = _validate('fin_open_item', values)..remove('org_id');
+        final t = _db._table('fin_open_item');
+        final updated =
+            await (_db.update(t)..where(
+                  (tbl) => _own(tbl) & tbl.columnsByName['id']!.equals(id),
+                ))
+                .write(_db._dialectAdapter._row(t, patch));
+        if (updated != 1) throw StateError('Open item not found: $id');
+      });
+
+  /// Looks up a settlement batch by idempotency key.
+  Future<Map<String, Object?>?> settlementBatchByKey(String key) async =>
+      (await _rows(
+        'fin_settlement_batch',
+        field: 'idempotency_key',
+        value: key,
+      )).singleOrNull;
+
+  /// Reads a settlement batch by [id].
+  Future<Map<String, Object?>?> settlementBatch(String id) async =>
+      (await _rows(
+        'fin_settlement_batch',
+        field: 'id',
+        value: id,
+      )).singleOrNull;
+
+  /// Reads all legs belonging to [batchId].
+  Future<List<Map<String, Object?>>> settlementLegs(String batchId) =>
+      _rows('fin_settlement_leg', field: 'batch_id', value: batchId);
+
+  /// Reads all settlement legs applied to [openItemId].
+  Future<List<Map<String, Object?>>> settlementLegsForOpenItem(
+    String openItemId,
+  ) => _rows('fin_settlement_leg', field: 'open_item_id', value: openItemId);
+
+  /// Appends an immutable N-ary settlement batch and its signed legs.
+  Future<void> appendSettlementBatch(
+    Map<String, Object?> batch,
+    List<Map<String, Object?>> legs,
+  ) => transaction(() async {
+    await _insert('fin_settlement_batch', batch);
+    for (final leg in legs) {
+      await _insert('fin_settlement_leg', leg);
+    }
+  });
+
+  /// Persists an FX revaluation audit snapshot in `fin_fx_revaluation`.
+  Future<void> appendFxRevaluation(Map<String, Object?> row) =>
+      transaction(() => _insert('fin_fx_revaluation', row));
+
+  /// Reads own `fin_fx_revaluation` history.
+  Future<List<Map<String, Object?>>> fxRevaluations() =>
+      _rows('fin_fx_revaluation', order: 'created_at');
   Future<StoredFinanceEntry?> _readEntry(String field, String value) =>
       _access.transaction(() async {
         final h = await _rows('fin_journal_entry', field: field, value: value);
@@ -234,39 +603,145 @@ final class FinanceStorage implements ProjectionSource {
     required Map<String, Object?> header,
     required List<Map<String, Object?>> lines,
     required List<Map<String, Object?>> groups,
+    List<Map<String, Object?>> corrPairs = const [],
   }) => transaction(() async {
-    final h = _validate('fin_journal_entry', header);
+    final entryTable = _db._table('fin_journal_entry');
+    final headerCopy = Map<String, Object?>.of(header);
+    if (entryTable.columnsByName.containsKey('posting_period') &&
+        !headerCopy.containsKey('posting_period') &&
+        headerCopy['occurred_on'] is String) {
+      final occurred = headerCopy['occurred_on']! as String;
+      if (occurred.length >= 7) {
+        headerCopy['posting_period'] = occurred.substring(0, 7);
+      }
+    }
+    if (entryTable.columnsByName.containsKey('book_code') &&
+        !headerCopy.containsKey('book_code')) {
+      headerCopy['book_code'] = 'RSBU';
+    }
+    if (entryTable.columnsByName.containsKey('entry_kind') &&
+        !headerCopy.containsKey('entry_kind')) {
+      headerCopy['entry_kind'] = headerCopy['reversal_of_id'] != null
+          ? 'storno'
+          : 'regular';
+    }
+    if (entryTable.columnsByName.containsKey('recon_bridge_code') &&
+        !headerCopy.containsKey('recon_bridge_code')) {
+      headerCopy['recon_bridge_code'] = 'IDENTICAL';
+    }
+    if (entryTable.columnsByName.containsKey('storno_mode') &&
+        !headerCopy.containsKey('storno_mode')) {
+      headerCopy['storno_mode'] = 'red_negative';
+    }
+    final h = _validate('fin_journal_entry', headerCopy);
     if (lines.length < 2 ||
         groups.isEmpty ||
         h['group_count'] != groups.length ||
         h['classification_version'] != 1) {
       throw ArgumentError('Incomplete financial entry');
     }
-    var debit = BigInt.zero;
-    var credit = BigInt.zero;
-    for (final (i, row) in lines.indexed) {
-      _validate('fin_journal_line', row);
-      if (row['entry_id'] != h['id'] ||
-          row['line_no'] != i ||
-          row['amount_minor'] is! int ||
-          (row['amount_minor']! as int) <= 0 ||
-          row['base_amount_minor'] is! int ||
-          (row['base_amount_minor']! as int) <= 0) {
+    final lineTable = _db._table('fin_journal_line');
+    final hasExtended = lineTable.columnsByName.containsKey('is_red_storno');
+    const maxMag = 999999999999999;
+    var balDebit = BigInt.zero;
+    var balCredit = BigInt.zero;
+    var offDebit = BigInt.zero;
+    var offCredit = BigInt.zero;
+    final normalizedLines = <Map<String, Object?>>[];
+    for (final (i, rawRow) in lines.indexed) {
+      final copy = Map<String, Object?>.of(rawRow);
+      if (hasExtended) {
+        copy
+          ..putIfAbsent('book_code', () => h['book_code'] ?? 'RSBU')
+          ..putIfAbsent('nu_amount_minor', () => 0)
+          ..putIfAbsent('qty_micro', () => 0)
+          ..putIfAbsent('is_red_storno', () => false)
+          ..putIfAbsent('is_sensitive_entry', () => false);
+      }
+      final row = _validate('fin_journal_line', copy);
+      final expectedLineNo = hasExtended ? i + 1 : i;
+      if (row['entry_id'] != h['id'] || row['line_no'] != expectedLineNo) {
         throw ArgumentError('Invalid financial leg');
       }
-      checkedToInt(BigInt.from(row['amount_minor']! as int));
-      final base = BigInt.from(row['base_amount_minor']! as int);
+      final amt = row['amount_minor'];
+      final baseVal = row['base_amount_minor'];
+      if (amt is! int || baseVal is! int) {
+        throw ArgumentError('Invalid financial leg');
+      }
+      if (hasExtended) {
+        final isRed = row['is_red_storno'] == true;
+        final nuVal = row['nu_amount_minor']! as int;
+        final qtyVal = row['qty_micro']! as int;
+        if (amt.abs() > maxMag ||
+            baseVal.abs() > maxMag ||
+            nuVal.abs() > maxMag ||
+            qtyVal.abs() > maxMag) {
+          throw ArgumentError('Financial leg exceeds magnitude bound');
+        }
+        if (isRed) {
+          if (amt > 0 ||
+              baseVal > 0 ||
+              nuVal > 0 ||
+              qtyVal > 0 ||
+              (amt == 0 && baseVal == 0 && nuVal == 0 && qtyVal == 0)) {
+            throw ArgumentError('Invalid red storno leg polarity');
+          }
+        } else {
+          if (amt < 0 ||
+              baseVal < 0 ||
+              nuVal < 0 ||
+              qtyVal < 0 ||
+              (amt == 0 && baseVal == 0 && nuVal == 0 && qtyVal == 0)) {
+            throw ArgumentError('Invalid financial leg polarity');
+          }
+        }
+      } else {
+        if (amt <= 0 || baseVal <= 0) {
+          throw ArgumentError('Invalid financial leg');
+        }
+      }
+      checkedToInt(BigInt.from(amt));
+      final base = BigInt.from(baseVal);
+      var accountClass = 'balance';
+      if (hasExtended &&
+          row['account_version_id'] is String &&
+          _db._catalog.containsKey('fin_account_version')) {
+        final av = await accountVersionById(
+          row['account_version_id']! as String,
+        );
+        if (av != null && av['account_class'] is String) {
+          accountClass = av['account_class']! as String;
+        }
+      }
       if (row['side'] == 'debit') {
-        debit += base;
+        if (accountClass == 'off_balance') {
+          offDebit += base;
+        } else {
+          balDebit += base;
+        }
       } else if (row['side'] == 'credit') {
-        credit += base;
+        if (accountClass == 'off_balance') {
+          offCredit += base;
+        } else {
+          balCredit += base;
+        }
       } else {
         throw ArgumentError('Invalid side');
       }
+      normalizedLines.add(row);
     }
-    if (debit != credit) throw ArgumentError('Unbalanced financial entry');
-    checkedToInt(debit);
-    checkedToInt(credit);
+    if (balDebit != balCredit) {
+      throw ArgumentError('ERR_I1A_BALANCE_MISMATCH: Unbalanced balance legs');
+    }
+    if (offDebit != offCredit) {
+      throw ArgumentError(
+        'ERR_I1B_OFFBALANCE_MISMATCH: Unbalanced off-balance legs',
+      );
+    }
+    checkedToInt(balDebit);
+    checkedToInt(balCredit);
+    checkedToInt(offDebit);
+    checkedToInt(offCredit);
     final previous = await head(orgId);
     if (h['sequence'] != previous + 1) {
       throw StateError('Non-contiguous entry range');
@@ -284,11 +759,26 @@ final class FinanceStorage implements ProjectionSource {
       }
     }
     await _insert('fin_journal_entry', h);
-    for (final row in lines) {
+    for (final row in normalizedLines) {
       await _insert('fin_journal_line', row);
     }
     for (final row in groups) {
       await _insert('fin_posting_group', row);
+    }
+    if (corrPairs.isNotEmpty &&
+        _db._catalog.containsKey('fin_journal_corr_pair')) {
+      for (final pair in corrPairs) {
+        await _insert('fin_journal_corr_pair', pair);
+      }
+    }
+    if (_db._catalog.containsKey('fin_entry_seal')) {
+      await _insert('fin_entry_seal', {
+        'id': h['id'],
+        'created_at': h['created_at'],
+        'entry_id': h['id'],
+        'book_code': h['book_code'] ?? 'RSBU',
+        'sealed_at': h['posted_at'],
+      });
     }
   });
 

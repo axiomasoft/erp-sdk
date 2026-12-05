@@ -75,6 +75,22 @@ final class DdlPolicy {
         }
       }
     }
+    if (financePolicy == FinanceTablePolicy.line) {
+      const forbiddenLineColumns = {
+        'pr_amount_minor',
+        'vr_amount_minor',
+        'summa_pr',
+        'summa_vr',
+      };
+      for (final col in table.columns) {
+        if (forbiddenLineColumns.contains(col.name)) {
+          throw StateError(
+            'Forbidden PBU18 physical difference column on fin_journal_line: '
+            '${col.name}',
+          );
+        }
+      }
+    }
     if (!prefixes.any(table.name.startsWith)) {
       throw StateError('Foreign table ${table.name}');
     }
@@ -169,11 +185,19 @@ final class DdlPolicy {
       if (index.columns.isEmpty || !names.containsAll(index.columns)) {
         throw StateError('Invalid index');
       }
+      if (index.whereIsNull != null && index.whereClause != null) {
+        throw StateError(
+          'Index cannot declare both whereIsNull and whereClause',
+        );
+      }
       if (index.whereIsNull case final whereCol?) {
         identifier(whereCol);
         if (!names.contains(whereCol)) {
           throw StateError('Invalid index filter column $whereCol');
         }
+      }
+      if (index.whereClause case final predicate?) {
+        _validateIndexPredicate(predicate);
       }
     }
     for (final ref in table.references) {
@@ -453,6 +477,12 @@ final class DdlPolicy {
                       false)) {
                 throw StateError('Invalid migration index');
               }
+              if (index.whereIsNull != null && index.whereClause != null) {
+                throw StateError(
+                  'Migration index cannot declare both whereIsNull and '
+                  'whereClause',
+                );
+              }
               if (index.whereIsNull case final whereCol?) {
                 identifier(whereCol);
                 if (!(tables[target]?.columns
@@ -462,6 +492,9 @@ final class DdlPolicy {
                     false)) {
                   throw StateError('Invalid migration index filter column');
                 }
+              }
+              if (index.whereClause case final predicate?) {
+                _validateIndexPredicate(predicate);
               }
           }
         }
@@ -544,6 +577,29 @@ final class DdlPolicy {
         if (index.whereIsNull case final whereCol?) {
           identifier(whereCol);
         }
+        if (index.whereClause case final predicate?) {
+          _validateIndexPredicate(predicate);
+        }
+    }
+  }
+
+  static final RegExp _safeIndexPredicate = RegExp(
+    r"^[a-zA-Z0-9_'\s=<>!(),.]+$",
+  );
+  static final RegExp _forbiddenPredicateTokens = RegExp(
+    r'\b(select|insert|update|delete|drop|alter|create|attach|pragma|exec|union)\b',
+    caseSensitive: false,
+  );
+
+  void _validateIndexPredicate(String predicate) {
+    final trimmed = predicate.trim();
+    if (trimmed.isEmpty ||
+        trimmed.length > 256 ||
+        trimmed.contains('--') ||
+        trimmed.contains('/*') ||
+        !_safeIndexPredicate.hasMatch(trimmed) ||
+        _forbiddenPredicateTokens.hasMatch(trimmed)) {
+      throw StateError('Unsafe index predicate');
     }
   }
 }
