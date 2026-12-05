@@ -109,7 +109,11 @@ abstract final class PgTransactionPrologue {
     if (value.contains('\u0000')) {
       throw ArgumentError('PostgreSQL text literal cannot contain NUL bytes');
     }
-    return "'${value.replaceAll("'", "''")}'";
+    // Use PostgreSQL escape string syntax (`E'...'`) with `\\` and `''` so
+    // literal boundaries and backslashes are invariant under both
+    // `standard_conforming_strings = off` and `backslash_quote = off`.
+    final escaped = value.replaceAll(r'\', r'\\').replaceAll("'", "''");
+    return "E'$escaped'";
   }
 
   /// Renders a single-RTT simple-protocol SQL batch that sets
@@ -1063,6 +1067,19 @@ String _makeTriggerIdempotent(String sql) {
   );
 }
 
+String _makeViewIdempotent(String sql) {
+  if (RegExp(r'\bIF\s+NOT\s+EXISTS\b', caseSensitive: false).hasMatch(sql)) {
+    return sql;
+  }
+  return sql.replaceFirstMapped(
+    RegExp(
+      r'^(CREATE\s+(?:TEMP(?:ORARY)?\s+)?VIEW)\s+',
+      caseSensitive: false,
+    ),
+    (m) => '${m[1]} IF NOT EXISTS ',
+  );
+}
+
 /// Rebuilds pre-existing (`BASE_SHA`) SQLite tables that lack `STRICT` (or
 /// bitemporal sentinel-free constraints/triggers) into `STRICT` tables while
 /// preserving all rows, indexes, foreign keys, and protection triggers.
@@ -1110,10 +1127,10 @@ Future<void> _ensureSqliteStrictTables(
       if (!rebuildSet.contains(tbl)) continue;
       savedIndexes.putIfAbsent(tbl, () => []).add(row['sql']! as String);
     }
-    // Snapshot EVERY trigger in the database (including cross-table triggers
-    // like mode_fence triggers referencing `mode_migration_run`) so SQLite's
-    // `ALTER TABLE ... RENAME TO` validation never fails on a temporarily
-    // dropped target table.
+    // Snapshot EVERY trigger and view in the database (ordered by rowid for
+    // views so nested view dependencies recreate cleanly) so SQLite's
+    // `ALTER TABLE ... RENAME TO` validation with `legacy_alter_table = OFF`
+    // never fails on a temporarily dropped target table.
     final allSavedTriggers = <(String name, String tbl, String sql)>[];
     for (final row in await executor.runSelect(
       'SELECT name, tbl_name, sql FROM sqlite_master '
@@ -1127,6 +1144,15 @@ Future<void> _ensureSqliteStrictTables(
         row['sql']! as String,
       ));
     }
+    final allSavedViews = <(String name, String sql)>[];
+    for (final row in await executor.runSelect(
+      'SELECT name, sql FROM sqlite_master '
+      "WHERE type = 'view' AND sql IS NOT NULL "
+      'ORDER BY rowid',
+      const [],
+    )) {
+      allSavedViews.add((row['name']! as String, row['sql']! as String));
+    }
 
     await executor.runCustom('PRAGMA foreign_keys = OFF', const []);
     await executor.runCustom('PRAGMA legacy_alter_table = OFF', const []);
@@ -1136,6 +1162,12 @@ Future<void> _ensureSqliteStrictTables(
         for (final (trgName, _, _) in allSavedTriggers) {
           await executor.runCustom(
             'DROP TRIGGER IF EXISTS "${trgName.replaceAll('"', '""')}"',
+            const [],
+          );
+        }
+        for (final (viewName, _) in allSavedViews.reversed) {
+          await executor.runCustom(
+            'DROP VIEW IF EXISTS "${viewName.replaceAll('"', '""')}"',
             const [],
           );
         }
@@ -1229,8 +1261,13 @@ Future<void> _ensureSqliteStrictTables(
             );
           }
         }
-        // Recreate canonical bitemporal triggers and all saved triggers once
+        // Recreate saved views (in creation order) before triggers so any
+        // INSTEAD OF view triggers find their target views intact, then
+        // recreate canonical bitemporal triggers and all saved triggers once
         // every rebuilt table is back under its final name.
+        for (final (_, viewSql) in allSavedViews) {
+          await executor.runCustom(_makeViewIdempotent(viewSql), const []);
+        }
         final canonicalTemporalTriggers = <String>{};
         for (final tableName in tablesToRebuild) {
           final schemaTable = db._catalog[tableName]!.definition;

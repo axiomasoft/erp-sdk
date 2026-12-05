@@ -558,15 +558,6 @@ _QueryPlan _prepare(
         schemaTable,
       );
       for (final reqHeader in requiredHeaders) {
-        final directAttr = MandatorySecurityRewriter.sensitivityAttributePath(
-          model,
-        );
-        if (directScope != null &&
-            directAttr != null &&
-            _object(model['attributes'])[directAttr] ==
-                reqHeader.sensitiveColumn) {
-          continue;
-        }
         final matched = _findMatchingHeaderJoin(
           catalog: catalog,
           modelId: modelId,

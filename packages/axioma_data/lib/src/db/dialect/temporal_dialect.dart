@@ -144,48 +144,207 @@ final class _TemporalDialect implements TemporalDialectHooks {
     for (final sql in _policy.postgresTemporalHelperStatements()) {
       await db.customStatement(sql);
     }
+
+    // Ensure self-referencing temporal FK exists AND is DEFERRABLE INITIALLY
+    // DEFERRED (upgrading legacy BASE_SHA non-deferrable FKs in place).
+    final fkName = '${table.name}_temporal_fk';
+    final fkRows = await db
+        .customSelect(
+          'SELECT condeferrable, condeferred FROM pg_constraint '
+          r'WHERE conrelid = $1::regclass AND conname = $2 '
+          "AND contype = 'f'",
+          variables: [
+            Variable<String>(table.name),
+            Variable<String>(fkName),
+          ],
+        )
+        .get();
+    if (fkRows.isEmpty) {
+      final org = table.name == 'ext_field_def'
+          ? '"scope_key", '
+          : table.tenant
+          ? '"org_id", '
+          : '';
+      await db.customStatement(
+        'ALTER TABLE $name ADD CONSTRAINT ${_quote(fkName)} '
+        'FOREIGN KEY ($org"superseded_by_id") REFERENCES $name ($org"id") '
+        'DEFERRABLE INITIALLY DEFERRED',
+      );
+    } else if (!fkRows.single.read<bool>('condeferrable') ||
+        !fkRows.single.read<bool>('condeferred')) {
+      await db.customStatement(
+        'ALTER TABLE $name ALTER CONSTRAINT ${_quote(fkName)} '
+        'DEFERRABLE INITIALLY DEFERRED',
+      );
+    }
+
     final validFromCol = table.columns.firstWhere(
       (c) => c.name == 'valid_from',
     );
-    if (validFromCol.type == StorageType.text) {
+    final isTextDate = validFromCol.type == StorageType.text;
+    if (isTextDate) {
+      final fromIso = '${table.name}_valid_from_iso';
+      final hasFromIso = await db
+          .customSelect(
+            'SELECT 1 FROM pg_constraint '
+            r'WHERE conrelid = $1::regclass AND conname = $2',
+            variables: [
+              Variable<String>(table.name),
+              Variable<String>(fromIso),
+            ],
+          )
+          .get();
+      if (hasFromIso.isEmpty) {
+        await db.customStatement(
+          'ALTER TABLE $name ADD CONSTRAINT ${_quote(fromIso)} '
+          'CHECK (axioma.is_valid_iso_date("valid_from"))',
+        );
+      }
+      final toIso = '${table.name}_valid_to_iso';
+      final hasToIso = await db
+          .customSelect(
+            'SELECT 1 FROM pg_constraint '
+            r'WHERE conrelid = $1::regclass AND conname = $2',
+            variables: [
+              Variable<String>(table.name),
+              Variable<String>(toIso),
+            ],
+          )
+          .get();
+      if (hasToIso.isEmpty) {
+        await db.customStatement(
+          'ALTER TABLE $name ADD CONSTRAINT ${_quote(toIso)} '
+          'CHECK ("valid_to" IS NULL OR axioma.is_valid_iso_date("valid_to"))',
+        );
+      }
+    }
+
+    // Ensure sentinel-free CHECK constraint exists (upgrading BASE_SHA tables
+    // created before the 9999-12-31 / INT64_MAX sentinel ban).
+    final sentinelToken = isTextDate ? '9999-12-31' : '9223372036854775807';
+    final existingChecks = await db
+        .customSelect(
+          'SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint '
+          r"WHERE conrelid = $1::regclass AND contype = 'c'",
+          variables: [Variable<String>(table.name)],
+        )
+        .get();
+    final hasSentinelCheck = existingChecks.any(
+      (r) => (r.readNullable<String>('def') ?? '').contains(sentinelToken),
+    );
+    if (!hasSentinelCheck) {
+      final sentinelExpr = isTextDate
+          ? "valid_from <> '9999-12-31' "
+                "AND (valid_to IS NULL OR valid_to <> '9999-12-31')"
+          : 'valid_from < 9223372036854775807 '
+                'AND (valid_to IS NULL OR valid_to < 9223372036854775807)';
       await db.customStatement(
         'ALTER TABLE $name ADD CONSTRAINT '
-        '${_quote('${table.name}_valid_from_iso')} '
-        'CHECK (axioma.is_valid_iso_date("valid_from"))',
-      );
-      await db.customStatement(
-        'ALTER TABLE $name ADD CONSTRAINT '
-        '${_quote('${table.name}_valid_to_iso')} '
-        'CHECK ("valid_to" IS NULL OR axioma.is_valid_iso_date("valid_to"))',
+        '${_quote('${table.name}_no_sentinel')} CHECK ($sentinelExpr)',
       );
     }
-    await db.customStatement(_policy.postgresTemporalExcludeSql(table));
-    await db.customStatement(
-      'DROP TRIGGER IF EXISTS ${_quote('trg_${table.name}_supersede_only')} '
-      'ON $name',
-    );
-    await db.customStatement(
-      _policy.postgresTemporalSupersedeTriggerSql(table),
-    );
+
+    // Drop legacy BASE_SHA generated `validity` column if present so the
+    // exclusion constraint uses the canonical `axioma.parse_iso_date` range.
+    final hasLegacyValidity = await db
+        .customSelect(
+          'SELECT 1 FROM information_schema.columns '
+          'WHERE table_schema = current_schema() '
+          r"AND table_name = $1 AND column_name = 'validity'",
+          variables: [Variable<String>(table.name)],
+        )
+        .get();
+    if (hasLegacyValidity.isNotEmpty) {
+      await db.customStatement(
+        'ALTER TABLE $name DROP CONSTRAINT IF EXISTS '
+        '${_quote('${table.name}_no_overlap')}',
+      );
+      await db.customStatement('ALTER TABLE $name DROP COLUMN "validity"');
+    }
+
+    final excludeRows = await db
+        .customSelect(
+          'SELECT 1 FROM pg_constraint '
+          r'WHERE conrelid = $1::regclass AND conname = $2 '
+          "AND contype = 'x' AND condeferrable AND NOT condeferred",
+          variables: [
+            Variable<String>(table.name),
+            Variable<String>('${table.name}_no_overlap'),
+          ],
+        )
+        .get();
+    if (excludeRows.isEmpty) {
+      await db.customStatement(
+        'ALTER TABLE $name DROP CONSTRAINT IF EXISTS '
+        '${_quote('${table.name}_no_overlap')}',
+      );
+      await db.customStatement(_policy.postgresTemporalExcludeSql(table));
+    }
+
+    final triggerRows = await db
+        .customSelect(
+          'SELECT 1 FROM pg_trigger '
+          r'WHERE tgrelid = $1::regclass AND tgname = $2 '
+          "AND tgenabled IN ('O', 'A')",
+          variables: [
+            Variable<String>(table.name),
+            Variable<String>('trg_${table.name}_supersede_only'),
+          ],
+        )
+        .get();
+    if (triggerRows.isEmpty) {
+      await db.customStatement(
+        'DROP TRIGGER IF EXISTS ${_quote('trg_${table.name}_supersede_only')} '
+        'ON $name',
+      );
+      await db.customStatement(
+        _policy.postgresTemporalSupersedeTriggerSql(table),
+      );
+    }
   }
 
   Future<void> protect(SchemaTable table, String? role) async {
-    if (!_postgres || table.temporalKey.isEmpty || role == null) return;
+    if (!_postgres || table.temporalKey.isEmpty) return;
     final name = _quote(table.name);
-    final app = _quote(role);
-    await db.customStatement('REVOKE UPDATE, DELETE ON $name FROM $app');
     final columns = db._dialectAdapter.names(table.columns.map((c) => c.name));
-    await db.customStatement(
-      'REVOKE UPDATE ($columns) ON $name FROM $app',
-    );
-    await db.customStatement(
-      'GRANT UPDATE (superseded_by_id, superseded_at) '
-      'ON $name TO $app',
-    );
+    final rolesToProtect = <String>{
+      ?role,
+      if (table.tenant) defaultAppRole,
+    };
+    if (rolesToProtect.isEmpty) return;
+    await db.customStatement('REVOKE UPDATE, DELETE ON $name FROM PUBLIC');
+    await db.customStatement('REVOKE UPDATE ($columns) ON $name FROM PUBLIC');
+    for (final targetRole in rolesToProtect) {
+      final app = _quote(targetRole);
+      await db.customStatement('REVOKE UPDATE, DELETE ON $name FROM $app');
+      await db.customStatement('REVOKE UPDATE ($columns) ON $name FROM $app');
+      await db.customStatement(
+        'GRANT UPDATE (superseded_by_id, superseded_at) '
+        'ON $name TO $app',
+      );
+    }
+    if (table.tenant) {
+      final guard = _quote(defaultGuardRole);
+      await db.customStatement('REVOKE DELETE ON $name FROM $guard');
+    }
   }
 
   Future<void> verify(SchemaTable table) async {
     if (!_postgres || table.temporalKey.isEmpty) return;
+    final fkRows = await db
+        .customSelect(
+          r'SELECT 1 FROM pg_constraint WHERE conrelid = $1::regclass '
+          r"AND conname = $2 AND contype = 'f' "
+          'AND condeferrable AND condeferred',
+          variables: [
+            Variable<String>(table.name),
+            Variable<String>('${table.name}_temporal_fk'),
+          ],
+        )
+        .get();
+    if (fkRows.length != 1) {
+      throw StateError('Missing deferrable temporal foreign key');
+    }
     final rows = await db
         .customSelect(
           r'SELECT 1 FROM pg_constraint WHERE conrelid = $1::regclass '

@@ -54,6 +54,7 @@ List<String> renderRls({
   String orgColumn = 'org_id',
   String? directionColumn,
   String? sensitiveColumn,
+  bool allowDelete = true,
 }) {
   final target =
       '${schema == null ? '' : '${rlsIdentifier(schema)}.'}'
@@ -114,7 +115,7 @@ List<String> renderRls({
         'WITH CHECK ($guardOrgExpr AND $writePred)';
     final appDeleteSql =
         'CREATE POLICY axg_scope_delete ON $target AS PERMISSIVE FOR DELETE '
-        'TO $app USING ($writePred)';
+        'TO $app USING (${allowDelete ? writePred : 'FALSE'})';
     final guardTenantSql =
         'CREATE POLICY axg_guard_tenant ON $target AS RESTRICTIVE FOR ALL '
         'TO $guard USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
@@ -122,13 +123,25 @@ List<String> renderRls({
         'CREATE POLICY axg_guard_scope ON $target AS PERMISSIVE FOR ALL '
         'TO $guard USING ((SELECT axioma.current_org_id()) IS NOT NULL) '
         'WITH CHECK ($guardOrgExpr)';
+    final grantAllSql =
+        'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE $target TO $app, $guard';
+    final grantSupersedeSql =
+        'GRANT UPDATE (superseded_by_id, superseded_at) '
+        'ON TABLE $target TO $app, $guard';
+    final tableGrants = allowDelete
+        ? [grantAllSql]
+        : [
+            'REVOKE UPDATE, DELETE ON TABLE $target FROM PUBLIC, $app, $guard',
+            'GRANT SELECT, INSERT ON TABLE $target TO $app, $guard',
+            grantSupersedeSql,
+          ];
     return [
       ...renderPairedForceRlsHelpers(
         appRole: resolvedApp,
         guardRole: resolvedGuard,
       ),
       'GRANT USAGE ON SCHEMA public TO $app, $guard',
-      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE $target TO $app, $guard',
+      ...tableGrants,
       'ALTER TABLE $target ENABLE ROW LEVEL SECURITY',
       'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
       'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',

@@ -209,7 +209,6 @@ final class _DataDialect {
         final mapped = _SchemaTable(db, table);
         await Migrator(db).createTable(mapped);
         await _TemporalDialect(db).install(table);
-        await _TemporalDialect(db).protect(table, db.runtimeRole);
         for (final i in table.extIndexes) {
           await _ExtDialect(db).createIndex(i);
         }
@@ -219,6 +218,7 @@ final class _DataDialect {
         if (table.tenant && db.executor.dialect == SqlDialect.postgres) {
           await _tenantPolicy(table.name, schemaTable: table);
         }
+        await _TemporalDialect(db).protect(table, db.runtimeRole);
       case AddColumn(:final table, :final column):
 
         /// Creates the fail-closed declarative DDL policy.
@@ -314,6 +314,7 @@ final class _DataDialect {
       await _ReportingDdl(db).protect();
       await _FinanceDialect(db).protect(tables.map((t) => t.definition));
       for (final table in tables) {
+        await _TemporalDialect(db).install(table.definition);
         await _TemporalDialect(db).protect(table.definition, runtimeRole);
       }
     });

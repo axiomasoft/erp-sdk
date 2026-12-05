@@ -102,6 +102,18 @@ final class _TestFinGuardModule extends SchemaModule {
       ],
       references: [_org],
     ),
+    SchemaTable(
+      name: 'fin_temporal_rate',
+      tenant: true,
+      columns: [
+        ...temporalColumns,
+        const SchemaColumn('org_id', StorageType.text),
+        const SchemaColumn('code', StorageType.text),
+        const SchemaColumn('rate_bps', StorageType.int64),
+      ],
+      temporalKey: const ['org_id', 'code'],
+      references: [_org],
+    ),
   ];
 }
 
@@ -581,10 +593,11 @@ void main() {
         );
         await sqliteDb.close();
         final sqliteCatalog = inspectSqliteCatalog(sqlitePath);
-        final sqliteDdl = (sqliteCatalog['tables']! as List)
-            .cast<Map<String, Object?>>()
-            .firstWhere((t) => t['name'] == 'ref_jurisdiction')['sql']!
-            as String;
+        final sqliteDdl =
+            (sqliteCatalog['tables']! as List)
+                    .cast<Map<String, Object?>>()
+                    .firstWhere((t) => t['name'] == 'ref_jurisdiction')['sql']!
+                as String;
         expect(
           RegExp(r'\bSTRICT\s*$', caseSensitive: false).hasMatch(sqliteDdl),
           isTrue,
@@ -929,6 +942,229 @@ void main() {
             await admin.execute('DROP ROLE "$rogueRole"');
           }
 
+          // R3 Blocker 2: runtimeRole inherits from axioma_app, so BOTH
+          // runtimeRole and axioma_app MUST lack DELETE and business-column
+          // UPDATE on tenant bitemporal tables (`fin_temporal_rate`), while
+          // still allowing INSERT and supersede UPDATE (superseded_by_id,
+          // superseded_at).
+          final canRuntimeDelete = await admin.execute(
+            pg.Sql.named(
+              "SELECT has_table_privilege(@role, 'public.fin_temporal_rate', "
+              "'DELETE')",
+            ),
+            parameters: {'role': conn.runtimeRole},
+          );
+          expect(canRuntimeDelete.single.first, isFalse);
+          final canAppDelete = await admin.execute(
+            "SELECT has_table_privilege('axioma_app', "
+            "'public.fin_temporal_rate', 'DELETE')",
+          );
+          expect(canAppDelete.single.first, isFalse);
+
+          final rateV1 = h.id(65).toString();
+          final rateV2 = h.id(66).toString();
+          await PgTransactionPrologue.runTx(
+            runtime,
+            PgTransactionContext(
+              tenantId: org1,
+              orgId: org1,
+              actorId: actor1,
+              activePersona: 'chief_role',
+              isWrite: true,
+            ),
+            (tx) => tx.execute(
+              'INSERT INTO public.fin_temporal_rate '
+              '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+              'superseded_at, org_id, code, rate_bps) VALUES '
+              "('$rateV1', '2026-01-01', NULL, 100, NULL, NULL, '$org1', "
+              "'VAT', 2000)",
+            ),
+          );
+          await expectLater(
+            PgTransactionPrologue.runTx(
+              runtime,
+              PgTransactionContext(
+                tenantId: org1,
+                orgId: org1,
+                actorId: actor1,
+                activePersona: 'chief_role',
+                isWrite: true,
+              ),
+              (tx) => tx.execute(
+                "DELETE FROM public.fin_temporal_rate WHERE id = '$rateV1'",
+              ),
+            ),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '42501'),
+            ),
+          );
+          await expectLater(
+            PgTransactionPrologue.runTx(
+              runtime,
+              PgTransactionContext(
+                tenantId: org1,
+                orgId: org1,
+                actorId: actor1,
+                activePersona: 'chief_role',
+                isWrite: true,
+              ),
+              (tx) => tx.execute(
+                'UPDATE public.fin_temporal_rate SET rate_bps = 9999 '
+                "WHERE id = '$rateV1'",
+              ),
+            ),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '42501'),
+            ),
+          );
+          // Valid supersede via runtimeRole succeeds with deferred FK.
+          await PgTransactionPrologue.runTx(
+            runtime,
+            PgTransactionContext(
+              tenantId: org1,
+              orgId: org1,
+              actorId: actor1,
+              activePersona: 'chief_role',
+              isWrite: true,
+            ),
+            (tx) async {
+              await tx.execute(
+                'UPDATE public.fin_temporal_rate '
+                "SET superseded_by_id = '$rateV2', superseded_at = 200 "
+                "WHERE id = '$rateV1'",
+              );
+              await tx.execute(
+                'INSERT INTO public.fin_temporal_rate '
+                '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                'superseded_at, org_id, code, rate_bps) VALUES '
+                "('$rateV2', '2026-01-01', NULL, 200, NULL, NULL, '$org1', "
+                "'VAT', 2200)",
+              );
+            },
+          );
+
+          // R3 Blocker 1: Re-opening a pre-existing PG DB whose table carries
+          // legacy Round 1/2 `axg_scope_* TO PUBLIC` policies lacking
+          // sensitivity/direction predicates MUST upgrade them in place to
+          // paired `axioma_app` + `axioma_ledger_guard` FORCE RLS.
+          await admin.execute(
+            'DROP POLICY IF EXISTS axg_tenant ON public.fin_sensitive_item',
+          );
+          await admin.execute(
+            'DROP POLICY IF EXISTS axg_scope_select '
+            'ON public.fin_sensitive_item',
+          );
+          await admin.execute(
+            'DROP POLICY IF EXISTS axg_scope_insert '
+            'ON public.fin_sensitive_item',
+          );
+          await admin.execute(
+            'DROP POLICY IF EXISTS axg_scope_update '
+            'ON public.fin_sensitive_item',
+          );
+          await admin.execute(
+            'DROP POLICY IF EXISTS axg_scope_delete '
+            'ON public.fin_sensitive_item',
+          );
+          await admin.execute(
+            'CREATE POLICY axg_tenant ON public.fin_sensitive_item '
+            'AS RESTRICTIVE FOR ALL TO PUBLIC '
+            'USING (org_id = (SELECT axioma.current_org_id())) '
+            'WITH CHECK (org_id = (SELECT axioma.current_org_id()))',
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_select ON public.fin_sensitive_item '
+            'AS PERMISSIVE FOR SELECT TO PUBLIC USING (TRUE)',
+          );
+          await db.close();
+          final reopened = await fixture.open(schema: composedModules);
+          try {
+            final postUpgradeIssues = await verifyPairedRlsCatalog(
+              admin,
+              'public',
+              tenantTables: allTenantTables,
+            );
+            expect(
+              postUpgradeIssues,
+              isEmpty,
+              reason: postUpgradeIssues.join('; '),
+            );
+            await PgTransactionPrologue.runTx(runtime, restrictedRuntimeCtx, (
+              tx,
+            ) async {
+              final visible = await tx.execute(
+                'SELECT id FROM public.fin_sensitive_item ORDER BY id',
+              );
+              expect(visible.map((r) => r.first).toList(), ['si_norm_a']);
+            });
+          } finally {
+            await reopened.close();
+          }
+
+          // Re-open once more to confirm valid authz-deployed policies with
+          // extra ABAC predicates are preserved (not overwritten).
+          await admin.execute(
+            'DROP POLICY axg_scope_select ON public.fin_sensitive_item',
+          );
+          await admin.execute(
+            'CREATE POLICY axg_scope_select ON public.fin_sensitive_item '
+            'AS PERMISSIVE FOR SELECT TO "axioma_app" '
+            'USING (amount_minor >= 0 '
+            'AND ("direction_id" IS NULL '
+            'OR (SELECT axioma.scope_all_directions()) '
+            'OR "direction_id" = ANY '
+            '((SELECT axioma.visible_direction_ids())::TEXT[])) '
+            'AND (NOT "is_sensitive" OR (SELECT axioma.can_read_sensitive())))',
+          );
+          final dbPreserved = await fixture.open(schema: composedModules);
+          final preservedExpr = await admin.execute(
+            'SELECT pg_get_expr(polqual, polrelid) FROM pg_policy '
+            "WHERE polrelid = 'public.fin_sensitive_item'::regclass "
+            "AND polname = 'axg_scope_select'",
+          );
+          expect(
+            preservedExpr.single.first! as String,
+            contains('amount_minor >= 0'),
+          );
+
+          // R3 Major 1: 1-RTT PG prologue literal escaping MUST be invariant
+          // under `standard_conforming_strings = off` and
+          // `backslash_quote = off`.
+          await runtime.execute('SET standard_conforming_strings = off');
+          await runtime.execute('SET backslash_quote = off');
+          try {
+            const trickyActor = r"act\'x\nb\";
+            const trickyPersona = r"p\q'r\";
+            await runtime.runTx((tx) async {
+              final counting = _CountingTxSession(tx);
+              await PgTransactionPrologue.apply(
+                counting,
+                PgTransactionContext(
+                  tenantId: org1,
+                  orgId: org1,
+                  actorId: trickyActor,
+                  activePersona: trickyPersona,
+                  visibleDirectionIds: const [r'dir\a', "dir'b"],
+                  isWrite: true,
+                ),
+              );
+              expect(counting.executeCount, 1);
+              final check = await tx.execute(
+                'SELECT axioma.current_actor_id(), '
+                'axioma.current_active_persona(), '
+                "current_setting('axioma.visible_direction_ids', true)",
+              );
+              expect(check.single, [
+                trickyActor,
+                trickyPersona,
+                r"dir\a,dir'b",
+              ]);
+            });
+          } finally {
+            await runtime.execute('SET standard_conforming_strings = on');
+            await runtime.execute('SET backslash_quote = safe_encoding');
+          }
+
           // Sandbox write inside own org is blocked on production tables
           // (doc_document, fin_journal_entry) and allowed on studio_packages.
           final sandboxCtx = PgTransactionContext(
@@ -1098,7 +1334,9 @@ void main() {
                   isWrite: true,
                   statementTimeout: const Duration(milliseconds: 120),
                 ),
-                () => db.forOrganization(h.orgA).transaction(() async {}),
+                () => dbPreserved
+                    .forOrganization(h.orgA)
+                    .transaction(() async {}),
               ),
               throwsA(
                 isA<pg.ServerException>().having(
@@ -1115,7 +1353,7 @@ void main() {
 
           // Standard SDK OrgDataAccess.transaction holds shared org:<id> lock
           // so exclusive migration lock cannot acquire until writer finishes.
-          final host = db.forOrganization(h.orgA);
+          final host = dbPreserved.forOrganization(h.orgA);
           await host.transaction(() async {
             final tryExclusive = await locker.execute(
               pg.Sql.named(

@@ -476,21 +476,52 @@ final class StudioIndexManager {
     }
     final existing = await directSession.execute(
       pg.Sql.named(
-        'SELECT indexdef FROM pg_indexes '
-        'WHERE schemaname = current_schema() AND indexname = @name',
+        'SELECT pg_get_indexdef(i.indexrelid) AS indexdef, i.indisvalid '
+        'FROM pg_class c '
+        'JOIN pg_namespace n ON n.oid = c.relnamespace '
+        'JOIN pg_index i ON i.indexrelid = c.oid '
+        'WHERE n.nspname = current_schema() AND c.relname = @name '
+        "AND c.relkind IN ('i', 'I')",
       ),
       parameters: {'name': spec.indexName},
     );
     if (existing.isNotEmpty) {
-      final indexDef = existing.first.first! as String;
-      if (_postgresIndexMatchesSpec(indexDef, spec)) return;
-      throw StateError(
-        'Studio index "${spec.indexName}" already exists with an incompatible '
-        'definition: $indexDef',
+      final indexDef = existing.first[0]! as String;
+      final isValid = existing.first[1]! as bool;
+      if (!_postgresIndexMatchesSpec(indexDef, spec)) {
+        throw StateError(
+          'Studio index "${spec.indexName}" already exists with an '
+          'incompatible definition: $indexDef',
+        );
+      }
+      if (isValid) return;
+      // Clean up invalid leftover from a failed/interrupted concurrent build
+      // before retrying creation so Studio never reports success on an invalid
+      // index.
+      final statements = buildPostgresStatements(spec);
+      await directSession.execute(statements.first);
+      await directSession.execute(
+        'DROP INDEX CONCURRENTLY IF EXISTS "${spec.indexName}"',
       );
     }
     for (final sql in buildPostgresStatements(spec)) {
       await directSession.execute(sql);
+    }
+    final verified = await directSession.execute(
+      pg.Sql.named(
+        'SELECT i.indisvalid '
+        'FROM pg_class c '
+        'JOIN pg_namespace n ON n.oid = c.relnamespace '
+        'JOIN pg_index i ON i.indexrelid = c.oid '
+        'WHERE n.nspname = current_schema() AND c.relname = @name '
+        "AND c.relkind IN ('i', 'I')",
+      ),
+      parameters: {'name': spec.indexName},
+    );
+    if (verified.isEmpty || verified.first[0] != true) {
+      throw StateError(
+        'Studio index "${spec.indexName}" is not valid (indisvalid = false)',
+      );
     }
   }
 

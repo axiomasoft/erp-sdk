@@ -33,8 +33,12 @@ final class _TestQueueModule extends SchemaModule {
 }
 
 final class _SensitiveJournalSchema extends SchemaModule {
-  _SensitiveJournalSchema({this.indexNoteColumn = false});
+  _SensitiveJournalSchema({
+    this.indexNoteColumn = false,
+    this.includeLineSensitiveFlag = false,
+  });
   final bool indexNoteColumn;
+  final bool includeLineSensitiveFlag;
 
   @override
   String get key => 'test_journal';
@@ -81,17 +85,23 @@ final class _SensitiveJournalSchema extends SchemaModule {
     SchemaTable(
       name: 'fin_journal_test_leg',
       tenant: true,
-      columns: const [
-        SchemaColumn('id', StorageType.text),
-        SchemaColumn('org_id', StorageType.text),
-        SchemaColumn('entry_id', StorageType.text),
-        SchemaColumn('party_id', StorageType.text),
-        SchemaColumn('side', StorageType.text),
-        SchemaColumn('account_code', StorageType.text),
-        SchemaColumn('unindexed_note', StorageType.text),
-        SchemaColumn('amount_minor', StorageType.int64),
-        SchemaColumn('occurred_at', StorageType.int64),
-        SchemaColumn('posted_at', StorageType.int64),
+      columns: [
+        const SchemaColumn('id', StorageType.text),
+        const SchemaColumn('org_id', StorageType.text),
+        const SchemaColumn('entry_id', StorageType.text),
+        const SchemaColumn('party_id', StorageType.text),
+        const SchemaColumn('side', StorageType.text),
+        const SchemaColumn('account_code', StorageType.text),
+        const SchemaColumn('unindexed_note', StorageType.text),
+        const SchemaColumn('amount_minor', StorageType.int64),
+        const SchemaColumn('occurred_at', StorageType.int64),
+        const SchemaColumn('posted_at', StorageType.int64),
+        if (includeLineSensitiveFlag)
+          const SchemaColumn(
+            'is_sensitive_entry',
+            StorageType.boolean,
+            defaultValue: false,
+          ),
       ],
       references: [
         SchemaReference(
@@ -174,7 +184,9 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'occurred_at': 10,
         'posted_at': 10,
       }),
-      // Sensitive payroll entry (flag ONLY on header e_payroll):
+      // Sensitive payroll entry (flag ONLY on header e_payroll; if child also
+      // has an `is_sensitive_entry` column it stays stale `false` to verify
+      // R3 B3 still enforces the header join!).
       // Dr 26 = 9000, Cr 70 = 9000. Both legs must be excluded before GROUP BY!
       SchemaSeed('fin_journal_test_leg', {
         'id': h.id(603).toString(),
@@ -187,6 +199,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'amount_minor': 9000,
         'occurred_at': 20,
         'posted_at': 20,
+        if (includeLineSensitiveFlag) 'is_sensitive_entry': false,
       }),
       SchemaSeed('fin_journal_test_leg', {
         'id': h.id(604).toString(),
@@ -199,6 +212,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'amount_minor': 9000,
         'occurred_at': 20,
         'posted_at': 20,
+        if (includeLineSensitiveFlag) 'is_sensitive_entry': false,
       }),
     ];
   }
@@ -390,6 +404,95 @@ void main() {
             ),
             throwsStateError,
           );
+
+          // R3 Major 4: Failed `CREATE UNIQUE INDEX CONCURRENTLY` leaves an
+          // INVALID index (`pg_index.indisvalid = false`) with the expected
+          // `indexdef`. Retrying MUST NOT report success while invalid/duped,
+          // and MUST rebuild to `indisvalid = true` once duplicates are fixed.
+          final orgA = h.orgA.value.toString();
+          final dupEntityId = h.id(705).toString();
+          final rec1 = h.id(706).toString();
+          final rec2 = h.id(707).toString();
+          await PgTransactionPrologue.runTx(
+            direct,
+            PgTransactionContext(
+              tenantId: orgA,
+              orgId: orgA,
+              actorId: h.id(708).toString(),
+              activePersona: 'studio_admin',
+              isWrite: true,
+            ),
+            (tx) async {
+              await tx.execute('SET LOCAL ROLE "axioma_app"');
+              await tx.execute(
+                'INSERT INTO cst_entity_defs '
+                '(id, org_id, entity_key, title, schema_json, version, '
+                'is_active, created_at, updated_at) VALUES '
+                "('$dupEntityId', '$orgA', 'inv', 'Invoice', '{}', 1, "
+                'TRUE, 100, 100)',
+              );
+              await tx.execute(
+                'INSERT INTO cst_records '
+                '(id, org_id, entity_def_id, record_number, status, '
+                'is_sandbox, data_json, created_at, updated_at) VALUES '
+                "('$rec1', '$orgA', '$dupEntityId', '1', 'draft', FALSE, "
+                '\'{"code":"DUP"}\', 100, 100), '
+                "('$rec2', '$orgA', '$dupEntityId', '2', 'draft', FALSE, "
+                '\'{"code":"DUP"}\', 100, 100)',
+              );
+            },
+          );
+          final uniqueCodeSpec = StudioIndexSpec(
+            indexName: 'cst_idx_unique_code',
+            entityDefId: dupEntityId,
+            fieldPath: 'code',
+            unique: true,
+          );
+          await expectLater(
+            manager.executeOnPostgres(direct, uniqueCodeSpec),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '23505'),
+            ),
+          );
+          final invalidCheck = await direct.execute(
+            'SELECT i.indisvalid FROM pg_class c '
+            'JOIN pg_namespace n ON n.oid = c.relnamespace '
+            'JOIN pg_index i ON i.indexrelid = c.oid '
+            'WHERE n.nspname = current_schema() '
+            "AND c.relname = 'cst_idx_unique_code'",
+          );
+          expect(invalidCheck.single.first, isFalse);
+          // Retry while duplicates remain: MUST fail instead of reporting OK!
+          await expectLater(
+            manager.executeOnPostgres(direct, uniqueCodeSpec),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '23505'),
+            ),
+          );
+          // Remove duplicate row, retry -> drops invalid index & builds valid.
+          await PgTransactionPrologue.runTx(
+            direct,
+            PgTransactionContext(
+              tenantId: orgA,
+              orgId: orgA,
+              actorId: h.id(708).toString(),
+              activePersona: 'studio_admin',
+              isWrite: true,
+            ),
+            (tx) async {
+              await tx.execute('SET LOCAL ROLE "axioma_app"');
+              await tx.execute("DELETE FROM cst_records WHERE id = '$rec2'");
+            },
+          );
+          await manager.executeOnPostgres(direct, uniqueCodeSpec);
+          final validCheck = await direct.execute(
+            'SELECT i.indisvalid FROM pg_class c '
+            'JOIN pg_namespace n ON n.oid = c.relnamespace '
+            'JOIN pg_index i ON i.indexrelid = c.oid '
+            'WHERE n.nspname = current_schema() '
+            "AND c.relname = 'cst_idx_unique_code'",
+          );
+          expect(validCheck.single.first, isTrue);
         } finally {
           await direct.close();
         }
@@ -1194,6 +1297,180 @@ void main() {
           'deny.unmapped_sensitivity_guard',
         ),
       );
+
+      // R3 Blocker 3: When BOTH child (`fin_journal_test_leg`) and header
+      // (`fin_journal_test_entry`) carry `is_sensitive_entry`, the compiler
+      // MUST STILL join the header and apply `NOT header.is_sensitive_entry`
+      // so stale `false` on child legs never leaks a sensitive entry's legs!
+      final sameFlagFixture = await h.Fixture.sqlite();
+      addTearDown(sameFlagFixture.close);
+      final sameFlagDb = await sameFlagFixture.open(
+        schema: h.modules(
+          extra: [
+            _SensitiveJournalSchema(includeLineSensitiveFlag: true),
+            RptSchemaModule(),
+          ],
+        ),
+      );
+      final sfEntryModelId = h.id(970).toString();
+      final sfLegModelId = h.id(971).toString();
+      await sameFlagDb.metrics.register({
+        'models': [
+          {
+            'id': sfEntryModelId,
+            'key': 'fin_entries',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_entry',
+            'resourceType': 'fin.entry',
+            'readAbility': 'fin.entry.read',
+            'timeColumn': 'occurred_at',
+            'knowledgeColumn': 'posted_at',
+            'attributes': {
+              'resource.is_sensitive_entry': 'is_sensitive_entry',
+            },
+          },
+          {
+            'id': sfLegModelId,
+            'key': 'fin_legs',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_leg',
+            'resourceType': 'fin.leg',
+            'readAbility': 'fin.leg.read',
+            'timeColumn': 'occurred_at',
+            'knowledgeColumn': 'posted_at',
+            'defaultGrouping': ['side'],
+            'attributes': {
+              'resource.is_sensitive_entry': 'is_sensitive_entry',
+            },
+            'joins': [
+              {
+                'targetModel': sfEntryModelId,
+                'localColumn': 'entry_id',
+                'targetColumn': 'id',
+              },
+            ],
+          },
+        ],
+        'dimensions': [
+          {
+            'id': h.id(972).toString(),
+            'key': 'side',
+            'owner': 'core',
+            'version': 1,
+            'modelId': sfLegModelId,
+            'column': 'side',
+            'kind': 'categorical',
+            'dataType': 'text',
+          },
+        ],
+        'metrics': [
+          {
+            'id': h.id(973).toString(),
+            'key': 'turnover',
+            'owner': 'core',
+            'version': 1,
+            'modelId': sfLegModelId,
+            'type': 'simple',
+            'expression': {'op': 'sum', 'column': 'amount_minor'},
+            'grain': 'leg',
+            'currencyRole': 'functional',
+            'statutorySafe': false,
+            'scopeSemantics': 'row_scoped',
+            'rowScopedAllowed': true,
+            'formatRole': 'money',
+          },
+        ],
+      });
+      final sameFlagQuery = sameFlagDb.reporting(
+        authz: pdp,
+        clock: clock,
+        ids: ids,
+      );
+      final sameFlagOutcome = await sameFlagQuery.run(req, restrictedActor);
+      expect(sameFlagOutcome, isA<SemanticResult>());
+      final sameFlagJson = sameFlagOutcome.toJson();
+      expect(
+        (sameFlagJson['appliedGovernance']! as Map)['maskedSensitiveRows'],
+        isTrue,
+      );
+      expect(sameFlagJson['rows'], [
+        {'side': 'credit', 'turnover': 1000},
+        {'side': 'debit', 'turnover': 1000},
+      ]);
+
+      // And if the child table carries `is_sensitive_entry` WITHOUT declaring
+      // the header join, it MUST fail closed with
+      // `deny.unmapped_sensitivity_guard`!
+      final unjoinedFlagFixture = await h.Fixture.sqlite();
+      addTearDown(unjoinedFlagFixture.close);
+      final unjoinedFlagDb = await unjoinedFlagFixture.open(
+        schema: h.modules(
+          extra: [
+            _SensitiveJournalSchema(includeLineSensitiveFlag: true),
+            RptSchemaModule(),
+          ],
+        ),
+      );
+      final ujLegModelId = h.id(975).toString();
+      await unjoinedFlagDb.metrics.register({
+        'models': [
+          {
+            'id': ujLegModelId,
+            'key': 'fin_legs',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_leg',
+            'resourceType': 'fin.leg',
+            'readAbility': 'fin.leg.read',
+            'timeColumn': 'occurred_at',
+            'knowledgeColumn': 'posted_at',
+            'defaultGrouping': ['side'],
+            'attributes': {
+              'resource.is_sensitive_entry': 'is_sensitive_entry',
+            },
+          },
+        ],
+        'dimensions': [
+          {
+            'id': h.id(976).toString(),
+            'key': 'side',
+            'owner': 'core',
+            'version': 1,
+            'modelId': ujLegModelId,
+            'column': 'side',
+            'kind': 'categorical',
+            'dataType': 'text',
+          },
+        ],
+        'metrics': [
+          {
+            'id': h.id(977).toString(),
+            'key': 'turnover',
+            'owner': 'core',
+            'version': 1,
+            'modelId': ujLegModelId,
+            'type': 'simple',
+            'expression': {'op': 'sum', 'column': 'amount_minor'},
+            'grain': 'leg',
+            'currencyRole': 'functional',
+            'statutorySafe': false,
+            'scopeSemantics': 'row_scoped',
+            'rowScopedAllowed': true,
+            'formatRole': 'money',
+          },
+        ],
+      });
+      final unjoinedFlagQuery = unjoinedFlagDb.reporting(
+        authz: pdp,
+        clock: clock,
+        ids: ids,
+      );
+      expect(
+        (await unjoinedFlagQuery.validate(req, restrictedActor)).reason,
+        'deny.unmapped_sensitivity_guard',
+      );
     },
   );
 
@@ -1514,12 +1791,14 @@ void main() {
               }
 
               // Confirm pre-upgrade DB truly lacks STRICT on bt_rate!
-              final preDdl = raw
-                  .select(
-                    "SELECT sql FROM sqlite_master WHERE type = 'table' "
-                    "AND name = 'bt_rate'",
-                  )
-                  .single['sql']! as String;
+              final preDdl =
+                  raw
+                          .select(
+                            'SELECT sql FROM sqlite_master '
+                            "WHERE type = 'table' AND name = 'bt_rate'",
+                          )
+                          .single['sql']!
+                      as String;
               expect(
                 RegExp(r'\bSTRICT\s*$', caseSensitive: false).hasMatch(preDdl),
                 isFalse,
@@ -1534,6 +1813,18 @@ void main() {
                 )
                 ..execute(
                   "DELETE FROM bt_rate WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5902'",
+                )
+                // R3 Major 3: Add views (including a nested view) referencing
+                // a rebuilt table to verify STRICT migration with
+                // `legacy_alter_table = OFF` preserves views cleanly!
+                ..execute(
+                  'CREATE VIEW v_bt_rate_report AS '
+                  'SELECT code, rate_bps FROM bt_rate',
+                )
+                ..execute(
+                  'CREATE VIEW v_bt_rate_summary AS '
+                  'SELECT COUNT(*) AS n, SUM(rate_bps) AS total '
+                  'FROM v_bt_rate_report',
                 )
                 ..execute('PRAGMA foreign_keys = ON');
             } finally {
@@ -1554,6 +1845,56 @@ void main() {
               ),
             );
             try {
+              // R3 Major 2: Downgrade `bt_rate` to exact BASE_SHA `98d8a3a`
+              // temporal DDL (non-deferrable FK, no supersede_only trigger,
+              // no ISO/sentinel CHECKs, legacy `validity` generated column).
+              await admin.execute(
+                'INSERT INTO bt_rate '
+                '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                'superseded_at, code, rate_bps) VALUES '
+                "('01ARZ3NDEKTSV4RRFFQ69G5901', '2026-01-01', NULL, 100, "
+                "NULL, NULL, 'VAT', 2000)",
+              );
+              await admin.execute(
+                'ALTER TABLE bt_rate ALTER CONSTRAINT bt_rate_temporal_fk '
+                'NOT DEFERRABLE',
+              );
+              await admin.execute(
+                'DROP TRIGGER IF EXISTS trg_bt_rate_supersede_only ON bt_rate',
+              );
+              await admin.execute(
+                'ALTER TABLE bt_rate '
+                'DROP CONSTRAINT IF EXISTS bt_rate_valid_from_iso, '
+                'DROP CONSTRAINT IF EXISTS bt_rate_valid_to_iso, '
+                'DROP CONSTRAINT IF EXISTS bt_rate_no_overlap',
+              );
+              final sentinelCons = await admin.execute(
+                'SELECT conname FROM pg_constraint '
+                "WHERE conrelid = 'bt_rate'::regclass AND contype = 'c' "
+                "AND pg_get_constraintdef(oid) LIKE '%9999-12-31%'",
+              );
+              for (final row in sentinelCons) {
+                await admin.execute(
+                  'ALTER TABLE bt_rate DROP CONSTRAINT "${row.first}"',
+                );
+              }
+              await admin.execute(
+                'ALTER TABLE bt_rate ADD COLUMN validity daterange '
+                'GENERATED ALWAYS AS (daterange( '
+                'make_date(substring(valid_from, 1, 4)::int, '
+                'substring(valid_from, 6, 2)::int, '
+                'substring(valid_from, 9, 2)::int), '
+                'make_date(substring(valid_to, 1, 4)::int, '
+                'substring(valid_to, 6, 2)::int, '
+                "substring(valid_to, 9, 2)::int), '[)')) STORED",
+              );
+              await admin.execute(
+                'ALTER TABLE bt_rate ADD CONSTRAINT bt_rate_no_overlap '
+                'EXCLUDE USING gist ("code" WITH =, validity WITH &&) '
+                'WHERE (superseded_by_id IS NULL) '
+                'DEFERRABLE INITIALLY IMMEDIATE',
+              );
+
               await admin.execute('DROP TABLE sys_runtime_lineage');
               await admin.execute(
                 'ALTER TABLE sync_authority DROP COLUMN writer_epoch, '
@@ -1575,7 +1916,8 @@ void main() {
           }
 
           // Re-open the BASE_SHA database with upgraded SDK -> additive tables,
-          // columns, AND SQLite STRICT rebuild are applied seamlessly!
+          // columns, SQLite STRICT rebuild (with views preserved), AND PG
+          // bitemporal DDL upgrade are applied seamlessly!
           final upgraded = await fixture.open(schema: legacyModules);
           if (!isPg) {
             final sqlitePath =
@@ -1593,8 +1935,8 @@ void main() {
                 reason: 'Upgraded SQLite table ${t['name']} must be STRICT',
               );
             }
-            // Pre-existing bitemporal row survived AND bt_rate now enforces
-            // STRICT types + overlap trigger!
+            // Pre-existing bitemporal row AND views survived, and bt_rate now
+            // enforces STRICT types + overlap trigger!
             final rawAfter = sqlite.sqlite3.open(sqlitePath);
             try {
               rawAfter.execute('PRAGMA foreign_keys = ON');
@@ -1604,6 +1946,16 @@ void main() {
               );
               expect(kept.single['code'], 'VAT');
               expect(kept.single['rate_bps'], 2000);
+              final viewRow = rawAfter.select(
+                'SELECT code, rate_bps FROM v_bt_rate_report',
+              );
+              expect(viewRow.single['code'], 'VAT');
+              expect(viewRow.single['rate_bps'], 2000);
+              final summaryRow = rawAfter.select(
+                'SELECT n, total FROM v_bt_rate_summary',
+              );
+              expect(summaryRow.single['n'], 1);
+              expect(summaryRow.single['total'], 2000);
               expect(
                 () => rawAfter.execute(
                   'INSERT INTO bt_rate '
@@ -1616,6 +1968,90 @@ void main() {
               );
             } finally {
               rawAfter.close();
+            }
+          } else {
+            // R3 Major 2: Verify upgraded PG `bt_rate` now matches a fresh
+            // install: DEFERRABLE INITIALLY DEFERRED FK, supersede_only
+            // trigger, sentinel/ISO CHECKs, and no legacy `validity` column.
+            final conn = fixture.connection as PostgresConnection;
+            final admin = await pg.Connection.open(
+              pg.Endpoint(
+                host: conn.host,
+                port: conn.port,
+                database: conn.database,
+                username: conn.username,
+                password: conn.password,
+              ),
+              settings: const pg.ConnectionSettings(
+                sslMode: pg.SslMode.disable,
+              ),
+            );
+            try {
+              final fk = await admin.execute(
+                'SELECT condeferrable, condeferred FROM pg_constraint '
+                "WHERE conrelid = 'bt_rate'::regclass "
+                "AND conname = 'bt_rate_temporal_fk' AND contype = 'f'",
+              );
+              expect(fk.single, [true, true]);
+              final legacyValidity = await admin.execute(
+                'SELECT 1 FROM information_schema.columns '
+                'WHERE table_schema = current_schema() '
+                "AND table_name = 'bt_rate' AND column_name = 'validity'",
+              );
+              expect(legacyValidity, isEmpty);
+              await admin.runTx((tx) async {
+                // Business column UPDATE rejected by supersede_only trigger.
+                await tx.execute('SAVEPOINT sp_biz');
+                var bizRejected = false;
+                try {
+                  await tx.execute(
+                    'UPDATE bt_rate SET rate_bps = 9999 '
+                    "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5901'",
+                  );
+                } on pg.ServerException catch (e) {
+                  bizRejected = e.message.contains(
+                    'ERR_TEMPORAL_UPDATE_FORBIDDEN',
+                  );
+                  await tx.execute('ROLLBACK TO SAVEPOINT sp_biz');
+                }
+                expect(bizRejected, isTrue);
+
+                // Sentinel date rejected by upgraded CHECK constraint.
+                await tx.execute('SAVEPOINT sp_sent');
+                var sentinelRejected = false;
+                try {
+                  await tx.execute(
+                    'INSERT INTO bt_rate '
+                    '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                    'superseded_at, code, rate_bps) VALUES '
+                    "('01ARZ3NDEKTSV4RRFFQ69G5909', '2026-01-01', "
+                    "'9999-12-31', 101, NULL, NULL, 'SENT', 100)",
+                  );
+                } on pg.ServerException {
+                  sentinelRejected = true;
+                  await tx.execute('ROLLBACK TO SAVEPOINT sp_sent');
+                }
+                expect(sentinelRejected, isTrue);
+
+                // Deferred FK allows marking old row superseded BEFORE
+                // inserting the replacement row in the same transaction.
+                await tx.execute(
+                  'UPDATE bt_rate '
+                  "SET superseded_by_id = '01ARZ3NDEKTSV4RRFFQ69G5904', "
+                  'superseded_at = 200 '
+                  "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5901'",
+                );
+                await tx.execute(
+                  'INSERT INTO bt_rate '
+                  '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                  'superseded_at, code, rate_bps) VALUES '
+                  "('01ARZ3NDEKTSV4RRFFQ69G5904', '2026-01-01', NULL, 200, "
+                  "NULL, NULL, 'VAT', 2200)",
+                );
+                await tx.rollback();
+              });
+            } finally {
+              await admin.close();
             }
           }
 
