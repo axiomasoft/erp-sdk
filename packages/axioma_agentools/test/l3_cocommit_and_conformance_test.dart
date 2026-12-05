@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:agentools/agentools.dart' as agt;
 import 'package:axioma_agentools/axioma_agentools.dart';
 import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_core/axioma_core.dart'
+    show CommandCompletion, IdempotencyMiddleware;
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 import 'package:test/test.dart';
@@ -784,7 +786,13 @@ void main() {
                   commandId: env.commandId.toString(),
                   commandKey: env.commandKey,
                   idempotencyKey: env.idempotencyKey!,
-                  fingerprint: busReceiptToken.proposal.argsFingerprint.value,
+                  fingerprint: IdempotencyMiddleware.fingerprintFromParts(
+                    receiptVersion: 1,
+                    completionName: CommandCompletion.atomic.name,
+                    commandKey: env.commandKey,
+                    envelope: env,
+                    canonicalPayload: env.payload,
+                  ),
                   resultJson: '{"fromBus":true}',
                   createdAt: clock.nowUtc().millisecondsSinceEpoch,
                 );
@@ -1411,38 +1419,11 @@ void main() {
         isTrue,
         reason: 'Upstream conformance runner binary must be present (no skip)',
       );
-      final pkgConfig = File('.dart_tool/package_config.json').existsSync()
-          ? File('.dart_tool/package_config.json').absolute.path
-          : File('../../.dart_tool/package_config.json').absolute.path;
-      final candidateAdapter = File('tool/conformance_adapter.dart').existsSync()
-          ? File('tool/conformance_adapter.dart').absolute
-          : File('packages/axioma_agentools/tool/conformance_adapter.dart')
-                .absolute;
-      expect(
-        candidateAdapter.existsSync(),
-        isTrue,
-        reason: 'Candidate conformance_adapter.dart must exist',
-      );
-
       final reportDir = Directory.systemTemp.createTempSync('agt-conf-');
       try {
-        final adapterDill = '${reportDir.path}/candidate_adapter.dill';
-        final compile = Process.runSync(Platform.resolvedExecutable, [
-          'compile',
-          'kernel',
-          candidateAdapter.path,
-          '-o',
-          adapterDill,
-        ]);
-        expect(
-          compile.exitCode,
-          0,
-          reason:
-              'Candidate adapter compile failed:\n'
-              '${compile.stdout}\n${compile.stderr}',
-        );
+        final adapterDir = Directory('${reportDir.path}/adapter')..createSync();
+        final adapterCmd = _buildCandidateAdapterExecutable(adapterDir);
         final reportPath = '${reportDir.path}/report.json';
-        final adapterCmd = 'dart --packages=$pkgConfig $adapterDill';
         final result = Process.runSync(
           'php',
           [
@@ -1518,27 +1499,11 @@ void main() {
 
       // Verify candidate adapter also catches a mutated vector when expected
       // observations/outcome are tampered.
-      final pkgConfig = File('.dart_tool/package_config.json').existsSync()
-          ? File('.dart_tool/package_config.json').absolute.path
-          : File('../../.dart_tool/package_config.json').absolute.path;
-      final candidateAdapter = File('tool/conformance_adapter.dart').existsSync()
-          ? File('tool/conformance_adapter.dart').absolute
-          : File('packages/axioma_agentools/tool/conformance_adapter.dart')
-                .absolute;
       final runBin = File('${agentoolsRoot.path}/conformance/bin/run');
       final mutWork = Directory.systemTemp.createTempSync('agt-mut-cand-');
       try {
-        final adapterDill = '${mutWork.path}/adapter.dill';
-        expect(
-          Process.runSync(Platform.resolvedExecutable, [
-            'compile',
-            'kernel',
-            candidateAdapter.path,
-            '-o',
-            adapterDill,
-          ]).exitCode,
-          0,
-        );
+        final adapterDir = Directory('${mutWork.path}/adapter')..createSync();
+        final adapterCmd = _buildCandidateAdapterExecutable(adapterDir);
         final mutFixtures = Directory('${mutWork.path}/fixtures/v1');
         mutFixtures.createSync(recursive: true);
         final srcVector = File(
@@ -1560,7 +1525,7 @@ void main() {
           [
             runBin.path,
             '--adapter',
-            'dart --packages=$pkgConfig $adapterDill',
+            adapterCmd,
             '--vectors',
             mutFixtures.path,
             '--spec-rev',
@@ -1573,6 +1538,7 @@ void main() {
           workingDirectory: agentoolsRoot.path,
         );
         expect(mutRun.exitCode, isNonZero);
+        expect(mutRun.stdout.toString(), contains('1 fail'));
       } finally {
         mutWork.deleteSync(recursive: true);
       }
@@ -1717,4 +1683,40 @@ void main() {
       );
     },
   );
+}
+
+/// Builds the candidate conformance adapter CLI bundle (including native assets)
+/// into [outputDir] and returns the executable path.
+String _buildCandidateAdapterExecutable(Directory outputDir) {
+  final pkgConfig = File('.dart_tool/package_config.json').existsSync()
+      ? File('.dart_tool/package_config.json').absolute.path
+      : File('../../.dart_tool/package_config.json').absolute.path;
+  final candidateAdapter = File('tool/conformance_adapter.dart').existsSync()
+      ? File('tool/conformance_adapter.dart').absolute
+      : File('packages/axioma_agentools/tool/conformance_adapter.dart')
+            .absolute;
+  expect(
+    candidateAdapter.existsSync(),
+    isTrue,
+    reason: 'Candidate conformance_adapter.dart must exist',
+  );
+  final build = Process.runSync(Platform.resolvedExecutable, [
+    'build',
+    'cli',
+    '-t',
+    candidateAdapter.path,
+    '-p',
+    pkgConfig,
+    '--root-package=axioma_agentools',
+    '-o',
+    outputDir.path,
+  ]);
+  expect(
+    build.exitCode,
+    0,
+    reason:
+        'Candidate adapter build failed:\n'
+        '${build.stdout}\n${build.stderr}',
+  );
+  return '${outputDir.path}/bundle/bin/conformance_adapter';
 }
