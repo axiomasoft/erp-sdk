@@ -700,6 +700,62 @@ void main() {
               "AND c.relname = 'cst_idx_same_conn_gated'",
             );
             expect(gatedValid.single.first, isTrue);
+
+            // R6 Major: In-process locks are scoped to (connection, indexName)
+            // — and inside Pool.withConnection for pools — so a paused call on
+            // one connection MUST NOT block an independent connection or pool
+            // building the same index name.
+            final indepSpec = StudioIndexSpec(
+              indexName: 'cst_idx_indep_conn_lock',
+              entityDefId: dupEntityId,
+              fieldPath: 'indep_conn_field',
+            );
+            final indepEntered = Completer<void>();
+            final indepRelease = Completer<void>();
+            final pausedSession = _PauseOnceSession(
+              direct,
+              indepEntered,
+              indepRelease,
+            );
+            final pausedCall = manager.executeOnPostgres(
+              pausedSession,
+              indepSpec,
+            );
+            await indepEntered.future;
+            final pool = pg.Pool<void>.withEndpoints(
+              [
+                pg.Endpoint(
+                  host: conn.host,
+                  port: conn.port,
+                  database: conn.database,
+                  username: conn.username,
+                  password: conn.password,
+                ),
+              ],
+              settings: const pg.PoolSettings(
+                sslMode: pg.SslMode.disable,
+                maxConnectionCount: 2,
+              ),
+            );
+            try {
+              // Both an independent direct connection and a pool connection
+              // complete immediately while `pausedSession` still holds its own
+              // per-connection in-process lock before reaching PostgreSQL.
+              await shortInProcess.executeOnPostgres(direct2, indepSpec);
+              await shortInProcess.executeOnPostgres(pool, indepSpec);
+            } finally {
+              indepRelease.complete();
+              await pausedCall;
+              await pool.close();
+            }
+            final indepValid = await direct.execute(
+              'SELECT i.indisvalid FROM pg_class c '
+              'JOIN pg_namespace n ON n.oid = c.relnamespace '
+              'JOIN pg_index i ON i.indexrelid = c.oid '
+              'WHERE n.nspname = current_schema() '
+              "AND c.relname = 'cst_idx_indep_conn_lock'",
+            );
+            expect(indepValid.single.first, isTrue);
           } finally {
             await direct2.close();
           }

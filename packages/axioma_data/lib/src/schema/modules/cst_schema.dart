@@ -507,21 +507,23 @@ final class StudioIndexManager {
       "hashtextextended('studio_index:' || "
       "COALESCE(current_schema(), 'public') || '.' || @name, 0)";
 
-  static final Map<String, _InProcessIndexLock> _inProcessLocks = {};
+  static final Map<(int, String), _InProcessIndexLock> _inProcessLocks = {};
 
   Future<T> _withInProcessIndexLock<T>(
+    pg.Session connection,
     String indexName,
     Future<T> Function() action,
   ) async {
+    final lockKey = (identityHashCode(connection), indexName);
     final lock = _inProcessLocks.putIfAbsent(
-      indexName,
+      lockKey,
       _InProcessIndexLock.new,
     );
     try {
       await lock.acquire(lockTimeout, indexName);
     } on Object {
-      if (lock.isIdle && identical(_inProcessLocks[indexName], lock)) {
-        _inProcessLocks.remove(indexName);
+      if (lock.isIdle && identical(_inProcessLocks[lockKey], lock)) {
+        _inProcessLocks.remove(lockKey);
       }
       rethrow;
     }
@@ -529,19 +531,20 @@ final class StudioIndexManager {
       return await action();
     } finally {
       lock.release();
-      if (lock.isIdle && identical(_inProcessLocks[indexName], lock)) {
-        _inProcessLocks.remove(indexName);
+      if (lock.isIdle && identical(_inProcessLocks[lockKey], lock)) {
+        _inProcessLocks.remove(lockKey);
       }
     }
   }
 
   /// Executes `SET lock_timeout` and `CREATE INDEX CONCURRENTLY` on a direct
-  /// (non-transactional) PostgreSQL session, serialized per index name via both
-  /// an in-process FIFO lock (covering concurrent calls sharing one
-  /// [pg.Connection], where PostgreSQL advisory locks are re-entrant) and a
-  /// session-level PostgreSQL advisory lock (covering separate sessions and
-  /// processes) so concurrent Studio callers never race or mistake an in-flight
-  /// build (`indisvalid = false`) for an abandoned index.
+  /// (non-transactional) PostgreSQL session, serialized via both a
+  /// per-connection in-process FIFO lock (covering concurrent calls sharing one
+  /// [pg.Connection], where PostgreSQL advisory locks are re-entrant, without
+  /// blocking independent connections or databases) and a session-level
+  /// PostgreSQL advisory lock (covering separate sessions and processes) so
+  /// concurrent Studio callers never race or mistake an in-flight build
+  /// (`indisvalid = false`) for an abandoned index.
   /// Fails closed with [StateError] when an index named
   /// [StudioIndexSpec.indexName] already exists for a different entity, field
   /// path, type, or uniqueness specification.
@@ -555,14 +558,20 @@ final class StudioIndexManager {
         'PostgreSQL session',
       );
     }
-    return _withInProcessIndexLock(spec.indexName, () {
-      if (directSession is pg.Pool) {
-        return directSession.withConnection(
-          (conn) => _executeOnDirectSession(conn, spec),
-        );
-      }
-      return _executeOnDirectSession(directSession, spec);
-    });
+    if (directSession is pg.Pool) {
+      return directSession.withConnection(
+        (conn) => _withInProcessIndexLock(
+          conn,
+          spec.indexName,
+          () => _executeOnDirectSession(conn, spec),
+        ),
+      );
+    }
+    return _withInProcessIndexLock(
+      directSession,
+      spec.indexName,
+      () => _executeOnDirectSession(directSession, spec),
+    );
   }
 
   Future<void> _executeOnDirectSession(
