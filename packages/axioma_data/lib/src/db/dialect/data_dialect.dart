@@ -103,10 +103,57 @@ final class _DataDialect {
     }
   }
 
+  Future<bool> _tableExists(String tableName) async {
+    const DdlPolicy().identifier(tableName);
+    final rows = db.executor.dialect == SqlDialect.postgres
+        ? await db
+              .customSelect(
+                'SELECT 1 FROM information_schema.tables '
+                r'WHERE table_schema = current_schema() AND table_name = $1',
+                variables: [Variable<String>(tableName)],
+              )
+              .get()
+        : await db
+              .customSelect(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                variables: [Variable<String>(tableName)],
+              )
+              .get();
+    return rows.isNotEmpty;
+  }
+
+  Future<List<SchemaChange>> _missingExtIdentityChanges(
+    MigrationPlan plan,
+    List<SchemaChange> planned,
+  ) async {
+    if (!db.manageSchema) return const [];
+    final alreadyPlanned = <String>{
+      for (final operation in planned)
+        if (operation is CreateTable) operation.table.name,
+    };
+    final additions = <SchemaChange>[];
+    for (final module in plan.modules) {
+      if (module.key != 'ext') continue;
+      for (final table in module.tables) {
+        if ((table.name == 'ext_identity_link' ||
+                table.name == 'ext_identity_alias') &&
+            !alreadyPlanned.contains(table.name) &&
+            !await _tableExists(table.name)) {
+          additions.add(CreateTable(table));
+        }
+      }
+    }
+    return additions;
+  }
+
   Future<void> upgrade(MigrationPlan plan, int from, int to) async {
     if (to <= from) throw StateError('Schema downgrade forbidden');
 
-    final changes = plan.upgrades(from, to);
+    final planned = plan.upgrades(from, to);
+    final changes = [
+      ...planned,
+      ...await _missingExtIdentityChanges(plan, planned),
+    ];
     if (changes.isEmpty) throw StateError('Missing upgrade from $from to $to');
     final sqliteRebuild =
         db.executor.dialect == SqlDialect.sqlite &&

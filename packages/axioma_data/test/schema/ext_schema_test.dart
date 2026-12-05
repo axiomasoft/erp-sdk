@@ -527,91 +527,109 @@ void main() {
         'upgrades existing v1 database without identity tables to v2',
         () async {
           final activeFixture = fixture!;
-          final baseExt = ExtSchemaModule();
-          final legacyExt = _LegacyExtModule(
-            baseExt,
-            tables: baseExt.tables
-                .where(
-                  (t) =>
-                      t.name != 'ext_identity_link' &&
-                      t.name != 'ext_identity_alias',
-                )
-                .toList(),
+          await _verifyIdentityUpgrade(
+            activeFixture,
+            (seeds) => ExtSchemaModule(
+              seeds: seeds,
+              installIdentityAtSchemaVersion: 2,
+            ),
           );
-          final baseModules = [
-            for (final m in modules())
-              if (m.key == 'ext') legacyExt else m,
-          ];
-          await activeFixture.open(schema: baseModules);
+        },
+        tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
+      );
 
-          final upgradedModules = [
-            for (final m in modules())
-              if (m.key == 'ext')
-                ExtSchemaModule(
-                  seeds: m.seeds,
-                  installIdentityAtSchemaVersion: 2,
-                )
-              else
-                m,
-          ];
-          await activeFixture.open(schema: upgradedModules, version: 2);
-
-          final runner = _SqlTestRunner(activeFixture);
-          final linkId = id(501).toString();
-          final internalId = id(502).toString();
-          final aliasId = id(503).toString();
-
-          await runner.runTx(orgA, (exec) async {
-            await exec(
-              'INSERT INTO ext_identity_link '
-              '(id, org_id, external_system, entity_kind, external_id, '
-              'external_bigint_id, internal_ulid, valid_to, '
-              'superseded_by_link_id, created_at) '
-              'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-              [
-                linkId,
-                orgA.value.toString(),
-                'CRM_EXTERNAL',
-                'counterparty',
-                'ext-migrated-1',
-                null,
-                internalId,
-                null,
-                null,
-                3000,
-              ],
-            );
-            await exec(
-              'INSERT INTO ext_identity_alias '
-              '(id, org_id, external_system, entity_kind, '
-              'absorbed_external_id, survivor_external_id, effective_from, '
-              'created_at) '
-              'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-              [
-                aliasId,
-                orgA.value.toString(),
-                'CRM_EXTERNAL',
-                'counterparty',
-                'ext-old-1',
-                'ext-migrated-1',
-                3000,
-                3000,
-              ],
-            );
-          });
-
-          final links = await activeFixture.raw(
-            'SELECT id, internal_ulid FROM ext_identity_link '
-            "WHERE org_id = '${orgA.value}'",
-            orgA,
+      test(
+        'upgrades existing v1 database to v2 with default ExtSchemaModule()',
+        () async {
+          final activeFixture = fixture!;
+          await _verifyIdentityUpgrade(
+            activeFixture,
+            (seeds) => ExtSchemaModule(seeds: seeds),
           );
-          expect(links, hasLength(1));
-          expect(links.single['id'], linkId);
         },
         tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
       );
     });
   }
+}
+
+Future<void> _verifyIdentityUpgrade(
+  Fixture activeFixture,
+  ExtSchemaModule Function(List<SchemaSeed> seeds) buildUpgradedExt,
+) async {
+  final baseExt = ExtSchemaModule();
+  final legacyExt = _LegacyExtModule(
+    baseExt,
+    tables: baseExt.tables
+        .where(
+          (t) =>
+              t.name != 'ext_identity_link' && t.name != 'ext_identity_alias',
+        )
+        .toList(),
+  );
+  final baseModules = [
+    for (final m in modules())
+      if (m.key == 'ext') legacyExt else m,
+  ];
+  await activeFixture.open(schema: baseModules);
+
+  final upgradedModules = [
+    for (final m in modules())
+      if (m.key == 'ext') buildUpgradedExt(m.seeds) else m,
+  ];
+  await activeFixture.open(schema: upgradedModules, version: 2);
+
+  final runner = _SqlTestRunner(activeFixture);
+  final linkId = id(501).toString();
+  final internalId = id(502).toString();
+  final aliasId = id(503).toString();
+
+  await runner.runTx(orgA, (exec) async {
+    await exec(
+      'INSERT INTO ext_identity_link '
+      '(id, org_id, external_system, entity_kind, external_id, '
+      'external_bigint_id, internal_ulid, valid_to, '
+      'superseded_by_link_id, created_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        linkId,
+        orgA.value.toString(),
+        'CRM_EXTERNAL',
+        'counterparty',
+        'ext-migrated-1',
+        null,
+        internalId,
+        null,
+        null,
+        3000,
+      ],
+    );
+    await exec(
+      'INSERT INTO ext_identity_alias '
+      '(id, org_id, external_system, entity_kind, '
+      'absorbed_external_id, survivor_external_id, effective_from, '
+      'created_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        aliasId,
+        orgA.value.toString(),
+        'CRM_EXTERNAL',
+        'counterparty',
+        'ext-old-1',
+        'ext-migrated-1',
+        3000,
+        3000,
+      ],
+    );
+  });
+
+  final links = await activeFixture.raw(
+    'SELECT id, internal_ulid FROM ext_identity_link '
+    "WHERE org_id = '${orgA.value}'",
+    orgA,
+  );
+  expect(links, hasLength(1));
+  expect(links.single['id'], linkId);
 }
 
 final class _FixedClock implements Clock {

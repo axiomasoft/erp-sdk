@@ -265,7 +265,7 @@ void main() {
 
       final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
         _testKeyId: _testPublicKeyBase64,
-      });
+      }, stateStore: InMemoryEnvelopeStateStore());
       final clock = await _openClock();
 
       final res1 = await verifier.verify(envelope: partnerVector, clock: clock);
@@ -291,7 +291,7 @@ void main() {
       () async {
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
-        });
+        }, stateStore: InMemoryEnvelopeStateStore());
         final clock = await _openClock();
 
         final onpremWithNullPaidThrough = await _signEnvelope(
@@ -365,6 +365,7 @@ void main() {
             _testKeyId: base64Decode(_testPublicKeyBase64),
             rotatedKeyId: Uint8List.fromList(rotatedPub.bytes),
           },
+          stateStore: InMemoryEnvelopeStateStore(),
         );
         final clock = await _openClock();
 
@@ -507,7 +508,7 @@ void main() {
         expect(noop8.status, EnvelopeVerificationStatus.idempotentNoop);
         expect(noop8.status.code, 'NOOP');
 
-        // Different signed payload at equal seq enters quarantine.
+        // Different signed payload at equal seq enters persistent quarantine.
         final conflict8 = await verifier.verify(
           envelope: seq8Conflict,
           clock: clock,
@@ -519,7 +520,37 @@ void main() {
         );
         expect(conflict8.status.code, 'ENVELOPE_CONFLICT_QUARANTINE');
 
-        // Higher envelopeSeq with rolled-back tarifflerPolicyEpoch is rejected.
+        // Quarantine persists across evaluateActive, re-verify, and restarts.
+        expect(
+          (await verifier.evaluateActive(
+            envelope: seq8,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.envelopeConflictQuarantine,
+        );
+        expect(
+          (await verifier.verify(
+            envelope: seq8,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.envelopeConflictQuarantine,
+        );
+        final restartedVerifier = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        }, stateStore: stateStore);
+        expect(
+          (await restartedVerifier.evaluateActive(
+            envelope: seq8,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.envelopeConflictQuarantine,
+        );
+
+        // Higher envelopeSeq with rolled-back tarifflerPolicyEpoch is rejected
+        // and leaves quarantine intact.
         final staleEpoch = await verifier.verify(
           envelope: seq9LowerPolicyEpoch,
           clock: clock,
@@ -528,6 +559,27 @@ void main() {
         expect(
           staleEpoch.status,
           EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
+        );
+
+        // A valid higher monotonic revision resolves quarantine cleanly.
+        final seq9Valid = await _signEnvelope(
+          _onpremPayload(envelopeSeq: 9, tarifflerPolicyEpoch: 5),
+        );
+        expect(
+          (await restartedVerifier.verify(
+            envelope: seq9Valid,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
+        );
+        expect(
+          (await restartedVerifier.evaluateActive(
+            envelope: seq9Valid,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
         );
 
         // Independent (accountId, instanceId) starts cleanly at seq=1.
@@ -545,7 +597,7 @@ void main() {
       () async {
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
-        });
+        }, stateStore: InMemoryEnvelopeStateStore());
         // expiresAt = 2027-12-03T23:59:59Z (epoch 1827878399), graceDays=14
         final envelope = await _signEnvelope(
           _onpremPayload(
@@ -650,7 +702,7 @@ void main() {
       () async {
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
-        });
+        }, stateStore: InMemoryEnvelopeStateStore());
         final clock = await _openClock();
         final valid = await _signEnvelope(_onpremPayload(envelopeSeq: 9));
 
@@ -701,7 +753,7 @@ void main() {
         final clockStore = InMemoryClockStateStore();
         final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
           _testKeyId: _testPublicKeyBase64,
-        });
+        }, stateStore: InMemoryEnvelopeStateStore());
 
         // 1. Local clock lags signed anchor by 301s -> FIRST import fails
         // closed immediately with READ_ONLY_DETERMINISTIC.
@@ -854,6 +906,284 @@ void main() {
         );
       },
     );
+
+    test(
+      'evaluateActive never imports new revisions or advances state/clock',
+      () async {
+        final store = InMemoryEnvelopeStateStore();
+        final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        }, stateStore: store);
+        final clock = await _openClock();
+        final seq7 = await _signEnvelope(
+          _onpremPayload(
+            envelopeSeq: 7,
+            monotonicClockAnchorEpochSec: _validWallUtc + 100,
+          ),
+        );
+        final seq8 = await _signEnvelope(
+          _onpremPayload(
+            envelopeSeq: 8,
+            monotonicClockAnchorEpochSec: _validWallUtc + 500,
+          ),
+        );
+
+        // Empty store: evaluateActive must fail closed without storing seq7 or
+        // bumping clock anchor.
+        final emptyEval = await verifier.evaluateActive(
+          envelope: seq7,
+          clock: clock,
+          observedTraitDigests: _fiveTraits,
+        );
+        expect(
+          emptyEval.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+        expect(
+          await store.read(
+            accountId: seq7.accountId,
+            instanceId: seq7.planeAInstance.instanceId,
+          ),
+          isNull,
+        );
+        expect(clock.maxObservedUtcEpochSec, _validWallUtc);
+
+        // Import seq7 explicitly, then call evaluateActive with unimported
+        // seq8.
+        expect(
+          (await verifier.verify(
+            envelope: seq7,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
+        );
+        expect(
+          (await verifier.evaluateActive(
+            envelope: seq8,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+        final persisted = await store.read(
+          accountId: seq7.accountId,
+          instanceId: seq7.planeAInstance.instanceId,
+        );
+        expect(persisted?.envelopeSeq, 7);
+        expect(clock.maxObservedUtcEpochSec, _validWallUtc + 100);
+
+        // Previously accepted seq7 remains active (not marked stale by eval).
+        expect(
+          (await verifier.evaluateActive(
+            envelope: seq7,
+            clock: clock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
+        );
+      },
+    );
+
+    test(
+      'statutory completion excludes addons and unlisted slots unless signed '
+      'in slotPaidThrough',
+      () async {
+        final store = InMemoryEnvelopeStateStore();
+        final verifier = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        }, stateStore: store);
+
+        final payload = _onpremPayload(
+          slotPaidThrough: {'conf:holding_vgo': '2027-06'},
+        );
+        (payload['planeCTariffler']! as Map<String, Object?>)['activeSlots'] = [
+          'app:accounting',
+          'conf:trade_warehouse',
+          'addon:ai_autopilot',
+          'addon:local_ai_airgap',
+        ];
+        final envelope = await _signEnvelope(payload);
+        final expiresSec =
+            envelope.planeAInstance.expiresAtUtc!.millisecondsSinceEpoch ~/
+            1000;
+        final importClock = await _openClock();
+        expect(
+          (await verifier.verify(
+            envelope: envelope,
+            clock: importClock,
+            observedTraitDigests: _fiveTraits,
+          )).status,
+          EnvelopeVerificationStatus.active,
+        );
+
+        final postGraceClock = await _openClock(
+          nowWallUtcEpochSec: () => expiresSec + 20 * 86400,
+        );
+
+        // Active completable slot without explicit slotPaidThrough uses global
+        // paidThroughPeriod.
+        final activeTrade = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-08',
+          targetSlot: 'conf:trade_warehouse',
+        );
+        expect(
+          activeTrade.status,
+          EnvelopeVerificationStatus.legacyStatutoryCompletion,
+        );
+        expect(activeTrade.completableSlots, ['conf:trade_warehouse']);
+
+        // Addon slots are excluded even when present in activeSlots and global
+        // paidThroughPeriod is still open.
+        final addonAttempt = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-06',
+          targetSlot: 'addon:ai_autopilot',
+        );
+        expect(
+          addonAttempt.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+
+        // Unlisted inactive slot cannot piggyback on global paidThroughPeriod.
+        final unlistedInactive = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-06',
+          targetSlot: 'conf:payroll_zup',
+        );
+        expect(
+          unlistedInactive.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+
+        // Deactivated slot with explicit signed slotPaidThrough IS allowed up
+        // to its signed horizon, and denied past it.
+        final signedDeactivatedOk = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-06',
+          targetSlot: 'conf:holding_vgo',
+        );
+        expect(
+          signedDeactivatedOk.status,
+          EnvelopeVerificationStatus.legacyStatutoryCompletion,
+        );
+        expect(signedDeactivatedOk.completableSlots, ['conf:holding_vgo']);
+
+        final signedDeactivatedExpired = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-07',
+          targetSlot: 'conf:holding_vgo',
+        );
+        expect(
+          signedDeactivatedExpired.status,
+          EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+
+        // targetSlot == null collects eligible completable slots without
+        // addons.
+        final allEligible = await verifier.evaluateActive(
+          envelope: envelope,
+          clock: postGraceClock,
+          observedTraitDigests: _fiveTraits,
+          activePeriod: '2027-06',
+        );
+        expect(
+          allEligible.status,
+          EnvelopeVerificationStatus.legacyStatutoryCompletion,
+        );
+        expect(allEligible.completableSlots, [
+          'conf:holding_vgo',
+          'app:accounting',
+          'conf:trade_warehouse',
+        ]);
+      },
+    );
+
+    test(
+      'concurrent envelope imports and clock updates are atomic and monotonic',
+      () async {
+        // Delayed envelope store forces concurrent read-before-write overlap
+        // across two independent verifier instances.
+        final delayedEnvelopeStore = _DelayedEnvelopeStateStore();
+        final verifierA = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        }, stateStore: delayedEnvelopeStore);
+        final verifierB = Ed25519EnvelopeVerifier.fromBase64Keys({
+          _testKeyId: _testPublicKeyBase64,
+        }, stateStore: delayedEnvelopeStore);
+        final clockA = await _openClock();
+        final clockB = await _openClock();
+
+        final seq7 = await _signEnvelope(_onpremPayload(envelopeSeq: 7));
+        final seq8 = await _signEnvelope(
+          _onpremPayload(envelopeSeq: 8, issuedAt: '2026-12-03T19:00:00Z'),
+        );
+
+        final results = await Future.wait([
+          verifierA.verify(
+            envelope: seq8,
+            clock: clockA,
+            observedTraitDigests: _fiveTraits,
+          ),
+          verifierB.verify(
+            envelope: seq7,
+            clock: clockB,
+            observedTraitDigests: _fiveTraits,
+          ),
+        ]);
+
+        final stored = await delayedEnvelopeStore.read(
+          accountId: seq8.accountId,
+          instanceId: seq8.planeAInstance.instanceId,
+        );
+        expect(stored?.envelopeSeq, 8);
+        expect(
+          results.where((r) => r.status == EnvelopeVerificationStatus.active),
+          isNotEmpty,
+        );
+
+        // Concurrent clock timestamp updates never lower max_observed_utc, and
+        // never drop a concurrent rollback lock.
+        final delayedClockStore = _DelayedClockStateStore();
+        final guard = await MonotonicClockGuard.open(
+          stateStore: delayedClockStore,
+          recoveryAuthorityKeysById: {
+            _testKeyId: base64Decode(_testPublicKeyBase64),
+          },
+          onAuditEvent: (_) async {},
+          nowWallUtcEpochSec: () => 1800000000,
+        );
+        await Future.wait([
+          guard.observeSignedTimestamp(1800005000),
+          guard.observeSignedTimestamp(1800002000),
+        ]);
+        expect(guard.maxObservedUtcEpochSec, 1800005000);
+        expect(
+          (await delayedClockStore.read())?.maxObservedUtcEpochSec,
+          1800005000,
+        );
+
+        await Future.wait([
+          guard.observeSignedTimestamp(1800006000),
+          guard.evaluate(wallUtcEpochSec: 1800000000),
+        ]);
+        expect(guard.isRollbackDetected, isTrue);
+        final persistedClock = await delayedClockStore.read();
+        expect(persistedClock?.isRollbackDetected, isTrue);
+        expect(persistedClock?.maxObservedUtcEpochSec, 1800006000);
+      },
+    );
   });
 
   group('TufVerifierPort contract', () {
@@ -895,4 +1225,45 @@ final class _FakeTufVerifierPort implements TufVerifierPort {
       verifiedAtEpochMs: nowEpochMs,
     ),
   );
+}
+
+final class _DelayedEnvelopeStateStore implements EnvelopeStateStore {
+  final InMemoryEnvelopeStateStore _inner = InMemoryEnvelopeStateStore();
+
+  @override
+  Future<AccountEntitlementRecord?> read({
+    required String accountId,
+    required String? instanceId,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return _inner.read(accountId: accountId, instanceId: instanceId);
+  }
+
+  @override
+  Future<bool> compareAndSet({
+    required AccountEntitlementRecord? expected,
+    required AccountEntitlementRecord next,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return _inner.compareAndSet(expected: expected, next: next);
+  }
+}
+
+final class _DelayedClockStateStore implements ClockStateStore {
+  final InMemoryClockStateStore _inner = InMemoryClockStateStore();
+
+  @override
+  Future<ClockGuardState?> read() async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return _inner.read();
+  }
+
+  @override
+  Future<bool> compareAndSet({
+    required ClockGuardState? expected,
+    required ClockGuardState next,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return _inner.compareAndSet(expected: expected, next: next);
+  }
 }

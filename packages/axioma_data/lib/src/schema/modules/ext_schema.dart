@@ -6,8 +6,9 @@ final class ExtSchemaModule extends SchemaModule {
   /// Declares current tables and optional host-provided bootstrap content.
   ///
   /// Existing installations upgrading from before `ext_identity_link` /
-  /// `ext_identity_alias` pass [installIdentityAtSchemaVersion] to run the
-  /// forward-only [CreateTable] migration on the host `schemaVersion` lane.
+  /// `ext_identity_alias` receive both tables automatically during any host
+  /// `schemaVersion` upgrade, or can pin an explicit revision via
+  /// [installIdentityAtSchemaVersion].
   ExtSchemaModule({
     Iterable<SchemaSeed> seeds = const [],
     Iterable<SchemaMigration> migrations = const [],

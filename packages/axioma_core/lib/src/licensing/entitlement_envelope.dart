@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -1044,15 +1045,30 @@ final class ClockGuardState {
 
   /// Whether a clock rollback beyond `maxSkewSec` locked writes fail-closed.
   final bool isRollbackDetected;
+
+  /// Returns `true` when [other] has identical persisted field values.
+  bool matches(ClockGuardState? other) =>
+      other != null &&
+      other.maxObservedUtcEpochSec == maxObservedUtcEpochSec &&
+      other.isRollbackDetected == isRollbackDetected;
 }
+
+bool _sameClockState(ClockGuardState? a, ClockGuardState? b) =>
+    a == null ? b == null : a.matches(b);
 
 /// Persistent storage port for [MonotonicClockGuard] state across restarts.
 abstract interface class ClockStateStore {
   /// Reads the persisted clock state, or `null` on a fresh installation.
   Future<ClockGuardState?> read();
 
-  /// Persists the updated clock state durably before returning.
-  Future<void> write(ClockGuardState state);
+  /// Atomically updates persisted clock state from [expected] to [next].
+  ///
+  /// Returns `true` when [expected] matched the current persisted snapshot and
+  /// [next] was stored; returns `false` if another writer modified state first.
+  Future<bool> compareAndSet({
+    required ClockGuardState? expected,
+    required ClockGuardState next,
+  });
 }
 
 /// In-memory [ClockStateStore] for unit tests and ephemeral callers.
@@ -1067,8 +1083,36 @@ final class InMemoryClockStateStore implements ClockStateStore {
   Future<ClockGuardState?> read() async => _state;
 
   @override
-  Future<void> write(ClockGuardState state) async {
-    _state = state;
+  Future<bool> compareAndSet({
+    required ClockGuardState? expected,
+    required ClockGuardState next,
+  }) async {
+    if (!_sameClockState(_state, expected)) return false;
+    _state = next;
+    return true;
+  }
+}
+
+final class _AsyncMutex {
+  Future<void> _tail = Future<void>.value();
+
+  Future<T> run<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    final previous = _tail;
+    _tail = completer.future.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    unawaited(
+      previous.whenComplete(() async {
+        try {
+          completer.complete(await action());
+        } on Object catch (error, stackTrace) {
+          completer.completeError(error, stackTrace);
+        }
+      }),
+    );
+    return completer.future;
   }
 }
 
@@ -1126,55 +1170,60 @@ final class MonotonicClockGuard {
         nowWallUtcEpochSec ??
         (() => DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000);
     final monoFn = monotonicElapsedSec ?? _defaultMonotonicProvider();
-    final persisted = await stateStore.read();
-    if (persisted != null &&
-        (persisted.maxObservedUtcEpochSec < 0 ||
-            persisted.maxObservedUtcEpochSec > _maxSafeInt53)) {
-      throw StateError('Invalid persisted maxObservedUtcEpochSec');
-    }
 
-    final bootWall = wallFn();
-    if (bootWall < 0 || bootWall > _maxSafeInt53) {
-      throw StateError('Wall clock epoch seconds out of safe range');
-    }
-    final bootMono = monoFn();
+    while (true) {
+      final persisted = await stateStore.read();
+      if (persisted != null &&
+          (persisted.maxObservedUtcEpochSec < 0 ||
+              persisted.maxObservedUtcEpochSec > _maxSafeInt53)) {
+        throw StateError('Invalid persisted maxObservedUtcEpochSec');
+      }
 
-    var maxObserved = persisted?.maxObservedUtcEpochSec ?? 0;
-    var rollbackDetected = persisted?.isRollbackDetected ?? false;
-    var needsPersist = persisted == null;
+      final bootWall = wallFn();
+      if (bootWall < 0 || bootWall > _maxSafeInt53) {
+        throw StateError('Wall clock epoch seconds out of safe range');
+      }
+      final bootMono = monoFn();
 
-    if (!rollbackDetected &&
-        persisted != null &&
-        bootWall < maxObserved - maxSkewSec) {
-      rollbackDetected = true;
-      needsPersist = true;
-    } else if (!rollbackDetected && bootWall > maxObserved) {
-      maxObserved = bootWall;
-      needsPersist = true;
-    }
+      var maxObserved = persisted?.maxObservedUtcEpochSec ?? 0;
+      var rollbackDetected = persisted?.isRollbackDetected ?? false;
+      var needsPersist = persisted == null;
 
-    if (needsPersist) {
-      await stateStore.write(
-        ClockGuardState(
-          maxObservedUtcEpochSec: maxObserved,
-          isRollbackDetected: rollbackDetected,
-        ),
+      if (!rollbackDetected &&
+          persisted != null &&
+          bootWall < maxObserved - maxSkewSec) {
+        rollbackDetected = true;
+        needsPersist = true;
+      } else if (!rollbackDetected && bootWall > maxObserved) {
+        maxObserved = bootWall;
+        needsPersist = true;
+      }
+
+      if (needsPersist) {
+        final committed = await stateStore.compareAndSet(
+          expected: persisted,
+          next: ClockGuardState(
+            maxObservedUtcEpochSec: maxObserved,
+            isRollbackDetected: rollbackDetected,
+          ),
+        );
+        if (!committed) continue;
+      }
+
+      return MonotonicClockGuard._(
+        stateStore: stateStore,
+        recoveryAuthorityKeysById: Map.unmodifiable(copiedKeys),
+        onAuditEvent: onAuditEvent,
+        maxSkewSec: maxSkewSec,
+        nowWallUtcEpochSec: wallFn,
+        monotonicElapsedSec: monoFn,
+        licenseVerifier: licenseVerifier ?? Ed25519LicenseVerifier(),
+        maxObservedUtcEpochSec: maxObserved,
+        isRollbackDetected: rollbackDetected,
+        bootWallUtcEpochSec: bootWall,
+        bootMonotonicOffsetSec: bootMono,
       );
     }
-
-    return MonotonicClockGuard._(
-      stateStore: stateStore,
-      recoveryAuthorityKeysById: Map.unmodifiable(copiedKeys),
-      onAuditEvent: onAuditEvent,
-      maxSkewSec: maxSkewSec,
-      nowWallUtcEpochSec: wallFn,
-      monotonicElapsedSec: monoFn,
-      licenseVerifier: licenseVerifier ?? Ed25519LicenseVerifier(),
-      maxObservedUtcEpochSec: maxObserved,
-      isRollbackDetected: rollbackDetected,
-      bootWallUtcEpochSec: bootWall,
-      bootMonotonicOffsetSec: bootMono,
-    );
   }
 
   /// Default tolerance (`300s`) before entering `READ_ONLY_DETERMINISTIC`.
@@ -1194,6 +1243,7 @@ final class MonotonicClockGuard {
   final int Function() _nowWallUtcEpochSec;
   final int Function() _monotonicElapsedSec;
   final LicenseVerifier _licenseVerifier;
+  final _AsyncMutex _mutex = _AsyncMutex();
 
   int _maxObservedUtcEpochSec;
   int _bootWallUtcEpochSec;
@@ -1215,7 +1265,10 @@ final class MonotonicClockGuard {
 
   /// Advances and persists `max_observed_utc` monotonically from a signed
   /// `.axlic` or TUF timestamp without resetting any active rollback flag.
-  Future<void> observeSignedTimestamp(int signedUtcEpochSec) async {
+  Future<void> observeSignedTimestamp(int signedUtcEpochSec) =>
+      _mutex.run(() => _observeSignedTimestampLocked(signedUtcEpochSec));
+
+  Future<void> _observeSignedTimestampLocked(int signedUtcEpochSec) async {
     if (signedUtcEpochSec < 0 || signedUtcEpochSec > _maxSafeInt53) {
       throw ArgumentError.value(
         signedUtcEpochSec,
@@ -1223,14 +1276,38 @@ final class MonotonicClockGuard {
         'Out of safe range',
       );
     }
-    if (signedUtcEpochSec > _maxObservedUtcEpochSec) {
-      await _stateStore.write(
-        ClockGuardState(
-          maxObservedUtcEpochSec: signedUtcEpochSec,
-          isRollbackDetected: _isRollbackDetected,
-        ),
+    while (true) {
+      final persisted = await _stateStore.read();
+      final currentMax =
+          persisted != null &&
+              persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec
+          ? persisted.maxObservedUtcEpochSec
+          : _maxObservedUtcEpochSec;
+      final currentRollback =
+          _isRollbackDetected || (persisted?.isRollbackDetected ?? false);
+      _maxObservedUtcEpochSec = currentMax;
+      _isRollbackDetected = currentRollback;
+
+      final nextMax = signedUtcEpochSec > currentMax
+          ? signedUtcEpochSec
+          : currentMax;
+      final nextState = ClockGuardState(
+        maxObservedUtcEpochSec: nextMax,
+        isRollbackDetected: currentRollback,
       );
-      _maxObservedUtcEpochSec = signedUtcEpochSec;
+      if (_sameClockState(persisted, nextState)) {
+        _maxObservedUtcEpochSec = nextMax;
+        return;
+      }
+      final committed = await _stateStore.compareAndSet(
+        expected: persisted,
+        next: nextState,
+      );
+      if (committed) {
+        _maxObservedUtcEpochSec = nextMax;
+        _isRollbackDetected = currentRollback;
+        return;
+      }
     }
   }
 
@@ -1239,55 +1316,76 @@ final class MonotonicClockGuard {
   Future<ClockCheckResult> evaluate({
     int? wallUtcEpochSec,
     int? signedAnchorEpochSec,
-  }) async {
+  }) => _mutex.run(() async {
     if (signedAnchorEpochSec != null) {
-      await observeSignedTimestamp(signedAnchorEpochSec);
+      await _observeSignedTimestampLocked(signedAnchorEpochSec);
     }
-    final observedWall = wallUtcEpochSec ?? _nowWallUtcEpochSec();
-    final sessionNow = sessionEffectiveNowUtcEpochSec;
-    final floor = _maxObservedUtcEpochSec > sessionNow
-        ? _maxObservedUtcEpochSec
-        : sessionNow;
-
-    if (_isRollbackDetected || observedWall < floor - maxSkewSec) {
-      if (!_isRollbackDetected) {
-        await _stateStore.write(
-          ClockGuardState(
-            maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
-            isRollbackDetected: true,
-          ),
-        );
+    while (true) {
+      final persisted = await _stateStore.read();
+      if (persisted != null &&
+          persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec) {
+        _maxObservedUtcEpochSec = persisted.maxObservedUtcEpochSec;
+      }
+      if (persisted?.isRollbackDetected ?? false) {
         _isRollbackDetected = true;
       }
-      final skew = floor > observedWall ? floor - observedWall : 0;
-      return ClockCheckResult(
-        isValid: false,
-        isRollbackDetected: true,
-        effectiveNowUtcEpochSec: floor,
-        maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
-        skewSec: skew,
-        status: EnvelopeVerificationStatus.readOnlyDeterministic,
-      );
-    }
 
-    final effectiveNow = observedWall > floor ? observedWall : floor;
-    if (effectiveNow > _maxObservedUtcEpochSec) {
-      await _stateStore.write(
-        ClockGuardState(
-          maxObservedUtcEpochSec: effectiveNow,
-          isRollbackDetected: false,
-        ),
+      final observedWall = wallUtcEpochSec ?? _nowWallUtcEpochSec();
+      final sessionNow = sessionEffectiveNowUtcEpochSec;
+      final floor = _maxObservedUtcEpochSec > sessionNow
+          ? _maxObservedUtcEpochSec
+          : sessionNow;
+
+      if (_isRollbackDetected || observedWall < floor - maxSkewSec) {
+        final targetState = ClockGuardState(
+          maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
+          isRollbackDetected: true,
+        );
+        if (!_sameClockState(persisted, targetState)) {
+          final committed = await _stateStore.compareAndSet(
+            expected: persisted,
+            next: targetState,
+          );
+          if (!committed) continue;
+        }
+        _isRollbackDetected = true;
+        final skew = floor > observedWall ? floor - observedWall : 0;
+        return ClockCheckResult(
+          isValid: false,
+          isRollbackDetected: true,
+          effectiveNowUtcEpochSec: floor,
+          maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
+          skewSec: skew,
+          status: EnvelopeVerificationStatus.readOnlyDeterministic,
+        );
+      }
+
+      final effectiveNow = observedWall > floor ? observedWall : floor;
+      final nextMax = effectiveNow > _maxObservedUtcEpochSec
+          ? effectiveNow
+          : _maxObservedUtcEpochSec;
+      final targetState = ClockGuardState(
+        maxObservedUtcEpochSec: nextMax,
+        isRollbackDetected: false,
       );
-      _maxObservedUtcEpochSec = effectiveNow;
+      if (effectiveNow > _maxObservedUtcEpochSec ||
+          !_sameClockState(persisted, targetState)) {
+        final committed = await _stateStore.compareAndSet(
+          expected: persisted,
+          next: targetState,
+        );
+        if (!committed) continue;
+        _maxObservedUtcEpochSec = nextMax;
+      }
+      return ClockCheckResult(
+        isValid: true,
+        isRollbackDetected: false,
+        effectiveNowUtcEpochSec: effectiveNow,
+        maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
+        skewSec: 0,
+      );
     }
-    return ClockCheckResult(
-      isValid: true,
-      isRollbackDetected: false,
-      effectiveNowUtcEpochSec: effectiveNow,
-      maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
-      skewSec: 0,
-    );
-  }
+  });
 
   /// Auditable administrative recovery after a verified CMOS/NTP rollback.
   ///
@@ -1328,45 +1426,61 @@ final class MonotonicClockGuard {
       throw StateError('Unknown recovery authority keyId: $authorityKeyId');
     }
 
-    final previousMax = _maxObservedUtcEpochSec;
-    final canonicalProof = Rfc8785Jcs.encodeUtf8({
-      'adminActorId': adminActorId,
-      'authorityKeyId': authorityKeyId,
-      'previousMaxObservedUtcEpochSec': previousMax,
-      'reason': reason,
-      'verifiedUtcEpochSec': verifiedUtcEpochSec,
+    return _mutex.run(() async {
+      final persisted = await _stateStore.read();
+      if (persisted != null &&
+          persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec) {
+        _maxObservedUtcEpochSec = persisted.maxObservedUtcEpochSec;
+      }
+      if (persisted?.isRollbackDetected ?? false) {
+        _isRollbackDetected = true;
+      }
+      final previousMax = _maxObservedUtcEpochSec;
+      final canonicalProof = Rfc8785Jcs.encodeUtf8({
+        'adminActorId': adminActorId,
+        'authorityKeyId': authorityKeyId,
+        'previousMaxObservedUtcEpochSec': previousMax,
+        'reason': reason,
+        'verifiedUtcEpochSec': verifiedUtcEpochSec,
+      });
+      final valid = await _licenseVerifier.verify(
+        canonicalPayload: canonicalProof,
+        signature: cryptographicProofSignature,
+        publisherKey: authorityPublicKey,
+      );
+      if (!valid) {
+        throw StateError('Invalid cryptographic reanchor proof');
+      }
+
+      final event = ClockReanchorAuditEvent(
+        adminActorId: adminActorId,
+        previousMaxObservedUtcEpochSec: previousMax,
+        newAnchorUtcEpochSec: verifiedUtcEpochSec,
+        reanchoredAtUtcEpochSec: verifiedUtcEpochSec,
+        reason: reason,
+        proofSha256Hex: sha256Hex(canonicalProof),
+      );
+      // WORM audit must succeed before clearing the rollback lock.
+      await _onAuditEvent(event);
+      final committed = await _stateStore.compareAndSet(
+        expected: persisted,
+        next: ClockGuardState(
+          maxObservedUtcEpochSec: verifiedUtcEpochSec,
+          isRollbackDetected: false,
+        ),
+      );
+      if (!committed) {
+        throw StateError(
+          'Concurrent clock state modification during re-anchor',
+        );
+      }
+
+      _isRollbackDetected = false;
+      _maxObservedUtcEpochSec = verifiedUtcEpochSec;
+      _bootWallUtcEpochSec = verifiedUtcEpochSec;
+      _bootMonotonicOffsetSec = _monotonicElapsedSec();
+      return event;
     });
-    final valid = await _licenseVerifier.verify(
-      canonicalPayload: canonicalProof,
-      signature: cryptographicProofSignature,
-      publisherKey: authorityPublicKey,
-    );
-    if (!valid) {
-      throw StateError('Invalid cryptographic reanchor proof');
-    }
-
-    final event = ClockReanchorAuditEvent(
-      adminActorId: adminActorId,
-      previousMaxObservedUtcEpochSec: previousMax,
-      newAnchorUtcEpochSec: verifiedUtcEpochSec,
-      reanchoredAtUtcEpochSec: verifiedUtcEpochSec,
-      reason: reason,
-      proofSha256Hex: sha256Hex(canonicalProof),
-    );
-    // WORM audit must succeed before clearing the rollback lock.
-    await _onAuditEvent(event);
-    await _stateStore.write(
-      ClockGuardState(
-        maxObservedUtcEpochSec: verifiedUtcEpochSec,
-        isRollbackDetected: false,
-      ),
-    );
-
-    _isRollbackDetected = false;
-    _maxObservedUtcEpochSec = verifiedUtcEpochSec;
-    _bootWallUtcEpochSec = verifiedUtcEpochSec;
-    _bootMonotonicOffsetSec = _monotonicElapsedSec();
-    return event;
   }
 }
 
@@ -1444,6 +1558,7 @@ final class AccountEntitlementRecord {
     required this.envelopeSeq,
     required this.payloadSha256Hex,
     required this.tarifflerPolicyEpoch,
+    this.isConflictQuarantined = false,
   });
 
   /// Account ULID owning this entitlement state.
@@ -1460,7 +1575,37 @@ final class AccountEntitlementRecord {
 
   /// Highest accepted `planeCTariffler.tarifflerPolicyEpoch`.
   final int tarifflerPolicyEpoch;
+
+  /// Whether a signed conflicting payload was seen at [envelopeSeq].
+  final bool isConflictQuarantined;
+
+  /// Returns a copy of this record with [isConflictQuarantined] updated.
+  AccountEntitlementRecord copyWith({bool? isConflictQuarantined}) =>
+      AccountEntitlementRecord(
+        accountId: accountId,
+        instanceId: instanceId,
+        envelopeSeq: envelopeSeq,
+        payloadSha256Hex: payloadSha256Hex,
+        tarifflerPolicyEpoch: tarifflerPolicyEpoch,
+        isConflictQuarantined:
+            isConflictQuarantined ?? this.isConflictQuarantined,
+      );
+
+  /// Returns `true` when [other] has identical persisted field values.
+  bool matches(AccountEntitlementRecord? other) =>
+      other != null &&
+      other.accountId == accountId &&
+      other.instanceId == instanceId &&
+      other.envelopeSeq == envelopeSeq &&
+      other.payloadSha256Hex == payloadSha256Hex &&
+      other.tarifflerPolicyEpoch == tarifflerPolicyEpoch &&
+      other.isConflictQuarantined == isConflictQuarantined;
 }
+
+bool _sameEntitlementRecord(
+  AccountEntitlementRecord? a,
+  AccountEntitlementRecord? b,
+) => a == null ? b == null : a.matches(b);
 
 /// Persistent state store for `.axlic` anti-rollback enforcement keyed by
 /// `(accountId, instanceId)`.
@@ -1471,8 +1616,15 @@ abstract interface class EnvelopeStateStore {
     required String? instanceId,
   });
 
-  /// Persists an accepted [AccountEntitlementRecord].
-  Future<void> writeAccepted(AccountEntitlementRecord record);
+  /// Atomically compares the stored record against [expected] and replaces it
+  /// with [next] if equal and non-regressing.
+  ///
+  /// Returns `true` when [next] was committed, or `false` on concurrent
+  /// modification or monotonic regression.
+  Future<bool> compareAndSet({
+    required AccountEntitlementRecord? expected,
+    required AccountEntitlementRecord next,
+  });
 }
 
 /// In-memory [EnvelopeStateStore] keyed by `(accountId, instanceId)`.
@@ -1497,9 +1649,27 @@ final class InMemoryEnvelopeStateStore implements EnvelopeStateStore {
   }) async => _records[(accountId: accountId, instanceId: instanceId)];
 
   @override
-  Future<void> writeAccepted(AccountEntitlementRecord record) async {
-    _records[(accountId: record.accountId, instanceId: record.instanceId)] =
-        record;
+  Future<bool> compareAndSet({
+    required AccountEntitlementRecord? expected,
+    required AccountEntitlementRecord next,
+  }) async {
+    final key = (accountId: next.accountId, instanceId: next.instanceId);
+    final current = _records[key];
+    if (!_sameEntitlementRecord(current, expected)) return false;
+    if (current != null) {
+      if (next.envelopeSeq < current.envelopeSeq) return false;
+      if (next.tarifflerPolicyEpoch < current.tarifflerPolicyEpoch) {
+        return false;
+      }
+      if (next.envelopeSeq == current.envelopeSeq &&
+          (!next.isConflictQuarantined ||
+              next.payloadSha256Hex != current.payloadSha256Hex ||
+              next.tarifflerPolicyEpoch != current.tarifflerPolicyEpoch)) {
+        return false;
+      }
+    }
+    _records[key] = next;
+    return true;
   }
 }
 
@@ -1508,22 +1678,23 @@ final class InMemoryEnvelopeStateStore implements EnvelopeStateStore {
 /// (`envelopeSeq` and `tarifflerPolicyEpoch`), `K=3/5` hardware quorum, and
 /// [TrustedImportClock].
 final class Ed25519EnvelopeVerifier {
-  /// Constructs a verifier with rotated public keys keyed by `keyId`.
+  /// Constructs a verifier with rotated public keys keyed by `keyId` and a
+  /// mandatory persistent [stateStore].
   Ed25519EnvelopeVerifier({
     required Map<String, Uint8List> publicKeysById,
-    EnvelopeStateStore? stateStore,
+    required this.stateStore,
     LicenseVerifier? licenseVerifier,
   }) : _publicKeysById = Map.unmodifiable({
          for (final e in publicKeysById.entries)
            e.key: Uint8List.fromList(e.value),
        }),
-       _stateStore = stateStore ?? InMemoryEnvelopeStateStore(),
        _licenseVerifier = licenseVerifier ?? Ed25519LicenseVerifier();
 
-  /// Constructs a verifier from Base64-encoded 32-byte Ed25519 public keys.
+  /// Constructs a verifier from Base64-encoded 32-byte Ed25519 public keys and
+  /// a mandatory persistent [stateStore].
   factory Ed25519EnvelopeVerifier.fromBase64Keys(
     Map<String, String> base64KeysById, {
-    EnvelopeStateStore? stateStore,
+    required EnvelopeStateStore stateStore,
     LicenseVerifier? licenseVerifier,
   }) => Ed25519EnvelopeVerifier(
     publicKeysById: {
@@ -1534,18 +1705,29 @@ final class Ed25519EnvelopeVerifier {
   );
 
   final Map<String, Uint8List> _publicKeysById;
-  final EnvelopeStateStore _stateStore;
-  final LicenseVerifier _licenseVerifier;
 
-  /// Verifies signature, `(accountId, instanceId)` sequence & policy epoch
+  /// Persistent anti-rollback state store keyed by `(accountId, instanceId)`.
+  final EnvelopeStateStore stateStore;
+  final LicenseVerifier _licenseVerifier;
+  final Map<({String accountId, String? instanceId}), _AsyncMutex>
+  _scopeMutexes = {};
+
+  _AsyncMutex _mutexFor(String accountId, String? instanceId) =>
+      _scopeMutexes.putIfAbsent(
+        (accountId: accountId, instanceId: instanceId),
+        _AsyncMutex.new,
+      );
+
+  /// Verifies and imports [envelope] (when [isImport] is `true`), enforcing
+  /// Ed25519 signature, `(accountId, instanceId)` sequence & policy epoch
   /// monotonicity, signed clock anchor & rollback guard, hardware quorum, and
-  /// lifecycle / statutory completion window for [envelope].
+  /// lifecycle / statutory completion window.
   ///
   /// When [isImport] is `true` (default), re-verifying the identical already
   /// accepted envelope at equal `envelopeSeq` returns
   /// [EnvelopeVerificationStatus.idempotentNoop] after all runtime checks pass.
-  /// Pass `isImport: false` (or call [evaluateActive]) to re-evaluate the
-  /// stored envelope's current lifecycle status.
+  /// When [isImport] is `false` (or via [evaluateActive]), only the already
+  /// accepted stored envelope is re-evaluated without accepting new revisions.
   Future<EnvelopeVerificationResult> verify({
     required AxiomaEntitlementEnvelope envelope,
     required TrustedImportClock clock,
@@ -1612,63 +1794,228 @@ final class Ed25519EnvelopeVerifier {
       );
     }
 
-    final stored = await _stateStore.read(
-      accountId: envelope.accountId,
-      instanceId: envelope.planeAInstance.instanceId,
+    final mutex = _mutexFor(
+      envelope.accountId,
+      envelope.planeAInstance.instanceId,
     );
-    if (stored != null) {
-      if (stored.accountId != envelope.accountId ||
-          stored.instanceId != envelope.planeAInstance.instanceId) {
-        return EnvelopeVerificationResult(
-          status: EnvelopeVerificationStatus.tamperFailClosed,
-          envelopeSeq: envelope.envelopeSeq,
-          payloadSha256Hex: payloadHash,
-          reason: 'Stored entitlement state bound to a different scope',
-        );
+    return mutex.run(
+      () => _verifyWithinScope(
+        envelope: envelope,
+        payloadHash: payloadHash,
+        clock: clock,
+        observedTraitDigests: observedTraitDigests,
+        wallUtcEpochSec: wallUtcEpochSec,
+        activePeriod: activePeriod,
+        targetSlot: targetSlot,
+        isImport: isImport,
+      ),
+    );
+  }
+
+  Future<AccountEntitlementRecord> _persistConflictQuarantine(
+    AccountEntitlementRecord initial,
+  ) async {
+    var current = initial;
+    while (!current.isConflictQuarantined) {
+      final quarantined = current.copyWith(isConflictQuarantined: true);
+      final committed = await stateStore.compareAndSet(
+        expected: current,
+        next: quarantined,
+      );
+      if (committed) return quarantined;
+      final refreshed = await stateStore.read(
+        accountId: current.accountId,
+        instanceId: current.instanceId,
+      );
+      if (refreshed == null) {
+        throw StateError('Stored entitlement record disappeared during CAS');
       }
-      if (envelope.envelopeSeq < stored.envelopeSeq) {
-        return EnvelopeVerificationResult(
-          status: EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
-          envelopeSeq: envelope.envelopeSeq,
-          payloadSha256Hex: payloadHash,
-          reason:
-              'Stale envelopeSeq ${envelope.envelopeSeq} < '
-              '${stored.envelopeSeq}',
-        );
+      if (refreshed.envelopeSeq != current.envelopeSeq ||
+          refreshed.isConflictQuarantined) {
+        return refreshed;
       }
-      if (envelope.envelopeSeq == stored.envelopeSeq) {
-        if (payloadHash != stored.payloadSha256Hex) {
+      current = refreshed;
+    }
+    return current;
+  }
+
+  Future<EnvelopeVerificationResult> _verifyWithinScope({
+    required AxiomaEntitlementEnvelope envelope,
+    required String payloadHash,
+    required TrustedImportClock clock,
+    required Iterable<String>? observedTraitDigests,
+    required int? wallUtcEpochSec,
+    required String? activePeriod,
+    required String? targetSlot,
+    required bool isImport,
+  }) async {
+    _RuntimeEvaluation? cachedEvaluation;
+
+    while (true) {
+      final stored = await stateStore.read(
+        accountId: envelope.accountId,
+        instanceId: envelope.planeAInstance.instanceId,
+      );
+      if (stored != null) {
+        if (stored.accountId != envelope.accountId ||
+            stored.instanceId != envelope.planeAInstance.instanceId) {
           return EnvelopeVerificationResult(
-            status: EnvelopeVerificationStatus.envelopeConflictQuarantine,
+            status: EnvelopeVerificationStatus.tamperFailClosed,
+            envelopeSeq: envelope.envelopeSeq,
+            payloadSha256Hex: payloadHash,
+            reason: 'Stored entitlement state bound to a different scope',
+          );
+        }
+        if (envelope.envelopeSeq < stored.envelopeSeq) {
+          return EnvelopeVerificationResult(
+            status: EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
             envelopeSeq: envelope.envelopeSeq,
             payloadSha256Hex: payloadHash,
             reason:
-                'Conflicting signed payload at seq ${envelope.envelopeSeq}',
+                'Stale envelopeSeq ${envelope.envelopeSeq} < '
+                '${stored.envelopeSeq}',
           );
         }
-        if (envelope.planeCTariffler.tarifflerPolicyEpoch !=
-            stored.tarifflerPolicyEpoch) {
-          return EnvelopeVerificationResult(
-            status: EnvelopeVerificationStatus.envelopeConflictQuarantine,
-            envelopeSeq: envelope.envelopeSeq,
-            payloadSha256Hex: payloadHash,
-            reason: 'Conflicting tarifflerPolicyEpoch at equal seq',
-          );
+        if (envelope.envelopeSeq == stored.envelopeSeq) {
+          if (stored.isConflictQuarantined) {
+            return EnvelopeVerificationResult(
+              status: EnvelopeVerificationStatus.envelopeConflictQuarantine,
+              envelopeSeq: envelope.envelopeSeq,
+              payloadSha256Hex: payloadHash,
+              reason:
+                  'Entitlement scope quarantined at '
+                  'seq ${envelope.envelopeSeq}',
+            );
+          }
+          if (payloadHash != stored.payloadSha256Hex ||
+              envelope.planeCTariffler.tarifflerPolicyEpoch !=
+                  stored.tarifflerPolicyEpoch) {
+            if (isImport) {
+              final latest = await _persistConflictQuarantine(stored);
+              if (latest.envelopeSeq > envelope.envelopeSeq) {
+                return EnvelopeVerificationResult(
+                  status: EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
+                  envelopeSeq: envelope.envelopeSeq,
+                  payloadSha256Hex: payloadHash,
+                  reason:
+                      'Stale envelopeSeq ${envelope.envelopeSeq} < '
+                      '${latest.envelopeSeq}',
+                );
+              }
+            }
+            return EnvelopeVerificationResult(
+              status: EnvelopeVerificationStatus.envelopeConflictQuarantine,
+              envelopeSeq: envelope.envelopeSeq,
+              payloadSha256Hex: payloadHash,
+              reason: payloadHash != stored.payloadSha256Hex
+                  ? 'Conflicting signed payload at seq ${envelope.envelopeSeq}'
+                  : 'Conflicting tarifflerPolicyEpoch at equal seq',
+            );
+          }
+        } else {
+          if (!isImport) {
+            return EnvelopeVerificationResult(
+              status: EnvelopeVerificationStatus.readOnlyDeterministic,
+              envelopeSeq: envelope.envelopeSeq,
+              payloadSha256Hex: payloadHash,
+              reason:
+                  'Envelope seq ${envelope.envelopeSeq} has not been imported '
+                  '(stored: ${stored.envelopeSeq})',
+            );
+          }
+          if (envelope.planeCTariffler.tarifflerPolicyEpoch <
+              stored.tarifflerPolicyEpoch) {
+            return EnvelopeVerificationResult(
+              status: EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
+              envelopeSeq: envelope.envelopeSeq,
+              payloadSha256Hex: payloadHash,
+              reason:
+                  'Stale tarifflerPolicyEpoch '
+                  '${envelope.planeCTariffler.tarifflerPolicyEpoch} < '
+                  '${stored.tarifflerPolicyEpoch}',
+            );
+          }
         }
-      } else if (envelope.planeCTariffler.tarifflerPolicyEpoch <
-          stored.tarifflerPolicyEpoch) {
+      } else if (!isImport) {
         return EnvelopeVerificationResult(
-          status: EnvelopeVerificationStatus.staleEnvelopeSeqRejected,
+          status: EnvelopeVerificationStatus.readOnlyDeterministic,
           envelopeSeq: envelope.envelopeSeq,
           payloadSha256Hex: payloadHash,
-          reason:
-              'Stale tarifflerPolicyEpoch '
-              '${envelope.planeCTariffler.tarifflerPolicyEpoch} < '
-              '${stored.tarifflerPolicyEpoch}',
+          reason: 'No accepted envelope stored for evaluation; import required',
+        );
+      }
+
+      cachedEvaluation ??= await _evaluateRuntime(
+        envelope: envelope,
+        payloadHash: payloadHash,
+        clock: clock,
+        observedTraitDigests: observedTraitDigests,
+        wallUtcEpochSec: wallUtcEpochSec,
+        activePeriod: activePeriod,
+        targetSlot: targetSlot,
+      );
+      if (cachedEvaluation.earlyFailure case final failure?) {
+        return failure;
+      }
+
+      if (!isImport) {
+        return EnvelopeVerificationResult(
+          status: cachedEvaluation.status,
+          envelopeSeq: envelope.envelopeSeq,
+          payloadSha256Hex: payloadHash,
+          quorumResult: cachedEvaluation.quorumResult,
+          clockResult: cachedEvaluation.clockResult,
+          completableSlots: cachedEvaluation.completableSlots,
+        );
+      }
+
+      final isSameAcceptedEnvelope =
+          stored != null &&
+          envelope.envelopeSeq == stored.envelopeSeq &&
+          payloadHash == stored.payloadSha256Hex;
+      if (isSameAcceptedEnvelope) {
+        return EnvelopeVerificationResult(
+          status: EnvelopeVerificationStatus.idempotentNoop,
+          envelopeSeq: envelope.envelopeSeq,
+          payloadSha256Hex: payloadHash,
+          quorumResult: cachedEvaluation.quorumResult,
+          clockResult: cachedEvaluation.clockResult,
+          completableSlots: cachedEvaluation.completableSlots,
+        );
+      }
+
+      final committed = await stateStore.compareAndSet(
+        expected: stored,
+        next: AccountEntitlementRecord(
+          accountId: envelope.accountId,
+          instanceId: envelope.planeAInstance.instanceId,
+          envelopeSeq: envelope.envelopeSeq,
+          payloadSha256Hex: payloadHash,
+          tarifflerPolicyEpoch: envelope.planeCTariffler.tarifflerPolicyEpoch,
+        ),
+      );
+      if (committed) {
+        return EnvelopeVerificationResult(
+          status: cachedEvaluation.status,
+          envelopeSeq: envelope.envelopeSeq,
+          payloadSha256Hex: payloadHash,
+          quorumResult: cachedEvaluation.quorumResult,
+          clockResult: cachedEvaluation.clockResult,
+          completableSlots: cachedEvaluation.completableSlots,
         );
       }
     }
+  }
 
+  Future<_RuntimeEvaluation> _evaluateRuntime({
+    required AxiomaEntitlementEnvelope envelope,
+    required String payloadHash,
+    required TrustedImportClock clock,
+    required Iterable<String>? observedTraitDigests,
+    required int? wallUtcEpochSec,
+    required String? activePeriod,
+    required String? targetSlot,
+  }) async {
     // Signed .axlic clock anchor must be observed BEFORE checking wall clock
     // so a lagging local clock is caught on the very first import.
     await clock.recordSignedAxlicAnchor(envelope);
@@ -1676,12 +2023,14 @@ final class Ed25519EnvelopeVerifier {
       wallUtcEpochSec: wallUtcEpochSec,
     );
     if (!clockResult.isValid) {
-      return EnvelopeVerificationResult(
-        status: EnvelopeVerificationStatus.readOnlyDeterministic,
-        envelopeSeq: envelope.envelopeSeq,
-        payloadSha256Hex: payloadHash,
-        clockResult: clockResult,
-        reason: 'Clock rollback detected (${clockResult.skewSec}s)',
+      return _RuntimeEvaluation.failure(
+        EnvelopeVerificationResult(
+          status: EnvelopeVerificationStatus.readOnlyDeterministic,
+          envelopeSeq: envelope.envelopeSeq,
+          payloadSha256Hex: payloadHash,
+          clockResult: clockResult,
+          reason: 'Clock rollback detected (${clockResult.skewSec}s)',
+        ),
       );
     }
 
@@ -1692,13 +2041,16 @@ final class Ed25519EnvelopeVerifier {
           expected: hwBinding,
           observedTraitDigests: const [],
         );
-        return EnvelopeVerificationResult(
-          status: EnvelopeVerificationStatus.driftReadOnly,
-          envelopeSeq: envelope.envelopeSeq,
-          payloadSha256Hex: payloadHash,
-          quorumResult: quorumResult,
-          clockResult: clockResult,
-          reason: 'Observed hardware traits required when hwBinding is present',
+        return _RuntimeEvaluation.failure(
+          EnvelopeVerificationResult(
+            status: EnvelopeVerificationStatus.driftReadOnly,
+            envelopeSeq: envelope.envelopeSeq,
+            payloadSha256Hex: payloadHash,
+            quorumResult: quorumResult,
+            clockResult: clockResult,
+            reason:
+                'Observed hardware traits required when hwBinding is present',
+          ),
         );
       }
       quorumResult = HardwareQuorumEvaluator.verifyKOfN(
@@ -1706,22 +2058,23 @@ final class Ed25519EnvelopeVerifier {
         observedTraitDigests: observedTraitDigests,
       );
       if (!quorumResult.isQuorumMet) {
-        return EnvelopeVerificationResult(
-          status: EnvelopeVerificationStatus.driftReadOnly,
-          envelopeSeq: envelope.envelopeSeq,
-          payloadSha256Hex: payloadHash,
-          quorumResult: quorumResult,
-          clockResult: clockResult,
-          reason:
-              'Hardware quorum ${quorumResult.matchedCount}/'
-              '${quorumResult.totalN} < ${quorumResult.thresholdK}',
+        return _RuntimeEvaluation.failure(
+          EnvelopeVerificationResult(
+            status: EnvelopeVerificationStatus.driftReadOnly,
+            envelopeSeq: envelope.envelopeSeq,
+            payloadSha256Hex: payloadHash,
+            quorumResult: quorumResult,
+            clockResult: clockResult,
+            reason:
+                'Hardware quorum ${quorumResult.matchedCount}/'
+                '${quorumResult.totalN} < ${quorumResult.thresholdK}',
+          ),
         );
       }
     }
 
     var evaluatedStatus = EnvelopeVerificationStatus.active;
     var completableSlots = const <String>[];
-    String? reason;
 
     final expiresAt = envelope.planeAInstance.expiresAtUtc;
     if (expiresAt != null) {
@@ -1753,59 +2106,31 @@ final class Ed25519EnvelopeVerifier {
                 EnvelopeVerificationStatus.legacyStatutoryCompletion;
             completableSlots = completion;
           } else {
-            return EnvelopeVerificationResult(
-              status: EnvelopeVerificationStatus.readOnlyDeterministic,
-              envelopeSeq: envelope.envelopeSeq,
-              payloadSha256Hex: payloadHash,
-              quorumResult: quorumResult,
-              clockResult: clockResult,
-              reason: 'Subscription and grace expired',
+            return _RuntimeEvaluation.failure(
+              EnvelopeVerificationResult(
+                status: EnvelopeVerificationStatus.readOnlyDeterministic,
+                envelopeSeq: envelope.envelopeSeq,
+                payloadSha256Hex: payloadHash,
+                quorumResult: quorumResult,
+                clockResult: clockResult,
+                reason: 'Subscription and grace expired',
+              ),
             );
           }
         }
       }
     }
 
-    final isSameAcceptedEnvelope =
-        stored != null &&
-        envelope.envelopeSeq == stored.envelopeSeq &&
-        payloadHash == stored.payloadSha256Hex;
-    if (isSameAcceptedEnvelope) {
-      return EnvelopeVerificationResult(
-        status: isImport
-            ? EnvelopeVerificationStatus.idempotentNoop
-            : evaluatedStatus,
-        envelopeSeq: envelope.envelopeSeq,
-        payloadSha256Hex: payloadHash,
-        quorumResult: quorumResult,
-        clockResult: clockResult,
-        completableSlots: completableSlots,
-        reason: reason,
-      );
-    }
-
-    await _stateStore.writeAccepted(
-      AccountEntitlementRecord(
-        accountId: envelope.accountId,
-        instanceId: envelope.planeAInstance.instanceId,
-        envelopeSeq: envelope.envelopeSeq,
-        payloadSha256Hex: payloadHash,
-        tarifflerPolicyEpoch: envelope.planeCTariffler.tarifflerPolicyEpoch,
-      ),
-    );
-    return EnvelopeVerificationResult(
+    return _RuntimeEvaluation(
       status: evaluatedStatus,
-      envelopeSeq: envelope.envelopeSeq,
-      payloadSha256Hex: payloadHash,
       quorumResult: quorumResult,
       clockResult: clockResult,
       completableSlots: completableSlots,
-      reason: reason,
     );
   }
 
   /// Re-evaluates an already accepted [envelope] at runtime without returning
-  /// `NOOP`.
+  /// `NOOP` and without accepting or storing new revisions.
   Future<EnvelopeVerificationResult> evaluateActive({
     required AxiomaEntitlementEnvelope envelope,
     required TrustedImportClock clock,
@@ -1833,35 +2158,72 @@ final class Ed25519EnvelopeVerifier {
     if (activePeriod == null) return null;
     final paidThrough = envelope.planeAInstance.paidThroughPeriod;
     final slotMap = envelope.planeCTariffler.slotPaidThrough;
+    final activeSlots = envelope.planeCTariffler.activeSlots;
 
     if (targetSlot != null) {
-      final horizon = slotMap?[targetSlot] ?? paidThrough;
+      if (!_completableSlotPattern.hasMatch(targetSlot)) {
+        return null;
+      }
+      final String? horizon;
+      if (slotMap != null && slotMap.containsKey(targetSlot)) {
+        horizon = slotMap[targetSlot];
+      } else if (activeSlots.contains(targetSlot)) {
+        horizon = paidThrough;
+      } else {
+        horizon = null;
+      }
       if (horizon != null && activePeriod.compareTo(horizon) <= 0) {
         return List<String>.unmodifiable([targetSlot]);
       }
       return null;
     }
 
-    if (paidThrough != null && activePeriod.compareTo(paidThrough) <= 0) {
-      final eligible = <String>[
-        if (slotMap != null)
-          for (final entry in slotMap.entries)
-            if (activePeriod.compareTo(entry.value) <= 0) entry.key,
-      ];
-      return List<String>.unmodifiable(eligible);
-    }
-
-    if (slotMap != null && slotMap.isNotEmpty) {
-      final eligible = [
-        for (final entry in slotMap.entries)
-          if (activePeriod.compareTo(entry.value) <= 0) entry.key,
-      ];
-      if (eligible.isNotEmpty) {
-        return List<String>.unmodifiable(eligible);
+    final eligible = <String>[];
+    final seen = <String>{};
+    if (slotMap != null) {
+      for (final entry in slotMap.entries) {
+        if (_completableSlotPattern.hasMatch(entry.key) &&
+            activePeriod.compareTo(entry.value) <= 0 &&
+            seen.add(entry.key)) {
+          eligible.add(entry.key);
+        }
       }
+    }
+    if (paidThrough != null && activePeriod.compareTo(paidThrough) <= 0) {
+      for (final slot in activeSlots) {
+        if (_completableSlotPattern.hasMatch(slot) &&
+            !(slotMap?.containsKey(slot) ?? false) &&
+            seen.add(slot)) {
+          eligible.add(slot);
+        }
+      }
+    }
+    if (eligible.isNotEmpty) {
+      return List<String>.unmodifiable(eligible);
     }
     return null;
   }
+}
+
+final class _RuntimeEvaluation {
+  const _RuntimeEvaluation({
+    required this.status,
+    required this.quorumResult,
+    required this.clockResult,
+    required this.completableSlots,
+  }) : earlyFailure = null;
+
+  const _RuntimeEvaluation.failure(EnvelopeVerificationResult this.earlyFailure)
+    : status = EnvelopeVerificationStatus.readOnlyDeterministic,
+      quorumResult = null,
+      clockResult = null,
+      completableSlots = const [];
+
+  final EnvelopeVerificationResult? earlyFailure;
+  final EnvelopeVerificationStatus status;
+  final HardwareQuorumResult? quorumResult;
+  final ClockCheckResult? clockResult;
+  final List<String> completableSlots;
 }
 
 void _rejectUnknownKeys(
