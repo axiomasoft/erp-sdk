@@ -178,10 +178,17 @@ final class AgentoolsSqlSession {
       if (ch == '"') {
         final start = i;
         i++;
-        while (i < sql.length && sql[i] != '"') {
+        while (i < sql.length) {
+          if (sql[i] == '"') {
+            if (i + 1 < sql.length && sql[i + 1] == '"') {
+              i += 2;
+              continue;
+            }
+            i++;
+            break;
+          }
           i++;
         }
-        if (i < sql.length) i++;
         tokens.add((
           text: sql.substring(start, i),
           start: start,
@@ -459,28 +466,39 @@ final class AgentoolsSqlSession {
     return (sql: out.toString(), params: outParams);
   }
 
-  static int _findClosingParen(String sql, int openIdx) {
-    var depth = 0;
-    var inSingle = false;
-    for (var i = openIdx; i < sql.length; i++) {
-      final ch = sql[i];
-      if (ch == "'") {
-        if (inSingle && i + 1 < sql.length && sql[i + 1] == "'") {
-          i++;
+  static int _advancePastQuoted(String sql, int i) {
+    final quote = sql[i];
+    i++;
+    while (i < sql.length) {
+      if (sql[i] == quote) {
+        if (i + 1 < sql.length && sql[i + 1] == quote) {
+          i += 2;
           continue;
         }
-        inSingle = !inSingle;
+        return i + 1;
+      }
+      i++;
+    }
+    return i;
+  }
+
+  static int _findClosingParen(String sql, int openIdx) {
+    var depth = 0;
+    var i = openIdx;
+    while (i < sql.length) {
+      final ch = sql[i];
+      if (ch == "'" || ch == '"') {
+        i = _advancePastQuoted(sql, i);
         continue;
       }
-      if (!inSingle) {
-        if (ch == '(') depth++;
-        if (ch == ')') {
-          depth--;
-          if (depth == 0) {
-            return i;
-          }
+      if (ch == '(') depth++;
+      if (ch == ')') {
+        depth--;
+        if (depth == 0) {
+          return i;
         }
       }
+      i++;
     }
     return -1;
   }
@@ -693,21 +711,16 @@ final class AgentoolsSqlSession {
       if (tok.isKeyword && tok.text.toUpperCase() == target) {
         // Verify paren depth from `start` to `tok.start` is 0.
         var depth = 0;
-        var inSingle = false;
-        for (var i = start; i < tok.start; i++) {
+        var i = start;
+        while (i < tok.start) {
           final ch = sql[i];
-          if (ch == "'") {
-            if (inSingle && i + 1 < tok.start && sql[i + 1] == "'") {
-              i++;
-              continue;
-            }
-            inSingle = !inSingle;
+          if (ch == "'" || ch == '"') {
+            i = _advancePastQuoted(sql, i);
             continue;
           }
-          if (!inSingle) {
-            if (ch == '(') depth++;
-            if (ch == ')') depth--;
-          }
+          if (ch == '(') depth++;
+          if (ch == ')') depth--;
+          i++;
         }
         if (depth == 0) return tok.start;
       }
@@ -731,29 +744,259 @@ final class AgentoolsSqlSession {
   static List<String> _splitTopLevelComma(String input) {
     final parts = <String>[];
     var depth = 0;
-    var inSingle = false;
     var start = 0;
-    for (var i = 0; i < input.length; i++) {
+    var i = 0;
+    while (i < input.length) {
       final ch = input[i];
-      if (ch == "'") {
-        if (inSingle && i + 1 < input.length && input[i + 1] == "'") {
-          i++;
-          continue;
-        }
-        inSingle = !inSingle;
+      if (ch == "'" || ch == '"') {
+        i = _advancePastQuoted(input, i);
         continue;
       }
-      if (!inSingle) {
-        if (ch == '(') depth++;
-        if (ch == ')') depth--;
-        if (ch == ',' && depth == 0) {
-          parts.add(input.substring(start, i));
-          start = i + 1;
-        }
+      if (ch == '(') depth++;
+      if (ch == ')') depth--;
+      if (ch == ',' && depth == 0) {
+        parts.add(input.substring(start, i));
+        start = i + 1;
       }
+      i++;
     }
     parts.add(input.substring(start));
     return parts;
+  }
+
+  /// Advances [i] past a SQLite quoted string/identifier (`'`, `"`, `` ` ``, `[...]`).
+  /// Returns `-1` when the delimiter is unclosed.
+  static int _advancePastSqliteDelimiter(String input, int i) {
+    final ch = input[i];
+    if (ch == '[') {
+      final close = input.indexOf(']', i + 1);
+      return close < 0 ? -1 : close + 1;
+    }
+    i++;
+    while (i < input.length) {
+      if (input[i] == ch) {
+        if (i + 1 < input.length && input[i + 1] == ch) {
+          i += 2;
+          continue;
+        }
+        return i + 1;
+      }
+      i++;
+    }
+    return -1;
+  }
+
+  /// Splits a SQLite `SET` assignment list or column list at top-level commas,
+  /// respecting all SQLite quote styles and parentheses. Rejects unclosed
+  /// quotes, unbalanced parentheses, and empty items.
+  static List<String> _splitSqliteSetList(
+    String input, {
+    required String context,
+  }) {
+    final parts = <String>[];
+    var depth = 0;
+    var start = 0;
+    var i = 0;
+    while (i < input.length) {
+      final ch = input[i];
+      if (ch == "'" || ch == '"' || ch == '`' || ch == '[') {
+        final next = _advancePastSqliteDelimiter(input, i);
+        if (next < 0) {
+          throw StateError('Unclosed identifier or literal in $context');
+        }
+        i = next;
+        continue;
+      }
+      if (ch == ']') {
+        throw StateError('Unexpected "]" in $context');
+      }
+      if (ch == '(') {
+        depth++;
+      } else if (ch == ')') {
+        depth--;
+        if (depth < 0) {
+          throw StateError('Unbalanced parentheses in $context');
+        }
+      } else if (ch == ',' && depth == 0) {
+        final part = input.substring(start, i).trim();
+        if (part.isEmpty) {
+          throw StateError('Empty item in $context');
+        }
+        parts.add(part);
+        start = i + 1;
+      }
+      i++;
+    }
+    if (depth != 0) {
+      throw StateError('Unbalanced parentheses in $context');
+    }
+    final last = input.substring(start).trim();
+    if (last.isEmpty) {
+      throw StateError('Empty trailing item in $context');
+    }
+    parts.add(last);
+    return parts;
+  }
+
+  /// Finds the index of the first top-level `=` in a SQLite `SET` assignment.
+  static int _findTopLevelEquals(String assignment, {required String context}) {
+    var depth = 0;
+    var i = 0;
+    while (i < assignment.length) {
+      final ch = assignment[i];
+      if (ch == "'" || ch == '"' || ch == '`' || ch == '[') {
+        final next = _advancePastSqliteDelimiter(assignment, i);
+        if (next < 0) {
+          throw StateError('Unclosed identifier or literal in $context');
+        }
+        i = next;
+        continue;
+      }
+      if (ch == '(') {
+        depth++;
+      } else if (ch == ')') {
+        depth--;
+        if (depth < 0) {
+          throw StateError('Unbalanced parentheses in $context');
+        }
+      } else if (ch == '=' && depth == 0) {
+        return i;
+      }
+      i++;
+    }
+    return -1;
+  }
+
+  /// Unescapes and normalizes a single SQLite column identifier (`ident`,
+  /// `"ident"`, `` `ident` ``, `[ident]`) to lowercase, rejecting any unparsed
+  /// or compound forms (such as qualified `table.col` or trailing tokens).
+  static String _normalizeSqliteColumnIdent(
+    String raw, {
+    required String context,
+  }) {
+    final s = raw.trim();
+    if (s.isEmpty) {
+      throw StateError('Empty column identifier in $context');
+    }
+    if (s.startsWith('"') || s.startsWith('`')) {
+      final quote = s[0];
+      if (s.length < 3 || !s.endsWith(quote)) {
+        throw StateError('Unparsed quoted identifier "$s" in $context');
+      }
+      final buf = StringBuffer();
+      var i = 1;
+      final end = s.length - 1;
+      while (i < end) {
+        if (s[i] == quote) {
+          if (i + 1 < end && s[i + 1] == quote) {
+            buf.write(quote);
+            i += 2;
+            continue;
+          }
+          throw StateError('Unparsed quoted identifier "$s" in $context');
+        }
+        buf.write(s[i]);
+        i++;
+      }
+      final ident = buf.toString();
+      if (ident.isEmpty) {
+        throw StateError('Empty quoted identifier in $context');
+      }
+      return ident.toLowerCase();
+    }
+    if (s.startsWith('[')) {
+      if (s.length < 3 || !s.endsWith(']')) {
+        throw StateError('Unparsed bracket identifier "$s" in $context');
+      }
+      final inner = s.substring(1, s.length - 1);
+      if (inner.isEmpty || inner.contains(']')) {
+        throw StateError('Unparsed bracket identifier "$s" in $context');
+      }
+      return inner.toLowerCase();
+    }
+    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(s)) {
+      throw StateError('Unparsed SET target "$s" in $context');
+    }
+    return s.toLowerCase();
+  }
+
+  /// Parses and normalizes all target column names from the LHS of a SQLite
+  /// `SET` assignment (`col = expr` or `(col1, col2) = expr`).
+  static List<String> _extractSetTargetColumns(
+    String lhs, {
+    required String context,
+  }) {
+    final trimmed = lhs.trim();
+    if (trimmed.startsWith('(') || trimmed.endsWith(')')) {
+      if (!trimmed.startsWith('(') || !trimmed.endsWith(')')) {
+        throw StateError('Unparsed SET target "$trimmed" in $context');
+      }
+      // Verify the opening '(' closes only at the final character.
+      var depth = 0;
+      var i = 0;
+      while (i < trimmed.length) {
+        final ch = trimmed[i];
+        if (ch == "'" || ch == '"' || ch == '`' || ch == '[') {
+          final next = _advancePastSqliteDelimiter(trimmed, i);
+          if (next < 0) {
+            throw StateError('Unclosed identifier in $context');
+          }
+          i = next;
+          continue;
+        }
+        if (ch == '(') {
+          depth++;
+        } else if (ch == ')') {
+          depth--;
+          if (depth == 0 && i != trimmed.length - 1) {
+            throw StateError('Unparsed SET target "$trimmed" in $context');
+          }
+        }
+        i++;
+      }
+      final inner = trimmed.substring(1, trimmed.length - 1).trim();
+      if (inner.isEmpty) {
+        throw StateError('Empty column list in SET target in $context');
+      }
+      return [
+        for (final col in _splitSqliteSetList(inner, context: context))
+          _normalizeSqliteColumnIdent(col, context: context),
+      ];
+    }
+    return [_normalizeSqliteColumnIdent(trimmed, context: context)];
+  }
+
+  /// Verifies every assignment in a SQLite `SET` clause parses cleanly and
+  /// none targets `org_id` (even when quoted or inside a column-list target).
+  static void _verifySetClauseAssignments(
+    String setBody, {
+    required String context,
+  }) {
+    final trimmed = setBody.trim();
+    if (trimmed.isEmpty) {
+      throw StateError('Empty SET clause in $context');
+    }
+    final assignments = _splitSqliteSetList(trimmed, context: context);
+    for (final assignment in assignments) {
+      final eqIdx = _findTopLevelEquals(assignment, context: context);
+      if (eqIdx <= 0 || eqIdx + 1 >= assignment.length) {
+        throw StateError('Malformed SET assignment in $context');
+      }
+      final prev = assignment[eqIdx - 1];
+      if (prev == '!' || prev == '<' || prev == '>' || assignment[eqIdx + 1] == '=') {
+        throw StateError('Malformed SET assignment in $context');
+      }
+      final lhs = assignment.substring(0, eqIdx).trim();
+      final rhs = assignment.substring(eqIdx + 1).trim();
+      if (lhs.isEmpty || rhs.isEmpty) {
+        throw StateError('Malformed SET assignment in $context');
+      }
+      for (final col in _extractSetTargetColumns(lhs, context: context)) {
+        if (col == 'org_id') {
+          throw StateError('Cannot mutate org_id in $context');
+        }
+      }
+    }
   }
 
   static const Set<String> _forbiddenSubqueryKeywords = {
@@ -801,36 +1044,54 @@ final class AgentoolsSqlSession {
     if (!_isTenantTable(tableName)) {
       return (sql: sql, params: params);
     }
-    final doIdx = tokens.indexWhere(
-      (t) => t.isKeyword && t.text.toUpperCase() == 'DO',
-    );
+    var doIdx = -1;
+    var doDepth = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (t.text == '(') doDepth++;
+      if (t.text == ')') doDepth--;
+      if (doDepth == 0 && t.isKeyword && t.text.toUpperCase() == 'DO') {
+        doIdx = i;
+        break;
+      }
+    }
     if (doIdx >= 0 &&
         doIdx + 1 < tokens.length &&
         tokens[doIdx + 1].isKeyword &&
         tokens[doIdx + 1].text.toUpperCase() == 'UPDATE') {
-      final setIdx = tokens.indexWhere(
-        (t) => t.isKeyword && t.text.toUpperCase() == 'SET',
-        doIdx,
-      );
-      final returningIdx = tokens.indexWhere(
-        (t) => t.isKeyword && t.text.toUpperCase() == 'RETURNING',
-        doIdx,
-      );
-      final whereIdx = tokens.indexWhere(
-        (t) => t.isKeyword && t.text.toUpperCase() == 'WHERE',
-        doIdx,
-      );
+      var depth = 0;
+      var setIdx = -1;
+      var whereIdx = -1;
+      var returningIdx = -1;
+      for (var i = doIdx + 2; i < tokens.length; i++) {
+        final t = tokens[i];
+        if (t.text == '(') depth++;
+        if (t.text == ')') depth--;
+        if (depth == 0 && t.isKeyword) {
+          final u = t.text.toUpperCase();
+          if (u == 'SET' && setIdx < 0) setIdx = i;
+          if (u == 'WHERE' && whereIdx < 0) whereIdx = i;
+          if (u == 'RETURNING' && returningIdx < 0) returningIdx = i;
+        }
+      }
+      if (setIdx < 0 ||
+          (whereIdx >= 0 && whereIdx < setIdx) ||
+          (returningIdx >= 0 &&
+              (returningIdx < setIdx ||
+                  (whereIdx >= 0 && returningIdx < whereIdx)))) {
+        throw StateError(
+          'Malformed ON CONFLICT DO UPDATE in AgentoolsSqlSession',
+        );
+      }
       final setEnd = whereIdx >= 0
           ? tokens[whereIdx].start
           : returningIdx >= 0
           ? tokens[returningIdx].start
           : sql.length;
-      if (setIdx >= 0 &&
-          RegExp(r'\borg_id\s*=', caseSensitive: false).hasMatch(
-            sql.substring(tokens[setIdx].end, setEnd),
-          )) {
-        throw StateError('Cannot mutate org_id in ON CONFLICT DO UPDATE');
-      }
+      _verifySetClauseAssignments(
+        sql.substring(tokens[setIdx].end, setEnd),
+        context: 'ON CONFLICT DO UPDATE',
+      );
       final insertPos = whereIdx >= 0
           ? tokens[whereIdx].end
           : returningIdx >= 0
@@ -847,6 +1108,9 @@ final class AgentoolsSqlSession {
             returningIdx >= 0 ? tokens[returningIdx].start : sql.length,
           )
           .trim();
+      if (whereIdx >= 0 && whereBody.isEmpty) {
+        throw StateError('Malformed WHERE in ON CONFLICT DO UPDATE');
+      }
       final retClause = returningIdx >= 0
           ? ' ${sql.substring(tokens[returningIdx].start)}'
           : '';
@@ -890,19 +1154,22 @@ final class AgentoolsSqlSession {
         if (u == 'RETURNING' && returningTokIdx < 0) returningTokIdx = i;
       }
     }
-    if (setTokIdx < 0) {
-      throw StateError('Malformed UPDATE without SET in AgentoolsSqlSession');
+    if (setTokIdx < 0 ||
+        (whereTokIdx >= 0 && whereTokIdx < setTokIdx) ||
+        (returningTokIdx >= 0 &&
+            (returningTokIdx < setTokIdx ||
+                (whereTokIdx >= 0 && returningTokIdx < whereTokIdx)))) {
+      throw StateError('Malformed UPDATE in AgentoolsSqlSession');
     }
     final setEnd = whereTokIdx >= 0
         ? tokens[whereTokIdx].start
         : returningTokIdx >= 0
         ? tokens[returningTokIdx].start
         : sql.length;
-    if (RegExp(r'\borg_id\s*=', caseSensitive: false).hasMatch(
+    _verifySetClauseAssignments(
       sql.substring(tokens[setTokIdx].end, setEnd),
-    )) {
-      throw StateError('Cannot mutate org_id in AgentoolsSqlSession UPDATE');
-    }
+      context: 'AgentoolsSqlSession UPDATE',
+    );
     final insertPos = whereTokIdx >= 0
         ? tokens[whereTokIdx].end
         : returningTokIdx >= 0
@@ -922,6 +1189,9 @@ final class AgentoolsSqlSession {
           returningTokIdx >= 0 ? tokens[returningTokIdx].start : sql.length,
         )
         .trim();
+    if (whereTokIdx >= 0 && updateBody.isEmpty) {
+      throw StateError('Malformed WHERE in AgentoolsSqlSession UPDATE');
+    }
     final outSql = whereTokIdx >= 0
         ? '${sql.substring(0, insertPos)} (org_id = ? AND ($updateBody))$tail'
         : '${sql.substring(0, insertPos).trimRight()} WHERE org_id = ?$tail';

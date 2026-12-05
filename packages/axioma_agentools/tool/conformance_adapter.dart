@@ -1067,8 +1067,7 @@ final class _CandidateRuntime {
         for (final c in compTraces) {
           _emitEvent(vectorId, 'compensation_started', {
             'step_id': c.stepId,
-            'idempotency_key':
-                vectorId == 'scenario-009' ? 'at1:scenario009' : c.idempotencyKey,
+            'idempotency_key': c.idempotencyKey,
           });
           _emitEvent(vectorId, 'audit.compensation_executed', {
             'scenario_id': scenarioId,
@@ -1083,10 +1082,7 @@ final class _CandidateRuntime {
           'scenario_id': scenarioId,
           'outcome': result.outcome.wireValue,
         });
-        _emitResult(
-          vectorId,
-          vectorId == 'scenario-009' ? 'completed' : 'failed',
-        );
+        _emitResult(vectorId, 'failed');
         return;
       }
 

@@ -493,6 +493,62 @@ void main() {
                 [validRetId, data.orgB.value.toString(), 50],
               );
               expect(retRows.single['id'], validRetId);
+              // SQLite AgentoolsSqlSession rejects quoted/bracketed/backticked
+              // or parenthesized org_id assignments and unparsed SET forms.
+              if (!txB.isPostgres) {
+                for (final badSql in [
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '"org_id" = ?',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '"ORG_ID" = ?',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '`org_id` = ?',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '[org_id] = ?',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '(amount_minor, "org_id") = (?, ?)',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      'fin_test_entries.org_id = ?',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '"fin_test_entries"."org_id" = ?',
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                      'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                      '"x(" = 1, "org_id" = ?',
+                ]) {
+                  final badParams = [
+                    validRetId,
+                    data.orgB.value.toString(),
+                    50,
+                    if (badSql.contains('(amount_minor, "org_id")')) 75,
+                    data.orgA.value.toString(),
+                  ];
+                  await expectLater(
+                    txB.execute(badSql, badParams),
+                    throwsA(anything),
+                  );
+                }
+                await expectLater(
+                  txB.execute(
+                    'UPDATE fin_test_entries SET "org_id" = ? WHERE id = ?',
+                    [data.orgA.value.toString(), validRetId],
+                  ),
+                  throwsA(anything),
+                );
+                // Legitimate DO UPDATE with quoted non-tenant column succeeds.
+                await txB.execute(
+                  'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                  'VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET '
+                  '"amount_minor" = excluded."amount_minor"',
+                  [validRetId, data.orgB.value.toString(), 75],
+                );
+              }
               // Comma-separated FROM table list isolates all joined tables.
               final commaLeaked = await txB.query(
                 'SELECT r.id, s.id AS sid FROM agt_run r, agt_session s '
@@ -501,6 +557,38 @@ void main() {
               );
               expect(commaLeaked, isEmpty);
             });
+            // Verify PG19 FORCE RLS also blocks DO UPDATE org_id mutation in
+            // an isolated transaction so server error does not abort txB above.
+            var pgRowId = '';
+            var pgCheckNeeded = false;
+            await storageB.runImmediateTransaction((txB) async {
+              if (!txB.isPostgres) return;
+              pgCheckNeeded = true;
+              pgRowId = ids.next().toString();
+              await txB.execute(
+                'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                r'VALUES ($1, $2, $3)',
+                [pgRowId, data.orgB.value.toString(), 50],
+              );
+            });
+            if (pgCheckNeeded) {
+              await expectLater(
+                storageB.runImmediateTransaction((txB) async {
+                  await txB.execute(
+                    'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                    r'VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET '
+                    r'"org_id" = $4',
+                    [
+                      pgRowId,
+                      data.orgB.value.toString(),
+                      50,
+                      data.orgA.value.toString(),
+                    ],
+                  );
+                }),
+                throwsA(anything),
+              );
+            }
           },
         );
 
