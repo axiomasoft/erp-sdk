@@ -1964,6 +1964,90 @@ void main() {
           expect(histRows.single['posting_period'], '2026-01');
           expect(histRows.single['book_code'], 'RSBU');
 
+          // 1b. Historical 0-based line_no rows MUST be renumbered to 1..N
+          //     on both SQLite and PostgreSQL.
+          final histLineRows = await raw.raw(
+            'SELECT id, line_no FROM "fin_journal_line" '
+            "WHERE entry_id = '$histEntryId' ORDER BY line_no",
+            data.orgA,
+          );
+          expect(histLineRows, hasLength(2));
+          expect(
+            {
+              for (final r in histLineRows)
+                r['id']! as String: r['line_no']! as int,
+            },
+            {histLineDr: 1, histLineCr: 2},
+          );
+
+          // 1c. New entries with line_no = 0 MUST be rejected by v2 CHECK
+          //     (line_no BETWEEN 1 AND 9000) on both SQLite and PostgreSQL.
+          final zeroLineEntry = data.id(934).toString();
+          await expectLater(
+            () => v2Db.forOrganization(data.orgA).finance.append(
+              header: {
+                'id': zeroLineEntry,
+                'created_at': 4100,
+                'document_id': null,
+                'occurred_on': '2026-02-02',
+                'posting_period': '2026-02',
+                'book_code': 'RSBU',
+                'posted_at': 4100,
+                'description': 'bad line_no 0',
+                'reversal_of_id': null,
+                'origin': 'manual',
+                'posted_by': 'u1',
+                'idempotency_key': 'bad-line-no-0',
+                'sequence': 3,
+                'group_count': 1,
+                'request_hash': 'hash-line-no-0',
+                'functional_currency': 'RUB',
+                'classification_version': 1,
+                'exact_emissions': '{}',
+              },
+              lines: [
+                {
+                  'id': data.id(935).toString(),
+                  'created_at': 4100,
+                  'entry_id': zeroLineEntry,
+                  'book_code': 'RSBU',
+                  'line_no': 0,
+                  'side': 'debit',
+                  'account_version_id': avDr,
+                  'amount_minor': 100,
+                  'currency': 'RUB',
+                  'base_amount_minor': 100,
+                  'ext': '{}',
+                },
+                {
+                  'id': data.id(936).toString(),
+                  'created_at': 4100,
+                  'entry_id': zeroLineEntry,
+                  'book_code': 'RSBU',
+                  'line_no': 1,
+                  'side': 'credit',
+                  'account_version_id': avCr,
+                  'amount_minor': 100,
+                  'currency': 'RUB',
+                  'base_amount_minor': 100,
+                  'ext': '{}',
+                },
+              ],
+              groups: [
+                {
+                  'id': data.id(937).toString(),
+                  'created_at': 4100,
+                  'entry_id': zeroLineEntry,
+                  'sequence': 3,
+                  'effective_date': '2026-02-02',
+                  'payload':
+                      '{"orgId":"$orgId","effectiveDate":"2026-02-02"}',
+                },
+              ],
+            ),
+            throwsA(anything),
+          );
+
           // 2. Historical entry is sealed in fin_entry_seal.
           final sealRows = await raw.raw(
             'SELECT entry_id, book_code FROM "fin_entry_seal" '
@@ -2025,6 +2109,30 @@ void main() {
                 'fin_journal_line:org_id,storno_of_line_id',
                 'tax_calculation:org_id,tax_calculation_id',
               ]),
+            );
+
+            // 4b. PG v2 CHECK constraints on fin_journal_line MUST include
+            //     line_no BETWEEN 1 AND 9000 and is_red_storno sign rules.
+            final lineChecks = await raw.raw(
+              'SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint '
+              "WHERE conrelid = 'fin_journal_line'::regclass "
+              "AND contype = 'c'",
+              null,
+            );
+            final checkDefs = [
+              for (final r in lineChecks) r['def']! as String,
+            ];
+            expect(
+              checkDefs.any(
+                (d) => d.contains('line_no') && d.contains('9000'),
+              ),
+              isTrue,
+              reason: 'Missing line_no BETWEEN 1 AND 9000 CHECK: $checkDefs',
+            );
+            expect(
+              checkDefs.any((d) => d.contains('is_red_storno')),
+              isTrue,
+              reason: 'Missing v2 is_red_storno CHECK: $checkDefs',
             );
 
             // Attempting to post a new entry referencing a nonexistent

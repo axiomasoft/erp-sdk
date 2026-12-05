@@ -324,7 +324,14 @@ final class KsAstEvaluator {
     String sectionOrCollection,
   ) {
     if (context.sectionPriznSved(sectionOrCollection) == '0') {
-      return context.baseSnapshotId;
+      final base = context.baseSnapshotId;
+      if (base == null || base.isEmpty) {
+        throw StateError(
+          'Suppressed section "$sectionOrCollection" (priznSved == "0") '
+          'requires baseSnapshotId',
+        );
+      }
+      return base;
     }
     return null;
   }

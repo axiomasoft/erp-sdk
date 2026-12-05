@@ -187,6 +187,9 @@ final class _FinanceDialect {
 DO $$
 DECLARE
   v_con text;
+  v_has_trg boolean;
+  v_force_rls boolean;
+  v_offset bigint;
 BEGIN
   FOR v_con IN
     SELECT conname FROM pg_constraint
@@ -201,6 +204,162 @@ BEGIN
       v_con
     );
   END LOOP;
+
+  SELECT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.fin_journal_line'::regclass
+      AND tgname = 'fin_immutable'
+      AND NOT tgisinternal
+  ) INTO v_has_trg;
+  SELECT relforcerowsecurity
+    INTO v_force_rls
+    FROM pg_class
+    WHERE oid = 'public.fin_journal_line'::regclass;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_line" NO FORCE ROW LEVEL SECURITY;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public."fin_journal_line"
+    WHERE "line_no" < 1 OR "line_no" > 9000
+  ) THEN
+    IF v_has_trg THEN
+      ALTER TABLE public."fin_journal_line" DISABLE TRIGGER fin_immutable;
+    END IF;
+    SELECT LEAST(0, COALESCE(MIN("line_no"), 0)) - 1000000
+      INTO v_offset
+      FROM public."fin_journal_line";
+    WITH affected AS (
+      SELECT DISTINCT "org_id", "entry_id"
+      FROM public."fin_journal_line"
+      WHERE "line_no" < 1 OR "line_no" > 9000
+    ),
+    numbered AS (
+      SELECT l."org_id", l."id",
+             ROW_NUMBER() OVER (
+               PARTITION BY l."org_id", l."entry_id"
+               ORDER BY l."line_no", l."id"
+             ) AS rn
+      FROM public."fin_journal_line" l
+      JOIN affected a
+        ON a."org_id" = l."org_id" AND a."entry_id" = l."entry_id"
+    )
+    UPDATE public."fin_journal_line" AS target
+      SET "line_no" = v_offset - n.rn
+      FROM numbered n
+      WHERE target."org_id" = n."org_id" AND target."id" = n."id";
+    UPDATE public."fin_journal_line"
+      SET "line_no" = v_offset - "line_no"
+      WHERE "line_no" < v_offset;
+    IF v_has_trg THEN
+      ALTER TABLE public."fin_journal_line" ENABLE TRIGGER fin_immutable;
+    END IF;
+  END IF;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_line" FORCE ROW LEVEL SECURITY;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%line_no%'
+      AND pg_get_constraintdef(oid) LIKE '%9000%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_line_no_chk"
+      CHECK (line_no BETWEEN 1 AND 9000);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%amount_minor%'
+      AND pg_get_constraintdef(oid) LIKE '%999999999999999%'
+      AND pg_get_constraintdef(oid) NOT LIKE '%base_amount_minor%'
+      AND pg_get_constraintdef(oid) NOT LIKE '%nu_amount_minor%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_amount_minor_chk"
+      CHECK (amount_minor BETWEEN -999999999999999 AND 999999999999999);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%base_amount_minor%'
+      AND pg_get_constraintdef(oid) LIKE '%999999999999999%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_base_amount_minor_chk"
+      CHECK (base_amount_minor BETWEEN -999999999999999 AND 999999999999999);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%nu_amount_minor%'
+      AND pg_get_constraintdef(oid) LIKE '%999999999999999%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_nu_amount_minor_chk"
+      CHECK (nu_amount_minor BETWEEN -999999999999999 AND 999999999999999);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%qty_micro%'
+      AND pg_get_constraintdef(oid) LIKE '%999999999999999%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_qty_micro_chk"
+      CHECK (qty_micro BETWEEN -999999999999999 AND 999999999999999);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%is_red_storno%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_red_storno_sign_chk"
+      CHECK ((NOT is_red_storno
+        AND amount_minor >= 0 AND base_amount_minor >= 0
+        AND nu_amount_minor >= 0 AND qty_micro >= 0
+        AND (amount_minor > 0 OR base_amount_minor > 0
+          OR nu_amount_minor > 0 OR qty_micro > 0))
+        OR (is_red_storno
+        AND amount_minor <= 0 AND base_amount_minor <= 0
+        AND nu_amount_minor <= 0 AND qty_micro <= 0
+        AND (amount_minor < 0 OR base_amount_minor < 0
+          OR nu_amount_minor < 0 OR qty_micro < 0)));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%pbu18_origin%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_pbu18_origin_chk"
+      CHECK (pbu18_origin IS NULL OR
+        pbu18_origin IN ('pnl_99', 'oci_83', 'equity_84'));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%tax_diff_code%'
+  ) THEN
+    ALTER TABLE public."fin_journal_line"
+      ADD CONSTRAINT "fin_journal_line_tax_diff_code_chk"
+      CHECK (tax_diff_code IS NULL OR tax_diff_code IN (
+        'PERM_ART270_NONDED', 'PERM_ART264_CAP_EXCESS',
+        'PERM_ART54_PRIOR_YEAR_RATE', 'PERM_ART251_EXEMPT',
+        'PERM_ART251_INCOME_EXEMPT_NEG', 'STRUCT_VAT_EXTRACTION',
+        'TEMP_CARRYING_DIFF', 'TEMP_LOSS_283',
+        'RATE_CHANGE_REMEASURE'));
+  END IF;
 END $$''');
         await db.customStatement(r'''
 DO $$

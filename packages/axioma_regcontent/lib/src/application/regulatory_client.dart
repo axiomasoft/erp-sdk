@@ -885,7 +885,16 @@ final class RegulatoryClient implements ContentPackService {
             final ksContext = _GoldenKsContext.fromJson(
               rawContext.cast<String, Object?>(),
             );
-            final findings = ksEvaluator.evaluateRules(targetRules, ksContext);
+            final List<KsFinding> findings;
+            try {
+              findings = ksEvaluator.evaluateRules(targetRules, ksContext);
+            } on Object catch (error) {
+              throw _ApplyRejected(
+                'GoldenTestFailed',
+                'Golden v2 KS evaluation error on case ${row['id']}: $error',
+                p.pack.manifest.packageId,
+              );
+            }
             final actualPass = findings.every((f) => f.passed);
             if (actualPass != expectedPass) {
               final failedIds = findings
@@ -1219,18 +1228,46 @@ final class _GoldenKsContext implements KsEvaluationContextPort {
 
   @override
   KsCellValue readCell(String section, String line, {String? snapshotId}) {
-    final map = snapshotId != null && snapshotId == baseSnapshotId
-        ? baseCells
-        : cells;
-    return map['$section:$line'] ?? KsCellValue.minor(0);
+    if (snapshotId != null) {
+      if (baseSnapshotId == null ||
+          baseSnapshotId!.isEmpty ||
+          snapshotId != baseSnapshotId) {
+        throw StateError(
+          'Unknown snapshotId "$snapshotId" for $section:$line '
+          '(baseSnapshotId=$baseSnapshotId)',
+        );
+      }
+      return baseCells['$section:$line'] ?? KsCellValue.minor(0);
+    }
+    if (sectionPriznSved(section) == '0') {
+      throw StateError(
+        'Suppressed section "$section" (priznSved == "0") '
+        'cannot read current cells without baseSnapshotId',
+      );
+    }
+    return cells['$section:$line'] ?? KsCellValue.minor(0);
   }
 
   @override
   Iterable<KsRow> iterRows(String collection, {String? snapshotId}) {
-    final map = snapshotId != null && snapshotId == baseSnapshotId
-        ? baseRowsByCollection
-        : rowsByCollection;
-    return map[collection] ?? const [];
+    if (snapshotId != null) {
+      if (baseSnapshotId == null ||
+          baseSnapshotId!.isEmpty ||
+          snapshotId != baseSnapshotId) {
+        throw StateError(
+          'Unknown snapshotId "$snapshotId" for collection "$collection" '
+          '(baseSnapshotId=$baseSnapshotId)',
+        );
+      }
+      return baseRowsByCollection[collection] ?? const [];
+    }
+    if (sectionPriznSved(collection) == '0') {
+      throw StateError(
+        'Suppressed collection "$collection" (priznSved == "0") '
+        'cannot read current rows without baseSnapshotId',
+      );
+    }
+    return rowsByCollection[collection] ?? const [];
   }
 
   @override

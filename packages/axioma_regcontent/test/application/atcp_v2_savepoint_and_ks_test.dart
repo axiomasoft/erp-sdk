@@ -752,6 +752,108 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test(
+      'rejects suppressed section/collection (priznSved == 0) when '
+      'baseSnapshotId is missing or empty (R3 Major)',
+      () {
+        for (final missingId in <String?>[null, '']) {
+          final ctx = _MockKsContext(
+            baseSnapshotId: missingId,
+            priznSvedByCollection: const {'S1': '0', 's8': '0'},
+            cells: {'S1:010': KsCellValue.minor(0)},
+            rowsByCollection: {
+              's8': [
+                KsRow(
+                  subjectKey: 's8:row-1',
+                  fields: {
+                    'grp': const KsStringScalar('G1'),
+                    'vat': KsMinorScalar(BigInt.zero),
+                  },
+                ),
+              ],
+            },
+          );
+
+          final cellRule = KsRule.fromJson({
+            'ksId': 'KS-SUPP-CELL',
+            'normRef': 'R3-1',
+            'severity': 'critical_refusal',
+            'when': {'op': 'const_bool', 'value': true},
+            'assert': {
+              'op': 'eq',
+              'left': {'op': 'cell', 'section': 'S1', 'line': '010'},
+              'right': {'op': 'const_minor', 'value': '0'},
+            },
+            'toleranceMinor': '0',
+            'messageRu': 'Suppressed cell requires baseSnapshotId',
+          });
+          expect(
+            () => evaluator.evaluateRule(cellRule, ctx),
+            throwsStateError,
+          );
+
+          final sumRule = KsRule.fromJson({
+            'ksId': 'KS-SUPP-SUM',
+            'normRef': 'R3-2',
+            'severity': 'critical_refusal',
+            'when': {'op': 'const_bool', 'value': true},
+            'assert': {
+              'op': 'eq',
+              'left': {
+                'op': 'sum_rows',
+                'collection': 's8',
+                'field': 'vat',
+              },
+              'right': {'op': 'const_minor', 'value': '0'},
+            },
+            'toleranceMinor': '0',
+            'messageRu': 'Suppressed sum_rows requires baseSnapshotId',
+          });
+          expect(
+            () => evaluator.evaluateRule(sumRule, ctx),
+            throwsStateError,
+          );
+
+          final rowRule = KsRule.fromJson({
+            'ksId': 'KS-SUPP-ROW',
+            'normRef': 'R3-3',
+            'severity': 'critical_refusal',
+            'when': {'op': 'const_bool', 'value': true},
+            'assert': {
+              'op': 'for_each_row',
+              'collection': 's8',
+              'assert': {'op': 'const_bool', 'value': true},
+            },
+            'toleranceMinor': '0',
+            'messageRu': 'Suppressed for_each_row requires baseSnapshotId',
+          });
+          expect(
+            () => evaluator.evaluateRule(rowRule, ctx),
+            throwsStateError,
+          );
+
+          final groupRule = KsRule.fromJson({
+            'ksId': 'KS-SUPP-GRP',
+            'normRef': 'R3-4',
+            'severity': 'critical_refusal',
+            'when': {'op': 'const_bool', 'value': true},
+            'assert': {
+              'op': 'for_each_group',
+              'collection': 's8',
+              'groupBy': ['grp'],
+              'assert': {'op': 'const_bool', 'value': true},
+            },
+            'toleranceMinor': '0',
+            'messageRu': 'Suppressed for_each_group requires baseSnapshotId',
+          });
+          expect(
+            () => evaluator.evaluateRule(groupRule, ctx),
+            throwsStateError,
+          );
+        }
+      },
+    );
   });
 
   group('.atcp v2 manifest & P9 static validation', () {
@@ -1262,6 +1364,79 @@ void main() {
             expect(baseSnapRes.isErr, isTrue);
             expect(
               (baseSnapRes.failureOrNull! as ContentPackRejected).reasonCode,
+              'GoldenTestFailed',
+            );
+            expect(await activeRate(), 170000000);
+
+            // R3 Major: suppressed section (`priznSved['S1'] == '0'`) WITHOUT
+            // `baseSnapshotId` MUST fail closed and MUST NOT read current
+            // `cells['S1:010'] == 0` to pass `cell(S1, 010) == 0`.
+            host.clock.now = host.clock.now.add(const Duration(seconds: 10));
+            final missingBaseSnapKsPack = _buildAtcpV2Zip(
+              packId: 'ru.federal.base',
+              version: '2026.3.3',
+              jurisdictionId: host.jurisdiction,
+              ruleNumber: 11,
+              rateNano: 310000000,
+              supersedes: [data.id(209).toString()],
+              extraFiles: {
+                'ks_rules/basic_ks.json': utf8.encode(
+                  jsonEncode({
+                    'schema': 'axioma.regcontent.ks_rules.v2',
+                    'formKnd': '1151001',
+                    'rules': [
+                      {
+                        'ksId': 'KS-BASE-SNAP-MISSING-001',
+                        'normRef': 'BASE-SNAP-MISSING-1',
+                        'severity': 'critical_refusal',
+                        'when': {'op': 'const_bool', 'value': true},
+                        'assert': {
+                          'op': 'eq',
+                          'left': {
+                            'op': 'cell',
+                            'section': 'S1',
+                            'line': '010',
+                          },
+                          'right': {'op': 'const_minor', 'value': '0'},
+                        },
+                        'toleranceMinor': '0',
+                        'messageRu':
+                            'Suppressed section must fail without baseSnapshot',
+                      },
+                    ],
+                  }),
+                ),
+                'golden_tests/ks_base_snap_missing.json': utf8.encode(
+                  jsonEncode({
+                    'cases': [
+                      {
+                        'id': 'ks-golden-suppressed-missing-base-snapshot',
+                        'ksId': 'KS-BASE-SNAP-MISSING-001',
+                        'expectedPass': true,
+                        'context': {
+                          'priznSved': {'S1': '0'},
+                          'cells': {'S1:010': 0},
+                        },
+                      },
+                    ],
+                  }),
+                ),
+              },
+            );
+            final cMissingBaseSnap = await signed.candidate(
+              missingBaseSnapKsPack,
+              version: 13,
+            );
+            final verMissingBaseSnap = (await client.verifyCandidate(
+              cMissingBaseSnap,
+            )).getOrThrow();
+            final missingBaseSnapRes = await client.applyWithOutcome(
+              verMissingBaseSnap,
+            );
+            expect(missingBaseSnapRes.isErr, isTrue);
+            expect(
+              (missingBaseSnapRes.failureOrNull! as ContentPackRejected)
+                  .reasonCode,
               'GoldenTestFailed',
             );
             expect(await activeRate(), 170000000);
