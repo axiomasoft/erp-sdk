@@ -238,7 +238,7 @@ final class _DataDialect {
             ? ''
             : ' WHERE ${quote(index.whereIsNull!)} IS NULL';
         await db.customStatement(
-          'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS '
+          'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX '
           '${quote(index.name)} ON ${quote(table)} (${names(index.columns)})'
           '$whereClause',
         );
