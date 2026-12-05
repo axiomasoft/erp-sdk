@@ -39,8 +39,12 @@ final class _DataDialect {
     if (!_deferReferences) {
       for (final (i, ref) in table.references.indexed) {
         final key = quote('${table.name}_fk_$i');
+        final deferClause = ref.deferrableInitiallyDeferred
+            ? ' DEFERRABLE INITIALLY DEFERRED'
+            : '';
         yield 'CONSTRAINT $key FOREIGN KEY (${names(ref.columns)}) '
-            'REFERENCES ${quote(ref.table)} (${names(ref.targetColumns)})';
+            'REFERENCES ${quote(ref.table)} (${names(ref.targetColumns)})'
+            '$deferClause';
       }
     }
     if (table.exclusiveReferences.isNotEmpty) {
@@ -169,9 +173,13 @@ final class _DataDialect {
         );
         await Migrator(db).addColumn(mapped, mapped.$columns.single);
       case CreateIndex(:final table, :final index):
+        final whereClause = index.whereIsNull == null
+            ? ''
+            : ' WHERE ${quote(index.whereIsNull!)} IS NULL';
         await db.customStatement(
           'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX '
-          '${quote(index.name)} ON ${quote(table)} (${names(index.columns)})',
+          '${quote(index.name)} ON ${quote(table)} (${names(index.columns)})'
+          '$whereClause',
         );
     }
   }
@@ -211,11 +219,15 @@ final class _DataDialect {
               )
               .get();
           if (exists.isEmpty) {
+            final deferClause = reference.deferrableInitiallyDeferred
+                ? ' DEFERRABLE INITIALLY DEFERRED'
+                : '';
             await db.customStatement(
               'ALTER TABLE ${quote(table.actualTableName)} '
               'ADD CONSTRAINT ${quote(constraint)} '
               'FOREIGN KEY (${names(reference.columns)}) REFERENCES '
-              '${quote(reference.table)} (${names(reference.targetColumns)})',
+              '${quote(reference.table)} (${names(reference.targetColumns)})'
+              '$deferClause',
             );
           }
         }

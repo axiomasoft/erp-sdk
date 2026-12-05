@@ -78,6 +78,23 @@ export 'src/di/providers.dart'
         uiRegistryProvider,
         ulidProvider;
 export 'src/errors/infra_failure_mapper.dart' show guardInfra, mapInfraFailure;
+export 'src/licensing/entitlement_envelope.dart'
+    show
+        AxiomaEntitlementEnvelope,
+        ClockCheckResult,
+        ClockReanchorAuditEvent,
+        Ed25519EnvelopeVerifier,
+        EntitlementQuotas,
+        EnvelopeVerificationResult,
+        EnvelopeVerificationStatus,
+        HardwareBindingSpec,
+        HardwareQuorumEvaluator,
+        HardwareQuorumResult,
+        MonotonicClockGuard,
+        PlaneAInstanceEntitlement,
+        PlaneBRegcontentEntitlement,
+        PlaneCTarifflerEntitlement,
+        TrustedImportClock;
 export 'src/licensing/entitlement_state_machine.dart'
     show EntitlementState, EntitlementStateMachine;
 export 'src/licensing/license_verifier.dart'
@@ -99,3 +116,5 @@ export 'src/profiles/scheduler/in_process_scheduler.dart'
     show InProcessScheduler;
 export 'src/security/manifest_permissions.dart' show ManifestPermissions;
 export 'src/security/session_impl.dart' show SessionImpl;
+export 'src/security/tuf_verifier_port.dart'
+    show TufRoleKind, TufVerificationOutcome, TufVerifierPort;

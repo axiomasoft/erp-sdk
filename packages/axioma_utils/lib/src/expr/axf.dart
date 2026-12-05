@@ -21,7 +21,6 @@ final class AttrBag {
 final class PredicateOutcome {
   /// Freezes evaluator diagnostics.
   // Value-object positional field order mirrors the evaluator result.
-  // ignore: avoid_positional_boolean_parameters
   PredicateOutcome(this.value, Iterable<String> warnings)
     : warnings = List.unmodifiable(warnings);
 

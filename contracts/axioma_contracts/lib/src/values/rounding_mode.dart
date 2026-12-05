@@ -16,5 +16,8 @@ enum RoundingMode {
   floor,
 
   /// Toward positive infinity.
-  ceiling,
+  ceiling;
+
+  /// Alias for [halfUp] (nearest integer, ties away from zero).
+  static const RoundingMode halfAwayFromZero = halfUp;
 }

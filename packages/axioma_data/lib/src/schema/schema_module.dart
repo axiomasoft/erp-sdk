@@ -45,6 +45,7 @@ final class SchemaReference {
     required this.table,
     required Iterable<String> columns,
     required Iterable<String> targetColumns,
+    this.deferrableInitiallyDeferred = false,
   }) : columns = List.unmodifiable(columns),
        targetColumns = List.unmodifiable(targetColumns);
 
@@ -56,13 +57,21 @@ final class SchemaReference {
 
   /// Ordered referenced key columns.
   final List<String> targetColumns;
+
+  /// Whether this foreign key uses `DEFERRABLE INITIALLY DEFERRED`.
+  final bool deferrableInitiallyDeferred;
 }
 
 /// Declarative index; all identifiers are validated before SQL lowering.
 final class SchemaIndex {
-  /// Declares an index with immutable column ordering.
-  SchemaIndex(this.name, Iterable<String> columns, {this.unique = false})
-    : columns = List.unmodifiable(columns);
+  /// Declares an index with immutable column ordering and optional
+  /// `WHERE "<whereIsNull>" IS NULL` predicate.
+  SchemaIndex(
+    this.name,
+    Iterable<String> columns, {
+    this.unique = false,
+    this.whereIsNull,
+  }) : columns = List.unmodifiable(columns);
 
   /// SQL identifier, or the user-facing display name on a record.
   final String name;
@@ -72,6 +81,9 @@ final class SchemaIndex {
 
   /// Whether the database enforces uniqueness.
   final bool unique;
+
+  /// Optional column constrained by `IS NULL` in a partial index.
+  final String? whereIsNull;
 }
 
 /// Typed table description lowered to private Drift TableInfo objects.

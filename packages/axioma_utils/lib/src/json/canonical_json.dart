@@ -3,8 +3,13 @@ import 'dart:typed_data';
 
 /// Internal trace canonicalization: integer numbers and UTF-8 byte key order.
 ///
-/// This intentionally differs from JCS's UTF-16 key order.
-abstract final class CanonicalJson {
+/// This intentionally differs from RFC 8785 JCS's UTF-16 key order and is
+/// preserved verbatim for local historical hashes such as
+/// `tax_calculation.facts_hash` and `CanonicalDecisionTrace`.
+abstract final class CanonicalJsonUtf8V1 {
+  /// Stable identifier for this local historical canonicalization algorithm.
+  static const String algorithmId = 'axioma-utf8-v1';
+
   /// Produces compact JSON, rejecting unsupported values before hashing.
   static String canonicalize(Object? value) {
     final buffer = StringBuffer();
@@ -106,6 +111,20 @@ abstract final class CanonicalJson {
   }
 }
 
+/// Legacy delegating alias for [CanonicalJsonUtf8V1].
+///
+/// Deprecated: Use `Rfc8785Jcs` on external/crypto seams or
+/// [CanonicalJsonUtf8V1] for local historical hashes.
+abstract final class CanonicalJson {
+  /// Delegates to [CanonicalJsonUtf8V1.canonicalize].
+  static String canonicalize(Object? value) =>
+      CanonicalJsonUtf8V1.canonicalize(value);
+
+  /// Delegates to [CanonicalJsonUtf8V1.canonicalBytes].
+  static Uint8List canonicalBytes(Object? value) =>
+      CanonicalJsonUtf8V1.canonicalBytes(value);
+}
+
 /// Programming error: an input cannot have a unique canonical JSON encoding.
 final class CanonicalJsonError extends Error {
   /// Reports the invalid value and reason.
@@ -116,4 +135,16 @@ final class CanonicalJsonError extends Error {
 
   /// Original invalid value.
   final Object? offending;
+}
+
+/// Unpaired UTF-16 surrogate (`0xD800..0xDFFF`) rejected by `Rfc8785Jcs`.
+final class JcsLoneSurrogateException extends CanonicalJsonError {
+  /// Reports the offending string containing an unpaired surrogate.
+  JcsLoneSurrogateException(super.message, super.offending);
+}
+
+/// Integer outside the RFC 7493 I-JSON safe range `±(2^53 - 1)`.
+final class JcsUnsafeIntegerException extends CanonicalJsonError {
+  /// Reports the unsafe integer value.
+  JcsUnsafeIntegerException(super.message, super.offending);
 }

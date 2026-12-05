@@ -49,3 +49,25 @@ BigInt divRounded(BigInt numerator, BigInt denominator, RoundingMode mode) {
       return q;
   }
 }
+
+/// Exact rounded integer division over [BigInt] operands.
+///
+/// Delegates to [divRounded] to keep a single rounding kernel in
+/// `axioma_utils`.
+BigInt divRoundedBigInt(
+  BigInt numerator,
+  BigInt denominator,
+  RoundingMode mode,
+) => divRounded(numerator, denominator, mode);
+
+/// Symmetric half-away-from-zero division of signed minor units by [unit].
+///
+/// Computes `sign(m) * ((|m| + unit ~/ 2) ~/ unit)` without floating point.
+BigInt roundHalfAwayFromZero(BigInt amountMinor, BigInt unit) {
+  if (unit <= BigInt.zero) {
+    throw ArgumentError.value(unit, 'unit', 'Must be positive');
+  }
+  if (amountMinor == BigInt.zero) return BigInt.zero;
+  final rounded = (amountMinor.abs() + (unit >> 1)) ~/ unit;
+  return amountMinor.isNegative ? -rounded : rounded;
+}

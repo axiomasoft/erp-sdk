@@ -159,6 +159,12 @@ final class DdlPolicy {
       if (index.columns.isEmpty || !names.containsAll(index.columns)) {
         throw StateError('Invalid index');
       }
+      if (index.whereIsNull case final whereCol?) {
+        identifier(whereCol);
+        if (!names.contains(whereCol)) {
+          throw StateError('Invalid index filter column $whereCol');
+        }
+      }
     }
     for (final ref in table.references) {
       identifier(ref.table);
@@ -266,6 +272,16 @@ final class DdlPolicy {
                       false)) {
                 throw StateError('Invalid migration index');
               }
+              if (index.whereIsNull case final whereCol?) {
+                identifier(whereCol);
+                if (!(tables[target]?.columns
+                        .map((c) => c.name)
+                        .toSet()
+                        .contains(whereCol) ??
+                    false)) {
+                  throw StateError('Invalid migration index filter column');
+                }
+              }
           }
         }
       }
@@ -344,6 +360,9 @@ final class DdlPolicy {
           throw StateError('Foreign index namespace');
         }
         index.columns.forEach(identifier);
+        if (index.whereIsNull case final whereCol?) {
+          identifier(whereCol);
+        }
     }
   }
 }

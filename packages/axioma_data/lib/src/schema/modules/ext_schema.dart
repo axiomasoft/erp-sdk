@@ -142,5 +142,97 @@ final class ExtSchemaModule extends SchemaModule {
       ],
       exclusiveReferences: [],
     ),
+
+    SchemaTable(
+      name: 'ext_identity_link',
+      tenant: true,
+      columns: [
+        const SchemaColumn('id', StorageType.text),
+        const SchemaColumn('org_id', StorageType.text),
+        const SchemaColumn('external_system', StorageType.text),
+        const SchemaColumn('entity_kind', StorageType.text),
+        const SchemaColumn('external_id', StorageType.text),
+        const SchemaColumn(
+          'external_bigint_id',
+          StorageType.int64,
+          nullable: true,
+        ),
+        const SchemaColumn('internal_ulid', StorageType.text),
+        const SchemaColumn('valid_to', StorageType.int64, nullable: true),
+        const SchemaColumn(
+          'superseded_by_link_id',
+          StorageType.text,
+          nullable: true,
+        ),
+        const SchemaColumn('created_at', StorageType.int64),
+      ],
+      primaryKey: ['id'],
+      references: [
+        SchemaReference(
+          table: 'core_organization',
+          columns: ['org_id'],
+          targetColumns: ['id'],
+        ),
+        SchemaReference(
+          table: 'ext_identity_link',
+          columns: ['org_id', 'superseded_by_link_id'],
+          targetColumns: ['org_id', 'id'],
+          deferrableInitiallyDeferred: true,
+        ),
+      ],
+      indexes: [
+        SchemaIndex(
+          'ext_identity_link_uq',
+          ['org_id', 'external_system', 'entity_kind', 'external_id'],
+          unique: true,
+          whereIsNull: 'superseded_by_link_id',
+        ),
+        SchemaIndex('ext_identity_internal_idx', [
+          'org_id',
+          'entity_kind',
+          'internal_ulid',
+        ]),
+      ],
+      exclusiveReferences: [],
+    ),
+
+    SchemaTable(
+      name: 'ext_identity_alias',
+      tenant: true,
+      columns: [
+        const SchemaColumn('id', StorageType.text),
+        const SchemaColumn('org_id', StorageType.text),
+        const SchemaColumn('external_system', StorageType.text),
+        const SchemaColumn('entity_kind', StorageType.text),
+        const SchemaColumn('absorbed_external_id', StorageType.text),
+        const SchemaColumn('survivor_external_id', StorageType.text),
+        const SchemaColumn('effective_from', StorageType.int64),
+        const SchemaColumn('created_at', StorageType.int64),
+      ],
+      primaryKey: ['id'],
+      references: [
+        SchemaReference(
+          table: 'core_organization',
+          columns: ['org_id'],
+          targetColumns: ['id'],
+        ),
+      ],
+      indexes: [
+        SchemaIndex('ext_identity_alias_uq', [
+          'org_id',
+          'external_system',
+          'entity_kind',
+          'absorbed_external_id',
+          'effective_from',
+        ], unique: true),
+        SchemaIndex('ext_identity_alias_survivor_idx', [
+          'org_id',
+          'external_system',
+          'entity_kind',
+          'survivor_external_id',
+        ]),
+      ],
+      exclusiveReferences: [],
+    ),
   ]);
 }
