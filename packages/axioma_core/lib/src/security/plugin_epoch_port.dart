@@ -50,3 +50,13 @@ abstract interface class PluginEpochPort {
     required String parkState,
   });
 }
+
+/// Fast synchronous edge gate blocking kill-switched plugins/tools without
+/// coupling host packages to `axioma_plugins`.
+abstract interface class KillSwitchGatePort {
+  /// Throws when [mcpToolName] or its owning module is currently kill-switched.
+  void assertMcpToolAllowed(String mcpToolName);
+
+  /// Returns `true` when [moduleKey] has an active kill-switch entry.
+  bool isModuleKilled(String moduleKey);
+}

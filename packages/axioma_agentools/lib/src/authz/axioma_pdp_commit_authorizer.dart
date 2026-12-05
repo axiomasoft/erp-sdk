@@ -11,6 +11,7 @@ final class AxiomaCommitToolPolicy {
     required this.toolName,
     required this.permission,
     required this.resourceType,
+    this.commandKey,
     this.aiForbidden = false,
   });
 
@@ -22,6 +23,10 @@ final class AxiomaCommitToolPolicy {
 
   /// Target resource type for [ResourceRef].
   final String resourceType;
+
+  /// Expected [CommandEnvelope.commandKey] bound to this tool when dispatched
+  /// through [CommandBus].
+  final String? commandKey;
 
   /// Hard static barrier: privileged operations MUST never execute
   /// autonomously.
@@ -66,6 +71,12 @@ final class AxiomaPdpCommitAuthorizer implements agt.CommitAuthorizer {
   final ResourceRef _defaultResource;
   final Map<String, AxiomaCommitToolPolicy> _policies;
   final AuthzContext _context;
+
+  /// Authenticated [Subject] bound to this authorizer.
+  Subject get subject => _subject;
+
+  /// Returns registered commit policy for [toolName], if present.
+  AxiomaCommitToolPolicy? policyFor(String toolName) => _policies[toolName];
 
   /// Evaluates rich PDP decision for [toolName] on optional [targetResource].
   PdpCommitDecision evaluate(

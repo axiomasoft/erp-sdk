@@ -10,7 +10,6 @@ environment:
 dependencies:
   axioma_cli: 0.1.0
   axioma_contracts: 0.1.0
-  axioma_dev_mcp: 0.1.0
   axioma_dev_runtime: 0.1.0
   axioma_ir: 0.1.0
   axioma_module_api: 0.1.0

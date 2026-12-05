@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 
 import 'tool_tier.dart';
@@ -33,6 +34,8 @@ final class ConfirmationProposal {
     required this.expiresAt,
     required this.summary,
     required this.diffs,
+    this.proposalId,
+    this.tokenId,
   });
   final Map<String, Object?> _arguments;
   final ToolActor actor;
@@ -43,6 +46,12 @@ final class ConfirmationProposal {
   final DateTime expiresAt;
   final String summary;
   final List<Map<String, Object?>> diffs;
+
+  /// Durable `agt_run.proposal_id` when persisted via [AgentoolsStorage].
+  final String? proposalId;
+
+  /// Durable `agt_run.token_id` when persisted via [AgentoolsStorage].
+  final String? tokenId;
 }
 
 /// Opaque signoff. Only the host registry can mint this artifact after
@@ -206,8 +215,15 @@ final class HostMcpRegistry extends McpRegistry {
     required this.commands,
     required this.envelope,
     this.postHocReview,
-  });
+    this.confirmationStorage,
+    UlidGenerator? ids,
+  }) : _ids = ids ?? UuidV7UlidGenerator(clock);
   final Future<void> Function(ToolPostHocReview review)? postHocReview;
+
+  /// Optional durable `agt_*` persistence backing proposals and single-use
+  /// confirmation consumption (`agt_run`, `agt_confirmation_tokens`).
+  final AgentoolsStorage? confirmationStorage;
+  final UlidGenerator _ids;
   final String orgId;
   final ToolActor Function() actor;
   final Authz authz;
@@ -312,6 +328,10 @@ final class HostMcpRegistry extends McpRegistry {
     if (diffs.isEmpty) throw StateError('Inspectable diffs required');
     if (!_isCurrent(current, tool)) throw StateError('Session changed');
     _expireSignoffs();
+    final proposalId = _ids.next().toString();
+    final tokenId = _ids.next().toString();
+    final actionId = _ids.next().toString();
+    final expiresAt = clock.nowUtc().add(ttl);
     final package = ConfirmationProposal._(
       args,
       actor: current,
@@ -319,12 +339,63 @@ final class HostMcpRegistry extends McpRegistry {
       argsHash: _hash(args),
       target: target,
       policyHash: decision.trace.hash(),
-      expiresAt: clock.nowUtc().add(ttl),
+      expiresAt: expiresAt,
       summary: tool.summary!,
       diffs: List.unmodifiable(
         diffs.map((d) => _copyData(d)! as Map<String, Object?>),
       ),
+      proposalId: proposalId,
+      tokenId: tokenId,
     );
+    final storage = confirmationStorage;
+    if (storage != null) {
+      final nowMs = clock.nowUtc().millisecondsSinceEpoch;
+      final orgStr = orgId;
+      final sessionId = 'mcp-session-${current.subject.id}';
+      final payloadJson = jsonEncode({
+        'proposalId': proposalId,
+        'argsHash': package.argsHash,
+        'policyHash': package.policyHash,
+      });
+      await storage.runImmediateTransaction((tx) async {
+        await tx.execute(
+          tx.isPostgres
+              ? 'INSERT INTO agt_session '
+                    '(id, org_id, actor_id, title, taint_mode, created_at, '
+                    'updated_at) '
+                    r'VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING'
+              : 'INSERT OR IGNORE INTO agt_session '
+                    '(id, org_id, actor_id, title, taint_mode, created_at, '
+                    'updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [sessionId, orgStr, current.subject.id, name, 'clean', nowMs, nowMs],
+        );
+        await tx.execute(
+          tx.isPostgres
+              ? 'INSERT INTO agt_run '
+                    '(id, org_id, session_id, action_id, proposal_id, '
+                    'token_id, tool_name, status, payload_json, created_at, '
+                    'updated_at) '
+                    r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)'
+              : 'INSERT INTO agt_run '
+                    '(id, org_id, session_id, action_id, proposal_id, '
+                    'token_id, tool_name, status, payload_json, created_at, '
+                    'updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            _ids.next().toString(),
+            orgStr,
+            sessionId,
+            actionId,
+            proposalId,
+            tokenId,
+            name,
+            'pending',
+            payloadJson,
+            nowMs,
+            nowMs,
+          ],
+        );
+      });
+    }
     _packages.add(package);
     return package;
   }
@@ -613,8 +684,71 @@ final class HostMcpRegistry extends McpRegistry {
     }
     // Consume before the asynchronous command boundary: two simultaneous
     // invocations cannot reuse one signoff with different step identifiers.
-    if (confirmed && !_signoffs.remove(confirmation)) {
-      return deny('confirmation_consumed', decision);
+    final activeConfirmation = confirmation;
+    if (confirmed && activeConfirmation != null) {
+      if (!_signoffs.remove(activeConfirmation)) {
+        return deny('confirmation_consumed', decision);
+      }
+      final storage = confirmationStorage;
+      final tokenId = activeConfirmation.package.tokenId;
+      if (storage != null && tokenId != null) {
+        final nowIso = clock.nowUtc().toUtc().toIso8601String();
+        final nowMs = clock.nowUtc().millisecondsSinceEpoch;
+        final expiresIso = activeConfirmation.package.expiresAt
+            .toUtc()
+            .toIso8601String();
+        final digest = _hash([
+          tokenId,
+          activeConfirmation.package.argsHash,
+          activeConfirmation.package.policyHash,
+        ]);
+        final consumedDurably = await storage.runImmediateTransaction((
+          tx,
+        ) async {
+          final existing = await tx.query(
+            tx.isPostgres
+                ? 'SELECT token_id FROM agt_confirmation_tokens '
+                      r'WHERE org_id = $1 AND token_id = $2'
+                : 'SELECT token_id FROM agt_confirmation_tokens '
+                      'WHERE org_id = ? AND token_id = ?',
+            [orgId, tokenId],
+          );
+          if (existing.isNotEmpty) return false;
+          await tx.execute(
+            tx.isPostgres
+                ? 'INSERT INTO agt_confirmation_tokens '
+                      '(id, org_id, token_id, token_digest, purpose, outcome, '
+                      'expires_at, presented_at) '
+                      r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8)'
+                : 'INSERT INTO agt_confirmation_tokens '
+                      '(id, org_id, token_id, token_digest, purpose, outcome, '
+                      'expires_at, presented_at) '
+                      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              _ids.next().toString(),
+              orgId,
+              tokenId,
+              digest,
+              'confirmation',
+              'consumed',
+              expiresIso,
+              nowIso,
+            ],
+          );
+          await tx.execute(
+            tx.isPostgres
+                ? r'UPDATE agt_run SET status = $1, updated_at = $2 '
+                      r'WHERE org_id = $3 AND token_id = $4'
+                : 'UPDATE agt_run SET status = ?, updated_at = ? '
+                      'WHERE org_id = ? AND token_id = ?',
+            ['committed', nowMs, orgId, tokenId],
+          );
+          return true;
+        });
+        if (!consumedDurably) {
+          return deny('confirmation_consumed', decision);
+        }
+      }
     }
     final result = await commands
         .dispatch<Map<String, Object?>, Map<String, Object?>>(command);

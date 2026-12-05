@@ -44,8 +44,31 @@ final class SpotlightingEncoder {
     caseSensitive: false,
   );
 
-  /// Wraps untrusted [rawText] in a non-spoofable nonce envelope and neutralizes
-  /// nested pseudo-system control tags.
+  /// Ephemeral Private Use Area frame delimiters placed inside the nonce tag.
+  static const String puaFrameStart = '\uE101';
+  static const String puaFrameEnd = '\uE102';
+
+  /// Strips PUA code units (`U+E000..U+F8FF`), zero-width / BiDi controls
+  /// from untrusted input so external payloads cannot forge spotlighting frames.
+  static String stripControlAndPua(String input) {
+    final buf = StringBuffer();
+    for (final rune in input.runes) {
+      final isPua = rune >= 0xE000 && rune <= 0xF8FF;
+      final isBidiOrZeroWidth =
+          (rune >= 0x200B && rune <= 0x200F) ||
+          (rune >= 0x202A && rune <= 0x202E) ||
+          rune == 0x2060 ||
+          (rune >= 0x2066 && rune <= 0x2069) ||
+          rune == 0xFEFF;
+      if (!isPua && !isBidiOrZeroWidth) {
+        buf.writeCharCode(rune);
+      }
+    }
+    return buf.toString();
+  }
+
+  /// Wraps untrusted [rawText] in a non-spoofable nonce + PUA delimiter
+  /// envelope and neutralizes nested pseudo-system control tags.
   ({String encoded, String nonce}) encode({
     required String source,
     required String rawText,
@@ -54,12 +77,12 @@ final class SpotlightingEncoder {
     final nonce = base64UrlEncode(nonceBytes).replaceAll('=', '');
     final openTag = '[UNTRUSTED_DATA:$nonce source="$source"]';
     final closeTag = '[/UNTRUSTED_DATA:$nonce]';
-    final sanitized = rawText
+    final sanitized = stripControlAndPua(rawText)
         .replaceAll('[UNTRUSTED_DATA:', '[ESCAPED_TAG:')
         .replaceAll('[/UNTRUSTED_DATA:', '[/ESCAPED_TAG:')
         .replaceAll(_directivePattern, '[NEUTRALIZED_DIRECTIVE]');
     return (
-      encoded: '$openTag\n$sanitized\n$closeTag',
+      encoded: '$openTag\n$puaFrameStart$sanitized$puaFrameEnd\n$closeTag',
       nonce: nonce,
     );
   }
@@ -76,7 +99,11 @@ final class FrozenPlanBounds {
     required Iterable<String> allowedTools,
     required this.maxSteps,
     required this.maxBudgetMinor,
-  }) : allowedTools = Set.unmodifiable(allowedTools) {
+    Iterable<String> allowedPartyIds = const [],
+    bool isTainted = false,
+  }) : allowedTools = Set.unmodifiable(allowedTools),
+       allowedPartyIds = Set.unmodifiable(allowedPartyIds),
+       _isTainted = isTainted {
     if (orgId.isEmpty || maxSteps <= 0 || maxBudgetMinor < 0) {
       throw ArgumentError('Invalid FrozenPlanBounds parameters');
     }
@@ -88,14 +115,38 @@ final class FrozenPlanBounds {
   /// Frozen allow-list of callable tool names.
   final Set<String> allowedTools;
 
+  /// Frozen allow-list of counterparty/party identifiers when constrained.
+  final Set<String> allowedPartyIds;
+
   /// Maximum step dispatches permitted in this run.
   final int maxSteps;
 
   /// Cumulative minor-unit spend cap.
   final int maxBudgetMinor;
 
+  bool _isTainted;
   int _stepsExecuted = 0;
   int _budgetSpentMinor = 0;
+
+  /// Monotonic taint latch: `true` once untrusted OCR/RAG/external data enters
+  /// context; can never revert to `false`.
+  bool get isTainted => _isTainted;
+
+  /// Transitions the taint latch monotonically to `true`.
+  void markTainted() {
+    _isTainted = true;
+  }
+
+  /// Sets taint state monotonically; attempting `false` when already tainted
+  /// throws [PlanBoundViolationException].
+  void setTainted(bool value) {
+    if (_isTainted && !value) {
+      throw const PlanBoundViolationException(
+        'Monotonic taint latch cannot clear isTainted=true back to false',
+      );
+    }
+    if (value) _isTainted = true;
+  }
 
   /// Current consumed steps.
   int get stepsExecuted => _stepsExecuted;
@@ -103,11 +154,12 @@ final class FrozenPlanBounds {
   /// Current cumulative spend in minor units.
   int get budgetSpentMinor => _budgetSpentMinor;
 
-  /// Verifies and consumes one tool invocation step + optional spend.
+  /// Verifies and consumes one tool invocation step + optional spend & party.
   void consumeStep({
     required String targetOrgId,
     required String toolName,
     int stepCostMinor = 0,
+    String? partyId,
   }) {
     if (targetOrgId != orgId) {
       throw PlanBoundViolationException(
@@ -117,6 +169,12 @@ final class FrozenPlanBounds {
     if (!allowedTools.contains(toolName)) {
       throw PlanBoundViolationException(
         'Tool expansion blocked outside frozen plan bounds: $toolName',
+      );
+    }
+    if (allowedPartyIds.isNotEmpty &&
+        (partyId == null || !allowedPartyIds.contains(partyId))) {
+      throw PlanBoundViolationException(
+        'Party "$partyId" blocked outside frozen allowedPartyIds',
       );
     }
     if (_stepsExecuted + 1 > maxSteps) {
@@ -135,13 +193,81 @@ final class FrozenPlanBounds {
 }
 
 /// Low-overhead O(N) PII scrubber (`< 0.4ms` per 4 KiB) masking emails,
-/// phones, tax IDs (10/12 digits), SNILS, passport numbers, and payment PANs
-/// before LLM egress.
+/// phones, tax IDs (10/12 digits with optional checksum verification), SNILS,
+/// passport numbers, payment PANs, and Cyrillic FIO before LLM egress.
 final class PiiScrubber {
   /// Creates a linear-time PII scrubber.
-  const PiiScrubber();
+  ///
+  /// When [indexedSurrogates] is `true`, emits numbered entity surrogates such
+  /// as `[[PERSON_01]]`, `[[INN_FL_01]]`, `[[INN_UL_01]]`, `[[SNILS_01]]`.
+  /// When [strictChecksums] is `true`, validates RU INN (10/12 digit) and
+  /// SNILS control digits before redaction.
+  const PiiScrubber({
+    this.indexedSurrogates = false,
+    this.strictChecksums = false,
+  });
+
+  /// Emit stable per-entity indexed surrogate placeholders (`[[PERSON_01]]`).
+  final bool indexedSurrogates;
+
+  /// Enforce RU INN / SNILS control-digit checksum validation.
+  final bool strictChecksums;
 
   static bool _isDigit(int c) => c >= 48 && c <= 57;
+
+  static bool _isCyrillicUpper(int c) =>
+      (c >= 0x0410 && c <= 0x042F) || c == 0x0401;
+
+  static bool _isCyrillicLower(int c) =>
+      (c >= 0x0430 && c <= 0x044F) || c == 0x0451;
+
+  static bool _isCyrillicLetter(int c) =>
+      _isCyrillicUpper(c) || _isCyrillicLower(c);
+
+  /// Validates a 10-digit (legal entity) or 12-digit (individual) RU INN.
+  static bool isValidInnDigits(List<int> d) {
+    if (d.length == 10) {
+      const w = [2, 4, 10, 3, 5, 9, 4, 6, 8];
+      var s = 0;
+      for (var k = 0; k < 9; k++) {
+        s += d[k] * w[k];
+      }
+      return (s % 11) % 10 == d[9];
+    }
+    if (d.length == 12) {
+      const w1 = [7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
+      const w2 = [3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8];
+      var s1 = 0;
+      for (var k = 0; k < 10; k++) {
+        s1 += d[k] * w1[k];
+      }
+      var s2 = 0;
+      for (var k = 0; k < 11; k++) {
+        s2 += d[k] * w2[k];
+      }
+      return (s1 % 11) % 10 == d[10] && (s2 % 11) % 10 == d[11];
+    }
+    return false;
+  }
+
+  /// Validates an 11-digit RU SNILS control number.
+  static bool isValidSnilsDigits(List<int> d) {
+    if (d.length != 11) return false;
+    var s = 0;
+    for (var k = 0; k < 9; k++) {
+      s += d[k] * (9 - k);
+    }
+    var check = 0;
+    if (s < 100) {
+      check = s;
+    } else if (s == 100 || s == 101) {
+      check = 0;
+    } else {
+      final mod = s % 101;
+      check = mod == 100 ? 0 : mod;
+    }
+    return check == d[9] * 10 + d[10];
+  }
 
   static bool _isEmailChar(int c) =>
       (c >= 97 && c <= 122) ||
@@ -153,6 +279,61 @@ final class PiiScrubber {
       c == 43 ||
       c == 45;
 
+  /// Scans a Cyrillic FIO span (`Фамилия Имя Отчество` or `Фамилия И.О.` /
+  /// `Фамилия И. О.`) starting at [start], returning end offset or `-1`.
+  static int _matchCyrillicFio(List<int> units, int start, int len) {
+    var pos = start;
+    if (pos >= len || !_isCyrillicUpper(units[pos])) return -1;
+    pos++;
+    var lowerCount = 0;
+    while (pos < len &&
+        (_isCyrillicLower(units[pos]) ||
+            (units[pos] == 45 &&
+                pos + 1 < len &&
+                _isCyrillicLetter(units[pos + 1])))) {
+      lowerCount++;
+      pos++;
+    }
+    if (lowerCount < 1 || pos >= len || units[pos] != 32) return -1;
+    pos++;
+    if (pos >= len || !_isCyrillicUpper(units[pos])) return -1;
+
+    // Pattern A: `Фамилия И.О.` or `Фамилия И. О.`
+    if (pos + 1 < len && units[pos + 1] == 46) {
+      var p2 = pos + 2;
+      if (p2 < len && units[p2] == 32) p2++;
+      if (p2 + 1 < len &&
+          _isCyrillicUpper(units[p2]) &&
+          units[p2 + 1] == 46) {
+        final end = p2 + 2;
+        if (end == len || !_isCyrillicLetter(units[end])) {
+          return end;
+        }
+      }
+      return -1;
+    }
+
+    // Pattern B: `Фамилия Имя Отчество`
+    pos++;
+    var lower2 = 0;
+    while (pos < len && _isCyrillicLower(units[pos])) {
+      lower2++;
+      pos++;
+    }
+    if (lower2 < 1 || pos >= len || units[pos] != 32) return -1;
+    pos++;
+    if (pos >= len || !_isCyrillicUpper(units[pos])) return -1;
+    pos++;
+    var lower3 = 0;
+    while (pos < len && _isCyrillicLower(units[pos])) {
+      lower3++;
+      pos++;
+    }
+    if (lower3 < 2) return -1;
+    if (pos < len && _isCyrillicLetter(units[pos])) return -1;
+    return pos;
+  }
+
   /// Redacts detected PII patterns in a single O(N) pass (`< 0.4ms` / 4 KiB).
   String scrub(String input) {
     final units = input.codeUnits;
@@ -161,6 +342,20 @@ final class PiiScrubber {
     final out = StringBuffer();
     var lastCopied = 0;
     var i = 0;
+    final Map<String, int>? typeCounters = indexedSurrogates ? {} : null;
+    final Map<String, String>? entityTokens = indexedSurrogates ? {} : null;
+
+    String placeholder(String kind, String legacyTag, String rawSpan) {
+      if (!indexedSurrogates) return legacyTag;
+      final cacheKey = '$kind:$rawSpan';
+      final existing = entityTokens![cacheKey];
+      if (existing != null) return existing;
+      final nextIdx = (typeCounters![kind] ?? 0) + 1;
+      typeCounters[kind] = nextIdx;
+      final token = '[[${kind}_${nextIdx.toString().padLeft(2, '0')}]]';
+      entityTokens[cacheKey] = token;
+      return token;
+    }
 
     void flushTo(int pos) {
       if (pos > lastCopied) {
@@ -186,10 +381,37 @@ final class PiiScrubber {
         }
         if (start < i && hasDot && end > i + 3) {
           flushTo(start);
-          out.write('[REDACTED_EMAIL]');
+          out.write(
+            placeholder(
+              'EMAIL',
+              '[REDACTED_EMAIL]',
+              input.substring(start, end),
+            ),
+          );
           lastCopied = end;
           i = end;
           continue;
+        }
+      }
+
+      // Cyrillic FIO detection (`Иванов Иван Иванович` or `Иванов И.О.`).
+      if (_isCyrillicUpper(c)) {
+        final prev = i > 0 ? units[i - 1] : 32;
+        if (!_isCyrillicLetter(prev) && prev != 95) {
+          final fioEnd = _matchCyrillicFio(units, i, len);
+          if (fioEnd > i) {
+            flushTo(i);
+            out.write(
+              placeholder(
+                'PERSON',
+                '[REDACTED_FIO]',
+                input.substring(i, fioEnd),
+              ),
+            );
+            lastCopied = fioEnd;
+            i = fioEnd;
+            continue;
+          }
         }
       }
 
@@ -223,7 +445,13 @@ final class PiiScrubber {
             }
             if (digits == 10 && (j >= len || !_isDigit(units[j]))) {
               flushTo(i);
-              out.write('[REDACTED_PHONE]');
+              out.write(
+                placeholder(
+                  'PHONE',
+                  '[REDACTED_PHONE]',
+                  input.substring(i, j),
+                ),
+              );
               lastCopied = j;
               i = j;
               continue;
@@ -244,11 +472,37 @@ final class PiiScrubber {
               }
             }
             if (ok && (i + 14 == len || !_isDigit(units[i + 14]))) {
-              flushTo(i);
-              out.write('[REDACTED_SNILS]');
-              lastCopied = i + 14;
-              i = lastCopied;
-              continue;
+              final snilsValid =
+                  !strictChecksums ||
+                  isValidSnilsDigits([
+                    for (final off in const [
+                      0,
+                      1,
+                      2,
+                      4,
+                      5,
+                      6,
+                      8,
+                      9,
+                      10,
+                      12,
+                      13,
+                    ])
+                      units[i + off] - 48,
+                  ]);
+              if (snilsValid) {
+                flushTo(i);
+                out.write(
+                  placeholder(
+                    'SNILS',
+                    '[REDACTED_SNILS]',
+                    input.substring(i, i + 14),
+                  ),
+                );
+                lastCopied = i + 14;
+                i = lastCopied;
+                continue;
+              }
             }
           }
 
@@ -275,7 +529,13 @@ final class PiiScrubber {
             }
             if (digits >= 13 && digits <= 19) {
               flushTo(i);
-              out.write('[REDACTED_CARD]');
+              out.write(
+                placeholder(
+                  'CARD',
+                  '[REDACTED_CARD]',
+                  input.substring(i, j),
+                ),
+              );
               lastCopied = j;
               i = j;
               continue;
@@ -284,17 +544,36 @@ final class PiiScrubber {
                 (sepCount == 1 || sepCount == 2) &&
                 lastSepPos > i) {
               flushTo(i);
-              out.write('[REDACTED_DOC]');
+              out.write(
+                placeholder(
+                  'DOC',
+                  '[REDACTED_DOC]',
+                  input.substring(i, j),
+                ),
+              );
               lastCopied = j;
               i = j;
               continue;
             }
             if ((digits == 10 || digits == 12) && sepCount == 0) {
-              flushTo(i);
-              out.write('[REDACTED_TAX_ID]');
-              lastCopied = j;
-              i = j;
-              continue;
+              final innValid =
+                  !strictChecksums ||
+                  isValidInnDigits([
+                    for (var k = i; k < j; k++) units[k] - 48,
+                  ]);
+              if (innValid) {
+                flushTo(i);
+                out.write(
+                  placeholder(
+                    digits == 12 ? 'INN_FL' : 'INN_UL',
+                    '[REDACTED_TAX_ID]',
+                    input.substring(i, j),
+                  ),
+                );
+                lastCopied = j;
+                i = j;
+                continue;
+              }
             }
             i = j;
             continue;

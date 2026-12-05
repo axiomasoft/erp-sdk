@@ -30,6 +30,17 @@ final class AgtSchemaModule extends SchemaModule {
         SchemaColumn('actor_id', StorageType.text),
         SchemaColumn('title', StorageType.text),
         SchemaColumn('taint_mode', StorageType.text, defaultValue: 'clean'),
+        SchemaColumn('is_tainted', StorageType.boolean, defaultValue: false),
+        SchemaColumn(
+          'frozen_write_tools_jcs',
+          StorageType.text,
+          defaultValue: '[]',
+        ),
+        SchemaColumn(
+          'allowed_party_ids_jcs',
+          StorageType.text,
+          defaultValue: '[]',
+        ),
         SchemaColumn('created_at', StorageType.int64),
         SchemaColumn('updated_at', StorageType.int64),
       ],
@@ -153,6 +164,17 @@ final class AgtSchemaModule extends SchemaModule {
         SchemaColumn('outcome', StorageType.text),
         SchemaColumn('expires_at', StorageType.text),
         SchemaColumn('presented_at', StorageType.text),
+        SchemaColumn('bound_policy_epoch', StorageType.int64, defaultValue: 0),
+        SchemaColumn(
+          'bound_engagement_epoch',
+          StorageType.int64,
+          defaultValue: 0,
+        ),
+        SchemaColumn(
+          'superseded_by_proposal_id',
+          StorageType.text,
+          nullable: true,
+        ),
       ],
       references: [_orgFk()],
       indexes: [
@@ -174,6 +196,11 @@ final class AgtSchemaModule extends SchemaModule {
         SchemaColumn('status', StorageType.text, defaultValue: 'queued'),
         SchemaColumn('attempt_count', StorageType.int64, defaultValue: 0),
         SchemaColumn('step_cursor', StorageType.int64, defaultValue: 0),
+        SchemaColumn(
+          'external_request_sent',
+          StorageType.boolean,
+          defaultValue: false,
+        ),
         SchemaColumn('state_json', StorageType.text),
         SchemaColumn('created_at', StorageType.int64),
         SchemaColumn('updated_at', StorageType.int64),
@@ -191,6 +218,16 @@ final class AgtSchemaModule extends SchemaModule {
         SchemaColumn('max_budget_minor', StorageType.int64, defaultValue: 0),
         SchemaColumn('spent_budget_minor', StorageType.int64, defaultValue: 0),
         SchemaColumn('expires_at', StorageType.text),
+        SchemaColumn(
+          'issuer_engagement_id',
+          StorageType.text,
+          defaultValue: 'default',
+        ),
+        SchemaColumn(
+          'issuer_engagement_epoch',
+          StorageType.int64,
+          defaultValue: 0,
+        ),
         SchemaColumn('created_at', StorageType.int64),
       ],
       references: [_orgFk()],
@@ -208,6 +245,26 @@ final class AgtSchemaModule extends SchemaModule {
         SchemaColumn('created_at', StorageType.int64),
       ],
       references: [_orgFk()],
+    ),
+    SchemaTable(
+      name: 'agt_epoch_fences',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('fence_kind', StorageType.text),
+        SchemaColumn('scope_id', StorageType.text),
+        SchemaColumn('epoch', StorageType.int64, defaultValue: 0),
+        SchemaColumn('updated_at', StorageType.int64),
+      ],
+      references: [_orgFk()],
+      indexes: [
+        SchemaIndex(
+          'agt_epoch_fences_uidx',
+          const ['org_id', 'fence_kind', 'scope_id'],
+          unique: true,
+        ),
+      ],
     ),
   ];
 }

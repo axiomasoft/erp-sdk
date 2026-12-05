@@ -59,14 +59,15 @@ final class AgentoolsSqlSession {
     _ => Variable<String>(value.toString()),
   };
 
-  /// Executes a parameterized `SELECT` statement returning unmodifiable row
-  /// maps.
+  /// Executes a parameterized `SELECT` (or DML with `RETURNING`) statement
+  /// returning unmodifiable row maps, enforcing SQLite tenant isolation.
   Future<List<Map<String, Object?>>> query(
     String sql, [
     List<Object?> params = const [],
   ]) async {
+    final scoped = _scopeSql(sql, params, allowSelect: true);
     final rows = await _db
-        .customSelect(sql, variables: _bindVariables(params))
+        .customSelect(scoped.sql, variables: _bindVariables(scoped.params))
         .get();
     return [
       for (final row in rows) Map<String, Object?>.unmodifiable(row.data),
@@ -74,22 +75,593 @@ final class AgentoolsSqlSession {
   }
 
   /// Executes a parameterized DML statement (`INSERT`, `UPDATE`, `DELETE`)
-  /// returning affected row count.
+  /// returning affected row count, enforcing SQLite tenant isolation.
   Future<int> execute(
     String sql, [
     List<Object?> params = const [],
-  ]) => _db.customUpdate(sql, variables: _bindVariables(params));
+  ]) {
+    final scoped = _scopeSql(sql, params, allowSelect: false);
+    return _db.customUpdate(
+      scoped.sql,
+      variables: _bindVariables(scoped.params),
+    );
+  }
+
+  ({String sql, List<Object?> params}) _scopeSql(
+    String sql,
+    List<Object?> params, {
+    required bool allowSelect,
+  }) {
+    final trimmed = sql.trim();
+    if (trimmed.isEmpty) {
+      throw StateError('Empty SQL in AgentoolsSqlSession');
+    }
+    if (_hasMultiStatementOrComment(trimmed)) {
+      throw StateError(
+        'Comments or multi-statement SQL forbidden in AgentoolsSqlSession',
+      );
+    }
+    final upper = trimmed.toUpperCase();
+    final firstWord = RegExp('^[A-Z]+').firstMatch(upper)?.group(0) ?? '';
+    if (!allowSelect && firstWord == 'SELECT') {
+      throw StateError('SELECT must use AgentoolsSqlSession.query');
+    }
+    if (!const {'SELECT', 'INSERT', 'UPDATE', 'DELETE'}.contains(firstWord)) {
+      throw StateError(
+        'Unsupported SQL verb $firstWord in AgentoolsSqlSession',
+      );
+    }
+    if (isPostgres) {
+      if (firstWord == 'INSERT') {
+        _verifyInsertOrgId(trimmed, params);
+      }
+      return (sql: trimmed, params: params);
+    }
+    return switch (firstWord) {
+      'SELECT' => _scopeSqliteSelect(trimmed, params),
+      'INSERT' => _scopeSqliteInsert(trimmed, params),
+      'UPDATE' => _scopeSqliteUpdate(trimmed, params),
+      'DELETE' => _scopeSqliteDelete(trimmed, params),
+      _ => throw StateError('Unsupported SQL verb $firstWord'),
+    };
+  }
+
+  static bool _hasMultiStatementOrComment(String sql) {
+    var inSingle = false;
+    var inDouble = false;
+    for (var i = 0; i < sql.length; i++) {
+      final ch = sql[i];
+      if (!inDouble && ch == "'") {
+        if (inSingle && i + 1 < sql.length && sql[i + 1] == "'") {
+          i++;
+          continue;
+        }
+        inSingle = !inSingle;
+        continue;
+      }
+      if (!inSingle && ch == '"') {
+        inDouble = !inDouble;
+        continue;
+      }
+      if (!inSingle && !inDouble) {
+        if (ch == ';') return true;
+        if (ch == '-' && i + 1 < sql.length && sql[i + 1] == '-') return true;
+        if (ch == '/' && i + 1 < sql.length && sql[i + 1] == '*') return true;
+      }
+    }
+    return inSingle || inDouble;
+  }
+
+  /// Scans outside quotes to find top-level keyword/placeholder positions.
+  static List<({String text, int start, int end, bool isKeyword, bool isParam})>
+  _tokenizeOutsideQuotes(String sql) {
+    final tokens =
+        <({String text, int start, int end, bool isKeyword, bool isParam})>[];
+    var i = 0;
+    while (i < sql.length) {
+      final ch = sql[i];
+      if (ch == "'") {
+        i++;
+        while (i < sql.length) {
+          if (sql[i] == "'") {
+            if (i + 1 < sql.length && sql[i + 1] == "'") {
+              i += 2;
+              continue;
+            }
+            i++;
+            break;
+          }
+          i++;
+        }
+        continue;
+      }
+      if (ch == '"') {
+        final start = i;
+        i++;
+        while (i < sql.length && sql[i] != '"') {
+          i++;
+        }
+        if (i < sql.length) i++;
+        tokens.add((
+          text: sql.substring(start, i),
+          start: start,
+          end: i,
+          isKeyword: false,
+          isParam: false,
+        ));
+        continue;
+      }
+      if (ch == '?') {
+        tokens.add((
+          text: '?',
+          start: i,
+          end: i + 1,
+          isKeyword: false,
+          isParam: true,
+        ));
+        i++;
+        continue;
+      }
+      if (ch == r'$' &&
+          i + 1 < sql.length &&
+          RegExp(r'[0-9]').hasMatch(sql[i + 1])) {
+        final m = RegExp(r'^\$[0-9]+').firstMatch(sql.substring(i))!;
+        tokens.add((
+          text: m.group(0)!,
+          start: i,
+          end: i + m.group(0)!.length,
+          isKeyword: false,
+          isParam: true,
+        ));
+        i += m.group(0)!.length;
+        continue;
+      }
+      if (RegExp(r'[A-Za-z_]').hasMatch(ch)) {
+        final m = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*').firstMatch(sql.substring(i))!;
+        final word = m.group(0)!;
+        tokens.add((
+          text: word,
+          start: i,
+          end: i + word.length,
+          isKeyword: true,
+          isParam: false,
+        ));
+        i += word.length;
+        continue;
+      }
+      if (ch == '(' || ch == ')' || ch == ',') {
+        tokens.add((
+          text: ch,
+          start: i,
+          end: i + 1,
+          isKeyword: false,
+          isParam: false,
+        ));
+      }
+      i++;
+    }
+    return tokens;
+  }
+
+  static String _unquoteIdent(String raw) =>
+      raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2
+      ? raw.substring(1, raw.length - 1)
+      : raw;
+
+  void _assertAllowedTable(String tableName) {
+    if (!_db._catalog.containsKey(tableName)) {
+      throw StateError(
+        'Table "$tableName" not in database catalog for AgentoolsSqlSession',
+      );
+    }
+  }
+
+  /// Returns `true` when [tableName] is registered in this database catalog.
+  bool hasTable(String tableName) => _db._catalog.containsKey(tableName);
+
+  bool _isTenantTable(String tableName) {
+    _assertAllowedTable(tableName);
+    return _db._catalog[tableName]!.definition.tenant;
+  }
+
+  ({String sql, List<Object?> params}) _scopeSqliteSelect(
+    String sql,
+    List<Object?> params,
+  ) {
+    final tokens = _tokenizeOutsideQuotes(sql);
+    for (final t in tokens) {
+      if (t.isKeyword &&
+          const {'WITH', 'PRAGMA', 'ATTACH', 'DETACH'}.contains(
+            t.text.toUpperCase(),
+          )) {
+        throw StateError('Forbidden keyword ${t.text} in AgentoolsSqlSession');
+      }
+    }
+    final out = StringBuffer();
+    final outParams = <Object?>[];
+    var cursor = 0;
+    var paramIdx = 0;
+    final orgStr = orgId.value.toString();
+
+    for (var ti = 0; ti < tokens.length; ti++) {
+      final tok = tokens[ti];
+      if (tok.isParam) {
+        if (paramIdx >= params.length) {
+          throw StateError('Missing SQL parameter at index $paramIdx');
+        }
+        out.write(sql.substring(cursor, tok.end));
+        outParams.add(params[paramIdx++]);
+        cursor = tok.end;
+        continue;
+      }
+      if (tok.isKeyword &&
+          (tok.text.toUpperCase() == 'FROM' ||
+              tok.text.toUpperCase() == 'JOIN')) {
+        if (ti + 1 < tokens.length) {
+          final next = tokens[ti + 1];
+          if (next.text != '(') {
+            final tableName = _unquoteIdent(next.text);
+            if (_isTenantTable(tableName)) {
+              out.write(sql.substring(cursor, next.start));
+              out.write('(SELECT * FROM "$tableName" WHERE org_id = ?)');
+              outParams.add(orgStr);
+              cursor = next.end;
+              ti++;
+              continue;
+            }
+          }
+        }
+      }
+    }
+    out.write(sql.substring(cursor));
+    if (paramIdx != params.length) {
+      throw StateError('Unused SQL parameters in AgentoolsSqlSession query');
+    }
+    return (sql: out.toString(), params: outParams);
+  }
+
+  void _verifyInsertOrgId(String sql, List<Object?> params) {
+    final match = RegExp(
+      r'^INSERT(?:\s+OR\s+IGNORE)?\s+INTO\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)',
+      caseSensitive: false,
+      dotAll: true,
+    ).firstMatch(sql);
+    if (match == null) {
+      throw StateError('Unsupported INSERT syntax in AgentoolsSqlSession');
+    }
+    final tableName = _unquoteIdent(match.group(1)!);
+    if (!_isTenantTable(tableName)) return;
+
+    final cols = match
+        .group(2)!
+        .split(',')
+        .map((c) => _unquoteIdent(c.trim()).toLowerCase())
+        .toList();
+    final orgColIdx = cols.indexOf('org_id');
+    if (orgColIdx < 0) {
+      throw StateError('INSERT into tenant table "$tableName" requires org_id');
+    }
+
+    // Extract the VALUES (...) tuple cleanly by matching balanced parens.
+    final valuesIdx = sql.toUpperCase().indexOf('VALUES', match.start);
+    final valuesStart = sql.indexOf('(', valuesIdx);
+    var depth = 0;
+    var inSingle = false;
+    var valuesEnd = -1;
+    for (var i = valuesStart; i < sql.length; i++) {
+      final ch = sql[i];
+      if (ch == "'") {
+        if (inSingle && i + 1 < sql.length && sql[i + 1] == "'") {
+          i++;
+          continue;
+        }
+        inSingle = !inSingle;
+        continue;
+      }
+      if (!inSingle) {
+        if (ch == '(') depth++;
+        if (ch == ')') {
+          depth--;
+          if (depth == 0) {
+            valuesEnd = i;
+            break;
+          }
+        }
+      }
+    }
+    if (valuesEnd < 0) {
+      throw StateError('Malformed VALUES clause in INSERT');
+    }
+    final valuesBody = sql.substring(valuesStart + 1, valuesEnd);
+    final valueExprs = _splitTopLevelComma(valuesBody);
+    if (orgColIdx >= valueExprs.length) {
+      throw StateError('VALUES count mismatch in INSERT into "$tableName"');
+    }
+    final orgExpr = valueExprs[orgColIdx].trim();
+    final orgStr = orgId.value.toString();
+    if (orgExpr == '?') {
+      final priorParams = _tokenizeOutsideQuotes(
+        sql.substring(0, valuesStart + 1),
+      ).where((t) => t.isParam).length +
+          valueExprs
+              .take(orgColIdx)
+              .fold<int>(
+                0,
+                (sum, expr) =>
+                    sum +
+                    _tokenizeOutsideQuotes(expr).where((t) => t.isParam).length,
+              );
+      if (priorParams >= params.length || params[priorParams] != orgStr) {
+        throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+      }
+    } else if (RegExp(r'^\$[0-9]+$').hasMatch(orgExpr)) {
+      final idx = int.parse(orgExpr.substring(1)) - 1;
+      if (idx < 0 || idx >= params.length || params[idx] != orgStr) {
+        throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+      }
+    } else if (orgExpr.startsWith("'") && orgExpr.endsWith("'")) {
+      final lit = orgExpr
+          .substring(1, orgExpr.length - 1)
+          .replaceAll("''", "'");
+      if (lit != orgStr) {
+        throw StateError('Cross-tenant INSERT rejected for "$tableName"');
+      }
+    } else {
+      throw StateError('org_id in INSERT into "$tableName" must be bound');
+    }
+  }
+
+  static List<String> _splitTopLevelComma(String input) {
+    final parts = <String>[];
+    var depth = 0;
+    var inSingle = false;
+    var start = 0;
+    for (var i = 0; i < input.length; i++) {
+      final ch = input[i];
+      if (ch == "'") {
+        if (inSingle && i + 1 < input.length && input[i + 1] == "'") {
+          i++;
+          continue;
+        }
+        inSingle = !inSingle;
+        continue;
+      }
+      if (!inSingle) {
+        if (ch == '(') depth++;
+        if (ch == ')') depth--;
+        if (ch == ',' && depth == 0) {
+          parts.add(input.substring(start, i));
+          start = i + 1;
+        }
+      }
+    }
+    parts.add(input.substring(start));
+    return parts;
+  }
+
+  ({String sql, List<Object?> params}) _scopeSqliteInsert(
+    String sql,
+    List<Object?> params,
+  ) {
+    _verifyInsertOrgId(sql, params);
+    final match = RegExp(
+      r'^INSERT(?:\s+OR\s+IGNORE)?\s+INTO\s+("?[a-zA-Z_][a-zA-Z0-9_]*"?)',
+      caseSensitive: false,
+    ).firstMatch(sql)!;
+    final tableName = _unquoteIdent(match.group(1)!);
+    if (!_isTenantTable(tableName)) {
+      return (sql: sql, params: params);
+    }
+    final tokens = _tokenizeOutsideQuotes(sql);
+    final doIdx = tokens.indexWhere(
+      (t) => t.isKeyword && t.text.toUpperCase() == 'DO',
+    );
+    if (doIdx >= 0 &&
+        doIdx + 1 < tokens.length &&
+        tokens[doIdx + 1].isKeyword &&
+        tokens[doIdx + 1].text.toUpperCase() == 'UPDATE') {
+      final setIdx = tokens.indexWhere(
+        (t) => t.isKeyword && t.text.toUpperCase() == 'SET',
+        doIdx,
+      );
+      final returningIdx = tokens.indexWhere(
+        (t) => t.isKeyword && t.text.toUpperCase() == 'RETURNING',
+        doIdx,
+      );
+      final whereIdx = tokens.indexWhere(
+        (t) => t.isKeyword && t.text.toUpperCase() == 'WHERE',
+        doIdx,
+      );
+      final setEnd = whereIdx >= 0
+          ? tokens[whereIdx].start
+          : returningIdx >= 0
+          ? tokens[returningIdx].start
+          : sql.length;
+      if (setIdx >= 0 &&
+          RegExp(r'\borg_id\s*=', caseSensitive: false).hasMatch(
+            sql.substring(tokens[setIdx].end, setEnd),
+          )) {
+        throw StateError('Cannot mutate org_id in ON CONFLICT DO UPDATE');
+      }
+      final insertPos = whereIdx >= 0
+          ? tokens[whereIdx].end
+          : returningIdx >= 0
+          ? tokens[returningIdx].start
+          : sql.length;
+      final priorParams = tokens
+          .where((t) => t.isParam && t.start < insertPos)
+          .length;
+      final outParams = List<Object?>.of(params)
+        ..insert(priorParams, orgId.value.toString());
+      final whereBody = sql
+          .substring(
+            insertPos,
+            returningIdx >= 0 ? tokens[returningIdx].start : sql.length,
+          )
+          .trim();
+      final retClause = returningIdx >= 0
+          ? ' ${sql.substring(tokens[returningIdx].start)}'
+          : '';
+      final outSql = whereIdx >= 0
+          ? '${sql.substring(0, insertPos)} ("$tableName".org_id = ?) '
+                'AND ($whereBody)$retClause'
+          : '${sql.substring(0, insertPos)} WHERE "$tableName".org_id = ?'
+                '$retClause';
+      return (sql: outSql, params: outParams);
+    }
+    return (sql: sql, params: params);
+  }
+
+  ({String sql, List<Object?> params}) _scopeSqliteUpdate(
+    String sql,
+    List<Object?> params,
+  ) {
+    final tokens = _tokenizeOutsideQuotes(sql);
+    if (tokens.length < 3) {
+      throw StateError('Malformed UPDATE in AgentoolsSqlSession');
+    }
+    final tableName = _unquoteIdent(tokens[1].text);
+    if (!_isTenantTable(tableName)) {
+      return (sql: sql, params: params);
+    }
+    var depth = 0;
+    var setTokIdx = -1;
+    var whereTokIdx = -1;
+    var returningTokIdx = -1;
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (t.text == '(') depth++;
+      if (t.text == ')') depth--;
+      if (depth == 0 && t.isKeyword) {
+        final u = t.text.toUpperCase();
+        if (u == 'SET' && setTokIdx < 0) setTokIdx = i;
+        if (u == 'WHERE' && whereTokIdx < 0) whereTokIdx = i;
+        if (u == 'RETURNING' && returningTokIdx < 0) returningTokIdx = i;
+      }
+    }
+    if (setTokIdx < 0) {
+      throw StateError('Malformed UPDATE without SET in AgentoolsSqlSession');
+    }
+    final setEnd = whereTokIdx >= 0
+        ? tokens[whereTokIdx].start
+        : returningTokIdx >= 0
+        ? tokens[returningTokIdx].start
+        : sql.length;
+    if (RegExp(r'\borg_id\s*=', caseSensitive: false).hasMatch(
+      sql.substring(tokens[setTokIdx].end, setEnd),
+    )) {
+      throw StateError('Cannot mutate org_id in AgentoolsSqlSession UPDATE');
+    }
+    if (tokens.any(
+      (t) =>
+          t.isKeyword &&
+          (t.text.toUpperCase() == 'SELECT' ||
+              t.text.toUpperCase() == 'FROM' ||
+              t.text.toUpperCase() == 'JOIN'),
+    )) {
+      throw StateError('Subqueries not allowed in AgentoolsSqlSession UPDATE');
+    }
+    final insertPos = whereTokIdx >= 0
+        ? tokens[whereTokIdx].end
+        : returningTokIdx >= 0
+        ? tokens[returningTokIdx].start
+        : sql.length;
+    final priorParams = tokens
+        .where((t) => t.isParam && t.start < insertPos)
+        .length;
+    final outParams = List<Object?>.of(params)
+      ..insert(priorParams, orgId.value.toString());
+    final tail = returningTokIdx >= 0
+        ? ' ${sql.substring(tokens[returningTokIdx].start)}'
+        : '';
+    final updateBody = sql
+        .substring(
+          insertPos,
+          returningTokIdx >= 0 ? tokens[returningTokIdx].start : sql.length,
+        )
+        .trim();
+    final outSql = whereTokIdx >= 0
+        ? '${sql.substring(0, insertPos)} (org_id = ? AND ($updateBody))$tail'
+        : '${sql.substring(0, insertPos).trimRight()} WHERE org_id = ?$tail';
+    return (sql: outSql, params: outParams);
+  }
+
+  ({String sql, List<Object?> params}) _scopeSqliteDelete(
+    String sql,
+    List<Object?> params,
+  ) {
+    final tokens = _tokenizeOutsideQuotes(sql);
+    if (tokens.length < 3 ||
+        !tokens[1].isKeyword ||
+        tokens[1].text.toUpperCase() != 'FROM') {
+      throw StateError('Malformed DELETE in AgentoolsSqlSession');
+    }
+    final tableName = _unquoteIdent(tokens[2].text);
+    if (!_isTenantTable(tableName)) {
+      return (sql: sql, params: params);
+    }
+    if (tokens.skip(3).any(
+          (t) =>
+              t.isKeyword &&
+              (t.text.toUpperCase() == 'SELECT' ||
+                  t.text.toUpperCase() == 'FROM' ||
+                  t.text.toUpperCase() == 'JOIN'),
+        )) {
+      throw StateError('Subqueries not allowed in AgentoolsSqlSession DELETE');
+    }
+    var depth = 0;
+    var whereTokIdx = -1;
+    var returningTokIdx = -1;
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (t.text == '(') depth++;
+      if (t.text == ')') depth--;
+      if (depth == 0 && t.isKeyword) {
+        final u = t.text.toUpperCase();
+        if (u == 'WHERE' && whereTokIdx < 0) whereTokIdx = i;
+        if (u == 'RETURNING' && returningTokIdx < 0) returningTokIdx = i;
+      }
+    }
+    final insertPos = whereTokIdx >= 0
+        ? tokens[whereTokIdx].end
+        : returningTokIdx >= 0
+        ? tokens[returningTokIdx].start
+        : sql.length;
+    final priorParams = tokens
+        .where((t) => t.isParam && t.start < insertPos)
+        .length;
+    final outParams = List<Object?>.of(params)
+      ..insert(priorParams, orgId.value.toString());
+    final tail = returningTokIdx >= 0
+        ? ' ${sql.substring(tokens[returningTokIdx].start)}'
+        : '';
+    final updateBody = sql
+        .substring(
+          insertPos,
+          returningTokIdx >= 0 ? tokens[returningTokIdx].start : sql.length,
+        )
+        .trim();
+    final outSql = whereTokIdx >= 0
+        ? '${sql.substring(0, insertPos)} (org_id = ? AND ($updateBody))$tail'
+        : '${sql.substring(0, insertPos).trimRight()} WHERE org_id = ?$tail';
+    return (sql: outSql, params: outParams);
+  }
 
   /// Canonical step 1 lock in TX2: acquires period lock for
-  /// `(orgId, scopeKey)`.
-  Future<void> acquirePeriodLock(String scopeKey) async {
+  /// `(orgId, scopeKey)` and verifies `fin_period_lock` (and `fin_period_close`
+  /// when applicable) is open.
+  Future<void> acquirePeriodLock(
+    String scopeKey, {
+    String bookCode = 'RSBU',
+  }) async {
+    final orgStr = orgId.value.toString();
     if (isPostgres) {
       await _db
           .customSelect(
             r'SELECT pg_advisory_xact_lock($1::int4, $2::int4)',
             variables: [
               Variable<int>(fnv1a32('agt_period')),
-              Variable<int>(fnv1a32('${orgId.value}\x1f$scopeKey')),
+              Variable<int>(fnv1a32('$orgStr\x1f$scopeKey')),
             ],
           )
           .get();
@@ -97,8 +669,76 @@ final class AgentoolsSqlSession {
       await _db.customStatement(
         'UPDATE core_organization SET period_locked_until = '
         'period_locked_until WHERE id = ?',
-        [orgId.value.toString()],
+        [orgStr],
       );
+    }
+
+    if (_db._catalog.containsKey('fin_period_lock')) {
+      final rows = await query(
+        isPostgres
+            ? 'SELECT lock_status FROM fin_period_lock '
+                  r'WHERE org_id = $1 AND book_code = $2 AND period_id = $3 '
+                  'FOR SHARE'
+            : 'SELECT lock_status FROM fin_period_lock '
+                  'WHERE org_id = ? AND book_code = ? AND period_id = ?',
+        [orgStr, bookCode, scopeKey],
+      );
+      if (rows.isNotEmpty) {
+        final status = rows.single['lock_status'] as String?;
+        if (status != null && status != 'OPEN') {
+          // Host contract throws PeriodClosedFailure when closed.
+          // ignore: only_throw_errors
+          throw PeriodClosedFailure(
+            message:
+                'ERR_PERIOD_CLOSED: book $bookCode period $scopeKey is $status',
+            period: scopeKey,
+          );
+        }
+      }
+    }
+    if (_db._catalog.containsKey('fin_period_close') &&
+        RegExp(r'^\d{4}-\d{2}').hasMatch(scopeKey)) {
+      final closes = await query(
+        isPostgres
+            ? 'SELECT id, kind, start_date, end_date FROM fin_period_close '
+                  r'WHERE org_id = $1'
+            : 'SELECT id, kind, start_date, end_date FROM fin_period_close '
+                  'WHERE org_id = ?',
+        [orgStr],
+      );
+      if (closes.isNotEmpty) {
+        final reopenRows = _db._catalog.containsKey('fin_period_reopen')
+            ? await query(
+                isPostgres
+                    ? 'SELECT close_id FROM fin_period_reopen '
+                          r'WHERE org_id = $1'
+                    : 'SELECT close_id FROM fin_period_reopen '
+                          'WHERE org_id = ?',
+                [orgStr],
+              )
+            : const <Map<String, Object?>>[];
+        final reopened = {
+          for (final r in reopenRows) r['close_id'] as String?,
+        };
+        final dayKey = scopeKey.length == 7 ? '$scopeKey-01' : scopeKey;
+        for (final row in closes) {
+          final closeId = row['id'] as String?;
+          if (reopened.contains(closeId)) continue;
+          final start = row['start_date'] as String?;
+          final end = row['end_date'] as String?;
+          if (start != null &&
+              end != null &&
+              dayKey.compareTo(start) >= 0 &&
+              dayKey.compareTo(end) <= 0) {
+            // Host contract throws PeriodClosedFailure when range is closed.
+            // ignore: only_throw_errors
+            throw PeriodClosedFailure(
+              message: 'ERR_PERIOD_CLOSED: period $scopeKey is closed',
+              period: scopeKey,
+            );
+          }
+        }
+      }
     }
   }
 
@@ -158,8 +798,132 @@ final class AgentoolsSqlSession {
     return actual;
   }
 
+  /// Locks and verifies a durable auth/policy/engagement epoch fence inside
+  /// `agt_epoch_fences` (when composed).
+  Future<int> checkAndLockAuthEpoch({
+    required String fenceKind,
+    required String scopeId,
+    required int expectedEpoch,
+  }) async {
+    if (!_db._catalog.containsKey('agt_epoch_fences')) {
+      if (expectedEpoch != 0) {
+        throw ModuleEpochFenceException(
+          moduleId: '$fenceKind:$scopeId',
+          expectedEpoch: expectedEpoch,
+          actualEpoch: 0,
+          killSwitched: false,
+          reason: 'agt_epoch_fences table not installed',
+        );
+      }
+      return 0;
+    }
+    final orgStr = orgId.value.toString();
+    final rows = await query(
+      isPostgres
+          ? 'SELECT epoch FROM agt_epoch_fences '
+                r'WHERE org_id = $1 AND fence_kind = $2 AND scope_id = $3 '
+                'FOR SHARE'
+          : 'SELECT epoch FROM agt_epoch_fences '
+                'WHERE org_id = ? AND fence_kind = ? AND scope_id = ?',
+      [orgStr, fenceKind, scopeId],
+    );
+    final actual = rows.isEmpty ? 0 : ((rows.single['epoch'] as int?) ?? 0);
+    if (actual != expectedEpoch) {
+      throw ModuleEpochFenceException(
+        moduleId: '$fenceKind:$scopeId',
+        expectedEpoch: expectedEpoch,
+        actualEpoch: actual,
+        killSwitched: false,
+        reason: 'stale_${fenceKind}_epoch',
+      );
+    }
+    return actual;
+  }
+
+  /// Verifies both `('policy', 'org')` and `('engagement', engagementId)`
+  /// epoch fences in a single SQL roundtrip when `agt_epoch_fences` exists.
+  Future<void> checkAndLockPolicyAndEngagement({
+    required int expectedPolicyEpoch,
+    required String engagementId,
+    required int expectedEngagementEpoch,
+  }) async {
+    if (!_db._catalog.containsKey('agt_epoch_fences')) {
+      if (expectedPolicyEpoch != 0 || expectedEngagementEpoch != 0) {
+        throw ModuleEpochFenceException(
+          moduleId: 'policy:org',
+          expectedEpoch: expectedPolicyEpoch != 0
+              ? expectedPolicyEpoch
+              : expectedEngagementEpoch,
+          actualEpoch: 0,
+          killSwitched: false,
+          reason: 'agt_epoch_fences table not installed',
+        );
+      }
+      return;
+    }
+    final orgStr = orgId.value.toString();
+    final rows = await query(
+      isPostgres
+          ? 'SELECT fence_kind, scope_id, epoch FROM agt_epoch_fences '
+                r'WHERE org_id = $1 AND '
+                r"((fence_kind = 'policy' AND scope_id = 'org') OR "
+                r"(fence_kind = 'engagement' AND scope_id = $2)) FOR SHARE"
+          : 'SELECT fence_kind, scope_id, epoch FROM agt_epoch_fences '
+                'WHERE org_id = ? AND '
+                "((fence_kind = 'policy' AND scope_id = 'org') OR "
+                "(fence_kind = 'engagement' AND scope_id = ?))",
+      [orgStr, engagementId],
+    );
+    var actualPolicy = 0;
+    var actualEngagement = 0;
+    for (final r in rows) {
+      final kind = r['fence_kind'] as String?;
+      final epoch = (r['epoch'] as int?) ?? 0;
+      if (kind == 'policy') actualPolicy = epoch;
+      if (kind == 'engagement') actualEngagement = epoch;
+    }
+    if (actualPolicy != expectedPolicyEpoch) {
+      throw ModuleEpochFenceException(
+        moduleId: 'policy:org',
+        expectedEpoch: expectedPolicyEpoch,
+        actualEpoch: actualPolicy,
+        killSwitched: false,
+        reason: 'stale_policy_epoch',
+      );
+    }
+    if (actualEngagement != expectedEngagementEpoch) {
+      throw ModuleEpochFenceException(
+        moduleId: 'engagement:$engagementId',
+        expectedEpoch: expectedEngagementEpoch,
+        actualEpoch: actualEngagement,
+        killSwitched: false,
+        reason: 'stale_engagement_epoch',
+      );
+    }
+  }
+
+  /// Looks up an existing `cmd_receipt` row for `(orgId, commandKey,
+  /// idempotencyKey)` when `cmd_receipt` is composed.
+  Future<Map<String, Object?>?> findCommandReceipt({
+    required String commandKey,
+    required String idempotencyKey,
+  }) async {
+    if (!_db._catalog.containsKey('cmd_receipt')) return null;
+    final orgStr = orgId.value.toString();
+    final rows = await query(
+      isPostgres
+          ? 'SELECT id, fingerprint, state, result FROM cmd_receipt '
+                r'WHERE org_id = $1 AND command_key = $2 '
+                r'AND idempotency_key = $3'
+          : 'SELECT id, fingerprint, state, result FROM cmd_receipt '
+                'WHERE org_id = ? AND command_key = ? AND idempotency_key = ?',
+      [orgStr, commandKey, idempotencyKey],
+    );
+    return rows.isEmpty ? null : rows.single;
+  }
+
   /// Records a durable command completion receipt when `cmd_receipt` is
-  /// composed.
+  /// composed. Fails on conflicting receipt instead of silently ignoring.
   Future<void> recordCommandReceipt({
     required String commandId,
     required String commandKey,
@@ -175,8 +939,7 @@ final class AgentoolsSqlSession {
         'INSERT INTO cmd_receipt '
         '(id, org_id, created_at, command_key, idempotency_key, fingerprint, '
         'receipt_version, state, result) '
-        r'VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8) '
-        'ON CONFLICT DO NOTHING',
+        r'VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8)',
         [
           commandId,
           orgStr,
@@ -190,7 +953,7 @@ final class AgentoolsSqlSession {
       );
     } else {
       await execute(
-        'INSERT OR IGNORE INTO cmd_receipt '
+        'INSERT INTO cmd_receipt '
         '(id, org_id, created_at, command_key, idempotency_key, fingerprint, '
         'receipt_version, state, result) '
         'VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)',
@@ -253,6 +1016,65 @@ final class AgentoolsStorage implements PluginEpochPort {
       }
     }
     return body(AgentoolsSqlSession._(_db, orgId));
+  });
+
+  /// Reads current epoch for `(fenceKind, scopeId)` in `agt_epoch_fences`.
+  Future<int> readAuthEpoch({
+    required String fenceKind,
+    required String scopeId,
+  }) => runImmediateTransaction((tx) async {
+    if (!_db._catalog.containsKey('agt_epoch_fences')) return 0;
+    final orgStr = orgId.value.toString();
+    final rows = await tx.query(
+      isPostgres
+          ? 'SELECT epoch FROM agt_epoch_fences '
+                r'WHERE org_id = $1 AND fence_kind = $2 AND scope_id = $3'
+          : 'SELECT epoch FROM agt_epoch_fences '
+                'WHERE org_id = ? AND fence_kind = ? AND scope_id = ?',
+      [orgStr, fenceKind, scopeId],
+    );
+    return rows.isEmpty ? 0 : ((rows.single['epoch'] as int?) ?? 0);
+  });
+
+  /// Atomically increments `(fenceKind, scopeId)` in `agt_epoch_fences`.
+  Future<int> bumpAuthEpoch({
+    required String fenceKind,
+    required String scopeId,
+  }) => runImmediateTransaction((tx) async {
+    if (!_db._catalog.containsKey('agt_epoch_fences')) return 1;
+    final orgStr = orgId.value.toString();
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final id = UuidV7UlidGenerator(const SystemClock()).next().toString();
+    if (isPostgres) {
+      await tx.execute(
+        'INSERT INTO agt_epoch_fences '
+        '(id, org_id, fence_kind, scope_id, epoch, updated_at) '
+        r'VALUES ($1, $2, $3, $4, 1, $5) '
+        'ON CONFLICT (org_id, fence_kind, scope_id) DO UPDATE SET '
+        'epoch = agt_epoch_fences.epoch + 1, '
+        'updated_at = EXCLUDED.updated_at',
+        [id, orgStr, fenceKind, scopeId, now],
+      );
+    } else {
+      await tx.execute(
+        'INSERT INTO agt_epoch_fences '
+        '(id, org_id, fence_kind, scope_id, epoch, updated_at) '
+        'VALUES (?, ?, ?, ?, 1, ?) '
+        'ON CONFLICT (org_id, fence_kind, scope_id) DO UPDATE SET '
+        'epoch = agt_epoch_fences.epoch + 1, '
+        'updated_at = excluded.updated_at',
+        [id, orgStr, fenceKind, scopeId, now],
+      );
+    }
+    final rows = await tx.query(
+      isPostgres
+          ? 'SELECT epoch FROM agt_epoch_fences '
+                r'WHERE org_id = $1 AND fence_kind = $2 AND scope_id = $3'
+          : 'SELECT epoch FROM agt_epoch_fences '
+                'WHERE org_id = ? AND fence_kind = ? AND scope_id = ?',
+      [orgStr, fenceKind, scopeId],
+    );
+    return (rows.single['epoch'] as int?) ?? 1;
   });
 
   @override
@@ -361,6 +1183,22 @@ final class AgentoolsStorage implements PluginEpochPort {
     );
   });
 
+  static bool _isExternalRequestInDoubt(String? rawJson, Object? sentFlag) {
+    if (sentFlag == true || sentFlag == 1) return true;
+    if (rawJson == null || rawJson.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is Map<String, Object?>) {
+        return decoded['externalRequestSent'] == true ||
+            decoded['external_request_sent'] == true ||
+            decoded['inDoubt'] == true;
+      }
+    } on FormatException {
+      // Ignore malformed state JSON and keep conservative parkState.
+    }
+    return false;
+  }
+
   @override
   Future<int> parkJobs({
     required String orgId,
@@ -369,30 +1207,68 @@ final class AgentoolsStorage implements PluginEpochPort {
   }) => _runForOrg(orgId, (tx) async {
     var parked = 0;
     if (_db._catalog.containsKey('agt_scenario_runs')) {
-      parked += await tx.execute(
+      final columns =
+          _db._catalog['agt_scenario_runs']!.definition.columns;
+      final hasSentCol = columns.any(
+        (SchemaColumn c) => c.name == 'external_request_sent',
+      );
+      final selectCols = hasSentCol
+          ? 'id, state_json, external_request_sent'
+          : 'id, state_json';
+      final rows = await tx.query(
         isPostgres
-            ? r'UPDATE agt_scenario_runs SET status = $1 '
-                  r'WHERE org_id = $2 AND module_id = $3 '
+            ? 'SELECT $selectCols FROM agt_scenario_runs '
+                  r'WHERE org_id = $1 AND module_id = $2 '
                   "AND status IN ('queued', 'running', 'leased')"
-            : 'UPDATE agt_scenario_runs SET status = ? '
+            : 'SELECT $selectCols FROM agt_scenario_runs '
                   'WHERE org_id = ? AND module_id = ? '
                   "AND status IN ('queued', 'running', 'leased')",
-        [parkState, orgId, moduleId],
+        [orgId, moduleId],
       );
+      for (final row in rows) {
+        final inDoubt = _isExternalRequestInDoubt(
+          row['state_json'] as String?,
+          hasSentCol ? row['external_request_sent'] : null,
+        );
+        final targetState = inDoubt ? 'PARKED_IN_DOUBT' : parkState;
+        parked += await tx.execute(
+          isPostgres
+              ? r'UPDATE agt_scenario_runs SET status = $1 '
+                    r'WHERE org_id = $2 AND id = $3'
+              : 'UPDATE agt_scenario_runs SET status = ? '
+                    'WHERE org_id = ? AND id = ?',
+          [targetState, orgId, row['id']],
+        );
+      }
     }
     if (_db._catalog.containsKey('job_queue')) {
-      parked += await tx.execute(
+      final rows = await tx.query(
         isPostgres
-            ? r'UPDATE job_queue SET status = $1 '
-                  r'WHERE org_id = $2 '
+            ? 'SELECT id, payload FROM job_queue '
+                  r'WHERE org_id = $1 '
                   "AND status IN ('pending', 'queued', 'leased') "
-                  r'AND payload LIKE $3'
-            : 'UPDATE job_queue SET status = ? '
+                  r'AND payload LIKE $2'
+            : 'SELECT id, payload FROM job_queue '
                   'WHERE org_id = ? '
                   "AND status IN ('pending', 'queued', 'leased') "
                   'AND payload LIKE ?',
-        [parkState, orgId, '%$moduleId%'],
+        [orgId, '%$moduleId%'],
       );
+      for (final row in rows) {
+        final inDoubt = _isExternalRequestInDoubt(
+          row['payload'] as String?,
+          null,
+        );
+        final targetState = inDoubt ? 'PARKED_IN_DOUBT' : parkState;
+        parked += await tx.execute(
+          isPostgres
+              ? r'UPDATE job_queue SET status = $1 '
+                    r'WHERE org_id = $2 AND id = $3'
+              : 'UPDATE job_queue SET status = ? '
+                    'WHERE org_id = ? AND id = ?',
+          [targetState, orgId, row['id']],
+        );
+      }
     }
     return parked;
   });

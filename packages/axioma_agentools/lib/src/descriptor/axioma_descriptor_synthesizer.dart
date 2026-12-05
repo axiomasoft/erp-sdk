@@ -10,9 +10,14 @@ import 'package:meta/meta.dart';
 /// collision between `plg_<vendor>__<module>__<action>` wire names and
 /// registered descriptor metadata.
 final class CanonicalToolRegistry {
-  /// Regexp enforcing bijective plugin tool wire naming with `__` separator.
+  /// Regexp enforcing bijective plugin tool wire naming with `__` separator
+  /// (`vendor` must NOT contain `_`).
   static final RegExp pluginToolNamePattern = RegExp(
-    r'^plg_[a-z][a-z0-9_]*__[a-z][a-z0-9_]*__[a-z][a-z0-9_]*$',
+    r'^plg_[a-z][a-z0-9]*__[a-z][a-z0-9]*(?:_[a-z0-9]+)*__[a-z][a-z0-9]*(?:_[a-z0-9]+)*$',
+  );
+
+  static final RegExp _wireNameGrammar = RegExp(
+    r'^[a-z][a-z0-9]*(_+[a-z0-9]+)+$',
   );
 
   final Map<String, AxiomaMcpToolRecord> _byCanonical = {};
@@ -24,6 +29,13 @@ final class CanonicalToolRegistry {
     if (_byCanonical.containsKey(record.canonicalName)) {
       throw StateError(
         'Duplicate canonical tool registration: ${record.canonicalName}',
+      );
+    }
+    if (record.wireName.length > 64 ||
+        !_wireNameGrammar.hasMatch(record.wireName)) {
+      throw FormatException(
+        'Tool wire name must match <=64 char snake_case grammar: '
+        '${record.wireName}',
       );
     }
     if (record.isPluginTool &&
@@ -97,6 +109,13 @@ final class AxiomaDescriptorSynthesizer {
   /// Creates a descriptor synthesizer.
   const AxiomaDescriptorSynthesizer();
 
+  static const Set<String> _validProvenanceModes = {
+    'server_resolved',
+    'optimistic_assertion',
+    'enum_closed',
+    'llm_free',
+  };
+
   /// Builds, validates, and digests a complete MCP tool descriptor.
   ///
   /// Enforces:
@@ -104,8 +123,10 @@ final class AxiomaDescriptorSynthesizer {
   ///   Example`)
   /// - `ForbiddenContextArgumentGuard.validateDescriptor`
   /// - `annotations <-> _meta['dev.agentools/action']` `allOf` invariants
-  /// - Valid `x-provenance` (`llm_free`, `server_resolved`, etc.)
-  /// - Deterministic RFC 8785 JCS `schemaPin`.
+  /// - Per-property `x-provenance` (`llm_free`, `server_resolved`, etc.)
+  /// - `com.axioma/security` + `com.axioma/schemaPin`
+  /// - Deterministic RFC 8785 JCS `schemaPin` computed over final published
+  ///   `inputSchema`.
   AxiomaMcpToolRecord synthesize({
     required String canonicalName,
     required String purpose,
@@ -123,73 +144,176 @@ final class AxiomaDescriptorSynthesizer {
     String? actionSlug,
     String provenanceMode = 'llm_free',
     String? title,
+    bool allowWhenTaintedByUntrustedData = false,
+    bool tier3Eligible = false,
+    String requiredAbility = 'core.tool.execute',
+    String? entityFqn,
+    int irRevision = 1,
+    String sourceOrigin = 'sdk_module',
   }) {
+    if (!_validProvenanceModes.contains(provenanceMode)) {
+      throw FormatException('Unsupported x-provenance mode: $provenanceMode');
+    }
+    if (canonicalName.length > 64 ||
+        !CanonicalToolRegistry._wireNameGrammar.hasMatch(canonicalName)) {
+      throw FormatException(
+        'Invalid canonical tool name (<=64 char snake_case): $canonicalName',
+      );
+    }
     final wireName = isPluginTool
         ? 'plg_${vendor!}__${moduleShort!}__${actionSlug!}'
         : canonicalName;
-    if (isPluginTool &&
-        !CanonicalToolRegistry.pluginToolNamePattern.hasMatch(wireName)) {
+    if (wireName.length > 64 ||
+        (isPluginTool &&
+            !CanonicalToolRegistry.pluginToolNamePattern.hasMatch(wireName))) {
       throw FormatException(
-        'Invalid plg_<vendor>__<module>__<action> wireName: $wireName',
+        'Invalid plg_<vendor>__<module>__<action> wireName (<=64 chars, '
+        'no _ in vendor): $wireName',
       );
     }
 
     final cleanPurpose = purpose.replaceAll('\n', ' ').trim();
     final cleanWhen = callWhen.replaceAll('\n', ' ').trim();
     final cleanReq = requiredArguments.replaceAll('\n', ' ').trim();
-    final cleanExample = example.replaceAll('\n', ' ').trim();
+    final rawExample = example.replaceAll('\n', ' ').trim();
+    final cleanExample = rawExample.startsWith('{')
+        ? rawExample
+        : '{$rawExample}';
     final description =
         'Purpose: $cleanPurpose\n'
         'Call when: $cleanWhen\n'
         'Required arguments: $cleanReq\n'
         'Example: $cleanExample';
 
-    final enrichedSchema = <String, Object?>{
-      ...inputSchema,
-      'x-provenance': provenanceMode,
+    final rawProps = inputSchema['properties'];
+    if (rawProps is! Map) {
+      throw const FormatException(
+        'inputSchema.properties must be an object defining tool parameters',
+      );
+    }
+    final enrichedProperties = <String, Object?>{};
+    for (final entry in rawProps.entries) {
+      final propName = entry.key.toString();
+      final rawPropSchema = entry.value;
+      if (rawPropSchema is! Map) {
+        throw FormatException('Property schema for $propName must be a Map');
+      }
+      final propMap = Map<String, Object?>.from(rawPropSchema);
+      if (propMap['type'] == 'number') {
+        throw FormatException(
+          'Float "number" arguments are prohibited ($propName); '
+          'use integer minor units',
+        );
+      }
+      final existingProv = propMap['x-provenance'];
+      if (existingProv != null &&
+          !_validProvenanceModes.contains(existingProv)) {
+        throw FormatException(
+          'Invalid x-provenance on property $propName: $existingProv',
+        );
+      }
+      propMap['x-provenance'] ??= provenanceMode;
+      enrichedProperties[propName] = Map<String, Object?>.unmodifiable(propMap);
+    }
+
+    final requiredList = switch (inputSchema['required']) {
+      final List<Object?> items => List<String>.unmodifiable(
+        items.map((e) => e.toString()),
+      ),
+      _ => const <String>[],
     };
 
-    // Compute schemaPin over canonical RFC 8785 JCS input schema.
-    final canonicalSchemaBytes = Rfc8785Jcs.encodeUtf8(inputSchema);
+    // Strip any root x-provenance from inputSchema; x-provenance belongs on
+    // individual properties under `properties`.
+    final publishedInputSchema = <String, Object?>{
+      r'$schema':
+          inputSchema[r'$schema'] ??
+          'https://json-schema.org/draft/2020-12/schema',
+      'type': 'object',
+      'additionalProperties': false,
+      'required': requiredList,
+      'properties': Map<String, Object?>.unmodifiable(enrichedProperties),
+    };
+
+    // Compute schemaPin AFTER schema enrichment over canonical RFC 8785 JCS
+    // representation of published inputSchema.
+    final canonicalSchemaBytes = Rfc8785Jcs.encodeUtf8(publishedInputSchema);
     final schemaPin = 'sha256:${sha256Hex(canonicalSchemaBytes)}';
 
+    final effectiveConfirmation =
+        (actionProfile.sideEffect == 'write' ||
+            actionProfile.sideEffect == 'irreversible')
+        ? 'confirm'
+        : (actionProfile.confirmation ?? 'none');
+    final effectiveIdempotentCommit = actionProfile.idempotentCommit ?? true;
+
+    final resolvedTitle = _resolveTitle(title, wireName);
+    final effectiveTier3 =
+        actionProfile.sideEffect != 'irreversible' && tier3Eligible;
+
+    final metaMap = <String, Object?>{
+      'dev.agentools/action': Map<String, Object?>.unmodifiable({
+        'sideEffect': actionProfile.sideEffect,
+        'confirmation': effectiveConfirmation,
+        'idempotentCommit': effectiveIdempotentCommit,
+      }),
+      'com.axioma/security': Map<String, Object?>.unmodifiable({
+        'aiForbidden': false,
+        'allowWhenTaintedByUntrustedData': allowWhenTaintedByUntrustedData,
+        'tier3Eligible': effectiveTier3,
+        'requiredAbility': requiredAbility,
+        'maxArgsBytes': 262144,
+        'maxResultBytes': 1048576,
+      }),
+      'com.axioma/schemaPin': schemaPin,
+      if (entityFqn != null)
+        'com.axioma/ir': Map<String, Object?>.unmodifiable({
+          'entityFqn': entityFqn,
+          'irRevision': irRevision,
+          'sourceOrigin': sourceOrigin,
+        }),
+    };
+
     final descriptorMap = <String, Object?>{
-      'name': canonicalName,
-      'title': ?title,
+      'name': wireName,
       'description': description,
-      'inputSchema': enrichedSchema,
-      'annotations': {
+      'inputSchema': Map<String, Object?>.unmodifiable(publishedInputSchema),
+      'annotations': Map<String, Object?>.unmodifiable({
+        'title': resolvedTitle,
         'readOnlyHint': annotations.readOnlyHint,
         'destructiveHint': annotations.destructiveHint,
         'idempotentHint': annotations.idempotentHint,
         'openWorldHint': annotations.openWorldHint,
-      },
-      '_meta': {
-        'dev.agentools/action': Map<String, Object?>.from(
-          actionProfile.toJson(),
-        ),
-        'dev.agentools/schemaPin': schemaPin,
-        'axioma/provenance': {
-          'moduleId': moduleId,
-          'moduleVersion': moduleVersion,
-          'mode': provenanceMode,
-          'wireName': wireName,
-        },
-      },
+      }),
+      '_meta': Map<String, Object?>.unmodifiable(metaMap),
     };
 
     // Validate through published AgenTools DTD & Stateless MCP guard.
     ForbiddenContextArgumentGuard.validateDescriptor(descriptorMap);
-    final parsed = agt.ToolDescriptor.fromMap(
-      Map<String, dynamic>.from(descriptorMap),
+
+    final parsed = agt.ToolDescriptor(
+      name: canonicalName,
+      description: description,
+      inputSchema: Map<String, dynamic>.from(publishedInputSchema),
+      actionProfile: agt.ActionProfile(
+        sideEffect: actionProfile.sideEffect,
+        confirmation: effectiveConfirmation,
+        idempotentCommit: effectiveIdempotentCommit,
+        permissionsHint: actionProfile.permissionsHint,
+        contentOrigin: actionProfile.contentOrigin,
+        extensionMembers: actionProfile.extensionMembers,
+      ),
+      annotations: annotations,
+      otherMeta: <String, dynamic>{
+        'com.axioma/security': metaMap['com.axioma/security'],
+        'com.axioma/schemaPin': schemaPin,
+        if (entityFqn != null) 'com.axioma/ir': metaMap['com.axioma/ir'],
+        'moduleId': moduleId,
+        'moduleVersion': moduleVersion,
+      },
     );
     final canonicalizer = agt.Canonicalizer();
     final descriptorDigest = parsed.digest(canonicalizer).value;
-
-    // Expose `wireName` on the public MCP listing copy if plugin tool.
-    final publishedDescriptor = isPluginTool
-        ? <String, Object?>{...descriptorMap, 'name': wireName}
-        : descriptorMap;
 
     return AxiomaMcpToolRecord(
       canonicalName: canonicalName,
@@ -197,8 +321,17 @@ final class AxiomaDescriptorSynthesizer {
       schemaPin: schemaPin,
       descriptorDigest: descriptorDigest,
       isPluginTool: isPluginTool,
-      descriptor: Map<String, Object?>.unmodifiable(publishedDescriptor),
+      descriptor: Map<String, Object?>.unmodifiable(descriptorMap),
     );
+  }
+
+  static String _resolveTitle(String? explicit, String fallbackName) {
+    final base = (explicit ?? fallbackName.replaceAll('__', ' ').replaceAll('_', ' '))
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (base.length < 3) return '$base tool';
+    if (base.length > 140) return base.substring(0, 140);
+    return base;
   }
 }
 

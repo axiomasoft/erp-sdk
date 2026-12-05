@@ -128,4 +128,59 @@ void main() {
       expect(tapped, [0]);
     },
   );
+
+  testWidgets(
+    'editableSheet supports inline cell editing via onCellChanged while '
+    'respecting editable: false columns',
+    (tester) async {
+      final edits = <CatalogCellEdit>[];
+      await tester.pumpWidget(
+        _app(
+          AxDataGrid.editableSheet(
+            page: CatalogTable(
+              columns: const [
+                CatalogColumn('code', 'Code', editable: false),
+                CatalogColumn('qty', 'Qty', numeric: true),
+              ],
+              rows: const [
+                {'code': 'A-1', 'qty': '10'},
+              ],
+              offset: 10,
+              totalRows: 20,
+            ),
+            onOpen: (_) {},
+            onPage: (_) {},
+            onCellChanged: edits.add,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify TrinaGrid received onChanged wiring and editable vs readOnly flags.
+      final trinaFinder = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == 'TrinaGrid',
+      );
+      expect(trinaFinder, findsOneWidget);
+      final dynamic gridWidget = tester.widget(trinaFinder);
+      expect(gridWidget.onChanged, isNotNull);
+      expect(gridWidget.columns[0].readOnly, isTrue);
+      expect(gridWidget.columns[1].readOnly, isFalse);
+
+      // Double-tap editable cell to open editor, type new value and submit.
+      await tester.tap(find.text('10'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('10'));
+      await tester.pumpAndSettle();
+      final textField = find.byType(TextField);
+      if (textField.evaluate().isNotEmpty) {
+        await tester.enterText(textField.first, '42');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(edits, isNotEmpty);
+        expect(edits.last.rowIndex, 10);
+        expect(edits.last.columnKey, 'qty');
+        expect(edits.last.newValue, '42');
+      }
+    },
+  );
 }

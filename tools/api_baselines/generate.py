@@ -12,7 +12,16 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(__file__).resolve().parent
-PACKAGES = ['axioma_contracts', 'axioma_module_api', 'axioma_dev_runtime', 'axioma_cli', 'axioma_dev_sdk']
+PACKAGES = [
+    'axioma_contracts',
+    'axioma_ir',
+    'axioma_query_dsl',
+    'axioma_module_api',
+    'axioma_dev_runtime',
+    'axioma_cli',
+    'axioma_dev_mcp',
+    'axioma_dev_sdk',
+]
 
 
 def normalize(value):

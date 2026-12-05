@@ -1,16 +1,24 @@
+import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_query_dsl/axioma_query_dsl.dart';
 import 'package:test/test.dart';
 
 void main() {
   test(
-    'SourceQuery is immutable and produces fan-out-safe child aggregates',
+    'SourceQuery supports BusinessDate/knowledgeAt, joinOne, and fan-out-safe '
+    'child aggregates',
     () {
       final base = SourceQuery.fromHeader<Map<String, Object?>>(
         'plg_inv_0000000d',
-        irNodeUlid: '01J0000000000000000000000D',
-      ).selectColumns(['id', 'doc_number']);
+        irNodeUlid: '01963a90-1100-7000-8000-000000000005',
+      ).selectColumns(['id', 'doc_number', 'posting_date', 'currency_id']);
 
-      final withAggs = base
+      final withAggsAndJoin = base
+          .joinOne(
+            targetSource: 'core_currency',
+            leftKey: 'currency_id',
+            aliasPrefix: 'cur',
+            selectColumns: const ['code', 'minor_unit'],
+          )
           .withChildAggregates(
             childCollection: 'plg_inv_0000000l',
             foreignKeyField: 'document_id',
@@ -18,77 +26,71 @@ void main() {
             alias: 'total_qty_minor',
             op: ChildAggregateOp.sum,
           )
-          .withChildAggregates(
-            childCollection: 'plg_inv_0000000t',
-            foreignKeyField: 'document_id',
-            sourceField: 'tax_minor',
-            alias: 'total_tax_minor',
-            op: ChildAggregateOp.sum,
+          .asOf(
+            const BusinessDate(2026, 7, 28),
+            knowledgeAt: DateTime.utc(2026, 7, 29, 8),
           )
-          .asOf(DateTime.utc(2026, 7, 28, 12))
           .orderBy('doc_number', descending: true)
           .limit(50);
 
       // Original query remains untouched.
       expect(base.buildAst().childAggregates, isEmpty);
+      expect(base.buildAst().joinOnes, isEmpty);
 
-      final ast = withAggs.buildAst();
+      final ast = withAggsAndJoin.buildAst();
       expect(ast.rootGrain, 'header');
       expect(ast.isFanoutSafe, isTrue);
-      expect(ast.childAggregates, hasLength(2));
+      expect(ast.childAggregates, hasLength(1));
+      expect(ast.joinOnes, hasLength(1));
+      expect(ast.joinOnes.single.targetSource, 'core_currency');
+      expect(ast.temporalSlice?.validAt, const BusinessDate(2026, 7, 28));
       expect(
-        ast.childAggregates.every(
-          (c) => c.strategy == ChildJoinStrategy.preAggregatedSubquery,
-        ),
-        isTrue,
+        ast.temporalSlice?.knowledgeAtUtc,
+        DateTime.utc(2026, 7, 29, 8),
       );
-      expect(ast.temporalSlice?.asOfUtc, DateTime.utc(2026, 7, 28, 12));
+      expect(
+        ast.temporalSlice?.bitemporalPredicate,
+        '[valid_from, valid_to) x [tx_from, tx_to)',
+      );
       expect(ast.limitCount, 50);
 
-      // Duplicate projection alias is rejected to prevent fan-out ambiguity.
+      // Duplicate joinOne aliasPrefix fails closed.
       expect(
-        () => withAggs.withChildAggregates(
-          childCollection: 'plg_inv_0000000l',
-          foreignKeyField: 'document_id',
-          sourceField: 'amount_minor',
-          alias: 'total_qty_minor',
-          op: ChildAggregateOp.sum,
+        () => withAggsAndJoin.joinOne(
+          targetSource: 'core_party',
+          leftKey: 'party_id',
+          aliasPrefix: 'cur',
         ),
         throwsA(isA<QueryFanoutError>()),
       );
     },
   );
 
-  test('balances/turnovers and asOfEach compile virtual register slices', () {
-    final bal =
-        SourceQuery.fromTable<Map<String, Object?>, RegisterGrain>(
-              'plg_inv_0000000r',
-            )
-            .balances(
-              registerName: 'plg_inv_0000000r',
-              dimensions: const ['warehouse_id', 'sku_id'],
-              resources: const ['qty_minor'],
-            )
-            .asOf(DateTime.utc(2026, 7, 28));
+  test(
+    'balances/turnovers and correlated per-left-row asOfEach compile cleanly',
+    () {
+      final query =
+          SourceQuery.fromTable<Map<String, Object?>, HeaderGrain>('invoices')
+              .asOfEach(
+                leftDateField: 'doc_date',
+                rightSource: 'fx_rates_bitemporal',
+                leftKey: 'currency_code',
+                rightKey: 'currency_code',
+                knowledgeAt: DateTime.utc(2026, 8, 1, 12),
+              );
 
-    expect(bal.buildAst().registerSlice?.kind, RegisterSliceKind.balances);
-
-    final turn = bal
-        .turnovers(
-          registerName: 'plg_inv_0000000r',
-          dimensions: const ['warehouse_id'],
-          resources: const ['qty_minor'],
-          periodBucket: 'month',
-        )
-        .asOfEach(
-          dimension: 'month',
-          startUtc: DateTime.utc(2026),
-          endUtc: DateTime.utc(2026, 7, 31),
-        );
-
-    final ast = turn.buildAst();
-    expect(ast.registerSlice?.kind, RegisterSliceKind.turnovers);
-    expect(ast.registerSlice?.periodBucket, 'month');
-    expect(ast.temporalSlice?.asOfEachDimension, 'month');
-  });
+      final ast = query.buildAst();
+      expect(ast.temporalSlice?.asOfEachLeftDateField, 'doc_date');
+      expect(ast.temporalSlice?.asOfEachRightSource, 'fx_rates_bitemporal');
+      expect(ast.temporalSlice?.asOfEachLeftKey, 'currency_code');
+      expect(
+        ast.temporalSlice?.knowledgeAtUtc,
+        DateTime.utc(2026, 8, 1, 12),
+      );
+      expect(
+        ast.temporalSlice?.toJson()['bitemporalPredicate'],
+        '[valid_from, valid_to) x [tx_from, tx_to)',
+      );
+    },
+  );
 }

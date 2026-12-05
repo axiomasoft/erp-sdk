@@ -12,16 +12,15 @@ import 'package:yaml/yaml.dart';
 const _direct = <String, Set<String>>{
   'axioma_contracts': {},
   'axioma_ir': {'axioma_contracts'},
-  'axioma_query_dsl': {'axioma_contracts', 'axioma_ir'},
+  'axioma_query_dsl': {'axioma_contracts'},
   'axioma_module_api': {'axioma_contracts', 'axioma_ir', 'axioma_query_dsl'},
   'axioma_dev_runtime': {'axioma_contracts', 'axioma_module_api'},
-  'axioma_cli': {'axioma_contracts', 'axioma_module_api'},
+  'axioma_cli': {'axioma_contracts', 'axioma_module_api', 'axioma_ir'},
   'axioma_dev_mcp': {
     'axioma_contracts',
     'axioma_module_api',
     'axioma_ir',
     'axioma_query_dsl',
-    'axioma_cli',
   },
   'axioma_dev_sdk': {
     'axioma_contracts',
@@ -30,7 +29,6 @@ const _direct = <String, Set<String>>{
     'axioma_cli',
     'axioma_ir',
     'axioma_query_dsl',
-    'axioma_dev_mcp',
   },
   'axioma_utils': {'axioma_contracts'},
   'axioma_events': {'axioma_utils'},

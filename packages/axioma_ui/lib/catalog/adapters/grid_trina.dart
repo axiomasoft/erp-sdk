@@ -12,14 +12,16 @@ final class TrinaGridAdapter implements AxGridAdapter {
     CatalogTable page, {
     required ValueChanged<int> onOpen,
     required ValueChanged<int> onPage,
-  }) => _Table(page, onOpen, onPage);
+    ValueChanged<CatalogCellEdit>? onCellChanged,
+  }) => _Table(page, onOpen, onPage, onCellChanged);
 }
 
 final class _Table extends StatelessWidget {
-  const _Table(this.page, this.onOpen, this.onPage);
+  const _Table(this.page, this.onOpen, this.onPage, this.onCellChanged);
   final CatalogTable page;
   final ValueChanged<int> onOpen;
   final ValueChanged<int> onPage;
+  final ValueChanged<CatalogCellEdit>? onCellChanged;
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<AxTokens>()!;
@@ -35,7 +37,7 @@ final class _Table extends StatelessWidget {
                   title: c.label,
                   field: c.key,
                   type: TrinaColumnType.text(),
-                  readOnly: true,
+                  readOnly: onCellChanged == null || !c.editable,
                   textAlign: c.numeric
                       ? TrinaColumnTextAlign.end
                       : TrinaColumnTextAlign.start,
@@ -50,6 +52,16 @@ final class _Table extends StatelessWidget {
                   },
                 ),
             ],
+            onChanged: onCellChanged == null
+                ? null
+                : (event) => onCellChanged!(
+                    CatalogCellEdit(
+                      rowIndex: page.offset + event.rowIdx,
+                      columnKey: event.column.field,
+                      newValue: (event.value as Object?)?.toString() ?? '',
+                      oldValue: (event.oldValue as Object?)?.toString(),
+                    ),
+                  ),
             onRowDoubleTap: (event) => onOpen(page.offset + event.rowIdx),
             configuration: TrinaGridConfiguration(
               style: TrinaGridStyleConfig(

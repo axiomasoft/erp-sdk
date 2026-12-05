@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:axioma_cli/axioma_cli.dart';
+import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_ir/axioma_ir.dart';
 import 'package:axioma_query_dsl/axioma_query_dsl.dart';
 import 'package:meta/meta.dart';
@@ -15,17 +15,18 @@ final class DevMcpHttpResponse {
     required this.body,
   });
 
-  /// HTTP status code (`200`, `400`, `413`).
+  /// HTTP status code (`200`, `400`, `405`, `413`).
   final int statusCode;
 
-  /// HTTP response headers (`Mcp-Protocol-Version`, `Content-Type`).
+  /// HTTP response headers (`Mcp-Protocol-Version`, `Content-Type`, etc.).
   final Map<String, String> headers;
 
   /// JSON response payload.
   final Map<String, Object?> body;
 }
 
-/// Resource descriptor exposed over MCP `resources/list`.
+/// Resource descriptor exposed over MCP `resources/list` and
+/// `resources/templates/list`.
 @immutable
 final class DevMcpResource {
   /// Creates a resource entry.
@@ -45,7 +46,7 @@ final class DevMcpResource {
   /// Human/AI description.
   final String description;
 
-  /// Media type (`application/json`).
+  /// Media type (`application/json` or `text/markdown`).
   final String mimeType;
 
   /// Serializes to MCP protocol wire format.
@@ -67,7 +68,7 @@ final class DevMcpToolDescriptor {
     required this.inputSchema,
   });
 
-  /// Canonical tool name.
+  /// Canonical ADR-059 tool name.
   final String name;
 
   /// Tool purpose documentation.
@@ -84,20 +85,35 @@ final class DevMcpToolDescriptor {
   };
 }
 
-/// Stateless MCP 2026-07-28 developer server backed by AxiomaIR v2.0,
-/// [StudioAstPatcher], and [SourceQuery].
+/// Optional host callback syncing updated IR into source/workspace files
+/// without coupling `axioma_dev_mcp` to `axioma_cli`.
+typedef DevMcpIrSyncHandler =
+    Map<String, Object?> Function(AxiomaIrBundle bundle);
+
+/// Stateless MCP 2026-07-28 local developer server conforming to ADR-059
+/// (4 `axioma://*` resources and 10 deterministic Studio/SDK tools; zero
+/// dependency on `axioma_cli`).
 final class AxiomaDevMcpServer {
-  /// Creates a dev MCP server anchored to an initial [AxiomaIrBundle] and
-  /// source files.
+  /// Creates a dev MCP server anchored to an initial [AxiomaIrBundle],
+  /// optional core catalog metadata, SDK documentation topics, and workspace
+  /// diagnostics.
   AxiomaDevMcpServer({
     required this._bundle,
-    Map<String, String> dartSources = const {},
-    Map<String, Object?> moduleManifest = const {},
-    Map<String, Object?> workspaceGraph = const {},
-    this._astPatcher = const StudioAstPatcher(),
-  }) : _dartSources = Map<String, String>.from(dartSources),
-       _moduleManifest = Map<String, Object?>.unmodifiable(moduleManifest),
-       _workspaceGraph = Map<String, Object?>.unmodifiable(workspaceGraph);
+    Map<String, String> sdkDocs = const {},
+    List<Map<String, Object?>> coreEntities = const [],
+    List<String> extensionSlots = const [
+      '#ext_fields',
+      '#plugin_tabs',
+      'header.actions',
+    ],
+    Map<String, Object?>? lastPlaygroundError,
+    this.onSyncStudioIr,
+  }) : _sdkDocs = Map<String, String>.from(sdkDocs),
+       _coreEntities = List<Map<String, Object?>>.unmodifiable(coreEntities),
+       _extensionSlots = List<String>.unmodifiable(extensionSlots),
+       _lastPlaygroundError = lastPlaygroundError == null
+           ? null
+           : Map<String, Object?>.unmodifiable(lastPlaygroundError);
 
   /// Supported stateless MCP protocol revision.
   static const String protocolVersion = '2026-07-28';
@@ -123,50 +139,150 @@ final class AxiomaDevMcpServer {
     'bearer_token',
   };
 
-  /// The 4 normative `axioma://*` resources exposed by [AxiomaDevMcpServer].
+  static const Set<String> _dashNameMethods = {
+    'initialize',
+    'server/discover',
+    'resources/list',
+    'resources/templates/list',
+    'tools/list',
+  };
+
+  /// The 4 normative `axioma://*` resources mandated by ADR-059.
   static const List<DevMcpResource> resources = [
     DevMcpResource(
-      uri: 'axioma://ir/bundle',
-      name: 'ir_bundle',
-      description: 'Active AxiomaIR v2.0 canonical bundle',
+      uri: 'axioma://sdk/docs/{topic}',
+      name: 'sdk_docs',
+      description: 'Axioma SDK 2.0 documentation topics by identifier',
+      mimeType: 'text/markdown',
+    ),
+    DevMcpResource(
+      uri: 'axioma://core/catalog-and-slots',
+      name: 'core_catalog_and_slots',
+      description: 'Host core entities and approved AXF extension slots',
       mimeType: 'application/json',
     ),
     DevMcpResource(
-      uri: 'axioma://ir/keys',
-      name: 'ir_keys',
-      description: 'AxiomaIR v2.0 IrKeyLedger ULID-to-physical mappings',
+      uri: 'axioma://workspace/ir-snapshot',
+      name: 'workspace_ir_snapshot',
+      description: 'Active AxiomaIR v2.0 canonical bundle snapshot',
       mimeType: 'application/json',
     ),
     DevMcpResource(
-      uri: 'axioma://module/manifest',
-      name: 'module_manifest',
-      description: 'Parsed module manifest metadata and declared targets',
-      mimeType: 'application/json',
-    ),
-    DevMcpResource(
-      uri: 'axioma://workspace/graph',
-      name: 'workspace_graph',
-      description: 'Module dependency and workspace architecture summary',
+      uri: 'axioma://playground/last-error',
+      name: 'playground_last_error',
+      description: 'Most recent local Studio playground diagnostic error',
       mimeType: 'application/json',
     ),
   ];
 
-  /// The 10 deterministic developer tools exposed over MCP.
+  /// The 10 normative developer tools mandated by ADR-059.
   static const List<DevMcpToolDescriptor> tools = [
     DevMcpToolDescriptor(
-      name: 'ir.inspect',
-      description: 'Inspect current AxiomaIR v2.0 nodes and ledger entries.',
+      name: 'list_core_entities',
+      description: 'List host core entities and keys available for references.',
       inputSchema: {
         'type': 'object',
         'additionalProperties': false,
         'properties': {
-          'kind': {'type': 'string'},
+          'prefix': {'type': 'string'},
         },
       },
     ),
     DevMcpToolDescriptor(
-      name: 'ir.validate',
-      description: 'Validate AxiomaIR v2.0 bundle and Tarjan cycle invariants.',
+      name: 'inspect_extension_slots',
+      description: 'Inspect declared extension slots and bindings.',
+      inputSchema: {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties': {
+          'route': {'type': 'string'},
+        },
+      },
+    ),
+    DevMcpToolDescriptor(
+      name: 'scaffold_catalog',
+      description: 'Add a CatalogNode and register its UUIDv7 in IrKeyLedger.',
+      inputSchema: {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['irUid', 'key', 'fields'],
+        'properties': {
+          'irUid': {'type': 'string'},
+          'key': {'type': 'string'},
+          'temporalMode': {'type': 'string'},
+          'hierarchyMode': {'type': 'string'},
+          'codePrefix': {'type': 'string'},
+          'codeDigits': {'type': 'integer'},
+          'fields': {'type': 'array'},
+        },
+      },
+    ),
+    DevMcpToolDescriptor(
+      name: 'scaffold_document',
+      description:
+          'Add a DocumentNode (headers, lineCollections, postingRules) and register UUIDv7 keys.',
+      inputSchema: {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['irUid', 'key', 'headerFields'],
+        'properties': {
+          'irUid': {'type': 'string'},
+          'key': {'type': 'string'},
+          'numeratorPolicy': {'type': 'string'},
+          'headerFields': {'type': 'array'},
+          'lineCollections': {'type': 'array'},
+          'postingRules': {'type': 'array'},
+        },
+      },
+    ),
+    DevMcpToolDescriptor(
+      name: 'validate_axf_budget',
+      description:
+          'Verify AXF 2D composition limits (maxNestingDepth<=2, primaryActionCount<=1, allowed slots).',
+      inputSchema: {
+        'type': 'object',
+        'additionalProperties': false,
+        'properties': {
+          'page': {'type': 'object'},
+        },
+      },
+    ),
+    DevMcpToolDescriptor(
+      name: 'explain_query_plan',
+      description:
+          'Compile a fan-out-safe bitemporal SourceQuery DSL plan into deterministic AST.',
+      inputSchema: {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['sourceName'],
+        'properties': {
+          'sourceName': {'type': 'string'},
+          'columns': {'type': 'array'},
+          'validAt': {'type': 'string'},
+          'knowledgeAt': {'type': 'string'},
+          'childAggregates': {'type': 'array'},
+        },
+      },
+    ),
+    DevMcpToolDescriptor(
+      name: 'preview_typst_print',
+      description:
+          'Validate and render a Typst PDF/A print template preview descriptor.',
+      inputSchema: {
+        'type': 'object',
+        'additionalProperties': false,
+        'required': ['templateKey', 'typstSourcePath'],
+        'properties': {
+          'templateKey': {'type': 'string'},
+          'typstSourcePath': {'type': 'string'},
+          'pdfProfile': {'type': 'string'},
+        },
+      },
+    ),
+    DevMcpToolDescriptor(
+      name: 'sync_studio_ir',
+      description:
+          'Validate and apply an updated AxiomaIR v2.0 bundle snapshot via host callback.',
       inputSchema: {
         'type': 'object',
         'additionalProperties': false,
@@ -176,99 +292,21 @@ final class AxiomaDevMcpServer {
       },
     ),
     DevMcpToolDescriptor(
-      name: 'ir.allocate_key',
-      description: 'Allocate an immutable ULID->plg_<short>_<uid8> key entry.',
+      name: 'run_contract_tests',
+      description:
+          'Execute deterministic IR & ledger invariant verification across current bundle.',
       inputSchema: {
         'type': 'object',
         'additionalProperties': false,
-        'required': ['ulid', 'kind', 'logicalName'],
         'properties': {
-          'ulid': {'type': 'string'},
-          'kind': {'type': 'string'},
-          'logicalName': {'type': 'string'},
+          'verifyAttestationHash': {'type': 'boolean'},
         },
       },
     ),
     DevMcpToolDescriptor(
-      name: 'ir.add_node',
-      description: 'Add a Catalog/Document/Register IR node and register key.',
-      inputSchema: {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': ['node'],
-        'properties': {
-          'node': {'type': 'object'},
-        },
-      },
-    ),
-    DevMcpToolDescriptor(
-      name: 'ir.add_posting_rule',
-      description: 'Attach a declarative posting rule to a DocumentNode.',
-      inputSchema: {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': ['documentUlid', 'rule'],
-        'properties': {
-          'documentUlid': {'type': 'string'},
-          'rule': {'type': 'object'},
-        },
-      },
-    ),
-    DevMcpToolDescriptor(
-      name: 'ast.preview_patch',
-      description: 'Preview a StudioAstPatcher edit without mutating sources.',
-      inputSchema: {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': ['filePath', 'targetClass', 'fieldEntryCode'],
-        'properties': {
-          'filePath': {'type': 'string'},
-          'targetClass': {'type': 'string'},
-          'fieldEntryCode': {'type': 'string'},
-        },
-      },
-    ),
-    DevMcpToolDescriptor(
-      name: 'ast.apply_patch',
-      description: 'Apply an analyzer-verified AST patch to a source file.',
-      inputSchema: {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': ['filePath', 'targetClass', 'fieldEntryCode'],
-        'properties': {
-          'filePath': {'type': 'string'},
-          'targetClass': {'type': 'string'},
-          'fieldEntryCode': {'type': 'string'},
-        },
-      },
-    ),
-    DevMcpToolDescriptor(
-      name: 'query.compile_dsl',
-      description: 'Compile a fan-out-safe SourceQuery DSL AST plan.',
-      inputSchema: {
-        'type': 'object',
-        'additionalProperties': false,
-        'required': ['sourceName'],
-        'properties': {
-          'sourceName': {'type': 'string'},
-          'columns': {'type': 'array'},
-          'asOfUtc': {'type': 'string'},
-          'childAggregates': {'type': 'array'},
-        },
-      },
-    ),
-    DevMcpToolDescriptor(
-      name: 'module.validate',
-      description: 'Validate module bundle and return summary diagnostics.',
-      inputSchema: {
-        'type': 'object',
-        'additionalProperties': false,
-        'properties': <String, Object?>{},
-      },
-    ),
-    DevMcpToolDescriptor(
-      name: 'module.diff_schema',
-      description: 'Diff two AxiomaIR v2.0 bundles for table/column changes.',
+      name: 'verify_release_compat',
+      description:
+          'Verify additive key compatibility between previous and current AxiomaIR v2.0 bundles.',
       inputSchema: {
         'type': 'object',
         'additionalProperties': false,
@@ -281,16 +319,45 @@ final class AxiomaDevMcpServer {
   ];
 
   AxiomaIrBundle _bundle;
-  final Map<String, String> _dartSources;
-  final Map<String, Object?> _moduleManifest;
-  final Map<String, Object?> _workspaceGraph;
-  final StudioAstPatcher _astPatcher;
+  final Map<String, String> _sdkDocs;
+  final List<Map<String, Object?>> _coreEntities;
+  final List<String> _extensionSlots;
+  Map<String, Object?>? _lastPlaygroundError;
+
+  /// Optional host sync handler decoupling codegen CLI tools from dev MCP.
+  final DevMcpIrSyncHandler? onSyncStudioIr;
 
   /// Current active IR bundle.
   AxiomaIrBundle get currentBundle => _bundle;
 
-  /// Current in-memory source map.
-  Map<String, String> get dartSources => Map.unmodifiable(_dartSources);
+  /// Handles arbitrary HTTP method routing enforcing Stateless MCP
+  /// (`POST`-only, `405 Allow: POST` on `GET`/`DELETE`).
+  DevMcpHttpResponse handleHttpRequest({
+    required String httpMethod,
+    required Map<String, String> headers,
+    required String bodyJson,
+  }) {
+    final upper = httpMethod.toUpperCase();
+    if (upper != 'POST') {
+      return DevMcpHttpResponse(
+        statusCode: 405,
+        headers: const {
+          'allow': 'POST',
+          'content-type': 'application/json',
+          'mcp-protocol-version': protocolVersion,
+        },
+        body: {
+          'jsonrpc': '2.0',
+          'id': null,
+          'error': {
+            'code': -32600,
+            'message': 'Stateless MCP only allows POST ($upper rejected)',
+          },
+        },
+      );
+    }
+    return handleHttpPost(headers, bodyJson);
+  }
 
   /// Handles an MCP HTTP POST (`2026-07-28` stateless enforcement).
   DevMcpHttpResponse handleHttpPost(
@@ -313,7 +380,7 @@ final class AxiomaDevMcpServer {
       return _errorHttp(
         400,
         null,
-        -32600,
+        -32022,
         'Unsupported Mcp-Protocol-Version: $requestedProto',
       );
     }
@@ -345,6 +412,43 @@ final class AxiomaDevMcpServer {
       return _errorHttp(400, id, -32600, 'Missing method');
     }
 
+    final mcpMethod = normalizedHeaders['mcp-method'];
+    if (mcpMethod != null && mcpMethod != method) {
+      return _errorHttp(
+        400,
+        id,
+        -32020,
+        'Mcp-Method header mismatch: $mcpMethod != $method',
+      );
+    }
+    final mcpName = normalizedHeaders['mcp-name'];
+    if (mcpName != null) {
+      if (_dashNameMethods.contains(method) && mcpName != '-') {
+        return _errorHttp(
+          400,
+          id,
+          -32020,
+          'Mcp-Name header must be "-" for $method',
+        );
+      }
+      if (method == 'tools/call' && mcpName != params['name']) {
+        return _errorHttp(
+          400,
+          id,
+          -32020,
+          'Mcp-Name header mismatch for tools/call: $mcpName',
+        );
+      }
+      if (method == 'resources/read' && mcpName != params['uri']) {
+        return _errorHttp(
+          400,
+          id,
+          -32020,
+          'Mcp-Name header mismatch for resources/read: $mcpName',
+        );
+      }
+    }
+
     return switch (method) {
       'initialize' => _okHttp(id, {
         'protocolVersion': protocolVersion,
@@ -354,8 +458,24 @@ final class AxiomaDevMcpServer {
         },
         'serverInfo': {'name': 'axioma_dev_mcp', 'version': '0.1.0'},
       }),
+      'server/discover' => _okHttp(id, {
+        'protocolVersion': protocolVersion,
+        'serverInfo': {'name': 'axioma_dev_mcp', 'version': '0.1.0'},
+        'resources': [for (final r in resources) r.toJson()],
+        'tools': [for (final t in tools) t.toJson()],
+      }),
       'resources/list' => _okHttp(id, {
         'resources': [for (final r in resources) r.toJson()],
+      }),
+      'resources/templates/list' => _okHttp(id, {
+        'resourceTemplates': [
+          {
+            'uriTemplate': 'axioma://sdk/docs/{topic}',
+            'name': 'sdk_docs',
+            'description': 'Axioma SDK 2.0 documentation topics by identifier',
+            'mimeType': 'text/markdown',
+          },
+        ],
       }),
       'resources/read' => _handleReadResource(id, params),
       'tools/list' => _okHttp(id, {
@@ -371,11 +491,34 @@ final class AxiomaDevMcpServer {
     Map<String, Object?> params,
   ) {
     final uri = params['uri'];
-    final payload = switch (uri) {
-      'axioma://ir/bundle' => _bundle.toJson(),
-      'axioma://ir/keys' => _bundle.ledger.toJson(),
-      'axioma://module/manifest' => _moduleManifest,
-      'axioma://workspace/graph' => _workspaceGraph,
+    if (uri is! String) {
+      return _errorHttp(400, id, -32602, 'Missing resource URI');
+    }
+    if (uri.startsWith('axioma://sdk/docs/')) {
+      final topic = uri.substring('axioma://sdk/docs/'.length);
+      final markdown = _sdkDocs[topic];
+      if (markdown == null) {
+        return _errorHttp(400, id, -32602, 'Unknown SDK docs topic: $topic');
+      }
+      return _okHttp(id, {
+        'contents': [
+          {
+            'uri': uri,
+            'mimeType': 'text/markdown',
+            'text': markdown,
+          },
+        ],
+      });
+    }
+
+    final Object? payload = switch (uri) {
+      'axioma://core/catalog-and-slots' => {
+        'coreEntities': _coreEntities,
+        'extensionSlots': _extensionSlots,
+      },
+      'axioma://workspace/ir-snapshot' => _bundle.toJson(),
+      'axioma://playground/last-error' =>
+        _lastPlaygroundError ?? const {'status': 'clean', 'error': null},
       _ => null,
     };
     if (payload == null) {
@@ -411,16 +554,16 @@ final class AxiomaDevMcpServer {
 
     try {
       final result = switch (name) {
-        'ir.inspect' => _toolIrInspect(args),
-        'ir.validate' => _toolIrValidate(args),
-        'ir.allocate_key' => _toolIrAllocateKey(args),
-        'ir.add_node' => _toolIrAddNode(args),
-        'ir.add_posting_rule' => _toolIrAddPostingRule(args),
-        'ast.preview_patch' => _toolAstPatch(args, apply: false),
-        'ast.apply_patch' => _toolAstPatch(args, apply: true),
-        'query.compile_dsl' => _toolCompileDsl(args),
-        'module.validate' => _toolModuleValidate(),
-        'module.diff_schema' => _toolDiffSchema(args),
+        'list_core_entities' => _toolListCoreEntities(args),
+        'inspect_extension_slots' => _toolInspectExtensionSlots(args),
+        'scaffold_catalog' => _toolScaffoldCatalog(args),
+        'scaffold_document' => _toolScaffoldDocument(args),
+        'validate_axf_budget' => _toolValidateAxfBudget(args),
+        'explain_query_plan' => _toolExplainQueryPlan(args),
+        'preview_typst_print' => _toolPreviewTypstPrint(args),
+        'sync_studio_ir' => _toolSyncStudioIr(args),
+        'run_contract_tests' => _toolRunContractTests(args),
+        'verify_release_compat' => _toolVerifyReleaseCompat(args),
         _ => null,
       };
       if (result == null) {
@@ -434,6 +577,7 @@ final class AxiomaDevMcpServer {
         'isError': false,
       });
     } on Exception catch (error) {
+      _lastPlaygroundError = {'tool': name, 'error': error.toString()};
       return _okHttp(id, {
         'content': [
           {'type': 'text', 'text': error.toString()},
@@ -443,137 +587,151 @@ final class AxiomaDevMcpServer {
     }
   }
 
-  Map<String, Object?> _toolIrInspect(Map<String, Object?> args) {
-    final kindFilter = args['kind'] as String?;
-    final nodes = [
-      for (final node in _bundle.nodes)
-        if (kindFilter == null || node.kind.wireValue == kindFilter)
-          node.toJson(),
+  Map<String, Object?> _toolListCoreEntities(Map<String, Object?> args) {
+    final prefix = args['prefix'] as String?;
+    final entities = [
+      for (final e in _coreEntities)
+        if (prefix == null ||
+            (e['name'] as String? ?? '').startsWith(prefix))
+          e,
     ];
-    return {
-      'moduleId': _bundle.moduleId,
-      'nodeCount': nodes.length,
-      'nodes': nodes,
-      'ledgerEntries': _bundle.ledger.entries.length,
-    };
+    return {'entities': entities, 'count': entities.length};
   }
 
-  Map<String, Object?> _toolIrValidate(Map<String, Object?> args) {
-    final target =
-        (args['bundle'] is Map<String, Object?>
-              ? AxiomaIrBundle.fromJson(args['bundle']! as Map<String, Object?>)
-              : _bundle)
-          ..validate();
-    return {'valid': true, 'nodeCount': target.nodes.length};
+  Map<String, Object?> _toolInspectExtensionSlots(Map<String, Object?> args) {
+    final route = args['route'] as String?;
+    final pages = [
+      for (final p in _bundle.pages)
+        if (route == null || p.route == route) p.toJson(),
+    ];
+    return {'extensionSlots': _extensionSlots, 'pages': pages};
   }
 
-  Map<String, Object?> _toolIrAllocateKey(Map<String, Object?> args) {
-    final updatedLedger = _bundle.ledger.upsert(
-      ulid: args['ulid']! as String,
-      moduleShort: _bundle.moduleShort,
-      kind: IrKind.fromWire(args['kind']! as String),
-      logicalName: args['logicalName']! as String,
+  Map<String, Object?> _toolScaffoldCatalog(Map<String, Object?> args) {
+    final irUid = args['irUid']! as String;
+    final key = args['key']! as String;
+    final rawFields = args['fields']! as List<Object?>;
+    final fields = [
+      for (final f in rawFields)
+        IrFieldSpec.fromJson(f! as Map<String, Object?>),
+    ];
+    final catalog = CatalogNode(
+      irUid: irUid,
+      key: key,
+      temporalMode: args['temporalMode'] is String
+          ? CatalogTemporalMode.fromWire(args['temporalMode']! as String)
+          : CatalogTemporalMode.none,
+      hierarchyMode: args['hierarchyMode'] is String
+          ? CatalogHierarchyMode.fromWire(args['hierarchyMode']! as String)
+          : CatalogHierarchyMode.flat,
+      codePolicy: CodePolicySpec(
+        prefix: args['codePrefix'] as String? ?? 'CAT-',
+        digits: args['codeDigits'] as int? ?? 5,
+      ),
+      fields: fields,
     );
-    _bundle = AxiomaIrBundle(
-      moduleId: _bundle.moduleId,
-      moduleShort: _bundle.moduleShort,
-      moduleVersion: _bundle.moduleVersion,
-      ledger: updatedLedger,
-      nodes: _bundle.nodes,
-      publishGates: _bundle.publishGates,
+    var ledger = _bundle.keyLedger.upsert(
+      irUid: catalog.irUid,
+      kind: IrKind.catalog,
+      symbol: catalog.key,
     );
-    return updatedLedger.entries[args['ulid']! as String]!.toJson();
+    for (final f in fields) {
+      ledger = ledger.upsert(
+        irUid: f.irUid,
+        kind: IrKind.field,
+        symbol: f.key,
+        parentUid: catalog.irUid,
+      );
+    }
+    _bundle = _rebuildWith(
+      keyLedger: ledger,
+      catalogs: [..._bundle.catalogs, catalog],
+    );
+    return {'addedIrUid': catalog.irUid, 'key': catalog.key};
   }
 
-  Map<String, Object?> _toolIrAddNode(Map<String, Object?> args) {
-    final node = AxiomaIrNode.fromJson(args['node']! as Map<String, Object?>);
-    final updatedLedger = _bundle.ledger.upsert(
-      ulid: node.ulid,
-      moduleShort: _bundle.moduleShort,
-      kind: node.kind,
-      logicalName: node.logicalName,
+  Map<String, Object?> _toolScaffoldDocument(Map<String, Object?> args) {
+    final irUid = args['irUid']! as String;
+    final key = args['key']! as String;
+    final headerFields = [
+      for (final f in args['headerFields']! as List<Object?>)
+        IrFieldSpec.fromJson(f! as Map<String, Object?>),
+    ];
+    final lineCollections = [
+      for (final lc in (args['lineCollections'] as List<Object?>? ?? const []))
+        LineCollectionSpec.fromJson(lc! as Map<String, Object?>),
+    ];
+    final postingRules = [
+      for (final r in (args['postingRules'] as List<Object?>? ?? const []))
+        DeclarativePostingRule.fromJson(r! as Map<String, Object?>),
+    ];
+    final doc = DocumentNode(
+      irUid: irUid,
+      key: key,
+      numeratorPolicy:
+          args['numeratorPolicy'] as String? ?? 'late_bound_gapless_year',
+      headerFields: headerFields,
+      lineCollections: lineCollections,
+      postingRules: postingRules,
     );
-    final next = AxiomaIrBundle(
-      moduleId: _bundle.moduleId,
-      moduleShort: _bundle.moduleShort,
-      moduleVersion: _bundle.moduleVersion,
-      ledger: updatedLedger,
-      nodes: [..._bundle.nodes, node],
-      publishGates: _bundle.publishGates,
-    )..validate();
-    _bundle = next;
-    return {
-      'addedUlid': node.ulid,
-      'physicalKey': updatedLedger.entries[node.ulid]!.key,
-    };
-  }
-
-  Map<String, Object?> _toolIrAddPostingRule(Map<String, Object?> args) {
-    final docUlid = args['documentUlid']! as String;
-    final rule = DeclarativePostingRule.fromJson(
-      args['rule']! as Map<String, Object?>,
+    var ledger = _bundle.keyLedger.upsert(
+      irUid: doc.irUid,
+      kind: IrKind.document,
+      symbol: doc.key,
     );
-    final updatedNodes = <AxiomaIrNode>[];
-    var found = false;
-    for (final node in _bundle.nodes) {
-      if (node.ulid == docUlid && node is DocumentNode) {
-        found = true;
-        updatedNodes.add(
-          DocumentNode(
-            ulid: node.ulid,
-            logicalName: node.logicalName,
-            fields: node.fields,
-            lines: node.lines,
-            postingRules: [...node.postingRules, rule],
-            proCodeHook: node.proCodeHook,
-            storageTier: node.storageTier,
-          ),
+    for (final f in headerFields) {
+      ledger = ledger.upsert(
+        irUid: f.irUid,
+        kind: IrKind.field,
+        symbol: f.key,
+        parentUid: doc.irUid,
+      );
+    }
+    for (final lc in lineCollections) {
+      ledger = ledger.upsert(
+        irUid: lc.irUid,
+        kind: IrKind.lineCollection,
+        symbol: lc.key,
+        parentUid: doc.irUid,
+      );
+      for (final f in lc.fields) {
+        ledger = ledger.upsert(
+          irUid: f.irUid,
+          kind: IrKind.field,
+          symbol: f.key,
+          parentUid: lc.irUid,
         );
-      } else {
-        updatedNodes.add(node);
       }
     }
-    if (!found) {
-      throw IrValidationException('DocumentNode not found: $docUlid');
+    for (var i = 0; i < postingRules.length; i++) {
+      final r = postingRules[i];
+      ledger = ledger.upsert(
+        irUid: r.irUid,
+        kind: IrKind.postingRule,
+        symbol: 'rule_${i + 1}_${r.bookCode}',
+        parentUid: doc.irUid,
+      );
     }
-    final next = AxiomaIrBundle(
-      moduleId: _bundle.moduleId,
-      moduleShort: _bundle.moduleShort,
-      moduleVersion: _bundle.moduleVersion,
-      ledger: _bundle.ledger,
-      nodes: updatedNodes,
-      publishGates: _bundle.publishGates,
-    )..validate();
-    _bundle = next;
-    return {'documentUlid': docUlid, 'ruleId': rule.ruleId};
-  }
-
-  Map<String, Object?> _toolAstPatch(
-    Map<String, Object?> args, {
-    required bool apply,
-  }) {
-    final filePath = args['filePath']! as String;
-    final source = _dartSources[filePath];
-    if (source == null) {
-      throw AstPatchException('Source file not registered: $filePath');
-    }
-    final patch = _astPatcher.upsertFieldGetterEntry(
-      source: source,
-      targetClass: args['targetClass']! as String,
-      fieldEntryCode: args['fieldEntryCode']! as String,
+    _bundle = _rebuildWith(
+      keyLedger: ledger,
+      documents: [..._bundle.documents, doc],
     );
-    if (apply && patch.changed) {
-      _dartSources[filePath] = patch.patchedSource;
-    }
-    return {
-      'applied': apply && patch.changed,
-      'changed': patch.changed,
-      'discoveredClasses': patch.discoveredClasses,
-      'patchedSource': patch.patchedSource,
-    };
+    return {'addedIrUid': doc.irUid, 'key': doc.key};
   }
 
-  Map<String, Object?> _toolCompileDsl(Map<String, Object?> args) {
+  Map<String, Object?> _toolValidateAxfBudget(Map<String, Object?> args) {
+    final pageArg = args['page'];
+    if (pageArg is Map<String, Object?>) {
+      final page = PageNode.fromJson(pageArg);
+      return {'valid': true, 'route': page.route};
+    }
+    for (final p in _bundle.pages) {
+      PageNode.fromJson(p.toJson());
+    }
+    return {'valid': true, 'pageCount': _bundle.pages.length};
+  }
+
+  Map<String, Object?> _toolExplainQueryPlan(Map<String, Object?> args) {
     var query = SourceQuery.fromHeader<Map<String, Object?>>(
       args['sourceName']! as String,
     );
@@ -581,9 +739,15 @@ final class AxiomaDevMcpServer {
     if (cols != null) {
       query = query.selectColumns(cols.cast<String>());
     }
-    final asOf = args['asOfUtc'] as String?;
-    if (asOf != null) {
-      query = query.asOf(DateTime.parse(asOf).toUtc());
+    final validAtStr = args['validAt'] as String?;
+    final knowledgeAtStr = args['knowledgeAt'] as String?;
+    if (validAtStr != null) {
+      query = query.asOf(
+        BusinessDate.parse(validAtStr),
+        knowledgeAt: knowledgeAtStr != null
+            ? DateTime.parse(knowledgeAtStr).toUtc()
+            : null,
+      );
     }
     final childAggs = args['childAggregates'] as List<Object?>? ?? const [];
     for (final raw in childAggs.cast<Map<String, Object?>>()) {
@@ -600,26 +764,84 @@ final class AxiomaDevMcpServer {
     return query.buildAst().toJson();
   }
 
-  Map<String, Object?> _toolModuleValidate() {
-    _bundle.validate();
+  Map<String, Object?> _toolPreviewTypstPrint(Map<String, Object?> args) {
+    final spec = PrintTemplateSpec(
+      key: args['templateKey']! as String,
+      typstSourcePath: args['typstSourcePath']! as String,
+      pdfProfile: args['pdfProfile'] as String? ?? 'PDF_A_2U',
+    );
+    return {'previewReady': true, 'template': spec.toJson()};
+  }
+
+  Map<String, Object?> _toolSyncStudioIr(Map<String, Object?> args) {
+    final bundleMap = args['bundle'];
+    final target = bundleMap is Map<String, Object?>
+        ? (AxiomaIrBundle.fromJson(bundleMap)..validate())
+        : (_bundle..validate());
+    _bundle = target;
+    final hookResult = onSyncStudioIr?.call(target);
     return {
-      'valid': true,
-      'moduleId': _bundle.moduleId,
-      'nodeCount': _bundle.nodes.length,
+      'synced': true,
+      'moduleKey': target.moduleKey,
+      'bundleAstSha256': target.publishGates.attestation.bundleAstSha256,
+      if (hookResult != null) 'hostSync': hookResult,
     };
   }
 
-  Map<String, Object?> _toolDiffSchema(Map<String, Object?> args) {
+  Map<String, Object?> _toolRunContractTests(Map<String, Object?> args) {
+    final verifyHash = args['verifyAttestationHash'] as bool? ?? true;
+    _bundle.validate(verifyAttestationHash: verifyHash);
+    return {
+      'passed': true,
+      'moduleKey': _bundle.moduleKey,
+      'nodeCount': _bundle.allNodes.length,
+    };
+  }
+
+  Map<String, Object?> _toolVerifyReleaseCompat(Map<String, Object?> args) {
     final prev = AxiomaIrBundle.fromJson(
       args['previousBundle']! as Map<String, Object?>,
     );
-    final prevKeys = prev.ledger.entries.keys.toSet();
-    final curKeys = _bundle.ledger.entries.keys.toSet();
-    return {
-      'addedUlids': curKeys.difference(prevKeys).toList()..sort(),
-      'removedUlids': prevKeys.difference(curKeys).toList()..sort(),
-    };
+    final breaking = <String>[];
+    for (final entry in prev.keyLedger.entries.entries) {
+      final cur = _bundle.keyLedger.entries[entry.key];
+      if (cur == null) {
+        breaking.add('Missing ledger irUid: ${entry.key}');
+      } else if (cur.kind != entry.value.kind) {
+        breaking.add(
+          'Kind changed for ${entry.key}: ${entry.value.kind.wireValue} -> '
+          '${cur.kind.wireValue}',
+        );
+      } else if (entry.value.state == IrKeyState.retiredTombstone &&
+          cur.state != IrKeyState.retiredTombstone) {
+        breaking.add('Unretired tombstone ${entry.key}');
+      }
+    }
+    return {'compatible': breaking.isEmpty, 'breakingChanges': breaking};
   }
+
+  AxiomaIrBundle _rebuildWith({
+    IrKeyLedger? keyLedger,
+    List<CatalogNode>? catalogs,
+    List<DocumentNode>? documents,
+  }) => AxiomaIrBundle.withComputedAttestation(
+    moduleKey: _bundle.moduleKey,
+    version: _bundle.version,
+    title: _bundle.title,
+    storageTier: _bundle.storageTier,
+    keyLedger: keyLedger ?? _bundle.keyLedger,
+    verifiedAt: _bundle.publishGates.attestation.verifiedAt,
+    verifierId: _bundle.publishGates.attestation.verifierId,
+    catalogs: catalogs ?? _bundle.catalogs,
+    documents: documents ?? _bundle.documents,
+    accumulationRegisters: _bundle.accumulationRegisters,
+    infoRegisters: _bundle.infoRegisters,
+    calculationRegisters: _bundle.calculationRegisters,
+    reports: _bundle.reports,
+    roles: _bundle.roles,
+    pages: _bundle.pages,
+    scenarios: _bundle.scenarios,
+  )..validate(verifyAttestationHash: true);
 
   DevMcpHttpResponse _okHttp(Object? id, Map<String, Object?> result) =>
       DevMcpHttpResponse(

@@ -21,10 +21,16 @@ final class BoundConfirmationToken {
     required this.moduleId,
     required this.periodScopeKey,
     required Map<String, Object?> arguments,
+    this.sessionId,
     this.expectedVersion = 1,
     this.expectedModuleEpoch = 0,
+    this.expectedPolicyEpoch = 0,
+    this.expectedEngagementEpoch = 0,
+    this.engagementId = 'default',
+    Set<String> allowedPartyIds = const {},
     this.expectedCostMinor = 0,
-  }) : arguments = Map.unmodifiable(arguments);
+  }) : arguments = Map.unmodifiable(arguments),
+       allowedPartyIds = Set.unmodifiable(allowedPartyIds);
 
   /// Prepared proposal snapshot.
   final agt.Proposal proposal;
@@ -46,11 +52,26 @@ final class BoundConfirmationToken {
   /// Exact arguments fingerprint-bound to this proposal.
   final Map<String, Object?> arguments;
 
+  /// Session identifier associated with the proposal.
+  final String? sessionId;
+
   /// Expected optimistic version of target domain aggregate.
   final int expectedVersion;
 
   /// Expected durable `plg_module_epoch` value (`0` if un-bumped).
   final int expectedModuleEpoch;
+
+  /// Expected durable policy epoch fence (`0` if un-bumped).
+  final int expectedPolicyEpoch;
+
+  /// Expected durable engagement epoch fence (`0` if un-bumped).
+  final int expectedEngagementEpoch;
+
+  /// Engagement identifier bound into TX2 epoch fencing.
+  final String engagementId;
+
+  /// Frozen allowed counterparty/party identifiers when bounded by planning.
+  final Set<String> allowedPartyIds;
 
   /// Expected minor-unit financial spend bounded by `agt_autonomy_grants`.
   final int expectedCostMinor;
@@ -221,11 +242,25 @@ final class AxiomaToolCoordinator {
     String periodScopeKey = 'default',
     int expectedVersion = 1,
     int expectedModuleEpoch = 0,
+    String engagementId = 'default',
+    Set<String> allowedPartyIds = const {},
+    Set<String>? frozenWriteTools,
+    bool isTainted = false,
     int expectedCostMinor = 0,
     int proposalVersion = 1,
     Duration ttl = const Duration(minutes: 15),
     ResourceRef? targetResource,
   }) async {
+    if (principalId != _authorizer.subject.id) {
+      // Host contract throws PermissionFailure on principal mismatch.
+      // ignore: only_throw_errors
+      throw PermissionFailure(
+        message:
+            'Principal "$principalId" does not match authenticated subject '
+            '"${_authorizer.subject.id}"',
+        action: toolName,
+      );
+    }
     final decision = _authorizer.evaluate(
       toolName,
       targetResource: targetResource,
@@ -263,9 +298,10 @@ final class AxiomaToolCoordinator {
       },
     );
 
+    final orgStr = _storage.orgId.value.toString();
     final token = agt.ConfirmationToken.issueAt1(
       proposal: proposal,
-      tenantId: _storage.orgId.value.toString(),
+      tenantId: orgStr,
       keys: _tokenKeys,
       issuer: issuer,
       audience: audience,
@@ -274,7 +310,6 @@ final class AxiomaToolCoordinator {
     final digestHex = sha256Hex(Uint8List.fromList(utf8.encode(token.value)));
 
     final nowMs = now.millisecondsSinceEpoch;
-    final orgStr = _storage.orgId.value.toString();
     final payloadJson = jsonEncode({
       'proposalId': proposalId,
       'toolName': toolName,
@@ -282,19 +317,71 @@ final class AxiomaToolCoordinator {
       'expectedVersion': expectedVersion,
       'expectedModuleEpoch': expectedModuleEpoch,
     });
+    final sortedParties = allowedPartyIds.toList()..sort();
+    final allowedPartiesJcs = Rfc8785Jcs.encode(sortedParties);
+    final sortedWriteTools = (frozenWriteTools ?? {toolName}).toList()..sort();
+    final frozenWriteToolsJcs = Rfc8785Jcs.encode(sortedWriteTools);
+
+    late final int policyEpoch;
+    late final int engagementEpoch;
     await _storage.runImmediateTransaction((tx) async {
-      await tx.execute(
-        tx.isPostgres
-            ? 'INSERT INTO agt_session '
-                  '(id, org_id, actor_id, title, taint_mode, created_at, '
-                  'updated_at) '
-                  r'VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING'
-            : 'INSERT OR IGNORE INTO agt_session '
-                  '(id, org_id, actor_id, title, taint_mode, created_at, '
-                  'updated_at) '
-                  'VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [sessionId, orgStr, principalId, toolName, 'clean', nowMs, nowMs],
+      policyEpoch = await _readEpochInTx(tx, orgStr, 'policy', 'org');
+      engagementEpoch = await _readEpochInTx(
+        tx,
+        orgStr,
+        'engagement',
+        engagementId,
       );
+
+      final existingSession = await tx.query(
+        tx.isPostgres
+            ? 'SELECT is_tainted, frozen_write_tools_jcs, '
+                  r'allowed_party_ids_jcs FROM agt_session WHERE id = $1'
+            : 'SELECT is_tainted, frozen_write_tools_jcs, '
+                  'allowed_party_ids_jcs FROM agt_session WHERE id = ?',
+        [sessionId],
+      );
+      if (existingSession.isEmpty) {
+        await tx.execute(
+          tx.isPostgres
+              ? 'INSERT INTO agt_session '
+                    '(id, org_id, actor_id, title, taint_mode, is_tainted, '
+                    'frozen_write_tools_jcs, allowed_party_ids_jcs, '
+                    'created_at, updated_at) '
+                    r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)'
+              : 'INSERT INTO agt_session '
+                    '(id, org_id, actor_id, title, taint_mode, is_tainted, '
+                    'frozen_write_tools_jcs, allowed_party_ids_jcs, '
+                    'created_at, updated_at) '
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            sessionId,
+            orgStr,
+            principalId,
+            toolName,
+            isTainted ? 'tainted' : 'clean',
+            if (tx.isPostgres)
+              isTainted
+            else if (isTainted)
+              1
+            else
+              0,
+            frozenWriteToolsJcs,
+            allowedPartiesJcs,
+            nowMs,
+            nowMs,
+          ],
+        );
+      } else if (isTainted) {
+        await tx.execute(
+          tx.isPostgres
+              ? 'UPDATE agt_session SET is_tainted = true, '
+                    r'taint_mode = $1, updated_at = $2 WHERE id = $3'
+              : 'UPDATE agt_session SET is_tainted = 1, '
+                    'taint_mode = ?, updated_at = ? WHERE id = ?',
+          ['tainted', nowMs, sessionId],
+        );
+      }
       await tx.execute(
         tx.isPostgres
             ? 'INSERT INTO agt_run '
@@ -328,10 +415,34 @@ final class AxiomaToolCoordinator {
       moduleId: moduleId,
       periodScopeKey: periodScopeKey,
       arguments: arguments,
+      sessionId: sessionId,
       expectedVersion: expectedVersion,
       expectedModuleEpoch: expectedModuleEpoch,
+      expectedPolicyEpoch: policyEpoch,
+      expectedEngagementEpoch: engagementEpoch,
+      engagementId: engagementId,
+      allowedPartyIds: allowedPartyIds,
       expectedCostMinor: expectedCostMinor,
     );
+  }
+
+  Future<int> _readEpochInTx(
+    AgentoolsSqlSession tx,
+    String orgStr,
+    String fenceKind,
+    String scopeId,
+  ) async {
+    if (!tx.hasTable('agt_epoch_fences')) return 0;
+    final rows = await tx.query(
+      tx.isPostgres
+          ? 'SELECT epoch FROM agt_epoch_fences '
+                r'WHERE org_id = $1 AND fence_kind = $2 AND scope_id = $3'
+          : 'SELECT epoch FROM agt_epoch_fences '
+                'WHERE org_id = ? AND fence_kind = ? AND scope_id = ?',
+      [orgStr, fenceKind, scopeId],
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.single['epoch'] as int?) ?? 0;
   }
 
   /// Checks whether [tokenId] is still `pending` (present in `agt_run` as
@@ -362,26 +473,89 @@ final class AxiomaToolCoordinator {
 
   /// Stage 2: L3 2-TX Co-Commit.
   ///
-  /// - **TX1**: acquires an idempotency lease in `agt_idempotency_records`.
+  /// - **TX1**: verifies cryptographic confirmation token (`TokenEnvelope.parse`),
+  ///   claims/subject/commandEnvelope bindings, and acquires an idempotency
+  ///   lease in `agt_idempotency_records`.
   /// - **TX2**: enforces strict lock order `period -> epoch -> limit -> lease`,
-  ///   consumes [boundToken] via `ambientTx`, executes [domainCommit] (and
-  ///   optional [CommandBus] dispatch / `cmd_receipt`), appends
-  ///   `ActionCommitted` to `agt_events` (`ambientTx`), and finishes the lease.
-  ///   Any exception inside TX2 rolls back atomically leaving [boundToken]
-  ///   unspent (`pending`).
+  ///   re-evaluates PDP & live aggregate version & period/policy/engagement
+  ///   epochs inside TX2, consumes [boundToken] via `ambientTx`, executes
+  ///   [domainCommit] / [CommandBus] dispatch / `cmd_receipt`, appends
+  ///   `ActionCommitted` to `agt_events` (`ambientTx`), and finishes the lease
+  ///   with fresh commit timestamp. Any exception inside TX2 rolls back
+  ///   atomically leaving [boundToken] unspent (`pending`).
   Future<CoCommitOutcome> commit({
     required BoundConfirmationToken boundToken,
     required String idempotencyKey,
     required DomainCommitCallback domainCommit,
     int? actualCurrentVersion,
+    Future<int?> Function(AgentoolsSqlSession tx)? readCurrentVersion,
     CommandEnvelope<Map<String, Object?>>? commandEnvelope,
     Duration leaseDuration = const Duration(seconds: 30),
     ResourceRef? targetResource,
+    String bookCode = 'RSBU',
+  }) => _commitInternal(
+    boundToken: boundToken,
+    idempotencyKey: idempotencyKey,
+    domainCommit: domainCommit,
+    actualCurrentVersion: actualCurrentVersion,
+    readCurrentVersion: readCurrentVersion,
+    commandEnvelope: commandEnvelope,
+    leaseDuration: leaseDuration,
+    targetResource: targetResource,
+    bookCode: bookCode,
+  );
+
+  Future<CoCommitOutcome> _commitInternal({
+    required BoundConfirmationToken boundToken,
+    required String idempotencyKey,
+    required DomainCommitCallback domainCommit,
+    int? actualCurrentVersion,
+    Future<int?> Function(AgentoolsSqlSession tx)? readCurrentVersion,
+    CommandEnvelope<Map<String, Object?>>? commandEnvelope,
+    Duration leaseDuration = const Duration(seconds: 30),
+    ResourceRef? targetResource,
+    String bookCode = 'RSBU',
+    BoundConfirmationToken? supersedes,
   }) async {
     final orgStr = _storage.orgId.value.toString();
     final now = _clock();
     final token = boundToken.confirmationToken;
     final proposal = boundToken.proposal;
+
+    // 1. Cryptographic signature + claims verification on TokenEnvelope.
+    final envelope = agt.TokenEnvelope.parse(
+      token: token.value,
+      keys: _tokenKeys,
+      now: now,
+      expectedIss: issuer,
+      expectedAud: audience,
+    );
+    if (envelope.jti != token.jti ||
+        envelope.tenantId != orgStr ||
+        envelope.claims['purpose'] != agt.TokenPurpose.confirmation.wire ||
+        envelope.claims['proposal_id'] != proposal.proposalId ||
+        envelope.claims['proposal_version'] != proposal.proposalVersion ||
+        envelope.claims['action_id'] != proposal.actionId ||
+        envelope.claims['tool_name'] != proposal.toolName ||
+        envelope.claims['principal'] != proposal.principal) {
+      throw agt.ConfirmationFailure.tokenInvalid();
+    }
+    if (proposal.principal != _authorizer.subject.id) {
+      // Host contract throws PermissionFailure on principal mismatch.
+      // ignore: only_throw_errors
+      throw PermissionFailure(
+        message:
+            'Proposal principal "${proposal.principal}" does not match '
+            'authenticated subject "${_authorizer.subject.id}"',
+        action: proposal.toolName,
+      );
+    }
+    final verifiedDigest = sha256Hex(
+      Uint8List.fromList(utf8.encode(envelope.value)),
+    );
+    if (verifiedDigest != boundToken.tokenDigestHex) {
+      throw agt.ConfirmationFailure.tokenInvalid();
+    }
 
     // Re-verify PDP authorization + expected state prior to TX1.
     final decision = _authorizer.evaluate(
@@ -393,6 +567,13 @@ final class AxiomaToolCoordinator {
       // ignore: only_throw_errors
       throw PermissionFailure(
         message: 'Commit denied by PDP (${decision.reason})',
+        action: proposal.toolName,
+      );
+    }
+    if (targetResource != null && targetResource.orgId != orgStr) {
+      // ignore: only_throw_errors
+      throw PermissionFailure(
+        message: 'Target resource orgId mismatch',
         action: proposal.toolName,
       );
     }
@@ -412,11 +593,55 @@ final class AxiomaToolCoordinator {
       boundToken.arguments,
       _canonicalizer,
     );
-    if (fingerprint.value != proposal.argsFingerprint.value) {
-      throw const CoCommitPreconditionException(
-        'ARGUMENTS_MISMATCH',
-        'Commit arguments do not match bound proposal fingerprint',
+    if (fingerprint.value != proposal.argsFingerprint.value ||
+        envelope.claims['args_fingerprint'] != fingerprint.value ||
+        envelope.claims['descriptor_digest'] != proposal.descriptorDigest.value) {
+      throw agt.ConfirmationFailure.argsMismatch();
+    }
+
+    final policy = _authorizer.policyFor(proposal.toolName);
+    final commandKey = policy?.commandKey ?? proposal.toolName;
+    if (commandEnvelope != null) {
+      if (commandEnvelope.orgId.value.toString() != orgStr) {
+        // Host contract throws PermissionFailure on tenant mismatch.
+        // ignore: only_throw_errors
+        throw PermissionFailure(
+          message: 'CommandEnvelope orgId does not match tenant context',
+          action: proposal.toolName,
+        );
+      }
+      if (commandEnvelope.commandKey != commandKey) {
+        throw CoCommitPreconditionException(
+          'COMMAND_KEY_MISMATCH',
+          'Expected commandKey "$commandKey", '
+              'got "${commandEnvelope.commandKey}"',
+        );
+      }
+      if (commandEnvelope.idempotencyKey != null &&
+          commandEnvelope.idempotencyKey != idempotencyKey) {
+        throw const CoCommitPreconditionException(
+          'IDEMPOTENCY_KEY_MISMATCH',
+          'CommandEnvelope idempotencyKey does not match commit key',
+        );
+      }
+      final envFingerprint = agt.ArgumentsFingerprint.fromArguments(
+        commandEnvelope.payload,
+        _canonicalizer,
       );
+      if (envFingerprint.value != fingerprint.value) {
+        throw agt.ConfirmationFailure.argsMismatch();
+      }
+      final envUserId = commandEnvelope.initiator.userId?.toString();
+      if (envUserId != null && envUserId != _authorizer.subject.id) {
+        // Host contract throws PermissionFailure on initiator mismatch.
+        // ignore: only_throw_errors
+        throw PermissionFailure(
+          message:
+              'CommandEnvelope initiator "$envUserId" does not match '
+              'subject "${_authorizer.subject.id}"',
+          action: proposal.toolName,
+        );
+      }
     }
 
     // TX1: acquire idempotency lease outside long domain locks.
@@ -442,7 +667,7 @@ final class AxiomaToolCoordinator {
         return CoCommitOutcome(
           replayed: true,
           actionId: proposal.actionId,
-          commandKey: payload['commandKey'] as String? ?? proposal.toolName,
+          commandKey: payload['commandKey'] as String? ?? commandKey,
           resultPayload: payload,
         );
       case agt.DeduplicationState.concurrentInFlight:
@@ -459,20 +684,64 @@ final class AxiomaToolCoordinator {
     final lease = acquisition.lease!;
 
     // TX2: canonical lock ordering `period -> epoch -> limit -> lease`.
-    final commandId = _ids.next().toString();
-    late Map<String, Object?> domainResult;
+    late String commandId;
+    late Map<String, Object?> finalResultPayload;
     late agt.AppendResult appendResult;
 
     await _storage.runImmediateTransaction((tx) async {
       final ambientTx = _stores.executor.sessionAdapter(tx);
+      final txNow = _clock();
+      final txNowMs = txNow.millisecondsSinceEpoch;
 
-      // 1. period lock
-      await tx.acquirePeriodLock(boundToken.periodScopeKey);
+      // 1. period lock (+ real fin_period_lock / fin_period_close check)
+      await tx.acquirePeriodLock(
+        boundToken.periodScopeKey,
+        bookCode: bookCode,
+      );
 
-      // 2. epoch lock (plg_module_epoch)
+      // 2. epoch locks (plg_module_epoch + policy + engagement) + live PDP
       await tx.checkAndLockModuleEpoch(
         boundToken.moduleId,
         expectedEpoch: boundToken.expectedModuleEpoch,
+      );
+      await tx.checkAndLockPolicyAndEngagement(
+        expectedPolicyEpoch: boundToken.expectedPolicyEpoch,
+        engagementId: boundToken.engagementId,
+        expectedEngagementEpoch: boundToken.expectedEngagementEpoch,
+      );
+      final txDecision = _authorizer.evaluate(
+        proposal.toolName,
+        targetResource: targetResource,
+      );
+      if (!txDecision.allowed) {
+        // Host contract throws PermissionFailure on TX2 PDP denial.
+        // ignore: only_throw_errors
+        throw PermissionFailure(
+          message: 'Commit denied by PDP inside TX2 (${txDecision.reason})',
+          action: proposal.toolName,
+        );
+      }
+
+      // Live freshness & optimistic version inside TX2.
+      if (token.expiresAt.isBefore(txNow)) {
+        throw agt.ConfirmationFailure.expired();
+      }
+      if (readCurrentVersion != null) {
+        final liveVersion = await readCurrentVersion(tx);
+        if (liveVersion != null && liveVersion != boundToken.expectedVersion) {
+          throw CoCommitPreconditionException(
+            'STALE_VERSION',
+            'Expected version ${boundToken.expectedVersion}, '
+                'actual $liveVersion',
+          );
+        }
+      }
+
+      // Verify frozen plan party / write tool bounds when constrained.
+      await _verifyFrozenBounds(
+        tx,
+        boundToken: boundToken,
+        toolName: proposal.toolName,
       );
 
       // 3. autonomy budget limit lock (if cost > 0)
@@ -483,6 +752,21 @@ final class AxiomaToolCoordinator {
           principalId: proposal.principal,
           toolName: proposal.toolName,
           costMinor: boundToken.expectedCostMinor,
+          now: txNow,
+        );
+      }
+
+      var expectedPrevSeq = 0;
+      if (supersedes != null) {
+        expectedPrevSeq = await _supersedeInsideTx(
+          tx,
+          ambientTx: ambientTx,
+          orgStr: orgStr,
+          originalToken: supersedes,
+          newToken: token,
+          newProposal: proposal,
+          txNow: txNow,
+          txNowMs: txNowMs,
         );
       }
 
@@ -493,11 +777,49 @@ final class AxiomaToolCoordinator {
         tokenDigestHex: boundToken.tokenDigestHex,
         purpose: agt.TokenPurpose.confirmation,
         expiresAt: token.expiresAt,
-        now: now,
+        now: txNow,
         ambientTx: ambientTx,
       );
+      if (boundToken.expectedPolicyEpoch != 0 ||
+          boundToken.expectedEngagementEpoch != 0) {
+        await tx.execute(
+          tx.isPostgres
+              ? 'UPDATE agt_confirmation_tokens '
+                    r'SET bound_policy_epoch = $1, '
+                    r'bound_engagement_epoch = $2 '
+                    r'WHERE org_id = $3 AND token_id = $4'
+              : 'UPDATE agt_confirmation_tokens '
+                    'SET bound_policy_epoch = ?, bound_engagement_epoch = ? '
+                    'WHERE org_id = ? AND token_id = ?',
+          [
+            boundToken.expectedPolicyEpoch,
+            boundToken.expectedEngagementEpoch,
+            orgStr,
+            token.jti,
+          ],
+        );
+      }
+
+      // Lookup existing cmd_receipt first before dispatch/insert.
+      final effectiveCmdKey = commandEnvelope?.commandKey ?? commandKey;
+      final existingReceipt = await tx.findCommandReceipt(
+        commandKey: effectiveCmdKey,
+        idempotencyKey: idempotencyKey,
+      );
+      if (existingReceipt != null &&
+          existingReceipt['fingerprint'] != fingerprint.value) {
+        throw const CoCommitPreconditionException(
+          'RECEIPT_FINGERPRINT_CONFLICT',
+          'Existing cmd_receipt has conflicting arguments fingerprint',
+        );
+      }
+      commandId =
+          existingReceipt?['id'] as String? ??
+          commandEnvelope?.commandId.toString() ??
+          _ids.next().toString();
 
       // Execute domain command (optionally via CommandBus) inside TX2.
+      Map<String, Object?>? busPayload;
       if (_commandBus != null && commandEnvelope != null) {
         final busResult = await _commandBus
             .dispatch<Map<String, Object?>, Map<String, Object?>>(
@@ -509,27 +831,34 @@ final class AxiomaToolCoordinator {
               failure.code,
               failure.message,
             );
-          case Ok():
-            break;
+          case Ok(:final value):
+            busPayload = value;
         }
       }
-      domainResult = await domainCommit(tx, boundToken.arguments);
-      final encodedResult = <String, Object?>{
+      final domainResult = await domainCommit(tx, boundToken.arguments);
+      final mergedDomain = <String, Object?>{
+        ...?busPayload,
         ...domainResult,
+      };
+      final encodedResult = <String, Object?>{
+        ...mergedDomain,
         'commandId': commandId,
-        'commandKey': commandEnvelope?.commandKey ?? proposal.toolName,
+        'commandKey': effectiveCmdKey,
         'proposalId': proposal.proposalId,
       };
+      finalResultPayload = Map<String, Object?>.unmodifiable(encodedResult);
       final resultJson = Rfc8785Jcs.encode(encodedResult);
 
-      await tx.recordCommandReceipt(
-        commandId: commandId,
-        commandKey: commandEnvelope?.commandKey ?? proposal.toolName,
-        idempotencyKey: idempotencyKey,
-        fingerprint: fingerprint.value,
-        resultJson: resultJson,
-        createdAt: now.millisecondsSinceEpoch,
-      );
+      if (existingReceipt == null) {
+        await tx.recordCommandReceipt(
+          commandId: commandId,
+          commandKey: effectiveCmdKey,
+          idempotencyKey: idempotencyKey,
+          fingerprint: fingerprint.value,
+          resultJson: resultJson,
+          createdAt: txNowMs,
+        );
+      }
 
       await tx.execute(
         tx.isPostgres
@@ -537,26 +866,26 @@ final class AxiomaToolCoordinator {
                   r'WHERE org_id = $3 AND token_id = $4'
             : 'UPDATE agt_run SET status = ?, updated_at = ? '
                   'WHERE org_id = ? AND token_id = ?',
-        ['committed', now.millisecondsSinceEpoch, orgStr, token.jti],
+        ['committed', txNowMs, orgStr, token.jti],
       );
 
-      // Append ActionCompleted inside TX2 via ambientTx.
+      // Append ActionCommitted inside TX2 via ambientTx.
       final eventId = _ids.next().toString();
       appendResult = await _stores.eventStore.append(
         orgStr,
         proposal.actionId,
-        0,
+        expectedPrevSeq,
         [
           agt.UncommittedEvent(
             eventId: eventId,
-            kind: agt.ActionEventKind.actionCompleted.wire,
+            kind: 'ActionCommitted',
             eventVersion: 1,
             specRevision: 'v1',
             actor: agt.Actor(
               type: 'user',
               id: proposal.principal,
             ),
-            timestamp: now.toIso8601String(),
+            timestamp: txNow.toIso8601String(),
             epoch: boundToken.expectedModuleEpoch <= 0
                 ? null
                 : boundToken.expectedModuleEpoch,
@@ -573,7 +902,8 @@ final class AxiomaToolCoordinator {
         ambientTx: ambientTx,
       );
 
-      // Finish idempotency lease cleanly inside TX2 via ambientTx.
+      // Finish idempotency lease cleanly inside TX2 with fresh timestamp.
+      final completionNow = _clock();
       final storedResult = agt.StoredToolResult(
         value: Map<String, dynamic>.from(encodedResult),
       );
@@ -581,7 +911,7 @@ final class AxiomaToolCoordinator {
         lease,
         storedResult,
         agt.StoredResultDigest.fromJcs(resultJson),
-        now,
+        completionNow,
         ambientTx: ambientTx,
       );
     });
@@ -589,27 +919,187 @@ final class AxiomaToolCoordinator {
     return CoCommitOutcome(
       replayed: false,
       actionId: proposal.actionId,
-      commandKey: commandEnvelope?.commandKey ?? proposal.toolName,
-      resultPayload: {
-        ...domainResult,
-        'commandId': commandId,
-        'proposalId': proposal.proposalId,
-      },
+      commandKey: commandEnvelope?.commandKey ?? commandKey,
+      resultPayload: finalResultPayload,
       eventSeq: appendResult.lastSeq,
       globalPosition: appendResult.lastGlobalPosition,
     );
   }
 
+  Future<int> _supersedeInsideTx(
+    AgentoolsSqlSession tx, {
+    required agt.SqlExecutor ambientTx,
+    required String orgStr,
+    required BoundConfirmationToken originalToken,
+    required agt.ConfirmationToken newToken,
+    required agt.Proposal newProposal,
+    required DateTime txNow,
+    required int txNowMs,
+  }) async {
+    final origJti = originalToken.confirmationToken.jti;
+    final origRuns = await tx.query(
+      tx.isPostgres
+          ? 'SELECT session_id, status FROM agt_run '
+                r'WHERE org_id = $1 AND token_id = $2 FOR UPDATE'
+          : 'SELECT session_id, status FROM agt_run '
+                'WHERE org_id = ? AND token_id = ?',
+      [orgStr, origJti],
+    );
+    if (origRuns.isEmpty || origRuns.single['status'] != 'pending') {
+      throw agt.ConfirmationFailure.spent();
+    }
+    final sessionId =
+        originalToken.sessionId ?? (origRuns.single['session_id']! as String);
+
+    await _stores.confirmationTokenStore.supersede(
+      tenantId: orgStr,
+      tokenId: origJti,
+      tokenDigestHex: originalToken.tokenDigestHex,
+      purpose: agt.TokenPurpose.confirmation,
+      supersededByTokenId: newToken.jti,
+      expiresAt: originalToken.confirmationToken.expiresAt,
+      now: txNow,
+      ambientTx: ambientTx,
+    );
+    await tx.execute(
+      tx.isPostgres
+          ? 'UPDATE agt_confirmation_tokens '
+                r'SET superseded_by_proposal_id = $1 '
+                r'WHERE org_id = $2 AND token_id = $3'
+          : 'UPDATE agt_confirmation_tokens '
+                'SET superseded_by_proposal_id = ? '
+                'WHERE org_id = ? AND token_id = ?',
+      [newProposal.proposalId, orgStr, origJti],
+    );
+    await tx.execute(
+      tx.isPostgres
+          ? r'UPDATE agt_run SET status = $1, updated_at = $2 '
+                r'WHERE org_id = $3 AND token_id = $4'
+          : 'UPDATE agt_run SET status = ?, updated_at = ? '
+                'WHERE org_id = ? AND token_id = ?',
+      ['superseded', txNowMs, orgStr, origJti],
+    );
+
+    final newPayloadJson = jsonEncode({
+      'proposalId': newProposal.proposalId,
+      'toolName': newProposal.toolName,
+      'argsFingerprint': newProposal.argsFingerprint.value,
+      'supersededTokenId': origJti,
+    });
+    await tx.execute(
+      tx.isPostgres
+          ? 'INSERT INTO agt_run '
+                '(id, org_id, session_id, action_id, proposal_id, token_id, '
+                'tool_name, status, payload_json, created_at, updated_at) '
+                r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)'
+          : 'INSERT INTO agt_run '
+                '(id, org_id, session_id, action_id, proposal_id, token_id, '
+                'tool_name, status, payload_json, created_at, updated_at) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        _ids.next().toString(),
+        orgStr,
+        sessionId,
+        newProposal.actionId,
+        newProposal.proposalId,
+        newToken.jti,
+        newProposal.toolName,
+        'pending',
+        newPayloadJson,
+        txNowMs,
+        txNowMs,
+      ],
+    );
+
+    final editEvent = await _stores.eventStore.append(
+      orgStr,
+      newProposal.actionId,
+      0,
+      [
+        agt.UncommittedEvent(
+          eventId: _ids.next().toString(),
+          kind: 'ProposalEditedByHuman',
+          eventVersion: 1,
+          specRevision: 'v1',
+          actor: agt.Actor(type: 'user', id: newProposal.principal),
+          timestamp: txNow.toIso8601String(),
+          payload: {
+            'supersededTokenId': origJti,
+            'supersededProposalId': originalToken.proposal.proposalId,
+            'newProposalId': newProposal.proposalId,
+            'newTokenId': newToken.jti,
+          },
+        ),
+      ],
+      ambientTx: ambientTx,
+    );
+    return editEvent.lastSeq;
+  }
+
+  Future<void> _verifyFrozenBounds(
+    AgentoolsSqlSession tx, {
+    required BoundConfirmationToken boundToken,
+    required String toolName,
+  }) async {
+    final allowedParties = <String>{...boundToken.allowedPartyIds};
+    final allowedTools = <String>{};
+    if (boundToken.sessionId != null) {
+      final rows = await tx.query(
+        tx.isPostgres
+            ? 'SELECT frozen_write_tools_jcs, allowed_party_ids_jcs '
+                  r'FROM agt_session WHERE id = $1'
+            : 'SELECT frozen_write_tools_jcs, allowed_party_ids_jcs '
+                  'FROM agt_session WHERE id = ?',
+        [boundToken.sessionId],
+      );
+      if (rows.isNotEmpty) {
+        final rawTools = rows.single['frozen_write_tools_jcs'] as String?;
+        if (rawTools != null && rawTools.isNotEmpty && rawTools != '[]') {
+          final decoded = jsonDecode(rawTools) as List<Object?>;
+          allowedTools.addAll(decoded.map((e) => e.toString()));
+        }
+        final rawParties = rows.single['allowed_party_ids_jcs'] as String?;
+        if (rawParties != null &&
+            rawParties.isNotEmpty &&
+            rawParties != '[]') {
+          final decoded = jsonDecode(rawParties) as List<Object?>;
+          allowedParties.addAll(decoded.map((e) => e.toString()));
+        }
+      }
+    }
+    if (allowedTools.isNotEmpty && !allowedTools.contains(toolName)) {
+      throw CoCommitPreconditionException(
+        'TOOL_OUTSIDE_FROZEN_BOUNDS',
+        'Tool "$toolName" is outside frozen session write tool bounds',
+      );
+    }
+    if (allowedParties.isNotEmpty) {
+      final partyArg =
+          boundToken.arguments['party_id'] ??
+          boundToken.arguments['partyId'] ??
+          boundToken.arguments['counterparty_id'] ??
+          boundToken.arguments['counterpartyId'];
+      if (partyArg is! String || !allowedParties.contains(partyArg)) {
+        throw CoCommitPreconditionException(
+          'PARTY_OUTSIDE_FROZEN_BOUNDS',
+          'Party "$partyArg" is not inside frozen allowedPartyIds',
+        );
+      }
+    }
+  }
+
   /// Deterministic UI draft-edit commit path requiring **0 LLM calls** and
   /// completing within `< 10ms` in-memory/SQLite. Supersedes original proposal
-  /// in-flight and executes TX1 + TX2 co-commit directly.
+  /// atomically inside TX2 and executes TX1 + TX2 co-commit directly.
   Future<CoCommitOutcome> editAndCommit({
     required BoundConfirmationToken originalToken,
     required EditableDraftDelta delta,
     required DomainCommitCallback domainCommit,
     int? actualCurrentVersion,
+    Future<int?> Function(AgentoolsSqlSession tx)? readCurrentVersion,
     CommandEnvelope<Map<String, Object?>>? commandEnvelope,
     ResourceRef? targetResource,
+    String bookCode = 'RSBU',
   }) async {
     // 0 LLM calls asserted by caller & coordinator design.
     final now = _clock();
@@ -651,17 +1141,25 @@ final class AxiomaToolCoordinator {
       moduleId: originalToken.moduleId,
       periodScopeKey: originalToken.periodScopeKey,
       arguments: updatedArgs,
+      sessionId: originalToken.sessionId,
       expectedVersion: originalToken.expectedVersion,
       expectedModuleEpoch: originalToken.expectedModuleEpoch,
+      expectedPolicyEpoch: originalToken.expectedPolicyEpoch,
+      expectedEngagementEpoch: originalToken.expectedEngagementEpoch,
+      engagementId: originalToken.engagementId,
+      allowedPartyIds: originalToken.allowedPartyIds,
       expectedCostMinor: originalToken.expectedCostMinor,
     );
-    return commit(
+    return _commitInternal(
       boundToken: bound,
       idempotencyKey: delta.idempotencyKey,
       domainCommit: domainCommit,
       actualCurrentVersion: actualCurrentVersion,
+      readCurrentVersion: readCurrentVersion,
       commandEnvelope: commandEnvelope,
       targetResource: targetResource,
+      bookCode: bookCode,
+      supersedes: originalToken,
     );
   }
 
@@ -671,14 +1169,17 @@ final class AxiomaToolCoordinator {
     required String principalId,
     required String toolName,
     required int costMinor,
+    required DateTime now,
   }) async {
     final rows = await tx.query(
       tx.isPostgres
-          ? 'SELECT id, max_budget_minor, spent_budget_minor '
+          ? 'SELECT id, max_budget_minor, spent_budget_minor, expires_at, '
+                'issuer_engagement_id, issuer_engagement_epoch '
                 'FROM agt_autonomy_grants '
                 r'WHERE org_id = $1 AND principal_id = $2 AND tool_name = $3 '
                 'FOR UPDATE'
-          : 'SELECT id, max_budget_minor, spent_budget_minor '
+          : 'SELECT id, max_budget_minor, spent_budget_minor, expires_at, '
+                'issuer_engagement_id, issuer_engagement_epoch '
                 'FROM agt_autonomy_grants '
                 'WHERE org_id = ? AND principal_id = ? AND tool_name = ?',
       [orgStr, principalId, toolName],
@@ -690,6 +1191,25 @@ final class AxiomaToolCoordinator {
       );
     }
     final grant = rows.single;
+    final expiresAtStr = grant['expires_at'] as String?;
+    if (expiresAtStr != null && expiresAtStr.isNotEmpty) {
+      final parsedExpiry = DateTime.tryParse(expiresAtStr);
+      if (parsedExpiry == null || parsedExpiry.isBefore(now)) {
+        throw const CoCommitPreconditionException(
+          'AUTONOMY_GRANT_EXPIRED',
+          'agt_autonomy_grants budget grant has expired',
+        );
+      }
+    }
+    final issuerEngId =
+        (grant['issuer_engagement_id'] as String?) ?? 'default';
+    final issuerEngEpoch = (grant['issuer_engagement_epoch'] as int?) ?? 0;
+    await tx.checkAndLockAuthEpoch(
+      fenceKind: 'engagement',
+      scopeId: issuerEngId,
+      expectedEpoch: issuerEngEpoch,
+    );
+
     final maxBudget = grant['max_budget_minor']! as int;
     final spent = grant['spent_budget_minor']! as int;
     if (spent + costMinor > maxBudget) {

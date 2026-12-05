@@ -147,6 +147,7 @@ final class AxDataGrid extends StatelessWidget {
     required CatalogTable this.page,
     required ValueChanged<int> this.onOpen,
     required ValueChanged<int> this.onPage,
+    this.onCellChanged,
     super.key,
   }) : mode = AxGridMode.editableSheet,
        source = null,
@@ -162,7 +163,8 @@ final class AxDataGrid extends StatelessWidget {
   }) : mode = AxGridMode.analyticalPivot,
        page = null,
        onOpen = null,
-       onPage = null;
+       onPage = null,
+       onCellChanged = null;
 
   /// Selected rendering engine mode.
   final AxGridMode mode;
@@ -175,6 +177,10 @@ final class AxDataGrid extends StatelessWidget {
 
   /// Page change callback for [AxGridMode.editableSheet].
   final ValueChanged<int>? onPage;
+
+  /// Optional cell edit callback enabling inline edits in
+  /// [AxGridMode.editableSheet].
+  final ValueChanged<CatalogCellEdit>? onCellChanged;
 
   /// Virtualized columnar data source for [AxGridMode.analyticalPivot].
   final AxWindowedGridSource? source;
@@ -192,6 +198,7 @@ final class AxDataGrid extends StatelessWidget {
         page!,
         onOpen: onOpen!,
         onPage: onPage!,
+        onCellChanged: onCellChanged,
       ),
       AxGridMode.analyticalPivot => _AnalyticalPivotView(
         source: source!,

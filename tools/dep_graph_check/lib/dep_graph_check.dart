@@ -9,16 +9,15 @@ const expectedCorePackages = 17;
 const Map<String, Set<String>> kAllowedDirect = {
   'axioma_contracts': {},
   'axioma_ir': {'axioma_contracts'},
-  'axioma_query_dsl': {'axioma_contracts', 'axioma_ir'},
+  'axioma_query_dsl': {'axioma_contracts'},
   'axioma_module_api': {'axioma_contracts', 'axioma_ir', 'axioma_query_dsl'},
   'axioma_dev_runtime': {'axioma_contracts', 'axioma_module_api'},
-  'axioma_cli': {'axioma_contracts', 'axioma_module_api'},
+  'axioma_cli': {'axioma_contracts', 'axioma_module_api', 'axioma_ir'},
   'axioma_dev_mcp': {
     'axioma_contracts',
     'axioma_module_api',
     'axioma_ir',
     'axioma_query_dsl',
-    'axioma_cli',
   },
   'axioma_dev_sdk': {
     'axioma_contracts',
@@ -27,7 +26,6 @@ const Map<String, Set<String>> kAllowedDirect = {
     'axioma_cli',
     'axioma_ir',
     'axioma_query_dsl',
-    'axioma_dev_mcp',
   },
   'axioma_utils': {'axioma_contracts'},
   'axioma_events': {'axioma_utils'},

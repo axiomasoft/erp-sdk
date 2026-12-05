@@ -277,6 +277,62 @@ void main() {
       final revoked = await killSwitch.syncFromTuf(tuf, channel: 'stable');
       expect(revoked, {'plg_tuf_bad'});
       expect(killSwitch.snapshot.isKilled('plg_tuf_bad'), isTrue);
+      expect(killSwitch.isDurablyPersisted('plg_tuf_bad'), isTrue);
     },
   );
+
+  test(
+    'syncFromTuf retries durable epochPort/unload when first attempt throws '
+    'after in-memory snapshot swap',
+    () async {
+      final epochPort = _FlakyEpochPort()..failNext = true;
+      final killSwitch = KillSwitchCoordinator(
+        orgId: 'org-1',
+        epochPort: epochPort,
+      );
+      final tuf = _FakeTufVerifier({'plg_tuf_flaky'});
+
+      // First attempt fails on DB bumpEpoch after swapping in-memory snapshot.
+      await expectLater(
+        killSwitch.syncFromTuf(tuf, channel: 'stable'),
+        throwsStateError,
+      );
+      expect(killSwitch.snapshot.isKilled('plg_tuf_flaky'), isTrue);
+      expect(killSwitch.isDurablyPersisted('plg_tuf_flaky'), isFalse);
+
+      // Subsequent sync retries unload + DB bump + parkJobs cleanly.
+      epochPort.failNext = false;
+      final retried = await killSwitch.syncFromTuf(tuf, channel: 'stable');
+      expect(retried, {'plg_tuf_flaky'});
+      expect(killSwitch.isDurablyPersisted('plg_tuf_flaky'), isTrue);
+      final persisted = await epochPort.readEpoch(
+        orgId: 'org-1',
+        moduleId: 'plg_tuf_flaky',
+      );
+      expect(persisted.killSwitched, isTrue);
+      expect(persisted.epoch, 1);
+    },
+  );
+}
+
+final class _FlakyEpochPort extends _InMemoryEpochPort {
+  bool failNext = false;
+
+  @override
+  Future<PluginEpochRecord> bumpEpoch({
+    required String orgId,
+    required String moduleId,
+    bool killSwitched = false,
+    String? reason,
+  }) async {
+    if (failNext) {
+      throw StateError('Transient DB outage during kill-switch');
+    }
+    return super.bumpEpoch(
+      orgId: orgId,
+      moduleId: moduleId,
+      killSwitched: killSwitched,
+      reason: reason,
+    );
+  }
 }

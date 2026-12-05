@@ -2,254 +2,390 @@ import 'package:axioma_ir/axioma_ir.dart';
 import 'package:test/test.dart';
 
 void main() {
-  const ulidCatalogA = '01J0000000000000000000000A';
-  const ulidCatalogB = '01J0000000000000000000000B';
-  const ulidCatalogC = '01J0000000000000000000000C';
-  const ulidReg = '01J0000000000000000000000R';
-  const ulidDoc = '01J0000000000000000000000D';
-  const ulidScen = '01J0000000000000000000000S';
+  const uidWh = '01963a90-1100-7000-8000-000000000001';
+  const uidWhCode = '01963a90-1100-7000-8000-000000000002';
+  const uidBin = '01963a90-1100-7000-8000-000000000003';
+  const uidBinWh = '01963a90-1100-7000-8000-000000000004';
+  const uidDoc = '01963a90-1100-7000-8000-000000000005';
+  const uidDocWh = '01963a90-1100-7000-8000-000000000006';
+  const uidDocLines = '01963a90-1100-7000-8000-000000000007';
+  const uidDocLineQty = '01963a90-1100-7000-8000-000000000008';
+  const uidRule = '01963a90-1100-7000-8000-000000000009';
+  const uidHook = '01963a90-1100-7000-8000-00000000000a';
+  const uidReg = '01963a90-1100-7000-8000-00000000000b';
+  const uidScen = '01963a90-1100-7000-8000-00000000000c';
+  const uidExtra = '01963a90-1100-7000-8000-00000000000d';
+  const uidCycleC = '01963a90-1100-7000-8000-00000000000e';
+  const uidFieldA = '01963a90-1100-7000-8000-000000000010';
+  const uidFieldB = '01963a90-1100-7000-8000-000000000011';
+  const uidFieldC = '01963a90-1100-7000-8000-000000000012';
 
-  group('IrKeyLedger', () {
-    test('enforces <= 63 bytes plg_<short>_<uid8> and immutable kind', () {
-      var ledger = IrKeyLedger.empty().upsert(
-        ulid: ulidCatalogA,
-        moduleShort: 'inv',
-        kind: IrKind.catalog,
-        logicalName: 'Items',
-      );
-      expect(ledger.entries[ulidCatalogA]!.key, 'plg_inv_0000000a');
-
-      // Renaming logicalName preserves stable physical key.
-      ledger = ledger.upsert(
-        ulid: ulidCatalogA,
-        moduleShort: 'inv',
-        kind: IrKind.catalog,
-        logicalName: 'Products',
-      );
-      expect(ledger.entries[ulidCatalogA]!.key, 'plg_inv_0000000a');
-      expect(ledger.entries[ulidCatalogA]!.logicalName, 'Products');
-
-      // Changing kind on an existing ULID is rejected.
-      expect(
-        () => ledger.upsert(
-          ulid: ulidCatalogA,
+  group('IrKeyLedger v2 (UUIDv7, tombstones & physicalTableName)', () {
+    test(
+      'enforces <= 63B plg_<short>_<uid8>, immutable kind, and retired_tombstone lock',
+      () {
+        final phys = IrKeyLedger.formatPhysicalTableName(
           moduleShort: 'inv',
-          kind: IrKind.document,
-          logicalName: 'Products',
-        ),
-        throwsA(isA<IrKeyLedgerException>()),
-      );
+          irUid: uidWh,
+        );
+        expect(phys, 'plg_inv_00000001');
 
-      // Keys exceeding PostgreSQL 63-byte NAMEDATALEN fail closed.
-      expect(
-        () => IrKeyLedger.formatPhysicalKey(
-          moduleShort: 'a' * 55,
-          ulid: ulidCatalogA,
-        ),
-        throwsA(isA<IrKeyLedgerException>()),
-      );
-    });
+        var ledger = IrKeyLedger.empty().upsert(
+          irUid: uidWh,
+          kind: IrKind.catalog,
+          symbol: 'warehouse',
+          promotion: IrPromotionSpec(
+            phase: IrPromotionPhase.phase1ExpandDualWrite,
+            physicalTableName: phys,
+          ),
+        );
+        expect(ledger.entries[uidWh]!.promotion?.physicalTableName, phys);
+
+        // Renaming symbol keeps irUid & promotion table unchanged.
+        ledger = ledger.upsert(
+          irUid: uidWh,
+          kind: IrKind.catalog,
+          symbol: 'depot',
+        );
+        expect(ledger.entries[uidWh]!.symbol, 'depot');
+        expect(ledger.entries[uidWh]!.promotion?.physicalTableName, phys);
+
+        // Changing kind on existing UUIDv7 fails closed.
+        expect(
+          () => ledger.upsert(
+            irUid: uidWh,
+            kind: IrKind.document,
+            symbol: 'depot',
+          ),
+          throwsA(isA<IrKeyLedgerException>()),
+        );
+
+        // Exceeding 63-byte PostgreSQL NAMEDATALEN fails closed.
+        expect(
+          () => IrKeyLedger.formatPhysicalTableName(
+            moduleShort: 'a' * 55,
+            irUid: uidWh,
+          ),
+          throwsA(isA<IrKeyLedgerException>()),
+        );
+
+        // Retiring creates retired_tombstone and blocks reuse of (parentUid, symbol).
+        ledger = ledger.retire(uidWh);
+        expect(ledger.entries[uidWh]!.state, IrKeyState.retiredTombstone);
+        expect(
+          () => ledger.upsert(
+            irUid: uidExtra,
+            kind: IrKind.catalog,
+            symbol: 'depot',
+          ),
+          throwsA(isA<IrKeyLedgerException>()),
+        );
+      },
+    );
   });
 
-  group('AxiomaIrBundle & Tarjan cycle validation', () {
-    test('accepts valid 9-primitive DAG and roundtrips JSON', () {
+  group('AxiomaIrBundle v2 schema alignment & Tarjan SCC', () {
+    test('compiles all 17 canonical root fields & roundtrips JSON', () {
       final ledger = IrKeyLedger.empty()
+          .upsert(irUid: uidWh, kind: IrKind.catalog, symbol: 'warehouse')
           .upsert(
-            ulid: ulidCatalogA,
-            moduleShort: 'inv',
-            kind: IrKind.catalog,
-            logicalName: 'Warehouse',
+            irUid: uidWhCode,
+            kind: IrKind.field,
+            symbol: 'code',
+            parentUid: uidWh,
+          )
+          .upsert(irUid: uidBin, kind: IrKind.catalog, symbol: 'bin')
+          .upsert(
+            irUid: uidBinWh,
+            kind: IrKind.field,
+            symbol: 'warehouse_id',
+            parentUid: uidBin,
+          )
+          .upsert(irUid: uidDoc, kind: IrKind.document, symbol: 'receipt')
+          .upsert(
+            irUid: uidDocWh,
+            kind: IrKind.field,
+            symbol: 'warehouse_id',
+            parentUid: uidDoc,
           )
           .upsert(
-            ulid: ulidCatalogB,
-            moduleShort: 'inv',
-            kind: IrKind.catalog,
-            logicalName: 'Bin',
+            irUid: uidDocLines,
+            kind: IrKind.lineCollection,
+            symbol: 'lines',
+            parentUid: uidDoc,
           )
           .upsert(
-            ulid: ulidReg,
-            moduleShort: 'inv',
+            irUid: uidDocLineQty,
+            kind: IrKind.field,
+            symbol: 'qty_scaled11',
+            parentUid: uidDocLines,
+          )
+          .upsert(
+            irUid: uidRule,
+            kind: IrKind.postingRule,
+            symbol: 'receipt_stock_in',
+            parentUid: uidDoc,
+          )
+          .upsert(
+            irUid: uidHook,
+            kind: IrKind.hook,
+            symbol: 'CustomValuationContributor',
+            parentUid: uidDoc,
+          )
+          .upsert(
+            irUid: uidReg,
             kind: IrKind.accumulationRegister,
-            logicalName: 'Stock',
+            symbol: 'stock_balance',
           )
           .upsert(
-            ulid: ulidDoc,
-            moduleShort: 'inv',
-            kind: IrKind.document,
-            logicalName: 'Receipt',
-          )
-          .upsert(
-            ulid: ulidScen,
-            moduleShort: 'inv',
+            irUid: uidScen,
             kind: IrKind.scenario,
-            logicalName: 'PostAndNotify',
+            symbol: 'post_and_notify',
           );
 
-      final bundle = AxiomaIrBundle(
-        moduleId: 'com.acme.inv',
-        moduleShort: 'inv',
-        moduleVersion: '1.0.0',
-        ledger: ledger,
-        nodes: [
+      final bundle = AxiomaIrBundle.withComputedAttestation(
+        moduleKey: 'acme.inv',
+        version: '2.0.0',
+        title: 'Inventory Control',
+        keyLedger: ledger,
+        verifiedAt: DateTime.utc(2026, 7, 28, 12),
+        catalogs: [
           CatalogNode(
-            ulid: ulidCatalogA,
-            logicalName: 'Warehouse',
-            fields: [IrFieldSpec(name: 'code', type: IrFieldType.text)],
-          ),
-          CatalogNode(
-            ulid: ulidCatalogB,
-            logicalName: 'Bin',
+            irUid: uidWh,
+            key: 'warehouse',
+            codePolicy: CodePolicySpec(prefix: 'WH-', digits: 5),
             fields: [
               IrFieldSpec(
-                name: 'warehouse_id',
-                type: IrFieldType.ulidRef,
-                refUlid: ulidCatalogA,
-                requiredRef: true,
+                irUid: uidWhCode,
+                key: 'code',
+                kind: IrFieldType.text,
+                indexed: true,
               ),
             ],
           ),
-          AccumulationRegisterNode(
-            ulid: ulidReg,
-            logicalName: 'Stock',
-            dimensions: [
-              IrFieldSpec(
-                name: 'warehouse_id',
-                type: IrFieldType.ulidRef,
-                refUlid: ulidCatalogA,
-              ),
-            ],
-            resources: [
-              IrFieldSpec(
-                name: 'qty_minor',
-                type: IrFieldType.decimalMinor,
-                minorScale: 2,
-              ),
-            ],
-          ),
-          DocumentNode(
-            ulid: ulidDoc,
-            logicalName: 'Receipt',
+          CatalogNode(
+            irUid: uidBin,
+            key: 'bin',
+            codePolicy: CodePolicySpec(prefix: 'BIN-', digits: 4),
             fields: [
               IrFieldSpec(
-                name: 'warehouse_id',
-                type: IrFieldType.ulidRef,
-                refUlid: ulidCatalogA,
-                requiredRef: true,
-              ),
-            ],
-            postingRules: [
-              DeclarativePostingRule(
-                ruleId: 'credit_stock',
-                targetRegisterUlid: ulidReg,
-                action: PostingRuleAction.credit,
-                dimensionBindings: const {
-                  'warehouse_id': 'header.warehouse_id',
-                },
-                amountExpr: 'lines.qty_minor',
-              ),
-            ],
-            proCodeHook: ProCodeHookRef(
-              symbolName: 'CustomValuationContributor',
-              libraryPath: 'lib/src/posting.dart',
-              sha256Hex: 'a' * 64,
-            ),
-          ),
-          ScenarioSpec(
-            ulid: ulidScen,
-            logicalName: 'PostAndNotify',
-            steps: [
-              ScenarioStepSpec(
-                stepId: 'step_post',
-                toolName: 'plg_acme__inv__post_receipt',
-                stepSemantics: StepExecutionSemantics.compensating,
-                executionIdempotencyKey: 'exec_1',
-                compensationToolName: 'plg_acme__inv__void_receipt',
-                compensationIdempotencyKey: 'comp_1',
+                irUid: uidBinWh,
+                key: 'warehouse_id',
+                kind: IrFieldType.refUlid,
+                refTarget: 'acme.inv.warehouse',
+                ref: IrFieldRefSpec(
+                  targetKind: IrRefTargetKind.catalog,
+                  targetModule: 'acme.inv',
+                  targetKey: 'warehouse',
+                ),
               ),
             ],
           ),
         ],
-        publishGates: PublishGates(
-          testsPassed: true,
-          analyzeClean: true,
-          lintsClean: true,
-          schemaParityVerified: true,
-          attestation: PublishAttestation(
-            signedBy: 'ci-key-1',
-            signatureAlg: 'ed25519',
-            signatureBase64: 'c2ln',
-            artifactSha256: 'b' * 64,
-            sbomSha256: 'c' * 64,
-            signedAtUtc: DateTime.utc(2026, 7),
+        accumulationRegisters: [
+          AccumulationRegisterNode(
+            irUid: uidReg,
+            key: 'stock_balance',
+            dimensions: [
+              RegisterDimensionSpec(
+                key: 'warehouse_id',
+                refTarget: 'acme.inv.warehouse',
+              ),
+            ],
+            resources: [
+              RegisterResourceSpec(
+                key: 'qty_scaled11',
+                kind: IrFieldType.qtyScaled11,
+              ),
+            ],
+          ),
+        ],
+        documents: [
+          DocumentNode(
+            irUid: uidDoc,
+            key: 'receipt',
+            headerFields: [
+              IrFieldSpec(
+                irUid: uidDocWh,
+                key: 'warehouse_id',
+                kind: IrFieldType.refUlid,
+                refTarget: 'acme.inv.warehouse',
+                ref: IrFieldRefSpec(
+                  targetKind: IrRefTargetKind.catalog,
+                  targetModule: 'acme.inv',
+                  targetKey: 'warehouse',
+                ),
+              ),
+            ],
+            lineCollections: [
+              LineCollectionSpec(
+                irUid: uidDocLines,
+                key: 'lines',
+                maxRows: 500,
+                fields: [
+                  IrFieldSpec(
+                    irUid: uidDocLineQty,
+                    key: 'qty_scaled11',
+                    kind: IrFieldType.qtyScaled11,
+                  ),
+                ],
+              ),
+            ],
+            postingRules: [
+              DeclarativePostingRule(
+                irUid: uidRule,
+                bookCode: 'RSBU',
+                debitAccount: '41.01',
+                creditAccount: '60.01',
+                amountMinorExpr: 'lines.amount_minor',
+              ),
+            ],
+            proCodeHooks: [
+              ProCodeHookRef(
+                hookUid: uidHook,
+                hookId: 'receipt_valuation_v1',
+                dartSymbol: 'CustomValuationContributor',
+                wasmExport: 'contribute-posting',
+                sha256Wasm: 'a' * 64,
+              ),
+            ],
+          ),
+        ],
+        scenarios: [
+          ScenarioSpec(
+            irUid: uidScen,
+            key: 'post_and_notify',
+            steps: [
+              ScenarioStepSpec(
+                stepId: 'step_post',
+                tool: 'plg_acme_inv_post_receipt',
+                stepSemantics: StepExecutionSemantics.compensable,
+                compensateTool: 'plg_acme_inv_void_receipt',
+              ),
+              ScenarioStepSpec(
+                stepId: 'step_pivot',
+                tool: 'plg_acme_inv_lock_batch',
+                stepSemantics: StepExecutionSemantics.pivot,
+              ),
+              ScenarioStepSpec(
+                stepId: 'step_notify',
+                tool: 'plg_acme_inv_emit_notice',
+                stepSemantics: StepExecutionSemantics.retriable,
+              ),
+            ],
+          ),
+        ],
+      )..validate(verifyAttestationHash: true);
+
+      final jsonMap = bundle.toJson();
+      expect(jsonMap.keys.toSet(), const {
+        'schema',
+        'irVersion',
+        'moduleKey',
+        'version',
+        'title',
+        'storageTier',
+        'keyLedger',
+        'publishGates',
+        'catalogs',
+        'documents',
+        'accumulationRegisters',
+        'infoRegisters',
+        'calculationRegisters',
+        'reports',
+        'roles',
+        'pages',
+        'scenarios',
+      });
+
+      final decoded = AxiomaIrBundle.fromJson(jsonMap)
+        ..validate(verifyAttestationHash: true);
+      expect(decoded.catalogs, hasLength(2));
+      expect(decoded.documents.single.proCodeHooks.single.epochTimeoutMs, 15);
+      expect(
+        decoded.documents.single.proCodeHooks.single.timeoutOutcome,
+        'INFRA_RETRYABLE',
+      );
+      expect(
+        decoded.documents.single.proCodeHooks.single.wasiWorld,
+        ProCodeHookRef.canonicalWasiWorld,
+      );
+      expect(
+        ScenarioSpec.deriveExecIdempotencyKey(runId: 'run1', stepId: 'step_1'),
+        isNot(
+          ScenarioSpec.deriveCompIdempotencyKey(
+            runId: 'run1',
+            stepId: 'step_1',
           ),
         ),
-      )..validate();
-
-      final decoded = AxiomaIrBundle.fromJson(bundle.toJson())..validate();
-      expect(decoded.nodes, hasLength(5));
-      expect(decoded.publishGates?.attestation?.signatureAlg, 'ed25519');
+      );
+      expect(ScenarioSpec.compensatedNoopStatus, 'COMPENSATED_NOOP');
     });
 
     test('Tarjan SCC rejects cycles on required ref_ulid edges', () {
       final ledger = IrKeyLedger.empty()
+          .upsert(irUid: uidWh, kind: IrKind.catalog, symbol: 'cat_a')
           .upsert(
-            ulid: ulidCatalogA,
-            moduleShort: 'inv',
-            kind: IrKind.catalog,
-            logicalName: 'A',
+            irUid: uidFieldA,
+            kind: IrKind.field,
+            symbol: 'b_id',
+            parentUid: uidWh,
           )
+          .upsert(irUid: uidBin, kind: IrKind.catalog, symbol: 'cat_b')
           .upsert(
-            ulid: ulidCatalogB,
-            moduleShort: 'inv',
-            kind: IrKind.catalog,
-            logicalName: 'B',
+            irUid: uidFieldB,
+            kind: IrKind.field,
+            symbol: 'c_id',
+            parentUid: uidBin,
           )
+          .upsert(irUid: uidCycleC, kind: IrKind.catalog, symbol: 'cat_c')
           .upsert(
-            ulid: ulidCatalogC,
-            moduleShort: 'inv',
-            kind: IrKind.catalog,
-            logicalName: 'C',
+            irUid: uidFieldC,
+            kind: IrKind.field,
+            symbol: 'a_id',
+            parentUid: uidCycleC,
           );
 
-      final cyclic = AxiomaIrBundle(
-        moduleId: 'com.acme.inv',
-        moduleShort: 'inv',
-        moduleVersion: '1.0.0',
-        ledger: ledger,
-        nodes: [
+      final cyclic = AxiomaIrBundle.withComputedAttestation(
+        moduleKey: 'acme.inv',
+        version: '2.0.0',
+        title: 'Cyclic Test',
+        keyLedger: ledger,
+        verifiedAt: DateTime.utc(2026, 7, 28),
+        catalogs: [
           CatalogNode(
-            ulid: ulidCatalogA,
-            logicalName: 'A',
+            irUid: uidWh,
+            key: 'cat_a',
             fields: [
               IrFieldSpec(
-                name: 'b_id',
-                type: IrFieldType.ulidRef,
-                refUlid: ulidCatalogB,
-                requiredRef: true,
+                irUid: uidFieldA,
+                key: 'b_id',
+                kind: IrFieldType.refUlid,
+                refTarget: 'acme.inv.cat_b',
               ),
             ],
           ),
           CatalogNode(
-            ulid: ulidCatalogB,
-            logicalName: 'B',
+            irUid: uidBin,
+            key: 'cat_b',
             fields: [
               IrFieldSpec(
-                name: 'c_id',
-                type: IrFieldType.ulidRef,
-                refUlid: ulidCatalogC,
-                requiredRef: true,
+                irUid: uidFieldB,
+                key: 'c_id',
+                kind: IrFieldType.refUlid,
+                refTarget: 'acme.inv.cat_c',
               ),
             ],
           ),
           CatalogNode(
-            ulid: ulidCatalogC,
-            logicalName: 'C',
+            irUid: uidCycleC,
+            key: 'cat_c',
             fields: [
               IrFieldSpec(
-                name: 'a_id',
-                type: IrFieldType.ulidRef,
-                refUlid: ulidCatalogA,
-                requiredRef: true,
+                irUid: uidFieldC,
+                key: 'a_id',
+                kind: IrFieldType.refUlid,
+                refTarget: 'acme.inv.cat_a',
               ),
             ],
           ),
@@ -259,17 +395,37 @@ void main() {
       expect(cyclic.validate, throwsA(isA<IrCycleException>()));
     });
 
-    test('ScenarioStepSpec rejects matching K_exec and K_comp', () {
+    test('ProCodeHookRef enforces <=15ms epochTimeoutMs and <=10M instructions', () {
       expect(
-        () => ScenarioStepSpec(
-          stepId: 's1',
-          toolName: 't1',
-          stepSemantics: StepExecutionSemantics.compensating,
-          executionIdempotencyKey: 'same',
-          compensationToolName: 't2',
-          compensationIdempotencyKey: 'same',
+        () => ProCodeHookRef(
+          hookUid: uidHook,
+          hookId: 'bad_hook',
+          dartSymbol: 'BadHook',
+          wasmExport: 'run-hook',
+          sha256Wasm: 'a' * 64,
+          epochTimeoutMs: 16,
         ),
-        throwsFormatException,
+        throwsRangeError,
+      );
+      expect(
+        () => ScenarioSpec(
+          irUid: uidScen,
+          key: 'bad_order',
+          steps: [
+            ScenarioStepSpec(
+              stepId: 's_pivot',
+              tool: 'plg_acme_inv_pivot',
+              stepSemantics: StepExecutionSemantics.pivot,
+            ),
+            ScenarioStepSpec(
+              stepId: 's_comp',
+              tool: 'plg_acme_inv_after_pivot',
+              stepSemantics: StepExecutionSemantics.compensable,
+              compensateTool: 'plg_acme_inv_undo',
+            ),
+          ],
+        ),
+        throwsA(isA<IrValidationException>()),
       );
     });
   });

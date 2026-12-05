@@ -1,3 +1,4 @@
+import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:meta/meta.dart';
 
 /// Base marker type for semantic query grain enforcement.
@@ -200,36 +201,99 @@ final class RegisterSliceSpec {
   };
 }
 
-/// Temporal slicing mode for queries over bi-temporal or periodic data.
+/// Temporal slicing mode for queries over bi-temporal or periodic data
+/// (`[valid_from, valid_to) x [tx_from, tx_to)`).
 @immutable
 final class TemporalSliceSpec {
-  /// Creates a temporal point-in-time or periodic partition slice.
+  /// Creates a temporal point-in-time or correlated per-row slice.
   const TemporalSliceSpec({
-    this.asOfUtc,
-    this.asOfEachDimension,
-    this.rangeStartUtc,
-    this.rangeEndUtc,
+    this.validAt,
+    this.knowledgeAtUtc,
+    this.asOfEachLeftDateField,
+    this.asOfEachRightSource,
+    this.asOfEachLeftKey,
+    this.asOfEachRightKey,
   });
 
-  /// Instant point-in-time cutoff (`asOf`).
-  final DateTime? asOfUtc;
+  /// Valid-time business date cutoff (`asOf`).
+  final BusinessDate? validAt;
 
-  /// Step/periodic partition dimension (`asOfEach`).
-  final String? asOfEachDimension;
+  /// Transaction/knowledge time cutoff (`tx_from <= k < tx_to`, UTC).
+  final DateTime? knowledgeAtUtc;
 
-  /// Optional periodic range start.
-  final DateTime? rangeStartUtc;
+  /// Correlated per-left-row business-date column name (`asOfEach`).
+  final String? asOfEachLeftDateField;
 
-  /// Optional periodic range end.
-  final DateTime? rangeEndUtc;
+  /// Correlated right-hand bitemporal source (`asOfEach`).
+  final String? asOfEachRightSource;
+
+  /// Left join column for correlated `asOfEach`.
+  final String? asOfEachLeftKey;
+
+  /// Right join column for correlated `asOfEach`.
+  final String? asOfEachRightKey;
+
+  /// Canonical PostgreSQL bitemporal predicate shape.
+  String get bitemporalPredicate => '[valid_from, valid_to) x [tx_from, tx_to)';
 
   /// Serializes to JSON.
   Map<String, Object?> toJson() => {
-    if (asOfUtc != null) 'asOfUtc': asOfUtc!.toIso8601String(),
-    if (asOfEachDimension != null) 'asOfEachDimension': asOfEachDimension,
-    if (rangeStartUtc != null)
-      'rangeStartUtc': rangeStartUtc!.toIso8601String(),
-    if (rangeEndUtc != null) 'rangeEndUtc': rangeEndUtc!.toIso8601String(),
+    if (validAt != null) 'validAt': validAt!.toString(),
+    if (knowledgeAtUtc != null)
+      'knowledgeAtUtc': knowledgeAtUtc!.toIso8601String(),
+    if (asOfEachLeftDateField != null)
+      'asOfEachLeftDateField': asOfEachLeftDateField,
+    if (asOfEachRightSource != null)
+      'asOfEachRightSource': asOfEachRightSource,
+    if (asOfEachLeftKey != null) 'asOfEachLeftKey': asOfEachLeftKey,
+    if (asOfEachRightKey != null) 'asOfEachRightKey': asOfEachRightKey,
+    'bitemporalPredicate': bitemporalPredicate,
+  };
+}
+
+/// Grain-preserving N:1 reference join projection (`joinOne`).
+@immutable
+final class JoinOneSpec {
+  /// Creates a cardinality-safe N:1 lookup join specification.
+  JoinOneSpec({
+    required this.targetSource,
+    required this.leftKey,
+    required this.rightKey,
+    required this.aliasPrefix,
+    List<String> selectedColumns = const [],
+  }) : selectedColumns = List.unmodifiable(selectedColumns) {
+    _validateIdentifier(targetSource, 'targetSource');
+    _validateIdentifier(leftKey, 'leftKey');
+    _validateIdentifier(rightKey, 'rightKey');
+    _validateIdentifier(aliasPrefix, 'aliasPrefix');
+    for (final col in this.selectedColumns) {
+      _validateIdentifier(col, 'selectedColumn');
+    }
+  }
+
+  /// Target N:1 referenced table/catalog.
+  final String targetSource;
+
+  /// Foreign key on left table.
+  final String leftKey;
+
+  /// Unique key on right table (default `'id'`).
+  final String rightKey;
+
+  /// Column prefix for joined attributes.
+  final String aliasPrefix;
+
+  /// Projected columns from target table.
+  final List<String> selectedColumns;
+
+  /// Serializes to JSON.
+  Map<String, Object?> toJson() => {
+    'targetSource': targetSource,
+    'leftKey': leftKey,
+    'rightKey': rightKey,
+    'aliasPrefix': aliasPrefix,
+    'selectedColumns': selectedColumns,
+    'cardinality': 'N:1',
   };
 }
 
@@ -257,6 +321,7 @@ final class CompiledQueryAst {
     required List<QueryFilterPredicate> filters,
     required List<ChildAggregateSpec> childAggregates,
     required List<String> orderBy,
+    List<JoinOneSpec> joinOnes = const [],
     this.irNodeUlid,
     this.registerSlice,
     this.temporalSlice,
@@ -264,6 +329,7 @@ final class CompiledQueryAst {
   }) : selectedColumns = List.unmodifiable(selectedColumns),
        filters = List.unmodifiable(filters),
        childAggregates = List.unmodifiable(childAggregates),
+       joinOnes = List.unmodifiable(joinOnes),
        orderBy = List.unmodifiable(orderBy);
 
   /// Base physical or logical source table name.
@@ -290,6 +356,9 @@ final class CompiledQueryAst {
   /// Fan-out-safe pre-aggregated child collections.
   final List<ChildAggregateSpec> childAggregates;
 
+  /// Grain-preserving N:1 joins.
+  final List<JoinOneSpec> joinOnes;
+
   /// Ordered sort clauses (`col ASC` / `col DESC`).
   final List<String> orderBy;
 
@@ -309,6 +378,7 @@ final class CompiledQueryAst {
     if (registerSlice != null) 'registerSlice': registerSlice!.toJson(),
     if (temporalSlice != null) 'temporalSlice': temporalSlice!.toJson(),
     'childAggregates': [for (final c in childAggregates) c.toJson()],
+    'joinOnes': [for (final j in joinOnes) j.toJson()],
     'orderBy': orderBy,
     if (limitCount != null) 'limitCount': limitCount,
     'isFanoutSafe': isFanoutSafe,
@@ -323,14 +393,19 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
     required this.sourceName,
     required this._rootGrainLabel,
     this.irNodeUlid,
-    this._selectedColumns = const [],
-    this._filters = const [],
+    List<String> selectedColumns = const [],
+    List<QueryFilterPredicate> filters = const [],
     this.registerSlice,
     this.temporalSlice,
-    this._childAggregates = const [],
-    this._orderBy = const [],
+    List<ChildAggregateSpec> childAggregates = const [],
+    List<JoinOneSpec> joinOnes = const [],
+    List<String> orderBy = const [],
     this.limitCount,
-  });
+  }) : _selectedColumns = selectedColumns,
+       _filters = filters,
+       _childAggregates = childAggregates,
+       _joinOnes = joinOnes,
+       _orderBy = orderBy;
 
   /// Starts an immutable query from a catalog/document header source.
   static SourceQuery<TCols, HeaderGrain> fromHeader<TCols extends Object>(
@@ -385,6 +460,7 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
   final TemporalSliceSpec? temporalSlice;
 
   final List<ChildAggregateSpec> _childAggregates;
+  final List<JoinOneSpec> _joinOnes;
   final List<String> _orderBy;
 
   /// Optional upper limit.
@@ -448,6 +524,7 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
     ),
     temporalSlice: temporalSlice,
     childAggregates: _childAggregates,
+    joinOnes: _joinOnes,
     orderBy: _orderBy,
     limitCount: limitCount,
   );
@@ -473,44 +550,86 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
     ),
     temporalSlice: temporalSlice,
     childAggregates: _childAggregates,
+    joinOnes: _joinOnes,
     orderBy: _orderBy,
     limitCount: limitCount,
   );
 
-  /// Applies a point-in-time cutoff (`asOf`). Must be UTC.
-  SourceQuery<TCols, TRootGrain> asOf(DateTime instantUtc) {
-    if (!instantUtc.isUtc) {
-      throw const FormatException('SourceQuery.asOf requires a UTC DateTime');
+  /// Applies a bi-temporal cutoff (`[valid_from, valid_to) x [tx_from, tx_to)`)
+  /// using a calendar [BusinessDate] and optional UTC `knowledgeAt` instant.
+  SourceQuery<TCols, TRootGrain> asOf(
+    BusinessDate validAt, {
+    DateTime? knowledgeAt,
+  }) {
+    if (knowledgeAt != null && !knowledgeAt.isUtc) {
+      throw const FormatException(
+        'SourceQuery.asOf knowledgeAt must be a UTC DateTime',
+      );
     }
     return _copyWith(
       temporalSlice: TemporalSliceSpec(
-        asOfUtc: instantUtc,
-        asOfEachDimension: temporalSlice?.asOfEachDimension,
-        rangeStartUtc: temporalSlice?.rangeStartUtc,
-        rangeEndUtc: temporalSlice?.rangeEndUtc,
+        validAt: validAt,
+        knowledgeAtUtc: knowledgeAt,
+        asOfEachLeftDateField: temporalSlice?.asOfEachLeftDateField,
+        asOfEachRightSource: temporalSlice?.asOfEachRightSource,
+        asOfEachLeftKey: temporalSlice?.asOfEachLeftKey,
+        asOfEachRightKey: temporalSlice?.asOfEachRightKey,
       ),
     );
   }
 
-  /// Slices periodic/temporal data along [dimension] buckets (`asOfEach`).
+  /// Correlated per-left-row bitemporal join lookup (`asOfEach`), evaluating
+  /// `[valid_from, valid_to) x [tx_from, tx_to)` against each outer row's
+  /// [leftDateField] without fan-out.
   SourceQuery<TCols, TRootGrain> asOfEach({
-    required String dimension,
-    DateTime? startUtc,
-    DateTime? endUtc,
+    required String leftDateField,
+    required String rightSource,
+    required String leftKey,
+    String rightKey = 'id',
+    DateTime? knowledgeAt,
   }) {
-    _validateIdentifier(dimension, 'dimension');
-    if ((startUtc != null && !startUtc.isUtc) ||
-        (endUtc != null && !endUtc.isUtc)) {
-      throw const FormatException('asOfEach timestamps must be UTC');
+    _validateIdentifier(leftDateField, 'leftDateField');
+    _validateIdentifier(rightSource, 'rightSource');
+    _validateIdentifier(leftKey, 'leftKey');
+    _validateIdentifier(rightKey, 'rightKey');
+    if (knowledgeAt != null && !knowledgeAt.isUtc) {
+      throw const FormatException('asOfEach knowledgeAt must be UTC');
     }
     return _copyWith(
       temporalSlice: TemporalSliceSpec(
-        asOfUtc: temporalSlice?.asOfUtc,
-        asOfEachDimension: dimension,
-        rangeStartUtc: startUtc,
-        rangeEndUtc: endUtc,
+        validAt: temporalSlice?.validAt,
+        knowledgeAtUtc: knowledgeAt ?? temporalSlice?.knowledgeAtUtc,
+        asOfEachLeftDateField: leftDateField,
+        asOfEachRightSource: rightSource,
+        asOfEachLeftKey: leftKey,
+        asOfEachRightKey: rightKey,
       ),
     );
+  }
+
+  /// Attaches a cardinality-safe N:1 lookup join preserving [TRootGrain].
+  SourceQuery<TCols, TRootGrain> joinOne({
+    required String targetSource,
+    required String leftKey,
+    required String aliasPrefix,
+    String rightKey = 'id',
+    List<String> selectColumns = const [],
+  }) {
+    for (final existing in _joinOnes) {
+      if (existing.aliasPrefix == aliasPrefix) {
+        throw QueryFanoutError(
+          'Duplicate joinOne aliasPrefix: $aliasPrefix',
+        );
+      }
+    }
+    final spec = JoinOneSpec(
+      targetSource: targetSource,
+      leftKey: leftKey,
+      rightKey: rightKey,
+      aliasPrefix: aliasPrefix,
+      selectedColumns: selectColumns,
+    );
+    return _copyWith(joinOnes: List.unmodifiable([..._joinOnes, spec]));
   }
 
   /// Attaches a pre-aggregated child collection projection, preventing raw
@@ -571,6 +690,7 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
     registerSlice: registerSlice,
     temporalSlice: temporalSlice,
     childAggregates: _childAggregates,
+    joinOnes: _joinOnes,
     orderBy: _orderBy,
     limitCount: limitCount,
   );
@@ -581,6 +701,7 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
     RegisterSliceSpec? registerSlice,
     TemporalSliceSpec? temporalSlice,
     List<ChildAggregateSpec>? childAggregates,
+    List<JoinOneSpec>? joinOnes,
     List<String>? orderBy,
     int? limitCount,
   }) => SourceQuery<TCols, TRootGrain>._(
@@ -592,6 +713,7 @@ final class SourceQuery<TCols extends Object, TRootGrain extends QueryGrain> {
     registerSlice: registerSlice ?? this.registerSlice,
     temporalSlice: temporalSlice ?? this.temporalSlice,
     childAggregates: childAggregates ?? _childAggregates,
+    joinOnes: joinOnes ?? _joinOnes,
     orderBy: orderBy ?? _orderBy,
     limitCount: limitCount ?? this.limitCount,
   );

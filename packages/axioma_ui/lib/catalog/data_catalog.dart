@@ -4,7 +4,12 @@ import 'package:flutter/widgets.dart';
 /// A semantic table cell, already localized and masked by the query boundary.
 final class CatalogColumn {
   /// Creates a catalog column from host inputs.
-  const CatalogColumn(this.key, this.label, {this.numeric = false});
+  const CatalogColumn(
+    this.key,
+    this.label, {
+    this.numeric = false,
+    this.editable = true,
+  });
 
   /// Stable lookup key.
   final String key;
@@ -14,6 +19,33 @@ final class CatalogColumn {
 
   /// Right-align already formatted numeric values.
   final bool numeric;
+
+  /// Whether cell editing is allowed when `onCellChanged` is wired.
+  final bool editable;
+}
+
+/// Deterministic cell edit event emitted by editable sheet adapters.
+@immutable
+final class CatalogCellEdit {
+  /// Creates an edit event describing a cell value change.
+  const CatalogCellEdit({
+    required this.rowIndex,
+    required this.columnKey,
+    required this.newValue,
+    this.oldValue,
+  });
+
+  /// Zero-based global row index (`page.offset + localRowIndex`).
+  final int rowIndex;
+
+  /// Column key matching [CatalogColumn.key].
+  final String columnKey;
+
+  /// Committed string cell value.
+  final String newValue;
+
+  /// Previous string cell value when known.
+  final String? oldValue;
 }
 
 /// Validated page of a governed result; vendor types cannot escape.
@@ -72,6 +104,7 @@ abstract interface class AxGridAdapter {
     CatalogTable page, {
     required ValueChanged<int> onOpen,
     required ValueChanged<int> onPage,
+    ValueChanged<CatalogCellEdit>? onCellChanged,
   });
 }
 

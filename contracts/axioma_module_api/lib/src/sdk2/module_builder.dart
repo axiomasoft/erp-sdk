@@ -1,58 +1,94 @@
 import 'package:axioma_ir/axioma_ir.dart';
 import 'package:meta/meta.dart';
 
-/// Typed field descriptor inside SDK 2.0 metadata builders.
+/// Typed field descriptor inside SDK 2.0 metadata builders mapped 1:1 to
+/// [IrFieldSpec] (`axioma-ir-v2.schema.json`).
 @immutable
 final class FieldDef {
-  /// Creates a field descriptor mapped to [IrFieldSpec].
+  /// Creates a field descriptor with an immutable UUIDv7 [irUid].
   const FieldDef({
-    required this.name,
-    required this.type,
-    this.nullable = false,
-    this.refUlid,
-    this.requiredRef = false,
-    this.minorScale,
+    required this.irUid,
+    required this.key,
+    required this.kind,
+    this.refTarget,
+    this.ref,
+    this.required = true,
+    this.readOnly = false,
+    this.indexed = false,
+    this.isSensitive = false,
+    this.defaultAxfExpr,
   });
 
-  /// Field name.
-  final String name;
+  /// Stable field UUIDv7 tracked in [IrKeyLedger].
+  final String irUid;
 
-  /// Primitive storage type.
-  final IrFieldType type;
+  /// Canonical snake_case key.
+  final String key;
 
-  /// Nullability flag.
-  final bool nullable;
+  /// Zero-float primitive type.
+  final IrFieldType kind;
 
-  /// Optional target IR node ULID.
-  final String? refUlid;
+  /// Target FQN (`module.entity`) when `kind == IrFieldType.refUlid`.
+  final String? refTarget;
 
-  /// True when edge joins the acyclic DAG check.
-  final bool requiredRef;
+  /// Structured foreign-key target specification.
+  final IrFieldRefSpec? ref;
 
-  /// Optional scale for [IrFieldType.decimalMinor].
-  final int? minorScale;
+  /// Mandatory field flag.
+  final bool required;
+
+  /// Read-only field flag.
+  final bool readOnly;
+
+  /// Indexed column flag.
+  final bool indexed;
+
+  /// Sensitivity mask gate flag.
+  final bool isSensitive;
+
+  /// Optional bounded AXF default expression.
+  final String? defaultAxfExpr;
 
   /// Converts to canonical [IrFieldSpec].
   IrFieldSpec toIrField() => IrFieldSpec(
-    name: name,
-    type: type,
-    nullable: nullable,
-    refUlid: refUlid,
-    requiredRef: requiredRef,
-    minorScale: minorScale,
+    irUid: irUid,
+    key: key,
+    kind: kind,
+    refTarget: refTarget,
+    ref: ref,
+    required: required,
+    readOnly: readOnly,
+    indexed: indexed,
+    isSensitive: isSensitive,
+    defaultAxfExpr: defaultAxfExpr,
   );
 }
 
-/// Abstract base contract for document tabular line collections.
+/// Abstract base contract for document tabular line collections preserved
+/// intact as [LineCollectionSpec] in `DocumentNode.lineCollections`.
 abstract base class LineCollectionDef {
   /// Creates a line collection definition.
   const LineCollectionDef();
 
-  /// Collection field name.
-  String get name;
+  /// Stable UUIDv7 tracked in [IrKeyLedger].
+  String get irUid;
 
-  /// Line fields.
+  /// Line collection key (e.g. `lines`, `routes`).
+  String get key;
+
+  /// Maximum rows allowed per document (`1..100000`).
+  int get maxRows => 1000;
+
+  /// Collection fields.
   List<FieldDef> get fields;
+
+  /// Converts this line collection into a canonical [LineCollectionSpec].
+  LineCollectionSpec toIrSpec() => LineCollectionSpec(
+    irUid: irUid,
+    key: key,
+    maxRows: maxRows,
+    fields: [for (final f in fields) f.toIrField()],
+  );
 }
 
 /// Abstract base contract for SDK 2.0 reference catalogs.
@@ -60,23 +96,31 @@ abstract base class CatalogDef {
   /// Creates a catalog definition.
   const CatalogDef();
 
-  /// Stable node ULID.
-  String get ulid;
+  /// Stable catalog UUIDv7.
+  String get irUid;
 
-  /// Developer-facing name.
-  String get logicalName;
+  /// Canonical catalog key.
+  String get key;
 
-  /// Hierarchical parent-child structure flag.
-  bool get hierarchical => false;
+  /// Temporal tracking mode (`none` vs `effectiveDated`).
+  CatalogTemporalMode get temporalMode => CatalogTemporalMode.none;
 
-  /// Catalog fields.
+  /// Hierarchy posture (`flat` vs `groups_and_items`).
+  CatalogHierarchyMode get hierarchyMode => CatalogHierarchyMode.flat;
+
+  /// Sequential code policy (`prefix` + `digits` 3..12).
+  CodePolicySpec get codePolicy;
+
+  /// Catalog fields (`minItems: 1`).
   List<FieldDef> get fields;
 
   /// Converts this catalog definition into a [CatalogNode].
   CatalogNode toIrNode() => CatalogNode(
-    ulid: ulid,
-    logicalName: logicalName,
-    hierarchical: hierarchical,
+    irUid: irUid,
+    key: key,
+    temporalMode: temporalMode,
+    hierarchyMode: hierarchyMode,
+    codePolicy: codePolicy,
     fields: [for (final f in fields) f.toIrField()],
   );
 }
@@ -86,58 +130,62 @@ abstract base class AccumulationRegisterDef {
   /// Creates an accumulation register definition.
   const AccumulationRegisterDef();
 
-  /// Stable node ULID.
-  String get ulid;
+  /// Stable register UUIDv7.
+  String get irUid;
 
-  /// Logical register name.
-  String get logicalName;
+  /// Register key.
+  String get key;
 
-  /// Balance + turnover vs turnover-only mode.
-  bool get balanceSupporting => true;
+  /// Mode (`balances` vs `turnovers`).
+  String get registerKind => 'balances';
 
-  /// Register dimensions.
-  List<FieldDef> get dimensions;
+  /// Closing snapshot granularity (`month`).
+  String get checkpointGrain => 'month';
 
-  /// Aggregatable numeric resources.
-  List<FieldDef> get resources;
+  /// Register reference dimensions.
+  List<RegisterDimensionSpec> get dimensions;
+
+  /// Aggregatable minor/scaled resources (`money_minor` / `qty_scaled11`).
+  List<RegisterResourceSpec> get resources;
 
   /// Converts into [AccumulationRegisterNode].
   AccumulationRegisterNode toIrNode() => AccumulationRegisterNode(
-    ulid: ulid,
-    logicalName: logicalName,
-    balanceSupporting: balanceSupporting,
-    dimensions: [for (final d in dimensions) d.toIrField()],
-    resources: [for (final r in resources) r.toIrField()],
+    irUid: irUid,
+    key: key,
+    registerKind: registerKind,
+    checkpointGrain: checkpointGrain,
+    dimensions: dimensions,
+    resources: resources,
   );
 }
 
 /// Abstract base contract for SDK 2.0 information registers.
 abstract base class InfoRegisterDef {
-  /// Creates an information register definition.
+  /// Creates an information register definition (`bitemporal` always true).
   const InfoRegisterDef();
 
-  /// Stable node ULID.
-  String get ulid;
+  /// Stable register UUIDv7.
+  String get irUid;
 
-  /// Logical register name.
-  String get logicalName;
+  /// Register key.
+  String get key;
 
-  /// Periodic time-sliced vs non-periodic.
-  bool get periodic => true;
+  /// Periodicity (`non_periodic`, `day`, `month`).
+  String get periodicity => 'day';
 
-  /// Dimensions.
-  List<FieldDef> get dimensions;
+  /// Lookup dimensions.
+  List<RegisterDimensionSpec> get dimensions;
 
-  /// Values.
-  List<FieldDef> get resources;
+  /// Value fields.
+  List<FieldDef> get fields;
 
   /// Converts into [InfoRegisterNode].
   InfoRegisterNode toIrNode() => InfoRegisterNode(
-    ulid: ulid,
-    logicalName: logicalName,
-    periodic: periodic,
-    dimensions: [for (final d in dimensions) d.toIrField()],
-    resources: [for (final r in resources) r.toIrField()],
+    irUid: irUid,
+    key: key,
+    periodicity: periodicity,
+    dimensions: dimensions,
+    fields: [for (final f in fields) f.toIrField()],
   );
 }
 
@@ -146,28 +194,20 @@ abstract base class CalculationRegisterDef {
   /// Creates a calculation register definition.
   const CalculationRegisterDef();
 
-  /// Stable node ULID.
-  String get ulid;
+  /// Stable register UUIDv7.
+  String get irUid;
 
-  /// Logical name.
-  String get logicalName;
+  /// Register key.
+  String get key;
 
-  /// Period granularity (`month`, `day`, `shift`).
-  String get schedulePeriod => 'month';
-
-  /// Dimensions.
-  List<FieldDef> get dimensions;
-
-  /// Computed minor-unit resources.
-  List<FieldDef> get resources;
+  /// Predecessor calculation type keys that displace this register.
+  List<String> get displacingCalcTypes => const [];
 
   /// Converts into [CalculationRegisterNode].
   CalculationRegisterNode toIrNode() => CalculationRegisterNode(
-    ulid: ulid,
-    logicalName: logicalName,
-    schedulePeriod: schedulePeriod,
-    dimensions: [for (final d in dimensions) d.toIrField()],
-    resources: [for (final r in resources) r.toIrField()],
+    irUid: irUid,
+    key: key,
+    displacingCalcTypes: displacingCalcTypes,
   );
 }
 
@@ -177,7 +217,7 @@ final class PostingContext {
   /// Creates a posting invocation context.
   PostingContext({
     required this.orgId,
-    required this.documentUlid,
+    required this.documentUid,
     required this.documentId,
     required Map<String, Object?> header,
     required List<Map<String, Object?>> lines,
@@ -190,8 +230,8 @@ final class PostingContext {
   /// Active tenant identifier.
   final String orgId;
 
-  /// IR ULID of the document being posted.
-  final String documentUlid;
+  /// IR UUIDv7 of the document being posted.
+  final String documentUid;
 
   /// Concrete document row id.
   final String documentId;
@@ -209,20 +249,20 @@ final class PostingContext {
 /// Single deterministic movement emitted by a [PostingContributor].
 @immutable
 final class PostingEntry {
-  /// Creates a posting entry bound to a register ULID.
+  /// Creates a posting entry bound to a register UUIDv7.
   PostingEntry({
-    required this.registerUlid,
+    required this.registerUid,
     required this.action,
     required Map<String, Object?> dimensions,
     required Map<String, int> minorResources,
   }) : dimensions = Map.unmodifiable(dimensions),
        minorResources = Map.unmodifiable(minorResources);
 
-  /// Target register node ULID.
-  final String registerUlid;
+  /// Target register node UUIDv7.
+  final String registerUid;
 
   /// Movement action (`credit`, `debit`, `record`).
-  final PostingRuleAction action;
+  final String action;
 
   /// Dimension key-value pairs.
   final Map<String, Object?> dimensions;
@@ -249,65 +289,79 @@ abstract base class DocumentDef {
   /// Creates a document definition.
   const DocumentDef();
 
-  /// Stable node ULID.
-  String get ulid;
+  /// Stable document UUIDv7.
+  String get irUid;
 
-  /// Developer-facing document name.
-  String get logicalName;
+  /// Document key.
+  String get key;
+
+  /// Numerator cadence (`late_bound_gapless_year | late_bound_gapless_month`).
+  String get numeratorPolicy => 'late_bound_gapless_year';
 
   /// Header fields.
-  List<FieldDef> get fields;
+  List<FieldDef> get headerFields;
 
-  /// Optional line collection definitions.
+  /// Named tabular line collections.
   List<LineCollectionDef> get lineCollections => const [];
 
   /// Declarative posting rules.
   List<DeclarativePostingRule> get postingRules => const [];
 
-  /// Optional signed pro-code escape-hatch contributor reference.
-  ProCodeHookRef? get proCodeHook => null;
+  /// WASI 0.2 sandboxed posting hooks.
+  List<ProCodeHookRef> get proCodeHooks => const [];
 
-  /// Converts into canonical [DocumentNode].
+  /// Typst print form templates.
+  List<PrintTemplateSpec> get printTemplates => const [];
+
+  /// Converts into canonical [DocumentNode] while preserving named
+  /// [LineCollectionSpec] structures cleanly without flattening.
   DocumentNode toIrNode() => DocumentNode(
-    ulid: ulid,
-    logicalName: logicalName,
-    fields: [for (final f in fields) f.toIrField()],
-    lines: [
-      for (final col in lineCollections)
-        for (final f in col.fields) f.toIrField(),
-    ],
+    irUid: irUid,
+    key: key,
+    numeratorPolicy: numeratorPolicy,
+    headerFields: [for (final f in headerFields) f.toIrField()],
+    lineCollections: [for (final col in lineCollections) col.toIrSpec()],
     postingRules: postingRules,
-    proCodeHook: proCodeHook,
+    proCodeHooks: proCodeHooks,
+    printTemplates: printTemplates,
   );
 }
 
-/// Abstract base contract for UI page declarations.
+/// Abstract base contract for UI page declarations (`$defs.axfPageSpec`).
 abstract base class PageDef {
   /// Creates a page definition.
   const PageDef();
 
-  /// Stable node ULID.
-  String get ulid;
+  /// Stable page UUIDv7.
+  String get irUid;
 
-  /// Logical page name.
-  String get logicalName;
-
-  /// Route segment inside module namespace.
+  /// Route path (`^/[a-z0-9_/-]+$`).
   String get route;
 
-  /// Localization title key.
-  String get titleKey;
+  /// Layout (`list | detailSplit | dashboard`).
+  String get layout => 'list';
 
-  /// Optional bound IR node ULID.
-  String? get boundNodeUlid => null;
+  /// Max 2D composition depth (`1..2`).
+  int get maxNestingDepth => 2;
+
+  /// Max primary action count (`0..1`).
+  int get primaryActionCount => 1;
+
+  /// Declared slots.
+  List<String> get slots => const ['#ext_fields'];
+
+  /// Visibility expressions keyed by rule id.
+  Map<String, String> get visibleRules => const {};
 
   /// Converts into [PageNode].
   PageNode toIrNode() => PageNode(
-    ulid: ulid,
-    logicalName: logicalName,
+    irUid: irUid,
     route: route,
-    titleKey: titleKey,
-    boundNodeUlid: boundNodeUlid,
+    layout: layout,
+    maxNestingDepth: maxNestingDepth,
+    primaryActionCount: primaryActionCount,
+    slots: slots,
+    visibleRules: visibleRules,
   );
 }
 
@@ -330,7 +384,7 @@ final class ModuleActionSpec {
   /// Required RBAC/ABAC permission key.
   final String permission;
 
-  /// Side-effect classification (`read`, `draft`, `commit`, `irreversible`).
+  /// Side-effect classification (`read`, `draft`, `write`, `irreversible`).
   final String tier;
 
   /// Strict JSON Schema for action inputs.
@@ -353,19 +407,23 @@ abstract base class ActionBuilder {
   ModuleActionSpec buildAction();
 }
 
-/// Abstract base class for SDK 2.0 declarative module compilation into IR.
+/// Abstract base class for SDK 2.0 declarative module compilation into
+/// `axioma-ir-v2.schema.json`-compliant [AxiomaIrBundle].
 abstract base class AxiomaModuleBuilder {
   /// Creates a module builder.
   const AxiomaModuleBuilder();
 
-  /// Reverse-domain module id.
-  String get moduleId;
+  /// Canonical module key (`^[a-z][a-z0-9_.]*[a-z0-9]$`, e.g. `acme.fleet`).
+  String get moduleKey;
 
-  /// Short SQL prefix token (`^[a-z][a-z0-9_]*$`).
-  String get moduleShort;
+  /// Semantic version (`x.y.z`).
+  String get version;
 
-  /// Semantic version.
-  String get moduleVersion;
+  /// Human-readable module title.
+  String get title;
+
+  /// Physical storage posture (`zero_ddl_cst` default).
+  StorageTier get storageTier => StorageTier.zeroDdlCst;
 
   /// Declared catalogs.
   List<CatalogDef> get catalogs => const [];
@@ -382,53 +440,177 @@ abstract base class AxiomaModuleBuilder {
   /// Declared calculation registers.
   List<CalculationRegisterDef> get calculationRegisters => const [];
 
-  /// Declared pages.
+  /// Declared analytical reports.
+  List<ReportNode> get reports => const [];
+
+  /// Declared roles.
+  List<RoleNode> get roles => const [];
+
+  /// Declared UI pages.
   List<PageDef> get pages => const [];
+
+  /// Declared multi-step scenarios.
+  List<ScenarioSpec> get scenarios => const [];
 
   /// Declared module actions.
   List<ActionBuilder> get actions => const [];
 
-  /// Builds and validates the canonical [AxiomaIrBundle].
-  AxiomaIrBundle buildIrBundle() {
+  /// Builds, closes [IrKeyLedger] over all entities/fields/collections/rules/
+  /// hooks, computes cryptographic `bundleAstSha256`, and validates the
+  /// canonical [AxiomaIrBundle].
+  AxiomaIrBundle buildIrBundle({
+    DateTime? verifiedAt,
+    String verifierId = 'axioma_ir_gate_v2',
+    String? signatureEd25519,
+  }) {
     var ledger = IrKeyLedger.empty();
-    final nodes = <AxiomaIrNode>[];
 
-    void addNode(AxiomaIrNode node) {
-      ledger = ledger.upsert(
-        ulid: node.ulid,
-        moduleShort: moduleShort,
-        kind: node.kind,
-        logicalName: node.logicalName,
-      );
-      nodes.add(node);
+    void registerFields(List<IrFieldSpec> fields, String parentUid) {
+      for (final f in fields) {
+        ledger = ledger.upsert(
+          irUid: f.irUid,
+          kind: IrKind.field,
+          symbol: f.key,
+          parentUid: parentUid,
+        );
+      }
     }
 
+    final catalogNodes = <CatalogNode>[];
     for (final c in catalogs) {
-      addNode(c.toIrNode());
-    }
-    for (final d in documents) {
-      addNode(d.toIrNode());
-    }
-    for (final r in accumulationRegisters) {
-      addNode(r.toIrNode());
-    }
-    for (final r in infoRegisters) {
-      addNode(r.toIrNode());
-    }
-    for (final r in calculationRegisters) {
-      addNode(r.toIrNode());
-    }
-    for (final p in pages) {
-      addNode(p.toIrNode());
+      final node = c.toIrNode();
+      catalogNodes.add(node);
+      ledger = ledger.upsert(
+        irUid: node.irUid,
+        kind: IrKind.catalog,
+        symbol: node.symbol,
+      );
+      registerFields(node.fields, node.irUid);
     }
 
-    final bundle = AxiomaIrBundle(
-      moduleId: moduleId,
-      moduleShort: moduleShort,
-      moduleVersion: moduleVersion,
-      ledger: ledger,
-      nodes: nodes,
-    )..validate();
+    final documentNodes = <DocumentNode>[];
+    for (final d in documents) {
+      final node = d.toIrNode();
+      documentNodes.add(node);
+      ledger = ledger.upsert(
+        irUid: node.irUid,
+        kind: IrKind.document,
+        symbol: node.symbol,
+      );
+      registerFields(node.headerFields, node.irUid);
+      for (final lc in node.lineCollections) {
+        ledger = ledger.upsert(
+          irUid: lc.irUid,
+          kind: IrKind.lineCollection,
+          symbol: lc.key,
+          parentUid: node.irUid,
+        );
+        registerFields(lc.fields, lc.irUid);
+      }
+      for (var i = 0; i < node.postingRules.length; i++) {
+        final rule = node.postingRules[i];
+        ledger = ledger.upsert(
+          irUid: rule.irUid,
+          kind: IrKind.postingRule,
+          symbol: 'rule_${i + 1}_${rule.bookCode}',
+          parentUid: node.irUid,
+        );
+      }
+      for (final hook in node.proCodeHooks) {
+        ledger = ledger.upsert(
+          irUid: hook.hookUid,
+          kind: IrKind.hook,
+          symbol: hook.dartSymbol,
+          parentUid: node.irUid,
+        );
+      }
+    }
+
+    final accumNodes = <AccumulationRegisterNode>[
+      for (final r in accumulationRegisters) r.toIrNode(),
+    ];
+    for (final node in accumNodes) {
+      ledger = ledger.upsert(
+        irUid: node.irUid,
+        kind: IrKind.accumulationRegister,
+        symbol: node.symbol,
+      );
+    }
+
+    final infoNodes = <InfoRegisterNode>[
+      for (final r in infoRegisters) r.toIrNode(),
+    ];
+    for (final node in infoNodes) {
+      ledger = ledger.upsert(
+        irUid: node.irUid,
+        kind: IrKind.infoRegister,
+        symbol: node.symbol,
+      );
+      registerFields(node.fields, node.irUid);
+    }
+
+    final calcNodes = <CalculationRegisterNode>[
+      for (final r in calculationRegisters) r.toIrNode(),
+    ];
+    for (final node in calcNodes) {
+      ledger = ledger.upsert(
+        irUid: node.irUid,
+        kind: IrKind.calculationRegister,
+        symbol: node.symbol,
+      );
+    }
+
+    for (final rep in reports) {
+      ledger = ledger.upsert(
+        irUid: rep.irUid,
+        kind: IrKind.report,
+        symbol: rep.symbol,
+      );
+    }
+    for (final role in roles) {
+      ledger = ledger.upsert(
+        irUid: role.irUid,
+        kind: IrKind.role,
+        symbol: role.symbol,
+      );
+    }
+
+    final pageNodes = <PageNode>[for (final p in pages) p.toIrNode()];
+    for (final node in pageNodes) {
+      ledger = ledger.upsert(
+        irUid: node.irUid,
+        kind: IrKind.page,
+        symbol: node.symbol,
+      );
+    }
+
+    for (final scen in scenarios) {
+      ledger = ledger.upsert(
+        irUid: scen.irUid,
+        kind: IrKind.scenario,
+        symbol: scen.symbol,
+      );
+    }
+
+    final bundle = AxiomaIrBundle.withComputedAttestation(
+      moduleKey: moduleKey,
+      version: version,
+      title: title,
+      storageTier: storageTier,
+      keyLedger: ledger,
+      verifiedAt: verifiedAt ?? DateTime.now().toUtc(),
+      verifierId: verifierId,
+      signatureEd25519: signatureEd25519,
+      catalogs: catalogNodes,
+      documents: documentNodes,
+      accumulationRegisters: accumNodes,
+      infoRegisters: infoNodes,
+      calculationRegisters: calcNodes,
+      reports: reports,
+      roles: roles,
+      pages: pageNodes,
+      scenarios: scenarios,
+    )..validate(verifyAttestationHash: true);
     return bundle;
   }
 }

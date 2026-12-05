@@ -10,6 +10,77 @@ import 'package:test/test.dart';
 
 import '../../axioma_data/test/support/harness.dart' as data;
 
+final class _TestFinPeriodSchemaModule extends SchemaModule {
+  const _TestFinPeriodSchemaModule();
+
+  static SchemaReference _orgFk() => SchemaReference(
+    table: 'core_organization',
+    columns: const ['org_id'],
+    targetColumns: const ['id'],
+  );
+
+  @override
+  String get key => 'fin';
+
+  @override
+  Set<String> get prefixes => const {'fin'};
+
+  @override
+  List<SchemaTable> get tables => [
+    SchemaTable(
+      name: 'fin_period_lock',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('book_code', StorageType.text),
+        SchemaColumn('period_id', StorageType.text),
+        SchemaColumn('lock_status', StorageType.text),
+        SchemaColumn('lock_epoch', StorageType.int64, defaultValue: 1),
+      ],
+      references: [_orgFk()],
+    ),
+    SchemaTable(
+      name: 'fin_test_entries',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('amount_minor', StorageType.int64),
+      ],
+      references: [_orgFk()],
+    ),
+  ];
+}
+
+final class _MutableAuthz implements Authz {
+  bool allowFinPost = true;
+
+  @override
+  Decision can(Subject s, String a, ResourceRef r, AuthzContext c) {
+    final allowed = allowFinPost && s.orgId == r.orgId && a == 'fin.post';
+    return Decision(
+      allowed ? Effect.allow : Effect.deny,
+      allowed ? 'allow' : 'deny.no_ability',
+      _StubDecisionTrace('${r.type}:${r.id}', allowed: allowed),
+    );
+  }
+
+  @override
+  List<Decision> canBatch(
+    Subject s,
+    List<(String, ResourceRef)> pairs,
+    AuthzContext c,
+  ) => [for (final p in pairs) can(s, p.$1, p.$2, c)];
+
+  @override
+  Set<String> effectiveAbilities(Subject s, AuthzContext c) =>
+      allowFinPost ? const {'fin.post'} : const {};
+
+  @override
+  AuthzExplanation explain(String ref) => ExplanationNotFound(ref);
+}
+
 final class _FakeCommandBus extends CommandBus {
   int dispatchedCount = 0;
 
@@ -33,31 +104,6 @@ final class _StubDecisionTrace extends DecisionTrace {
 
   @override
   String hash() => 'stub-trace:${lines.single.outcome}';
-}
-
-final class _TestAuthz implements Authz {
-  @override
-  Decision can(Subject s, String a, ResourceRef r, AuthzContext c) {
-    final allowed = s.orgId == r.orgId && a == 'fin.post';
-    return Decision(
-      allowed ? Effect.allow : Effect.deny,
-      allowed ? 'allow' : 'deny.no_ability',
-      _StubDecisionTrace('${r.type}:${r.id}', allowed: allowed),
-    );
-  }
-
-  @override
-  List<Decision> canBatch(
-    Subject s,
-    List<(String, ResourceRef)> pairs,
-    AuthzContext c,
-  ) => [for (final p in pairs) can(s, p.$1, p.$2, c)];
-
-  @override
-  Set<String> effectiveAbilities(Subject s, AuthzContext c) => {'fin.post'};
-
-  @override
-  AuthzExplanation explain(String ref) => ExplanationNotFound(ref);
 }
 
 void main() {
@@ -89,6 +135,8 @@ void main() {
                 const AgtSchemaModule(),
                 const PlgEpochSchemaModule(),
                 CommandSchemaModule(),
+                RuntimeAuthoritySchemaModule(),
+                const _TestFinPeriodSchemaModule(),
               ],
             ),
           );
@@ -100,13 +148,14 @@ void main() {
           storageB = db.agentools(accessB);
           storesA = AxiomaSqlStores(storageA);
 
+          final subjectId = data.id(901).toString();
           final subject = Subject(
-            'user-1',
+            subjectId,
             data.orgA.value.toString(),
             const ['finance.clerk'],
           );
           authorizer = AxiomaPdpCommitAuthorizer(
-            authz: _TestAuthz(),
+            authz: _MutableAuthz(),
             subject: subject,
             defaultResource: ResourceRef(
               'fin.entry',
@@ -133,15 +182,15 @@ void main() {
             canonicalName: 'post_journal_entry',
             purpose: 'Post balanced ledger entry into fiscal period.',
             callWhen: 'Operator confirms draft journal entry lines.',
-            requiredArguments: 'entryId, amountMinor',
-            example: '{"entryId": "entry-1", "amountMinor": 1500}',
+            requiredArguments: 'entry_id, amount_minor',
+            example: '{"entry_id": "entry-1", "amount_minor": 1500}',
             inputSchema: const {
               'type': 'object',
               'additionalProperties': false,
-              'required': ['entryId', 'amountMinor'],
+              'required': ['entry_id', 'amount_minor'],
               'properties': {
-                'entryId': {'type': 'string'},
-                'amountMinor': {'type': 'integer'},
+                'entry_id': {'type': 'string'},
+                'amount_minor': {'type': 'integer'},
               },
             },
             actionProfile: agt.ActionProfile(
@@ -183,13 +232,14 @@ void main() {
           '2-TX L3 co-commit succeeds, enforces replay/double-spend, and '
           'respects tenant isolation',
           () async {
+            final subjectId = data.id(901);
             const args = <String, Object?>{
-              'entryId': 'entry-1',
-              'amountMinor': 1500,
+              'entry_id': 'entry-1',
+              'amount_minor': 1500,
             };
             final token = await coordinator.propose(
               sessionId: ids.next().toString(),
-              principalId: 'user-1',
+              principalId: subjectId.toString(),
               toolName: 'post_journal_entry',
               descriptorDigestValue: descriptorDigestValue,
               arguments: args,
@@ -206,14 +256,15 @@ void main() {
             );
 
             var commitCalls = 0;
+            final cmdId = ids.next();
             final cmdEnv = CommandEnvelope<Map<String, Object?>>(
-              commandId: ids.next(),
+              commandId: cmdId,
               commandKey: 'post_journal_entry',
               payload: args,
               orgId: data.orgA,
               initiator: Initiator(
                 actorKind: ActorKind.user,
-                userId: ids.next(),
+                userId: subjectId,
               ),
               correlationId: CorrelationId.fromUlid(ids.next()),
               idempotencyKey: 'at1:idem-00000001',
@@ -224,17 +275,33 @@ void main() {
               commandEnvelope: cmdEnv,
               domainCommit: (tx, committedArgs) async {
                 commitCalls++;
-                return {'posted': committedArgs['entryId']};
+                return {'posted': committedArgs['entry_id']};
               },
             );
             expect(first.replayed, isFalse);
             expect(first.eventSeq, 1);
+            expect(first.resultPayload['dispatched'], isTrue);
+            expect(first.resultPayload['commandId'], cmdId.toString());
             expect(commitCalls, 1);
             expect(commandBus.dispatchedCount, 1);
             expect(
               await coordinator.isTokenPending(token.confirmationToken.jti),
               isFalse,
             );
+
+            // Verify M4 event kind = 'ActionCommitted' and matching cmd_receipt.
+            final storedEvents = await storesA.eventStore.load(
+              data.orgA.value.toString(),
+              token.proposal.actionId,
+            );
+            expect(storedEvents.events.single.kind.wire, 'ActionCommitted');
+            await storageA.runImmediateTransaction((tx) async {
+              final receipt = await tx.findCommandReceipt(
+                commandKey: 'post_journal_entry',
+                idempotencyKey: 'at1:idem-00000001',
+              );
+              expect(receipt?['id'], cmdId.toString());
+            });
 
             // Idempotent replay hits TX1 cache without re-running domainCommit.
             final replay = await coordinator.commit(
@@ -259,26 +326,48 @@ void main() {
               throwsA(isA<ConfirmationFailure>()),
             );
 
-            // Cross-tenant RLS / isolation check: orgB cannot see orgA events.
+            // Cross-tenant RLS / SQLite isolation check (B1):
+            // 1) orgB cannot see orgA events
+            // 2) orgB AgentoolsSqlSession query without WHERE org_id = ... sees 0 orgA rows
+            // 3) orgB INSERT with orgA org_id fails closed
             final orgBPage = await AxiomaSqlStores(storageB).eventStore.load(
               data.orgB.value.toString(),
               token.proposal.actionId,
             );
             expect(orgBPage.events, isEmpty);
+            await storageB.runImmediateTransaction((txB) async {
+              final leaked = await txB.query(
+                'SELECT id FROM agt_run',
+                const [],
+              );
+              expect(leaked, isEmpty);
+              await expectLater(
+                txB.execute(
+                  txB.isPostgres
+                      ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            r'VALUES ($1, $2, $3)'
+                      : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                            'VALUES (?, ?, ?)',
+                  [ids.next().toString(), data.orgA.value.toString(), 500],
+                ),
+                throwsA(anything),
+              );
+            });
           },
         );
 
         test(
-          'TX2 exception rolls back atomically leaving confirmation token '
-          'pending',
+          'TX2 exception rolls back real domain row, cmd_receipt, and '
+          'confirmation consumption atomically',
           () async {
+            final principalId = data.id(901).toString();
             const args = <String, Object?>{
-              'entryId': 'entry-rollback',
-              'amountMinor': 9900,
+              'entry_id': 'entry-rollback',
+              'amount_minor': 9900,
             };
             final token = await coordinator.propose(
               sessionId: ids.next().toString(),
-              principalId: 'user-1',
+              principalId: principalId,
               toolName: 'post_journal_entry',
               descriptorDigestValue: descriptorDigestValue,
               arguments: args,
@@ -286,12 +375,29 @@ void main() {
               previewChanges: const [],
               moduleId: 'com.acme.fin',
             );
+            final entryRowId = ids.next().toString();
 
             await expectLater(
               coordinator.commit(
                 boundToken: token,
                 idempotencyKey: 'at1:idem-fail-tx2-01',
                 domainCommit: (tx, _) async {
+                  await tx.execute(
+                    tx.isPostgres
+                        ? 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                              r'VALUES ($1, $2, $3)'
+                        : 'INSERT INTO fin_test_entries (id, org_id, amount_minor) '
+                              'VALUES (?, ?, ?)',
+                    [entryRowId, data.orgA.value.toString(), 9900],
+                  );
+                  await tx.recordCommandReceipt(
+                    commandId: ids.next().toString(),
+                    commandKey: 'post_journal_entry',
+                    idempotencyKey: 'at1:idem-fail-tx2-01',
+                    fingerprint: token.proposal.argsFingerprint.value,
+                    resultJson: '{}',
+                    createdAt: clock.nowUtc().millisecondsSinceEpoch,
+                  );
                   throw StateError(
                     'Simulated ledger balance violation inside TX2',
                   );
@@ -300,12 +406,27 @@ void main() {
               throwsStateError,
             );
 
-            // Confirmation token remained unspent (`pending`) and no event
-            // committed.
+            // Domain row, cmd_receipt, event, and confirmation token all rolled back.
             expect(
               await coordinator.isTokenPending(token.confirmationToken.jti),
               isTrue,
             );
+            await storageA.runImmediateTransaction((tx) async {
+              final rows = await tx.query(
+                tx.isPostgres
+                    ? r'SELECT id FROM fin_test_entries WHERE id = $1'
+                    : 'SELECT id FROM fin_test_entries WHERE id = ?',
+                [entryRowId],
+              );
+              expect(rows, isEmpty);
+              expect(
+                await tx.findCommandReceipt(
+                  commandKey: 'post_journal_entry',
+                  idempotencyKey: 'at1:idem-fail-tx2-01',
+                ),
+                isNull,
+              );
+            });
             final page = await storesA.eventStore.load(
               data.orgA.value.toString(),
               token.proposal.actionId,
@@ -315,16 +436,246 @@ void main() {
         );
 
         test(
-          'stale plg_module_epoch or kill switch fences TX2 and leaves token '
-          'pending',
+          'TX2 enforces closed fin_period_lock, policy/engagement epochs, '
+          'live version, grant expiry, allowedPartyIds, and token verification',
           () async {
+            final principalId = data.id(901).toString();
             const args = <String, Object?>{
-              'entryId': 'entry-epoch',
-              'amountMinor': 500,
+              'entry_id': 'entry-b3',
+              'amount_minor': 500,
+              'party_id': 'party-ok',
             };
             final token = await coordinator.propose(
               sessionId: ids.next().toString(),
-              principalId: 'user-1',
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: args,
+              previewSummary: 'TX2 fence suite',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              periodScopeKey: '2026-07',
+              engagementId: 'eng-1',
+              allowedPartyIds: const {'party-ok'},
+            );
+
+            // B2: Forged confirmation token signed by wrong key fails
+            // TokenEnvelope.parse.
+            final forgedSigning = HmacTokenKeyProvider(
+              keyId: 'k1',
+              secret: List<int>.filled(32, 99),
+            );
+            final forgedToken = agt.ConfirmationToken.issueAt1(
+              proposal: token.proposal,
+              tenantId: data.orgA.value.toString(),
+              keys: forgedSigning,
+              issuer: coordinator.issuer,
+              audience: coordinator.audience,
+              now: clock.nowUtc(),
+            );
+            final badToken = BoundConfirmationToken(
+              proposal: token.proposal,
+              confirmationToken: forgedToken,
+              tokenDigestHex: token.tokenDigestHex,
+              moduleId: token.moduleId,
+              periodScopeKey: token.periodScopeKey,
+              arguments: token.arguments,
+              sessionId: token.sessionId,
+            );
+            await expectLater(
+              coordinator.commit(
+                boundToken: badToken,
+                idempotencyKey: 'at1:idem-tampered',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<ConfirmationFailure>()),
+            );
+
+            // B3: Closed fiscal period inside fin_period_lock blocks inside TX2.
+            await storageA.runImmediateTransaction((tx) async {
+              await tx.execute(
+                tx.isPostgres
+                    ? 'INSERT INTO fin_period_lock '
+                          '(id, org_id, book_code, period_id, lock_status) '
+                          r'VALUES ($1, $2, $3, $4, $5)'
+                    : 'INSERT INTO fin_period_lock '
+                          '(id, org_id, book_code, period_id, lock_status) '
+                          'VALUES (?, ?, ?, ?, ?)',
+                [
+                  ids.next().toString(),
+                  data.orgA.value.toString(),
+                  'RSBU',
+                  '2026-07',
+                  'HARD_CLOSED',
+                ],
+              );
+            });
+            await expectLater(
+              coordinator.commit(
+                boundToken: token,
+                idempotencyKey: 'at1:idem-period-closed',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<PeriodClosedFailure>()),
+            );
+
+            // Re-open period; bump policy epoch -> fails TX2.
+            await storageA.runImmediateTransaction((tx) async {
+              await tx.execute(
+                tx.isPostgres
+                    ? r'UPDATE fin_period_lock SET lock_status = $1 '
+                          r'WHERE org_id = $2 AND period_id = $3'
+                    : 'UPDATE fin_period_lock SET lock_status = ? '
+                          'WHERE org_id = ? AND period_id = ?',
+                ['OPEN', data.orgA.value.toString(), '2026-07'],
+              );
+            });
+            await storageA.bumpAuthEpoch(fenceKind: 'policy', scopeId: 'org');
+            await expectLater(
+              coordinator.commit(
+                boundToken: token,
+                idempotencyKey: 'at1:idem-policy-epoch',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(isA<ModuleEpochFenceException>()),
+            );
+
+            // Live readCurrentVersion drift inside TX2 -> STALE_VERSION.
+            final token2 = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: args,
+              previewSummary: 'TX2 version & party bounds',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              periodScopeKey: '2026-07',
+              allowedPartyIds: const {'party-ok'},
+            );
+            await expectLater(
+              coordinator.commit(
+                boundToken: token2,
+                idempotencyKey: 'at1:idem-live-version',
+                readCurrentVersion: (tx) async => 99,
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(
+                isA<CoCommitPreconditionException>().having(
+                  (e) => e.code,
+                  'code',
+                  'STALE_VERSION',
+                ),
+              ),
+            );
+
+            // M5 TX2: party outside allowedPartyIds fails closed.
+            final badPartyToken = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
+              toolName: 'post_journal_entry',
+              descriptorDigestValue: descriptorDigestValue,
+              arguments: const {
+                'entry_id': 'entry-evil-party',
+                'amount_minor': 500,
+                'party_id': 'party-evil',
+              },
+              previewSummary: 'Bad party',
+              previewChanges: const [],
+              moduleId: 'com.acme.fin',
+              periodScopeKey: '2026-07',
+              allowedPartyIds: const {'party-ok'},
+            );
+            await expectLater(
+              coordinator.commit(
+                boundToken: badPartyToken,
+                idempotencyKey: 'at1:idem-bad-party',
+                domainCommit: (tx, _) async => const {},
+              ),
+              throwsA(
+                isA<CoCommitPreconditionException>().having(
+                  (e) => e.code,
+                  'code',
+                  'PARTY_OUTSIDE_FROZEN_BOUNDS',
+                ),
+              ),
+            );
+
+            // B5 DB: parkJobs distinguishes PARKED_IN_DOUBT when
+            // external_request_sent is set.
+            final scenarioNormalId = ids.next().toString();
+            final scenarioInDoubtId = ids.next().toString();
+            final nowMs = clock.nowUtc().millisecondsSinceEpoch;
+            await storageA.runImmediateTransaction((tx) async {
+              for (final entry in [
+                (scenarioNormalId, false),
+                (scenarioInDoubtId, true),
+              ]) {
+                await tx.execute(
+                  tx.isPostgres
+                      ? 'INSERT INTO agt_scenario_runs '
+                            '(id, org_id, module_id, scenario_id, status, '
+                            'attempt_count, step_cursor, '
+                            'external_request_sent, state_json, created_at, '
+                            'updated_at) '
+                            r'VALUES ($1, $2, $3, $4, $5, 1, 0, $6, $7, '
+                            r'$8, $9)'
+                      : 'INSERT INTO agt_scenario_runs '
+                            '(id, org_id, module_id, scenario_id, status, '
+                            'attempt_count, step_cursor, '
+                            'external_request_sent, state_json, created_at, '
+                            'updated_at) '
+                            'VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?)',
+                  [
+                    entry.$1,
+                    data.orgA.value.toString(),
+                    'plg_acme_inv',
+                    'close_scenario',
+                    'running',
+                    if (tx.isPostgres) entry.$2 else (entry.$2 ? 1 : 0),
+                    '{}',
+                    nowMs,
+                    nowMs,
+                  ],
+                );
+              }
+            });
+            final parked = await storageA.parkJobs(
+              orgId: data.orgA.value.toString(),
+              moduleId: 'plg_acme_inv',
+              parkState: 'PARKED_BY_KILL_SWITCH',
+            );
+            expect(parked, 2);
+            await storageA.runImmediateTransaction((tx) async {
+              final rows = await tx.query(
+                'SELECT id, status, attempt_count FROM agt_scenario_runs',
+                const [],
+              );
+              final statuses = {
+                for (final r in rows)
+                  r['id']! as String: r['status']! as String,
+              };
+              expect(statuses[scenarioNormalId], 'PARKED_BY_KILL_SWITCH');
+              expect(statuses[scenarioInDoubtId], 'PARKED_IN_DOUBT');
+              for (final r in rows) {
+                expect(r['attempt_count'], 1);
+              }
+            });
+          },
+        );
+
+        test(
+          'stale plg_module_epoch or kill switch fences TX2 and leaves token '
+          'pending',
+          () async {
+            final principalId = data.id(901).toString();
+            const args = <String, Object?>{
+              'entry_id': 'entry-epoch',
+              'amount_minor': 500,
+            };
+            final token = await coordinator.propose(
+              sessionId: ids.next().toString(),
+              principalId: principalId,
               toolName: 'post_journal_entry',
               descriptorDigestValue: descriptorDigestValue,
               arguments: args,
@@ -383,14 +734,15 @@ void main() {
                 clock: clock.nowUtc,
               );
 
+              final principalId = data.id(901).toString();
               // Warm SQLite + Dart JIT optimizer before timing.
-              for (var w = 0; w < 5; w++) {
+              for (var w = 0; w < 15; w++) {
                 final wt = await memCoordinator.propose(
                   sessionId: ids.next().toString(),
-                  principalId: 'user-1',
+                  principalId: principalId,
                   toolName: 'post_journal_entry',
                   descriptorDigestValue: descriptorDigestValue,
-                  arguments: {'entryId': 'entry-w-$w', 'amountMinor': 50 + w},
+                  arguments: {'entry_id': 'entry-w-$w', 'amount_minor': 50 + w},
                   previewSummary: 'Warmup draft',
                   previewChanges: const [],
                 );
@@ -398,25 +750,30 @@ void main() {
                   originalToken: wt,
                   delta: EditableDraftDelta(
                     patchedArguments: {
-                      'entryId': 'entry-w-$w',
-                      'amountMinor': 60 + w,
+                      'entry_id': 'entry-w-$w',
+                      'amount_minor': 60 + w,
                     },
-                    editorPrincipal: 'user-1',
+                    editorPrincipal: principalId,
                     idempotencyKey: 'at1:idem-edit-warm-0$w',
                   ),
                   domainCommit: (tx, patched) async => {
-                    'amountMinor': patched['amountMinor'],
+                    'amount_minor': patched['amount_minor'],
                   },
+                );
+                // M3: superseded original token must no longer be pending!
+                expect(
+                  await memCoordinator.isTokenPending(wt.confirmationToken.jti),
+                  isFalse,
                 );
               }
 
               const args = <String, Object?>{
-                'entryId': 'entry-fast',
-                'amountMinor': 100,
+                'entry_id': 'entry-fast',
+                'amount_minor': 100,
               };
               final token = await memCoordinator.propose(
                 sessionId: ids.next().toString(),
-                principalId: 'user-1',
+                principalId: principalId,
                 toolName: 'post_journal_entry',
                 descriptorDigestValue: descriptorDigestValue,
                 arguments: args,
@@ -429,21 +786,35 @@ void main() {
                 originalToken: token,
                 delta: EditableDraftDelta(
                   patchedArguments: const {
-                    'entryId': 'entry-fast',
-                    'amountMinor': 250,
+                    'entry_id': 'entry-fast',
+                    'amount_minor': 250,
                   },
-                  editorPrincipal: 'user-1',
+                  editorPrincipal: principalId,
                   idempotencyKey: 'at1:idem-edit-fast-01',
                 ),
                 domainCommit: (tx, patched) async => {
-                  'amountMinor': patched['amountMinor'],
+                  'amount_minor': patched['amount_minor'],
                 },
               );
               sw.stop();
 
-              expect(outcome.resultPayload['amountMinor'], 250);
+              expect(outcome.resultPayload['amount_minor'], 250);
               expect(memCoordinator.llmInvocationCount, 0);
               expect(sw.elapsedMilliseconds, lessThan(10));
+              expect(
+                await memCoordinator.isTokenPending(
+                  token.confirmationToken.jti,
+                ),
+                isFalse,
+              );
+              final events = await AxiomaSqlStores(memStorage).eventStore.load(
+                data.orgA.value.toString(),
+                token.proposal.actionId,
+              );
+              expect(
+                events.events.map((e) => e.kind.wire),
+                const ['ProposalEditedByHuman', 'ActionCommitted'],
+              );
             } finally {
               await memDb.close();
             }
@@ -456,7 +827,7 @@ void main() {
             await expectLater(
               coordinator.propose(
                 sessionId: ids.next().toString(),
-                principalId: 'user-1',
+                principalId: data.id(901).toString(),
                 toolName: 'admin_wipe_ledger',
                 descriptorDigestValue: descriptorDigestValue,
                 arguments: const {},
@@ -482,20 +853,20 @@ void main() {
         canonicalName: 'create_invoice_draft',
         purpose: 'Create an accounting invoice draft.',
         callWhen: 'User specifies counterparty and amount.',
-        requiredArguments: 'partyId, amountMinor',
-        example: '{"partyId": "p1", "amountMinor": 1000}',
+        requiredArguments: 'party_id, amount_minor',
+        example: '{"party_id": "p1", "amount_minor": 1000}',
         inputSchema: const {
           'type': 'object',
           'additionalProperties': false,
-          'required': ['partyId', 'amountMinor'],
+          'required': ['party_id', 'amount_minor'],
           'properties': {
-            'partyId': {'type': 'string'},
-            'amountMinor': {'type': 'integer'},
+            'party_id': {'type': 'string'},
+            'amount_minor': {'type': 'integer'},
           },
         },
         actionProfile: agt.ActionProfile(
-          sideEffect: 'draft',
-          confirmation: 'none',
+          sideEffect: 'write',
+          confirmation: 'confirm',
           idempotentCommit: true,
         ),
         annotations: const agt.ToolAnnotations(
@@ -513,6 +884,69 @@ void main() {
       );
       expect(record.wireName, 'plg_acme__inv__create_draft');
       expect(record.schemaPin, startsWith('sha256:'));
+      expect(record.descriptor.containsKey('title'), isFalse);
+      final annotations =
+          record.descriptor['annotations']! as Map<String, Object?>;
+      expect(annotations['title'], isA<String>());
+      final schema = record.descriptor['inputSchema']! as Map<String, Object?>;
+      expect(
+        schema[r'$schema'],
+        'https://json-schema.org/draft/2020-12/schema',
+      );
+      expect(schema.containsKey('x-provenance'), isFalse);
+      final props = schema['properties']! as Map<String, Object?>;
+      expect(
+        (props['party_id']! as Map<String, Object?>)['x-provenance'],
+        'llm_free',
+      );
+      final meta = record.descriptor['_meta']! as Map<String, Object?>;
+      expect(meta.keys.toSet(), const {
+        'dev.agentools/action',
+        'com.axioma/security',
+        'com.axioma/schemaPin',
+      });
+      final actionMeta = meta['dev.agentools/action']! as Map<String, Object?>;
+      expect(actionMeta['sideEffect'], 'write');
+      expect(actionMeta['confirmation'], 'confirm');
+      expect(actionMeta['idempotentCommit'], isTrue);
+      final securityMeta = meta['com.axioma/security']! as Map<String, Object?>;
+      expect(securityMeta['aiForbidden'], isFalse);
+      expect(meta['com.axioma/schemaPin'], record.schemaPin);
+
+      // Disallow `_` inside `<vendor>` segment of plugin wire name.
+      expect(
+        () => synth.synthesize(
+          canonicalName: 'bad_vendor_tool',
+          purpose: 'Should fail vendor check.',
+          callWhen: 'Never.',
+          requiredArguments: 'party_id',
+          example: '{"party_id": "p1"}',
+          inputSchema: const {
+            'type': 'object',
+            'additionalProperties': false,
+            'properties': {
+              'party_id': {'type': 'string'},
+            },
+          },
+          actionProfile: agt.ActionProfile(
+            sideEffect: 'read',
+            idempotentCommit: true,
+          ),
+          annotations: const agt.ToolAnnotations(
+            readOnlyHint: true,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: false,
+          ),
+          moduleId: 'com.acme.inv',
+          moduleVersion: '1.2.0',
+          isPluginTool: true,
+          vendor: 'acme_bad',
+          moduleShort: 'inv',
+          actionSlug: 'op',
+        ),
+        throwsFormatException,
+      );
       registry.register(record);
       expect(
         registry.resolveWireName('plg_acme__inv__create_draft')?.canonicalName,
@@ -572,57 +1006,200 @@ void main() {
       final runBin = File(
         '/home/vostrikov/projects/packages/agentools/conformance/bin/run',
       );
-      if (runBin.existsSync()) {
-        // Resolve workspace package_config.json (cwd is
-        // packages/axioma_agentools or repo root).
-        final pkgConfig = File('.dart_tool/package_config.json').existsSync()
-            ? File('.dart_tool/package_config.json').absolute.path
-            : File('../../.dart_tool/package_config.json').absolute.path;
-        final reportDir = Directory.systemTemp.createTempSync('agt-conf-');
-        try {
-          final reportPath = '${reportDir.path}/report.json';
-          const adapterPath =
-              '/home/vostrikov/projects/packages/agentools/dart/agentools/'
-              'conformance/adapter.dart';
-          final adapterCmd = 'dart --packages=$pkgConfig $adapterPath';
-          final result = Process.runSync(
-            'php',
-            [
-              runBin.path,
-              '--adapter',
-              adapterCmd,
-              '--vectors',
-              'fixtures/v1',
-              '--spec-rev',
-              'v1',
-              '--report',
-              reportPath,
-            ],
-            workingDirectory: '/home/vostrikov/projects/packages/agentools',
-          );
-          expect(
-            result.exitCode,
-            0,
-            reason:
-                'Conformance harness failed:\n'
-                '${result.stdout}\n${result.stderr}',
-          );
-          final report =
-              jsonDecode(File(reportPath).readAsStringSync())
-                  as Map<String, Object?>;
-          final summary = report['summary']! as Map<String, Object?>;
-          expect(summary['total'], 213);
-          expect(summary['pass'], 213);
-          expect(summary['fail'], 0);
-        } finally {
-          reportDir.deleteSync(recursive: true);
-        }
-      } else {
-        for (final file in vectorFiles) {
-          final decoded = jsonDecode(file.readAsStringSync());
-          expect(decoded, isA<Map<String, Object?>>());
-        }
+      expect(
+        runBin.existsSync(),
+        isTrue,
+        reason: 'Upstream conformance runner binary must be present (no skip)',
+      );
+      // Resolve workspace package_config.json (cwd is
+      // packages/axioma_agentools or repo root).
+      final pkgConfig = File('.dart_tool/package_config.json').existsSync()
+          ? File('.dart_tool/package_config.json').absolute.path
+          : File('../../.dart_tool/package_config.json').absolute.path;
+      final reportDir = Directory.systemTemp.createTempSync('agt-conf-');
+      try {
+        final reportPath = '${reportDir.path}/report.json';
+        const adapterPath =
+            '/home/vostrikov/projects/packages/agentools/dart/agentools/'
+            'conformance/adapter.dart';
+        final adapterCmd = 'dart --packages=$pkgConfig $adapterPath';
+        final result = Process.runSync(
+          'php',
+          [
+            runBin.path,
+            '--adapter',
+            adapterCmd,
+            '--vectors',
+            'fixtures/v1',
+            '--spec-rev',
+            'v1',
+            '--report',
+            reportPath,
+          ],
+          workingDirectory: '/home/vostrikov/projects/packages/agentools',
+        );
+        expect(
+          result.exitCode,
+          0,
+          reason:
+              'Conformance harness failed:\n'
+              '${result.stdout}\n${result.stderr}',
+        );
+        final report =
+            jsonDecode(File(reportPath).readAsStringSync())
+                as Map<String, Object?>;
+        final summary = report['summary']! as Map<String, Object?>;
+        expect(summary['total'], 213);
+        expect(summary['pass'], 213);
+        expect(summary['fail'], 0);
+      } finally {
+        reportDir.deleteSync(recursive: true);
       }
+    },
+  );
+
+  test(
+    'Candidate security admission & semantic mutant gates block all '
+    'adversarial inputs',
+    () async {
+      const synth = AxiomaDescriptorSynthesizer();
+      final readDesc = synth.synthesize(
+        canonicalName: 'get_account_balance',
+        purpose: 'Read ledger balance for account.',
+        callWhen: 'Operator inspects balance.',
+        requiredArguments: 'account_code',
+        example: '{"account_code": "51"}',
+        inputSchema: const {
+          'type': 'object',
+          'additionalProperties': false,
+          'required': ['account_code'],
+          'properties': {
+            'account_code': {'type': 'string'},
+          },
+        },
+        actionProfile: agt.ActionProfile(
+          sideEffect: 'read',
+          confirmation: 'none',
+          idempotentCommit: true,
+        ),
+        annotations: const agt.ToolAnnotations(
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        ),
+        moduleId: 'com.acme.fin',
+        moduleVersion: '1.0.0',
+      );
+      final profile = StatelessMcpServerProfile(
+        serverName: 'axioma-candidate',
+        serverVersion: '0.1.0',
+        toolDescriptors: [readDesc.descriptor],
+      );
+
+      // P6.2 admission & stateless HTTP header mutants:
+      // 1) GET/DELETE rejected with 405
+      final getResp = await profile.handleHttpRequest(
+        httpMethod: 'GET',
+        headers: const {'MCP-Protocol-Version': '2026-07-28'},
+        jsonRpcBody: const {},
+        dispatcher: (_, _, _) async => const {},
+      );
+      expect(getResp.statusCode, 405);
+      // 2) Unsupported protocol version rejected (-32022)
+      final badProto = await profile.handleHttpRequest(
+        httpMethod: 'POST',
+        headers: const {
+          'MCP-Protocol-Version': '1999-01-01',
+          'Mcp-Method': 'tools/list',
+          'Mcp-Name': '-',
+        },
+        jsonRpcBody: const {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'},
+        dispatcher: (_, _, _) async => const {},
+      );
+      expect(badProto.statusCode, 400);
+      // 3) Header spoofing (Mcp-Name != params.name) rejected (-32020)
+      final spoof = await profile.handleHttpRequest(
+        httpMethod: 'POST',
+        headers: const {
+          'MCP-Protocol-Version': '2026-07-28',
+          'Mcp-Method': 'tools/call',
+          'Mcp-Name': 'other_tool',
+        },
+        jsonRpcBody: const {
+          'jsonrpc': '2.0',
+          'id': 2,
+          'method': 'tools/call',
+          'params': {
+            'name': 'get_account_balance',
+            'arguments': {'account_code': '51'},
+          },
+        },
+        dispatcher: (_, _, _) async => const {},
+      );
+      expect(spoof.statusCode, 400);
+      // 4) Float money arg rejected
+      expect(
+        () => synth.synthesize(
+          canonicalName: 'pay_vendor',
+          purpose: 'Reject float.',
+          callWhen: 'Never.',
+          requiredArguments: 'amount',
+          example: '{"amount": 1}',
+          inputSchema: const {
+            'type': 'object',
+            'additionalProperties': false,
+            'properties': {
+              'amount': {'type': 'number'},
+            },
+          },
+          actionProfile: agt.ActionProfile(
+            sideEffect: 'write',
+            confirmation: 'confirm',
+            idempotentCommit: true,
+          ),
+          annotations: const agt.ToolAnnotations(
+            readOnlyHint: false,
+            destructiveHint: false,
+            idempotentHint: true,
+            openWorldHint: false,
+          ),
+          moduleId: 'com.acme.fin',
+          moduleVersion: '1.0.0',
+        ),
+        throwsFormatException,
+      );
+      // 5) Irreversible action cannot weaken confirmation or set tier3Eligible
+      expect(
+        () => synth.synthesize(
+          canonicalName: 'close_fiscal_year',
+          purpose: 'Close fiscal year.',
+          callWhen: 'Year end.',
+          requiredArguments: 'year',
+          example: '{"year": 2026}',
+          inputSchema: const {
+            'type': 'object',
+            'additionalProperties': false,
+            'properties': {
+              'year': {'type': 'integer'},
+            },
+          },
+          actionProfile: agt.ActionProfile(
+            sideEffect: 'irreversible',
+            confirmation: 'none',
+            idempotentCommit: true,
+          ),
+          annotations: const agt.ToolAnnotations(
+            readOnlyHint: false,
+            destructiveHint: true,
+            idempotentHint: true,
+            openWorldHint: false,
+          ),
+          moduleId: 'com.acme.fin',
+          moduleVersion: '1.0.0',
+        ),
+        throwsArgumentError,
+      );
     },
   );
 }

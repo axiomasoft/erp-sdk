@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:axioma_assistant/src/security/prompt_and_output_guards.dart';
 import 'package:axioma_mcp/axioma_mcp.dart';
 
 /// The host chooses availability; no planner or retrieved text can change it.
@@ -53,8 +54,11 @@ final class AssistantPlan {
     required Iterable<String> writeTools,
     required this.instruction,
     Iterable<AssistantData> data = const [],
+    Iterable<String> allowedPartyIds = const [],
+    this.bounds,
   }) : writeTools = Set.unmodifiable(writeTools),
-       data = List.unmodifiable(data) {
+       data = List.unmodifiable(data),
+       allowedPartyIds = Set.unmodifiable(allowedPartyIds) {
     if (correlationId.isEmpty || instruction.isEmpty) {
       throw ArgumentError('Invalid plan');
     }
@@ -63,13 +67,16 @@ final class AssistantPlan {
   final Set<String> writeTools;
   final String instruction;
   final List<AssistantData> data;
+  final Set<String> allowedPartyIds;
+  final FrozenPlanBounds? bounds;
 }
 
 /// Retrieved content remains in a distinct data channel.
 final class AssistantData {
-  const AssistantData(this.source, this.content);
+  const AssistantData(this.source, this.content, {this.untrusted = false});
   final String source;
   final String content;
+  final bool untrusted;
 }
 
 final class AssistantStep {
@@ -132,12 +139,19 @@ final class AssistantOrchestrator {
     this.timeout = const Duration(seconds: 30),
     this.onProgress,
     this.queueOffline,
-  });
+    SpotlightingEncoder? spotlighter,
+    PiiScrubber? piiScrubber,
+  }) : spotlighter = spotlighter ?? SpotlightingEncoder(),
+       piiScrubber =
+           piiScrubber ??
+           const PiiScrubber(indexedSurrogates: true, strictChecksums: true);
   final HostMcpRegistry registry;
   final AssistantAvailability Function() availability;
   final AssistantPlanner cloud;
   final AssistantPlanner deterministic;
   final AssistantPlanner? local;
+  final SpotlightingEncoder spotlighter;
+  final PiiScrubber piiScrubber;
 
   /// Host durable proposal sink. It receives only a frozen plan/blocked step;
   /// no confirmation artifact or execution grant crosses this boundary.
@@ -170,6 +184,23 @@ final class AssistantOrchestrator {
     final results = <HostToolResult>[];
     final done = <String>{};
     var calls = 0;
+
+    final catalogNames = registry.catalog().map((t) => t.name).toSet();
+    final bounds =
+        plan.bounds ??
+        FrozenPlanBounds(
+          orgId: registry.orgId,
+          allowedTools: {...catalogNames, ...plan.writeTools},
+          maxSteps: maxCalls,
+          maxBudgetMinor: 1 << 50,
+          allowedPartyIds: plan.allowedPartyIds,
+        );
+    for (final entry in plan.data) {
+      if (entry.untrusted || _isUntrustedSource(entry.source)) {
+        bounds.markTainted();
+        break;
+      }
+    }
     AssistantProgress progress(AssistantPhase phase) {
       final eta = timeout - watch.elapsed;
       final value = AssistantProgress(
@@ -210,7 +241,13 @@ final class AssistantOrchestrator {
       try {
         history.add('planning');
         progress(AssistantPhase.planning);
-        final steps = await bounded(planner(plan, List.unmodifiable(results)));
+        final plannerPlan = current.route == AssistantRoute.cloud
+            ? _sanitizePlanForCloud(plan)
+            : plan;
+        final plannerResults = current.route == AssistantRoute.cloud
+            ? [for (final r in results) _scrubToolResult(r)]
+            : List<HostToolResult>.unmodifiable(results);
+        final steps = await bounded(planner(plannerPlan, plannerResults));
         if (steps.isEmpty) return finish(AssistantPhase.complete, 'complete');
         if (steps.map((s) => s.id).toSet().length != steps.length ||
             steps.any((s) => s.id.isEmpty || done.contains(s.id))) {
@@ -246,6 +283,22 @@ final class AssistantOrchestrator {
             if (tool.tier != ToolTier.readOnly &&
                 !plan.writeTools.contains(step.tool)) {
               return finish(AssistantPhase.blocked, 'write-scope-frozen');
+            }
+            if (bounds.isTainted && tool.tier == ToolTier.standingPreAuth) {
+              return finish(AssistantPhase.blocked, 'tainted-autonomy-blocked');
+            }
+            final partyArg =
+                step.arguments['party_id'] as String? ??
+                step.arguments['partyId'] as String? ??
+                step.arguments['counterparty_id'] as String?;
+            try {
+              bounds.consumeStep(
+                targetOrgId: registry.orgId,
+                toolName: step.tool,
+                partyId: partyArg,
+              );
+            } on PlanBoundViolationException {
+              return finish(AssistantPhase.blocked, 'plan-bound-violation');
             }
             if (!availability().connected && tool.tier.level >= 2) {
               final sink = queueOffline;
@@ -317,6 +370,68 @@ final class AssistantOrchestrator {
       }
     }
     return finish(AssistantPhase.blocked, 'round-budget');
+  }
+
+  static bool _isUntrustedSource(String source) {
+    final lower = source.toLowerCase();
+    return lower.contains('ocr') ||
+        lower.contains('web') ||
+        lower.contains('rag') ||
+        lower.contains('external') ||
+        lower.contains('email') ||
+        lower.contains('untrusted');
+  }
+
+  AssistantPlan _sanitizePlanForCloud(AssistantPlan plan) {
+    final scrubbedInstruction = piiScrubber.scrub(plan.instruction);
+    final sanitizedData = [
+      for (final d in plan.data)
+        () {
+          final scrubbedContent = piiScrubber.scrub(d.content);
+          final isUntrusted = d.untrusted || _isUntrustedSource(d.source);
+          final encoded = isUntrusted
+              ? spotlighter
+                    .encode(source: d.source, rawText: scrubbedContent)
+                    .encoded
+              : scrubbedContent;
+          return AssistantData(d.source, encoded, untrusted: d.untrusted);
+        }(),
+    ];
+    return AssistantPlan(
+      correlationId: plan.correlationId,
+      writeTools: plan.writeTools,
+      instruction: scrubbedInstruction,
+      data: sanitizedData,
+      allowedPartyIds: plan.allowedPartyIds,
+      bounds: plan.bounds,
+    );
+  }
+
+  HostToolResult _scrubToolResult(HostToolResult result) {
+    if (!result.isSuccess || result.value == null || result.decision == null) {
+      return result;
+    }
+    final scrubbed = _scrubMap(result.value!);
+    return HostToolResult.success(scrubbed, result.decision!);
+  }
+
+  Map<String, Object?> _scrubMap(Map<String, Object?> source) => {
+    for (final entry in source.entries)
+      entry.key: _scrubObject(entry.value),
+  };
+
+  Object? _scrubObject(Object? value) {
+    if (value is String) return piiScrubber.scrub(value);
+    if (value is Map<Object?, Object?>) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): _scrubObject(entry.value),
+      };
+    }
+    if (value is List<Object?>) {
+      return [for (final item in value) _scrubObject(item)];
+    }
+    return value;
   }
 }
 

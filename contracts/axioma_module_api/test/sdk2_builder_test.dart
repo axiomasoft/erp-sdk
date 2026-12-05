@@ -2,22 +2,37 @@ import 'package:axioma_ir/axioma_ir.dart';
 import 'package:axioma_module_api/axioma_module_api.dart';
 import 'package:test/test.dart';
 
-const _whUlid = '01J0000000000000000000000W';
-const _regUlid = '01J0000000000000000000000R';
-const _docUlid = '01J0000000000000000000000D';
+const _whUid = '01963a90-1100-7000-8000-000000000001';
+const _whCodeUid = '01963a90-1100-7000-8000-000000000002';
+const _regUid = '01963a90-1100-7000-8000-000000000003';
+const _docUid = '01963a90-1100-7000-8000-000000000004';
+const _docWhUid = '01963a90-1100-7000-8000-000000000005';
+const _itemsColUid = '01963a90-1100-7000-8000-000000000006';
+const _itemsQtyUid = '01963a90-1100-7000-8000-000000000007';
+const _feesColUid = '01963a90-1100-7000-8000-000000000008';
+const _feesAmtUid = '01963a90-1100-7000-8000-000000000009';
+const _ruleUid = '01963a90-1100-7000-8000-00000000000a';
 
 final class _WarehouseCatalog extends CatalogDef {
   const _WarehouseCatalog();
 
   @override
-  String get ulid => _whUlid;
+  String get irUid => _whUid;
 
   @override
-  String get logicalName => 'Warehouse';
+  String get key => 'warehouse';
+
+  @override
+  CodePolicySpec get codePolicy => CodePolicySpec(prefix: 'WH-', digits: 5);
 
   @override
   List<FieldDef> get fields => const [
-    FieldDef(name: 'code', type: IrFieldType.text),
+    FieldDef(
+      irUid: _whCodeUid,
+      key: 'code',
+      kind: IrFieldType.text,
+      indexed: true,
+    ),
   ];
 }
 
@@ -25,24 +40,66 @@ final class _StockRegister extends AccumulationRegisterDef {
   const _StockRegister();
 
   @override
-  String get ulid => _regUlid;
+  String get irUid => _regUid;
 
   @override
-  String get logicalName => 'Stock';
+  String get key => 'stock_balance';
 
   @override
-  List<FieldDef> get dimensions => const [
-    FieldDef(
-      name: 'warehouse_id',
-      type: IrFieldType.ulidRef,
-      refUlid: _whUlid,
-      requiredRef: true,
+  List<RegisterDimensionSpec> get dimensions => [
+    RegisterDimensionSpec(
+      key: 'warehouse_id',
+      refTarget: 'acme.inv.warehouse',
     ),
   ];
 
   @override
-  List<FieldDef> get resources => const [
-    FieldDef(name: 'qty_minor', type: IrFieldType.decimalMinor, minorScale: 2),
+  List<RegisterResourceSpec> get resources => [
+    RegisterResourceSpec(key: 'qty_scaled11', kind: IrFieldType.qtyScaled11),
+  ];
+}
+
+final class _ItemsLineCollection extends LineCollectionDef {
+  const _ItemsLineCollection();
+
+  @override
+  String get irUid => _itemsColUid;
+
+  @override
+  String get key => 'items';
+
+  @override
+  int get maxRows => 500;
+
+  @override
+  List<FieldDef> get fields => const [
+    FieldDef(
+      irUid: _itemsQtyUid,
+      key: 'qty_scaled11',
+      kind: IrFieldType.qtyScaled11,
+    ),
+  ];
+}
+
+final class _FeesLineCollection extends LineCollectionDef {
+  const _FeesLineCollection();
+
+  @override
+  String get irUid => _feesColUid;
+
+  @override
+  String get key => 'fees';
+
+  @override
+  int get maxRows => 50;
+
+  @override
+  List<FieldDef> get fields => const [
+    FieldDef(
+      irUid: _feesAmtUid,
+      key: 'fee_minor',
+      kind: IrFieldType.moneyMinor,
+    ),
   ];
 }
 
@@ -50,29 +107,40 @@ final class _ReceiptDoc extends DocumentDef {
   const _ReceiptDoc();
 
   @override
-  String get ulid => _docUlid;
+  String get irUid => _docUid;
 
   @override
-  String get logicalName => 'Receipt';
+  String get key => 'receipt';
 
   @override
-  List<FieldDef> get fields => const [
+  List<FieldDef> get headerFields => [
     FieldDef(
-      name: 'warehouse_id',
-      type: IrFieldType.ulidRef,
-      refUlid: _whUlid,
-      requiredRef: true,
+      irUid: _docWhUid,
+      key: 'warehouse_id',
+      kind: IrFieldType.refUlid,
+      refTarget: 'acme.inv.warehouse',
+      ref: IrFieldRefSpec(
+        targetKind: IrRefTargetKind.catalog,
+        targetModule: 'acme.inv',
+        targetKey: 'warehouse',
+      ),
     ),
+  ];
+
+  @override
+  List<LineCollectionDef> get lineCollections => const [
+    _ItemsLineCollection(),
+    _FeesLineCollection(),
   ];
 
   @override
   List<DeclarativePostingRule> get postingRules => [
     DeclarativePostingRule(
-      ruleId: 'post_stock',
-      targetRegisterUlid: _regUlid,
-      action: PostingRuleAction.credit,
-      dimensionBindings: const {'warehouse_id': 'header.warehouse_id'},
-      amountExpr: 'lines.qty_minor',
+      irUid: _ruleUid,
+      bookCode: 'RSBU',
+      debitAccount: '41.01',
+      creditAccount: '60.01',
+      amountMinorExpr: 'fees.fee_minor',
     ),
   ];
 }
@@ -91,10 +159,10 @@ final class _SampleContributor implements PostingContributor {
     final mul = prefetched['multiplier']! as int;
     return [
       PostingEntry(
-        registerUlid: _regUlid,
-        action: PostingRuleAction.credit,
+        registerUid: _regUid,
+        action: 'credit',
         dimensions: {'warehouse_id': context.header['warehouse_id']},
-        minorResources: {'qty_minor': 10 * mul},
+        minorResources: {'qty_scaled11': 10 * mul},
       ),
     ];
   }
@@ -104,13 +172,13 @@ final class _SampleModule extends AxiomaModuleBuilder {
   const _SampleModule();
 
   @override
-  String get moduleId => 'com.acme.inv';
+  String get moduleKey => 'acme.inv';
 
   @override
-  String get moduleShort => 'inv';
+  String get version => '0.1.0';
 
   @override
-  String get moduleVersion => '0.1.0';
+  String get title => 'Acme Inventory';
 
   @override
   List<CatalogDef> get catalogs => const [_WarehouseCatalog()];
@@ -126,18 +194,36 @@ final class _SampleModule extends AxiomaModuleBuilder {
 
 void main() {
   test(
-    'AxiomaModuleBuilder compiles valid AxiomaIR bundle and PostingContributor '
-    'works',
+    'AxiomaModuleBuilder preserves named LineCollectionSpecs without flattening '
+    'and PostingContributor works',
     () async {
       const builder = _SampleModule();
-      final bundle = builder.buildIrBundle();
-      expect(bundle.nodes, hasLength(3));
-      expect(bundle.ledger.entries[_whUlid]?.key, startsWith('plg_inv_'));
+      final bundle = builder.buildIrBundle(
+        verifiedAt: DateTime.utc(2026, 7, 28, 12),
+      );
+      expect(bundle.catalogs, hasLength(1));
+      expect(bundle.documents, hasLength(1));
+      expect(bundle.accumulationRegisters, hasLength(1));
+      expect(bundle.keyLedger.entries.keys, containsAll([_whUid, _itemsColUid, _feesColUid]));
+      expect(
+        bundle.keyLedger.entries[_itemsColUid]!.kind,
+        IrKind.lineCollection,
+      );
+      expect(bundle.keyLedger.entries[_itemsColUid]!.parentUid, _docUid);
+
+      final collections = bundle.documents.single.lineCollections;
+      expect(collections, hasLength(2));
+      expect(collections[0].key, 'items');
+      expect(collections[0].maxRows, 500);
+      expect(collections[0].fields.single.key, 'qty_scaled11');
+      expect(collections[1].key, 'fees');
+      expect(collections[1].maxRows, 50);
+      expect(collections[1].fields.single.key, 'fee_minor');
 
       final contributor = _SampleContributor();
       final ctx = PostingContext(
         orgId: 'org-1',
-        documentUlid: _docUlid,
+        documentUid: _docUid,
         documentId: 'doc-1',
         header: const {'warehouse_id': 'wh-1'},
         lines: const [],
@@ -145,7 +231,7 @@ void main() {
       );
       final prefetched = await contributor.prefetch(ctx);
       final entries = contributor.contribute(ctx, prefetched);
-      expect(entries.single.minorResources['qty_minor'], 20);
+      expect(entries.single.minorResources['qty_scaled11'], 20);
     },
   );
 }

@@ -145,7 +145,7 @@ abstract interface class KillSwitchWorkerHandle {
 /// Lock-free O(1) immutable read snapshot shared across all 4 enforcement
 /// barriers (`HTTP`, `MCP`, `CommandBus/PDP/plg_module_epoch`, `WASM/worker`).
 @immutable
-final class KillSwitchSnapshot {
+final class KillSwitchSnapshot implements KillSwitchGatePort {
   /// Creates an immutable kill-switch snapshot at [generation].
   KillSwitchSnapshot({
     required this.generation,
@@ -160,6 +160,9 @@ final class KillSwitchSnapshot {
 
   /// Active kill-switched entries keyed by `moduleKey`.
   final Map<String, KillSwitchEntry> entries;
+
+  @override
+  bool isModuleKilled(String moduleKey) => isKilled(moduleKey);
 
   /// O(1) check whether [moduleKey] is currently kill-switched.
   bool isKilled(String moduleKey) => entries.containsKey(moduleKey);
@@ -188,6 +191,7 @@ final class KillSwitchSnapshot {
   }
 
   /// Barrier 2 (MCP edge `Mcp-Name`): rejects killed plugin tools fail-closed.
+  @override
   void assertMcpToolAllowed(String mcpToolName) {
     final candidateKeys = <String>{
       mcpToolName,
@@ -198,6 +202,7 @@ final class KillSwitchSnapshot {
       if (parts.length >= 2) {
         final vendorPart = parts[0].substring(4);
         candidateKeys.add('plg_${vendorPart}_${parts[1]}');
+        candidateKeys.add('$vendorPart.${parts[1]}');
       }
     }
     for (final key in candidateKeys) {
@@ -243,7 +248,7 @@ typedef KillSwitchRegistryUnloadHook = Future<void> Function(String moduleKey);
 /// Atomic 4-barrier kill-switch coordinator backed by `plg_module_epoch`
 /// ([PluginEpochPort]) and `TufVerifierPort` (zero dependency on
 /// `axioma_regcontent`).
-final class KillSwitchCoordinator {
+final class KillSwitchCoordinator implements KillSwitchGatePort {
   /// Creates a kill-switch coordinator for one tenant [orgId].
   KillSwitchCoordinator({
     required this.orgId,
@@ -260,9 +265,22 @@ final class KillSwitchCoordinator {
   KillSwitchSnapshot _snapshot;
   final Map<String, List<KillSwitchWorkerHandle>> _workers = {};
   final List<KillSwitchRegistryUnloadHook> _unloadHooks = [];
+  final Set<String> _durablyPersisted = {};
 
   /// Lock-free current atomic snapshot.
   KillSwitchSnapshot get snapshot => _snapshot;
+
+  @override
+  bool isModuleKilled(String moduleKey) => _snapshot.isKilled(moduleKey);
+
+  @override
+  void assertMcpToolAllowed(String mcpToolName) =>
+      _snapshot.assertMcpToolAllowed(mcpToolName);
+
+  /// Whether [moduleKey] completed both unload hooks and durable DB persistence
+  /// (`bumpEpoch` + `parkJobs`).
+  bool isDurablyPersisted(String moduleKey) =>
+      _durablyPersisted.contains(moduleKey);
 
   /// Registers a WASM / background worker handle for Barrier 4 interruption.
   void registerWorkerHandle(String moduleKey, KillSwitchWorkerHandle handle) {
@@ -309,12 +327,14 @@ final class KillSwitchCoordinator {
     }
 
     // 3. Deactivate host SDK contributions (commands/routes/tools).
+    _durablyPersisted.remove(moduleKey);
     for (final hook in _unloadHooks) {
       await hook(moduleKey);
     }
 
     // 4. Durable plg_module_epoch bump + park queued jobs without bumping
-    // attempts.
+    // attempts. Only record durable completion once both calls succeed so
+    // `syncFromTuf` can retry transient unload/DB failures.
     var parked = 0;
     final port = epochPort;
     if (port != null) {
@@ -330,11 +350,15 @@ final class KillSwitchCoordinator {
         parkState: mode.parkState,
       );
     }
+    _durablyPersisted.add(moduleKey);
     return parked;
   }
 
   /// Synchronizes security revocations published via [TufVerifierPort]
   /// (`axioma_core`) without importing `axioma_regcontent`.
+  ///
+  /// Retries modules whose in-memory snapshot was set earlier if registry unload
+  /// hooks or durable `PluginEpochPort` writes had previously failed.
   Future<Set<String>> syncFromTuf(
     TufVerifierPort verifier, {
     required String channel,
@@ -346,7 +370,8 @@ final class KillSwitchCoordinator {
     };
     final newlyKilled = <String>{};
     for (final moduleKey in revoked) {
-      if (!_snapshot.isKilled(moduleKey)) {
+      if (!_snapshot.isKilled(moduleKey) ||
+          !_durablyPersisted.contains(moduleKey)) {
         await activateKillSwitch(
           moduleKey: moduleKey,
           reason: 'tuf_security_revoke',

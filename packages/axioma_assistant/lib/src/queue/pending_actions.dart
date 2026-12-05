@@ -112,8 +112,167 @@ final class AssistantPendingActions {
   }
 
   /// Reads one persisted proposal record by `agt_run.id`, or `null` if missing.
-  Future<PendingActionRecord?> get(String id) =>
-      storage.runImmediateTransaction((tx) => _getInTx(tx, id));
+  /// Automatically migrates matching rows from legacy `ai_pending_action` if
+  /// still present.
+  Future<PendingActionRecord?> get(String id) => storage.runImmediateTransaction(
+    (tx) async => await _getInTx(tx, id) ?? await _migrateSingleLegacy(tx, id),
+  );
+
+  /// Migrates any pending rows and journals from legacy `ai_pending_action` +
+  /// `ai_pending_action_journal` into `agt_session`, `agt_run`, and `agt_events`.
+  /// Safe no-op when legacy tables are not composed.
+  Future<int> migrateLegacyQueue() => storage.runImmediateTransaction((tx) async {
+    if (!tx.hasTable('ai_pending_action')) return 0;
+    final legacyRows = await tx.query(
+      tx.isPostgres
+          ? 'SELECT id, actor_id, correlation_id, state, revision, intent, '
+                r'created_at, updated_at FROM ai_pending_action WHERE org_id = $1'
+          : 'SELECT id, actor_id, correlation_id, state, revision, intent, '
+                'created_at, updated_at FROM ai_pending_action WHERE org_id = ?',
+      [_orgStr],
+    );
+    var migrated = 0;
+    for (final row in legacyRows) {
+      final id = row['id']! as String;
+      await _migrateLegacyRow(tx, row);
+      migrated++;
+      await _deleteLegacyRow(tx, id);
+    }
+    return migrated;
+  });
+
+  Future<PendingActionRecord?> _migrateSingleLegacy(
+    AgentoolsSqlSession tx,
+    String id,
+  ) async {
+    if (!tx.hasTable('ai_pending_action')) return null;
+    final legacyRows = await tx.query(
+      tx.isPostgres
+          ? 'SELECT id, actor_id, correlation_id, state, revision, intent, '
+                'created_at, updated_at FROM ai_pending_action '
+                r'WHERE org_id = $1 AND id = $2'
+          : 'SELECT id, actor_id, correlation_id, state, revision, intent, '
+                'created_at, updated_at FROM ai_pending_action '
+                'WHERE org_id = ? AND id = ?',
+      [_orgStr, id],
+    );
+    if (legacyRows.isEmpty) return null;
+    await _migrateLegacyRow(tx, legacyRows.single);
+    await _deleteLegacyRow(tx, id);
+    return _getInTx(tx, id);
+  }
+
+  Future<void> _migrateLegacyRow(
+    AgentoolsSqlSession tx,
+    Map<String, Object?> row,
+  ) async {
+    final id = row['id']! as String;
+    final actorId = row['actor_id']! as String;
+    final correlationId = row['correlation_id']! as String;
+    final state = row['state']! as String;
+    final revision = (row['revision'] as int?) ?? 1;
+    final intentMap =
+        jsonDecode(row['intent']! as String) as Map<String, Object?>;
+    final toolName = (intentMap['tool'] as String?) ?? 'legacy_tool';
+    final nowMs =
+        (row['updated_at'] as int?) ?? clock.nowUtc().millisecondsSinceEpoch;
+    final createdAt = (row['created_at'] as int?) ?? nowMs;
+    final sessionId = ids.next().toString();
+
+    final journalRows = tx.hasTable('ai_pending_action_journal')
+        ? await tx.query(
+            tx.isPostgres
+                ? 'SELECT state, sequence, payload FROM '
+                      'ai_pending_action_journal '
+                      r'WHERE org_id = $1 AND job_id = $2 ORDER BY sequence ASC'
+                : 'SELECT state, sequence, payload FROM '
+                      'ai_pending_action_journal '
+                      'WHERE org_id = ? AND job_id = ? ORDER BY sequence ASC',
+            [_orgStr, id],
+          )
+        : const <Map<String, Object?>>[];
+
+    final seq = journalRows.isEmpty
+        ? revision
+        : ((journalRows.last['sequence'] as int?) ?? revision);
+    final payload = jsonEncode({
+      'correlationId': correlationId,
+      'revision': revision,
+      'seq': seq,
+      'intent': intentMap,
+    });
+
+    await tx.execute(
+      tx.isPostgres
+          ? 'INSERT INTO agt_session '
+                '(id, org_id, actor_id, title, taint_mode, created_at, '
+                'updated_at) '
+                r'VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING'
+          : 'INSERT OR IGNORE INTO agt_session '
+                '(id, org_id, actor_id, title, taint_mode, created_at, '
+                'updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [sessionId, _orgStr, actorId, toolName, 'clean', createdAt, nowMs],
+    );
+    await tx.execute(
+      tx.isPostgres
+          ? 'INSERT INTO agt_run '
+                '(id, org_id, session_id, action_id, proposal_id, token_id, '
+                'tool_name, status, payload_json, created_at, updated_at) '
+                r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) '
+                'ON CONFLICT DO NOTHING'
+          : 'INSERT OR IGNORE INTO agt_run '
+                '(id, org_id, session_id, action_id, proposal_id, token_id, '
+                'tool_name, status, payload_json, created_at, updated_at) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        id,
+        _orgStr,
+        sessionId,
+        id,
+        id,
+        'migrated:$id',
+        toolName,
+        state,
+        payload,
+        createdAt,
+        nowMs,
+      ],
+    );
+
+    for (final j in journalRows) {
+      final entryJson =
+          jsonDecode(j['payload']! as String) as Map<String, Object?>;
+      await _appendTransitionEvent(
+        tx,
+        runId: id,
+        state: j['state']! as String,
+        actorId: actorId,
+        seq: j['sequence']! as int,
+        extra: entryJson,
+      );
+    }
+  }
+
+  Future<void> _deleteLegacyRow(AgentoolsSqlSession tx, String id) async {
+    if (tx.hasTable('ai_pending_action_journal')) {
+      await tx.execute(
+        tx.isPostgres
+            ? 'DELETE FROM ai_pending_action_journal '
+                  r'WHERE org_id = $1 AND job_id = $2'
+            : 'DELETE FROM ai_pending_action_journal '
+                  'WHERE org_id = ? AND job_id = ?',
+        [_orgStr, id],
+      );
+    }
+    if (tx.hasTable('ai_pending_action')) {
+      await tx.execute(
+        tx.isPostgres
+            ? r'DELETE FROM ai_pending_action WHERE org_id = $1 AND id = $2'
+            : 'DELETE FROM ai_pending_action WHERE org_id = ? AND id = ?',
+        [_orgStr, id],
+      );
+    }
+  }
 
   /// Returns chronological state transition entries from `agt_events` for [runId].
   Future<List<Map<String, Object?>>> journal(String runId) async {
