@@ -7,6 +7,11 @@ abstract interface class WorkPersistence {
   /// Reserves the writer before reads, including nested CAS/journal operations.
   Future<T> transaction<T>(Future<T> Function() body);
 
+  /// Deduplicates and lexicographically sorts [keys] before acquiring
+  /// transaction-scoped locks (`pg_advisory_xact_lock` on PG; `BEGIN IMMEDIATE`
+  /// writer serialization on SQLite) to eliminate T08 cross-key deadlocks.
+  Future<void> lockOrderedKeys(Iterable<String> keys);
+
   /// Reads a finite owned work table with an optional equality predicate.
   Future<List<Map<String, Object?>>> rows(
     String table, {
@@ -31,4 +36,17 @@ abstract interface class WorkPersistence {
 
   /// Deletes only the exact verified authority token in the bound organization.
   Future<void> releaseAuthority(String resource, String token);
+}
+
+/// Returns a deterministic deduplicated, lexicographically sorted list of
+/// non-empty lock keys for T08 deadlock-free acquisition.
+List<String> canonicalizeOrderedLockKeys(Iterable<String> keys) {
+  final unique = <String>{};
+  for (final key in keys) {
+    if (key.isEmpty) {
+      throw ArgumentError.value(key, 'keys', 'Lock key must not be empty');
+    }
+    unique.add(key);
+  }
+  return unique.toList()..sort();
 }

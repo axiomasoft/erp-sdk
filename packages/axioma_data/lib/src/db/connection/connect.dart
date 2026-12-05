@@ -9,6 +9,731 @@ final class _ExecutorLease {
 
 final _lockedFiles = <String>{};
 
+/// Fail-closed infrastructure failure raised by [SqliteMcCipherPrologue].
+final class SqlitePrologueFailure extends InfraFailure implements Exception {
+  /// Creates a non-retryable fail-closed prologue failure.
+  SqlitePrologueFailure(String message, {super.cause})
+    : super(message: message, retryable: false);
+}
+
+/// 8-GUC transaction-local context bound at the start of every PostgreSQL
+/// transaction (`Pool.runTx` / `Connection.runTx`).
+final class PgTransactionContext {
+  /// Constructs a validated 8-GUC context without hardcoded persona names.
+  PgTransactionContext({
+    required this.tenantId,
+    required this.orgId,
+    required this.actorId,
+    required this.activePersona,
+    this.visibleDirectionIds = const ['*'],
+    this.readSensitive = false,
+    this.sandbox = false,
+    this.placementEpoch = 1,
+    this.isWrite = false,
+    this.statementTimeout = const Duration(milliseconds: 5000),
+  }) {
+    if (placementEpoch < 0) {
+      throw ArgumentError.value(
+        placementEpoch,
+        'placementEpoch',
+        'Must be non-negative',
+      );
+    }
+    if (statementTimeout <= Duration.zero) {
+      throw ArgumentError.value(
+        statementTimeout,
+        'statementTimeout',
+        'Must be positive',
+      );
+    }
+  }
+
+  /// L1 tenant/account identifier (`axioma.tenant_id`).
+  final String tenantId;
+
+  /// L2 organization identifier (`axioma.org_id`).
+  final String orgId;
+
+  /// Authenticated actor identifier (`axioma.actor_id`).
+  final String actorId;
+
+  /// Active session persona key (`axioma.active_persona`).
+  final String activePersona;
+
+  /// Direction/subdivision IDs (`['*']` grants all directions).
+  final List<String> visibleDirectionIds;
+
+  /// Whether sensitive rows/columns may be read or written.
+  final bool readSensitive;
+
+  /// Whether the session is in sandbox mode (`axioma.sandbox`).
+  final bool sandbox;
+
+  /// Expected placement epoch (`axioma.placement_epoch`).
+  final int placementEpoch;
+
+  /// Acquires `pg_advisory_xact_lock_shared` for `org:<orgId>` on write TXs.
+  final bool isWrite;
+
+  /// Transaction-local `SET LOCAL statement_timeout` budget.
+  final Duration statementTimeout;
+}
+
+/// 1-RTT 8-GUC transaction prologue (`set_config(..., true)`) with optional
+/// shared org advisory lock and `SET LOCAL statement_timeout`.
+abstract final class PgTransactionPrologue {
+  /// Single-batch SQL setting all 8 transaction-local GUCs (`is_local = true`)
+  /// and conditionally taking the shared org lock on write transactions.
+  static const String batchSql =
+      'SELECT '
+      r"set_config('axioma.tenant_id', $1, true), "
+      r"set_config('axioma.org_id', $2, true), "
+      r"set_config('axioma.actor_id', $3, true), "
+      r"set_config('axioma.active_persona', $4, true), "
+      r"set_config('axioma.visible_direction_ids', $5, true), "
+      r"set_config('axioma.read_sensitive', $6, true), "
+      r"set_config('axioma.sandbox', $7, true), "
+      r"set_config('axioma.placement_epoch', $8, true), "
+      r'CASE WHEN $9::boolean THEN '
+      r"pg_advisory_xact_lock_shared(hashtextextended('org:' || $2, 0)) END";
+
+  static final pg.Sql _typedBatchSql = pg.Sql(
+    batchSql,
+    types: const [
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.text,
+      pg.Type.boolean,
+    ],
+  );
+
+  /// Renders the transaction-local statement timeout statement.
+  static String statementTimeoutSql(Duration timeout) {
+    if (timeout <= Duration.zero) {
+      throw ArgumentError.value(timeout, 'timeout', 'Must be positive');
+    }
+    return "SET LOCAL statement_timeout = '${timeout.inMilliseconds}ms'";
+  }
+
+  /// Positional parameter list (`$1..$9`) corresponding to [batchSql].
+  static List<Object> parameters(PgTransactionContext context) => [
+    context.tenantId,
+    context.orgId,
+    context.actorId,
+    context.activePersona,
+    context.visibleDirectionIds.join(','),
+    if (context.readSensitive) 'true' else 'false',
+    if (context.sandbox) 'true' else 'false',
+    context.placementEpoch.toString(),
+    context.isWrite,
+  ];
+
+  /// Applies the 8-GUC + shared org lock batch and local statement timeout as
+  /// the first operations inside an active PostgreSQL transaction.
+  static Future<void> apply(
+    pg.TxSession tx,
+    PgTransactionContext context,
+  ) async {
+    await tx.execute(_typedBatchSql, parameters: parameters(context));
+    await tx.execute(statementTimeoutSql(context.statementTimeout));
+  }
+
+  /// Opens a PostgreSQL transaction (`Pool.runTx` / `Connection.runTx`),
+  /// binds all 8 local GUCs in 1 batch, and executes [body].
+  static Future<T> runTx<T>(
+    pg.SessionExecutor session,
+    PgTransactionContext context,
+    Future<T> Function(pg.TxSession tx) body,
+  ) => session.runTx((tx) async {
+    await apply(tx, context);
+    return body(tx);
+  });
+}
+
+/// 3-barrier fail-closed crypto and hardening prologue for `sqlite3mc`
+/// (`ChaCha20-Poly1305` + `pragma_cipher` + `sqlite_master` +
+/// `pragma_foreign_keys == 1`).
+final class SqliteMcCipherPrologue {
+  /// Validates the 256-bit hex DEK and cipher configuration.
+  SqliteMcCipherPrologue({
+    required this.hexKey,
+    this.cipher = 'chacha20',
+    this.busyTimeoutMs = 5000,
+  }) {
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hexKey)) {
+      throw ArgumentError.value(
+        '<redacted>',
+        'hexKey',
+        'Expected 64 hex characters (256-bit DEK)',
+      );
+    }
+    if (!RegExp(r'^[a-z0-9_]+$').hasMatch(cipher)) {
+      throw ArgumentError.value(cipher, 'cipher', 'Unsafe cipher name');
+    }
+    if (busyTimeoutMs < 0) {
+      throw ArgumentError.value(busyTimeoutMs, 'busyTimeoutMs');
+    }
+  }
+
+  /// 64-char hexadecimal 256-bit database encryption key.
+  final String hexKey;
+
+  /// Expected `sqlite3mc` cipher identifier (`chacha20`).
+  final String cipher;
+
+  /// `PRAGMA busy_timeout` in milliseconds.
+  final int busyTimeoutMs;
+
+  /// Hardening pragmas applied between Barrier 2 and Barrier 3.
+  List<String> get hardeningPragmas => [
+    'PRAGMA trusted_schema = OFF',
+    'PRAGMA cell_size_check = ON',
+    'PRAGMA memory_security = ON',
+    'PRAGMA temp_store = MEMORY',
+    'PRAGMA journal_mode = WAL',
+    'PRAGMA synchronous = NORMAL',
+    'PRAGMA foreign_keys = ON',
+    'PRAGMA defer_foreign_keys = OFF',
+    'PRAGMA busy_timeout = $busyTimeoutMs',
+  ];
+
+  /// Executes all 3 fail-closed barriers directly on a live [sqlite.Database].
+  void apply(sqlite.Database db) {
+    applyWith(
+      execute: db.execute,
+      select: (sql) => db.select(sql).map(Map<String, Object?>.from).toList(),
+    );
+  }
+
+  /// Executes the 3-barrier fail-closed sequence via injectable SQL callbacks.
+  void applyWith({
+    required void Function(String sql) execute,
+    required List<Map<String, Object?>> Function(String sql) select,
+  }) {
+    execute("PRAGMA cipher = '$cipher'");
+    execute("PRAGMA hexkey = '$hexKey'");
+
+    // Barrier 1: verify sqlite3mc is linked and the requested cipher is active.
+    final List<Map<String, Object?>> cipherRows;
+    try {
+      cipherRows = select('SELECT cipher FROM pragma_cipher');
+    } on Object catch (error) {
+      throw SqlitePrologueFailure(
+        'sqlite3mc_cipher_unavailable',
+        cause: error,
+      );
+    }
+    final activeCipher = cipherRows.isEmpty
+        ? null
+        : cipherRows.first['cipher']?.toString().toLowerCase();
+    if (activeCipher != cipher) {
+      throw SqlitePrologueFailure('sqlite3mc_cipher_unavailable');
+    }
+
+    // Barrier 2: verify page-1 Poly1305 MAC (or initialize encrypted header).
+    try {
+      select('SELECT count(*) FROM sqlite_master');
+    } on Object catch (error) {
+      throw SqlitePrologueFailure(
+        'sqlite3mc_mac_verification_failed',
+        cause: error,
+      );
+    }
+
+    hardeningPragmas.forEach(execute);
+
+    // Barrier 3: verify foreign_keys = ON (required for deferred FKs / seals).
+    final List<Map<String, Object?>> fkRows;
+    try {
+      fkRows = select('SELECT foreign_keys FROM pragma_foreign_keys');
+    } on Object catch (error) {
+      throw SqlitePrologueFailure(
+        'sqlite_foreign_keys_disabled',
+        cause: error,
+      );
+    }
+    final fkValue = fkRows.isEmpty ? null : fkRows.first['foreign_keys'];
+    if (fkValue != 1) {
+      throw SqlitePrologueFailure('sqlite_foreign_keys_disabled');
+    }
+  }
+
+  /// Executes a write transaction strictly via `BEGIN IMMEDIATE` (Trap T08).
+  static T runWriteImmediate<T>(
+    sqlite.Database db,
+    T Function(sqlite.Database db) body,
+  ) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      final result = body(db);
+      db.execute('COMMIT');
+      return result;
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+}
+
+/// Opens a local SQLite database with the fail-closed [SqliteMcCipherPrologue].
+Future<AxiomaDatabase> openEncryptedSqlite({
+  required String path,
+  required SqliteMcCipherPrologue prologue,
+  required Iterable<SchemaModule> modules,
+  int schemaVersion = 1,
+}) async {
+  final plan = MigrationPlan(modules, schemaVersion: schemaVersion);
+  const DdlPolicy().validateComposition(plan.modules);
+  final lease = await _file(path, setup: prologue.apply);
+  final db = StorageDatabase(lease.executor, plan, null, manageSchema: true);
+  final facade = AxiomaDatabase._(db, lease);
+  try {
+    await db._dialectAdapter.ping();
+    return facade;
+  } catch (_) {
+    await facade.close();
+    rethrow;
+  }
+}
+
+/// Captures a deterministic structural catalog snapshot from a SQLite file for
+/// schema parity and idempotency verification (`tools/schema_export`).
+Map<String, Object?> inspectSqliteCatalog(String path) {
+  final db = sqlite.sqlite3.open(path, mode: sqlite.OpenMode.readOnly);
+  try {
+    final tables = db
+        .select(
+          'SELECT name, sql FROM sqlite_master '
+          "WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+          'ORDER BY name',
+        )
+        .map((r) => {'name': r['name'], 'sql': r['sql']})
+        .toList();
+    final indexes = db
+        .select(
+          'SELECT name, tbl_name, sql FROM sqlite_master '
+          "WHERE type = 'index' AND sql IS NOT NULL "
+          'ORDER BY tbl_name, name',
+        )
+        .map(
+          (r) => {
+            'name': r['name'],
+            'table': r['tbl_name'],
+            'sql': r['sql'],
+          },
+        )
+        .toList();
+    final triggers = db
+        .select(
+          'SELECT name, tbl_name, sql FROM sqlite_master '
+          "WHERE type = 'trigger' "
+          'ORDER BY tbl_name, name',
+        )
+        .map(
+          (r) => {
+            'name': r['name'],
+            'table': r['tbl_name'],
+            'sql': r['sql'],
+          },
+        )
+        .toList();
+    final columnsByTable = <String, List<Map<String, Object?>>>{};
+    final foreignKeysByTable = <String, List<Map<String, Object?>>>{};
+    for (final t in tables) {
+      final name = t['name']! as String;
+      columnsByTable[name] = db
+          .select('PRAGMA table_info("$name")')
+          .map(
+            (r) => {
+              'name': r['name'],
+              'type': r['type'],
+              'notnull': r['notnull'],
+              'pk': r['pk'],
+            },
+          )
+          .toList();
+      foreignKeysByTable[name] = db
+          .select('PRAGMA foreign_key_list("$name")')
+          .map(
+            (r) => {
+              'id': r['id'],
+              'seq': r['seq'],
+              'table': r['table'],
+              'from': r['from'],
+              'to': r['to'],
+            },
+          )
+          .toList();
+    }
+    return {
+      'tables': tables,
+      'columns': columnsByTable,
+      'foreignKeys': foreignKeysByTable,
+      'indexes': indexes,
+      'triggers': triggers,
+    };
+  } finally {
+    db.close();
+  }
+}
+
+/// Captures a deterministic structural catalog snapshot from a PostgreSQL
+/// database for schema parity and idempotency verification.
+Future<Map<String, Object?>> inspectPostgresCatalog(
+  PostgresConnection connection, {
+  String schema = 'public',
+}) async {
+  final db = await pg.Connection.open(
+    pg.Endpoint(
+      host: connection.host,
+      port: connection.port,
+      database: connection.database,
+      username: connection.username,
+      password: connection.password,
+    ),
+    settings: pg.ConnectionSettings(
+      sslMode: connection.requireTls ? pg.SslMode.require : pg.SslMode.disable,
+    ),
+  );
+  try {
+    final tableRows = await db.execute(
+      pg.Sql.named(
+        'SELECT table_name FROM information_schema.tables '
+        "WHERE table_schema = @schema AND table_type = 'BASE TABLE' "
+        'ORDER BY table_name',
+      ),
+      parameters: {'schema': schema},
+    );
+    final colRows = await db.execute(
+      pg.Sql.named(
+        'SELECT table_name, column_name, data_type, is_nullable '
+        'FROM information_schema.columns '
+        'WHERE table_schema = @schema '
+        'ORDER BY table_name, ordinal_position',
+      ),
+      parameters: {'schema': schema},
+    );
+    final constraintRows = await db.execute(
+      pg.Sql.named(
+        'SELECT c.relname, con.conname, con.contype::text, '
+        'con.condeferrable, con.condeferred, pg_get_constraintdef(con.oid) '
+        'FROM pg_constraint con '
+        'JOIN pg_class c ON c.oid = con.conrelid '
+        'JOIN pg_namespace n ON n.oid = c.relnamespace '
+        'WHERE n.nspname = @schema '
+        'ORDER BY c.relname, con.conname',
+      ),
+      parameters: {'schema': schema},
+    );
+    final triggerRows = await db.execute(
+      pg.Sql.named(
+        'SELECT c.relname, t.tgname, pg_get_triggerdef(t.oid) '
+        'FROM pg_trigger t '
+        'JOIN pg_class c ON c.oid = t.tgrelid '
+        'JOIN pg_namespace n ON n.oid = c.relnamespace '
+        'WHERE n.nspname = @schema AND NOT t.tgisinternal '
+        'ORDER BY c.relname, t.tgname',
+      ),
+      parameters: {'schema': schema},
+    );
+    final columnsByTable = <String, List<Map<String, Object?>>>{};
+    for (final r in colRows) {
+      final table = r[0]! as String;
+      columnsByTable.putIfAbsent(table, () => []).add({
+        'name': r[1],
+        'type': r[2],
+        'nullable': r[3] == 'YES',
+      });
+    }
+    return {
+      'tables': [for (final r in tableRows) r[0]],
+      'columns': columnsByTable,
+      'constraints': [
+        for (final r in constraintRows)
+          {
+            'table': r[0],
+            'name': r[1],
+            'type': r[2],
+            'deferrable': r[3],
+            'deferred': r[4],
+            'def': r[5],
+          },
+      ],
+      'triggers': [
+        for (final r in triggerRows) {'table': r[0], 'name': r[1], 'def': r[2]},
+      ],
+    };
+  } finally {
+    await db.close();
+  }
+}
+
+/// Probes temporal overlap, sentinel ban, deferred FK, and supersede-only
+/// semantics directly against a materialized SQLite database file.
+void verifySqliteTemporalSemantics(String path) {
+  final db = sqlite.sqlite3.open(path);
+  try {
+    db.execute('PRAGMA foreign_keys = ON');
+    SqliteMcCipherPrologue.runWriteImmediate(db, (conn) {
+      conn.execute(
+        'INSERT INTO ref_jurisdiction '
+        '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+        'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+        "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5001', '2026-01-01', NULL, 100, "
+        "NULL, NULL, 100, NULL, 'country', 'XX', 'XX', '{}')",
+      );
+      var rejectedOverlap = false;
+      try {
+        conn.execute(
+          'INSERT INTO ref_jurisdiction '
+          '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+          'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+          "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5002', '2026-06-01', NULL, 101, "
+          "NULL, NULL, 101, NULL, 'country', 'XX', 'XX', '{}')",
+        );
+      } on sqlite.SqliteException catch (e) {
+        rejectedOverlap = e.message.contains('ERR_TEMPORAL_OVERLAP');
+      }
+      if (!rejectedOverlap) {
+        throw StateError('SQLite failed to reject overlapping temporal slice');
+      }
+      var rejectedSentinel = false;
+      try {
+        conn.execute(
+          'INSERT INTO ref_jurisdiction '
+          '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+          'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+          "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5003', '2026-01-01', '9999-12-31', "
+          "102, NULL, NULL, 102, NULL, 'country', 'YY', 'YY', '{}')",
+        );
+      } on sqlite.SqliteException {
+        rejectedSentinel = true;
+      }
+      if (!rejectedSentinel) {
+        throw StateError('SQLite failed to reject 9999-12-31 sentinel');
+      }
+      var rejectedBusinessUpdate = false;
+      try {
+        conn.execute(
+          'UPDATE ref_jurisdiction '
+          "SET name_i18n = '{\"mutated\":true}', "
+          "superseded_by_id = '01ARZ3NDEKTSV4RRFFQ69G5004', "
+          'superseded_at = 200 '
+          "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5001'",
+        );
+      } on sqlite.SqliteException catch (e) {
+        rejectedBusinessUpdate = e.message.contains(
+          'ERR_TEMPORAL_UPDATE_FORBIDDEN',
+        );
+      }
+      if (!rejectedBusinessUpdate) {
+        throw StateError('SQLite failed to reject temporal business UPDATE');
+      }
+      // Canonical deferred-FK supersede order: UPDATE old -> INSERT new.
+      conn
+        ..execute(
+          'UPDATE ref_jurisdiction '
+          "SET superseded_by_id = '01ARZ3NDEKTSV4RRFFQ69G5004', "
+          'superseded_at = 200 '
+          "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5001'",
+        )
+        ..execute(
+          'INSERT INTO ref_jurisdiction '
+          '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+          'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+          "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5004', '2026-01-01', NULL, 200, "
+          "NULL, NULL, 200, NULL, 'country', 'XX', 'XX', '{}')",
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/// Probes temporal overlap, sentinel ban, deferred FK, and supersede-only
+/// semantics directly against a materialized PostgreSQL database.
+Future<void> verifyPostgresTemporalSemantics(
+  PostgresConnection connection,
+) async {
+  final db = await pg.Connection.open(
+    pg.Endpoint(
+      host: connection.host,
+      port: connection.port,
+      database: connection.database,
+      username: connection.username,
+      password: connection.password,
+    ),
+    settings: pg.ConnectionSettings(
+      sslMode: connection.requireTls ? pg.SslMode.require : pg.SslMode.disable,
+    ),
+  );
+  try {
+    await db.runTx((tx) async {
+      await tx.execute(
+        'INSERT INTO ref_jurisdiction '
+        '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+        'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+        "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5001', '2026-01-01', NULL, 100, "
+        "NULL, NULL, 100, NULL, 'country', 'XX', 'XX', '{}')",
+      );
+      var rejectedOverlap = false;
+      await tx.execute('SAVEPOINT sp_overlap');
+      try {
+        await tx.execute(
+          'INSERT INTO ref_jurisdiction '
+          '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+          'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+          "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5002', '2026-06-01', NULL, 101, "
+          "NULL, NULL, 101, NULL, 'country', 'XX', 'XX', '{}')",
+        );
+      } on pg.ServerException catch (e) {
+        rejectedOverlap = e.code == '23P01';
+        await tx.execute('ROLLBACK TO SAVEPOINT sp_overlap');
+      }
+      if (!rejectedOverlap) {
+        throw StateError('PostgreSQL failed to reject overlapping slice');
+      }
+      var rejectedSentinel = false;
+      await tx.execute('SAVEPOINT sp_sentinel');
+      try {
+        await tx.execute(
+          'INSERT INTO ref_jurisdiction '
+          '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+          'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+          "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5003', '2026-01-01', '9999-12-31', "
+          "102, NULL, NULL, 102, NULL, 'country', 'YY', 'YY', '{}')",
+        );
+      } on pg.ServerException {
+        rejectedSentinel = true;
+        await tx.execute('ROLLBACK TO SAVEPOINT sp_sentinel');
+      }
+      if (!rejectedSentinel) {
+        throw StateError('PostgreSQL failed to reject 9999-12-31 sentinel');
+      }
+      var rejectedBusinessUpdate = false;
+      await tx.execute('SAVEPOINT sp_update');
+      try {
+        await tx.execute(
+          'UPDATE ref_jurisdiction '
+          "SET name_i18n = '{\"mutated\":true}', "
+          "superseded_by_id = '01ARZ3NDEKTSV4RRFFQ69G5004', "
+          'superseded_at = 200 '
+          "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5001'",
+        );
+      } on pg.ServerException catch (e) {
+        rejectedBusinessUpdate = e.message.contains(
+          'ERR_TEMPORAL_UPDATE_FORBIDDEN',
+        );
+        await tx.execute('ROLLBACK TO SAVEPOINT sp_update');
+      }
+      if (!rejectedBusinessUpdate) {
+        throw StateError(
+          'PostgreSQL failed to reject temporal business UPDATE',
+        );
+      }
+      await tx.execute(
+        'UPDATE ref_jurisdiction '
+        "SET superseded_by_id = '01ARZ3NDEKTSV4RRFFQ69G5004', "
+        'superseded_at = 200 '
+        "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5001'",
+      );
+      await tx.execute(
+        'INSERT INTO ref_jurisdiction '
+        '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+        'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+        "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5004', '2026-01-01', NULL, 200, "
+        "NULL, NULL, 200, NULL, 'country', 'XX', 'XX', '{}')",
+      );
+    });
+  } finally {
+    await db.close();
+  }
+}
+
+/// Provisions and disposes a temporary PostgreSQL database for schema parity
+/// verification, returning `null` if PostgreSQL is unreachable.
+Future<({PostgresConnection connection, Future<void> Function() dispose})?>
+openDisposablePostgresParityDb({
+  required String host,
+  required int port,
+  required String username,
+  required String password,
+  String adminDatabase = 'axioma_data_test',
+}) async {
+  const settings = pg.ConnectionSettings(sslMode: pg.SslMode.disable);
+  pg.Connection admin;
+  try {
+    admin = await pg.Connection.open(
+      pg.Endpoint(
+        host: host,
+        port: port,
+        database: adminDatabase,
+        username: username,
+        password: password,
+      ),
+      settings: settings,
+    );
+  } on Object {
+    return null;
+  }
+  final suffix = '${pid}_${DateTime.now().microsecondsSinceEpoch}';
+  final dbName = 'axioma_parity_$suffix';
+  final roleName = '${dbName}_runtime';
+  try {
+    await admin.execute('CREATE DATABASE "$dbName"');
+    await admin.execute('CREATE ROLE "$roleName" NOLOGIN');
+    final setup = await pg.Connection.open(
+      pg.Endpoint(
+        host: host,
+        port: port,
+        database: dbName,
+        username: username,
+        password: password,
+      ),
+      settings: settings,
+    );
+    try {
+      await setup.execute(
+        'GRANT USAGE, CREATE ON SCHEMA public TO "$roleName"',
+      );
+      await setup.execute(
+        'ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE, '
+        'REFERENCES ON TABLES TO "$roleName"',
+      );
+    } finally {
+      await setup.close();
+    }
+    return (
+      connection: PostgresConnection(
+        host: host,
+        port: port,
+        database: dbName,
+        username: username,
+        password: password,
+        requireTls: false,
+        manageSchema: true,
+        runtimeRole: roleName,
+      ),
+      dispose: () async {
+        try {
+          await admin.execute('DROP DATABASE IF EXISTS "$dbName"');
+          await admin.execute('DROP ROLE IF EXISTS "$roleName"');
+        } finally {
+          await admin.close();
+        }
+      },
+    );
+  } catch (_) {
+    await admin.close();
+    rethrow;
+  }
+}
+
 Future<_ExecutorLease> _connect(DataConnection options) async {
   return switch (options) {
     MemoryConnection() => _ExecutorLease(
@@ -37,7 +762,10 @@ Future<_ExecutorLease> _connect(DataConnection options) async {
   };
 }
 
-Future<_ExecutorLease> _file(String path) async {
+Future<_ExecutorLease> _file(
+  String path, {
+  void Function(sqlite.Database)? setup,
+}) async {
   final file = File(path).absolute;
   await file.parent.create(recursive: true);
   final canonical = file.existsSync()
@@ -56,7 +784,10 @@ Future<_ExecutorLease> _file(String path) async {
     await lock.lock();
     final held = lock;
     return _ExecutorLease(
-      NativeDatabase(File(canonical), setup: _DataDialect.configureSqlite),
+      NativeDatabase(
+        File(canonical),
+        setup: setup ?? _DataDialect.configureSqlite,
+      ),
       () async {
         try {
           await held.unlock();

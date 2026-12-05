@@ -38,7 +38,7 @@ final class _FinanceDialect {
         await db.customStatement(
           'CREATE OR REPLACE FUNCTION '
           'axioma_fin_immutable() RETURNS trigger LANGUAGE '
-          "plpgsql AS 'BEGIN RAISE EXCEPTION ''Financial "
+          "plpgsql AS 'BEGIN RAISE EXCEPTION ''ERR_WORM_IMMUTABLE: Financial "
           "records are append-only''; END'",
         );
         await db.customStatement(
@@ -48,6 +48,13 @@ final class _FinanceDialect {
           'CREATE TRIGGER fin_immutable BEFORE UPDATE OR '
           'DELETE ON $name FOR EACH ROW EXECUTE FUNCTION '
           'axioma_fin_immutable()',
+        );
+        await db.customStatement(
+          'DROP TRIGGER IF EXISTS fin_immutable_trunc ON $name',
+        );
+        await db.customStatement(
+          'CREATE TRIGGER fin_immutable_trunc BEFORE TRUNCATE ON $name '
+          'FOR EACH STATEMENT EXECUTE FUNCTION axioma_fin_immutable()',
         );
         if (db.runtimeRole != null) {
           await db.customStatement(
@@ -141,6 +148,7 @@ END $$''');
 
     for (final t in finance) {
       await trigger(t.name, 'fin_immutable');
+      await trigger(t.name, 'fin_immutable_trunc');
       if (t.financePolicy == FinanceTablePolicy.entry ||
           t.financePolicy == FinanceTablePolicy.line) {
         await trigger(t.name, 'fin_balance', deferred: true);

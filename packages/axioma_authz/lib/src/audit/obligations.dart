@@ -2,6 +2,22 @@ import 'package:axioma_authz/axioma_authz.dart';
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 
+/// Resolves the physical human principal for dynamic SoD / dual-control checks,
+/// preventing bypass via persona switching or AI delegation.
+String resolveApprovalPrincipal(Subject subject, AuthzContext context) {
+  for (final candidate in [
+    context.attrs['on_behalf_of'],
+    context.attrs['initiator_user_id'],
+    subject.attrs['on_behalf_of'],
+    subject.attrs['initiator_user_id'],
+  ]) {
+    if (candidate is String && candidate.trim().isNotEmpty) {
+      return candidate.trim();
+    }
+  }
+  return subject.id;
+}
+
 /// Durable two-person approval, executed by the command obligation port.
 final class ApprovalRepository {
   /// Binds approval state to a tenant and the shared PDP.
@@ -10,6 +26,7 @@ final class ApprovalRepository {
     required this.authz,
     required this.clock,
     required this.ids,
+    this.isApproverActive,
   });
 
   /// Tenant-bound control-plane storage.
@@ -24,9 +41,12 @@ final class ApprovalRepository {
   /// Fresh approval identities.
   final UlidGenerator ids;
 
+  /// Optional liveness probe rejecting revoked first approvers on second sign.
+  final bool Function(String approverId)? isApproverActive;
+
   /// First authorized approver creates a pending request. A distinct authorized
-  /// second approver consumes it once; retries cannot reuse satisfied
-  /// approvals.
+  /// human principal consumes it once; retries or delegated self-approvals
+  /// cannot reuse satisfied or same-principal approvals.
   Future<bool> approve({
     required Subject subject,
     required String action,
@@ -41,6 +61,7 @@ final class ApprovalRepository {
         authz.can(subject, action, resource, context).effect != Effect.allow) {
       return false;
     }
+    final principal = resolveApprovalPrincipal(subject, context);
     return storage.transaction(() async {
       final ability = (await storage.rows('authz_ability'))
           .where((a) => a['key'] == action && a['status'] == 'active')
@@ -65,7 +86,7 @@ final class ApprovalRepository {
           'resource_type': resource.type,
           'resource_id': resource.id,
           'ability_id': ability['id'],
-          'first_approver_id': subject.id,
+          'first_approver_id': principal,
           'first_approved_at': now,
           'required_count': 2,
           'status': 'pending',
@@ -73,8 +94,10 @@ final class ApprovalRepository {
         });
         return false;
       }
-      if (pending['first_approver_id'] == subject.id ||
-          pending['required_count'] != 2) {
+      final firstApprover = pending['first_approver_id']! as String;
+      if (firstApprover == principal ||
+          pending['required_count'] != 2 ||
+          (isApproverActive != null && !isApproverActive!(firstApprover))) {
         return false;
       }
       await storage.save('authz_approval', {
@@ -85,4 +108,39 @@ final class ApprovalRepository {
       return true;
     });
   }
+}
+
+/// Fail-closed synchronous executor for `AuditReadObligation` (`Δ1`).
+///
+/// Writes directly into `authz_read_audit` inside the caller's active storage
+/// transaction so any write failure rolls back the transaction before any
+/// sensitive row escapes.
+Future<void> writeAuditReadObligation({
+  required AuthzStorage storage,
+  required Subject subject,
+  required AuthzContext context,
+  required ResourceRef resource,
+  required Clock clock,
+  required UlidGenerator ids,
+  int count = 1,
+}) async {
+  if (subject.orgId != storage.orgId.value.toString() || count < 1) {
+    throw ArgumentError('Invalid read audit scope/count');
+  }
+  final now = clock.nowUtc().millisecondsSinceEpoch;
+  await storage.save('authz_read_audit', {
+    'id': ids.next().toString(),
+    'created_at': now,
+    'version': 1,
+    'org_id': subject.orgId,
+    'user_id': subject.id,
+    'actor_kind': context.actorKind,
+    'initiator_user_id': context.actorKind == 'ai' ? subject.id : null,
+    'resource_type': resource.type,
+    'resource_id': resource.id ?? '*',
+    'sensitivity': resource.attrs['sensitivity'] as String? ?? 'sensitive',
+    'occurred_at': now,
+    'channel': context.channel,
+    'count': count,
+  });
 }

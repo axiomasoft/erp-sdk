@@ -1,5 +1,195 @@
 part of 'reporting.dart';
 
+/// Structured governance obligations attached to a rewritten semantic query.
+final class QuerySecurityObligations {
+  /// Records whether sensitive rows were masked/excluded prior to aggregation.
+  const QuerySecurityObligations({this.maskedSensitiveRows = false});
+
+  /// True when [MandatorySecurityRewriter] excluded sensitive entries before
+  /// `GROUP BY` / aggregation (`ADR-012`).
+  final bool maskedSensitiveRows;
+
+  /// Serializes obligations for explanation / API transport.
+  Map<String, Object?> toJson() => {
+    'maskedSensitiveRows': maskedSensitiveRows,
+  };
+}
+
+/// Result of rewriting a SQL query through [MandatorySecurityRewriter].
+final class SensitiveSqlRewrite {
+  /// Captures the rewritten SQL and resulting [obligations].
+  const SensitiveSqlRewrite({
+    required this.sql,
+    required this.obligations,
+  });
+
+  /// Rewritten SQL with `NOT <alias>."<column>"` injected before `GROUP BY`.
+  final String sql;
+
+  /// Governance obligations (`maskedSensitiveRows: true` when filtered).
+  final QuerySecurityObligations obligations;
+}
+
+/// Enforces non-bypassable exclusion of sensitive `fin_journal_entry` rows
+/// (both debit and credit legs) strictly BEFORE `GROUP BY` / aggregation when
+/// `readSensitive == false` (`ADR-012`, `Premortem K4`).
+abstract final class MandatorySecurityRewriter {
+  /// Returns `false` if the caller lacks sensitive-read clearance.
+  static bool canReadSensitive(ActorContext actor) {
+    if (actor.context.attrs['read_sensitive'] == false ||
+        actor.subject.attrs['read_sensitive'] == false) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Resolves the model's registered sensitivity attribute path, if declared.
+  static String? sensitivityAttributePath(Map<String, Object?> model) {
+    final attrs = _object(model['attributes']);
+    if (attrs.containsKey('resource.is_sensitive_entry')) {
+      return 'resource.is_sensitive_entry';
+    }
+    if (attrs.containsKey('resource.is_sensitive')) {
+      return 'resource.is_sensitive';
+    }
+    return null;
+  }
+
+  /// Builds a pre-aggregation `QueryScope` (`NOT is_sensitive_entry`) when
+  /// [readSensitive] is `false`.
+  static QueryScope? buildSensitivityScope({
+    required Map<String, Object?> model,
+    required String orgId,
+    required bool readSensitive,
+  }) {
+    if (readSensitive) return null;
+    final attrPath = sensitivityAttributePath(model);
+    if (attrPath == null) return null;
+    return QueryScope(
+      _string(model, 'readAbility'),
+      ResourceRef(_string(model, 'resourceType'), null, orgId),
+      Not(Attr(attrPath)).toJson(),
+      orgWide: false,
+    );
+  }
+
+  /// Rewrites a SQL query over `fin_journal_entry` / `fin_journal_line` by
+  /// injecting `NOT <entryAlias>."<sensitiveColumn>"` into `WHERE` strictly
+  /// before `GROUP BY` / `ORDER BY` / `LIMIT` when [readSensitive] is `false`.
+  static SensitiveSqlRewrite rewriteSql(
+    String sql, {
+    required bool readSensitive,
+    String entryAlias = 'e',
+    String sensitiveColumn = 'is_sensitive_entry',
+  }) {
+    const DdlPolicy().identifier(entryAlias);
+    const DdlPolicy().identifier(sensitiveColumn);
+    if (readSensitive) {
+      return SensitiveSqlRewrite(
+        sql: sql,
+        obligations: const QuerySecurityObligations(),
+      );
+    }
+    final filter = 'NOT $entryAlias."$sensitiveColumn"';
+    final splitClause = RegExp(
+      r'\b(GROUP\s+BY|HAVING|ORDER\s+BY|LIMIT)\b',
+      caseSensitive: false,
+    ).firstMatch(sql);
+    final head = splitClause == null
+        ? sql
+        : sql.substring(0, splitClause.start);
+    final tail = splitClause == null ? '' : sql.substring(splitClause.start);
+    final hasWhere = RegExp(r'\bWHERE\b', caseSensitive: false).hasMatch(head);
+    final rewrittenHead = hasWhere
+        ? '${head.trimRight()} AND ($filter) '
+        : '${head.trimRight()} WHERE ($filter) ';
+    return SensitiveSqlRewrite(
+      sql: '$rewrittenHead$tail'.trimRight(),
+      obligations: const QuerySecurityObligations(maskedSensitiveRows: true),
+    );
+  }
+}
+
+/// Static index-coverage guard rejecting semantic queries that filter on
+/// columns lacking a covering index with leading `org_id`
+/// (`ERR_QUERY_MISSING_INDEX`).
+final class QueryCostGuard {
+  /// Creates a guard over declared [SchemaTable] metadata keyed by table name.
+  const QueryCostGuard(this.tables);
+
+  /// Convenience constructor indexing every table across [modules].
+  factory QueryCostGuard.fromModules(Iterable<SchemaModule> modules) =>
+      QueryCostGuard({
+        for (final module in modules)
+          for (final table in module.tables) table.name: table,
+      });
+
+  /// Canonical rejection code for unindexed filter columns.
+  static const String missingIndexCode = 'ERR_QUERY_MISSING_INDEX';
+
+  /// Declared table schemas used for static index lookup.
+  final Map<String, SchemaTable> tables;
+
+  /// Returns `true` iff [column] is covered by an index or key on [table]
+  /// whose leading column is [tenantColumn] (`org_id`).
+  bool isColumnCoveredByOrgLeadingIndex(
+    SchemaTable table,
+    String column, {
+    String tenantColumn = 'org_id',
+  }) {
+    if (column == tenantColumn) return true;
+    if (table.tenant && column == 'id') return true;
+    if (table.primaryKey.isNotEmpty &&
+        table.primaryKey.first == tenantColumn &&
+        table.primaryKey.contains(column)) {
+      return true;
+    }
+    for (final index in table.indexes) {
+      if (index.columns.isNotEmpty &&
+          index.columns.first == tenantColumn &&
+          index.columns.contains(column)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Validates that every column in [filterColumns] is covered by an index
+  /// leading with [tenantColumn]; returns `ERR_QUERY_MISSING_INDEX` on the
+  /// first unindexed column.
+  SemanticReject? verifyTableFilters({
+    required SchemaTable table,
+    required Iterable<String> filterColumns,
+    String tenantColumn = 'org_id',
+  }) {
+    for (final col in filterColumns) {
+      if (!isColumnCoveredByOrgLeadingIndex(
+        table,
+        col,
+        tenantColumn: tenantColumn,
+      )) {
+        return const SemanticReject(missingIndexCode);
+      }
+    }
+    return null;
+  }
+
+  /// Resolves [relation] in [tables] and validates [filterColumns].
+  SemanticReject? verifyRelationFilter({
+    required String relation,
+    required Iterable<String> filterColumns,
+    String tenantColumn = 'org_id',
+  }) {
+    final table = tables[relation];
+    if (table == null) return const SemanticReject(missingIndexCode);
+    return verifyTableFilters(
+      table: table,
+      filterColumns: filterColumns,
+      tenantColumn: tenantColumn,
+    );
+  }
+}
+
 List<List<Map<String, Object?>>> _paths(
   _Catalog c,
   String root,
@@ -191,7 +381,33 @@ _QueryPlan _prepare(
       throw const _ReportDenied('deny.invalid_permit');
     }
   }
-  final filtered = permit.scopes.any((s) => !s.orgWide);
+  final scopesByModel = <String, List<QueryScope>>{
+    for (final id in models.keys)
+      id: [
+        for (final (i, t) in scopedTargets.indexed)
+          if (t.$1 == id) permit.scopes[i],
+      ],
+  };
+
+  // MandatorySecurityRewriter: when readSensitive == false, inject pre-GROUP BY
+  // `NOT is_sensitive_entry` filter on any model carrying sensitivity flags.
+  final readSensitive = MandatorySecurityRewriter.canReadSensitive(actor);
+  var maskedSensitiveRows = false;
+  if (!readSensitive) {
+    for (final entry in models.entries) {
+      final scope = MandatorySecurityRewriter.buildSensitivityScope(
+        model: entry.value,
+        orgId: actor.subject.orgId,
+        readSensitive: false,
+      );
+      if (scope != null) {
+        scopesByModel[entry.key]!.add(scope);
+        maskedSensitiveRows = true;
+      }
+    }
+  }
+
+  final filtered = permit.scopes.any((s) => !s.orgWide) || maskedSensitiveRows;
   if (filtered &&
       closure.any(
         (m) =>
@@ -234,14 +450,9 @@ _QueryPlan _prepare(
     permit,
     masked,
     maskPermits,
-    {
-      for (final id in models.keys)
-        id: [
-          for (final (i, t) in scopedTargets.indexed)
-            if (t.$1 == id) permit.scopes[i],
-        ],
-    },
+    scopesByModel,
     filtered: filtered,
+    maskedSensitiveRows: maskedSensitiveRows,
   );
 }
 
@@ -259,6 +470,7 @@ final class _QueryPlan {
     this.maskPermits,
     this.scopes, {
     required this.filtered,
+    this.maskedSensitiveRows = false,
   });
   final SemanticRequest request;
   final _Catalog catalog;
@@ -269,6 +481,7 @@ final class _QueryPlan {
   final Map<String, Map<String, Object?>> dimensions;
   final QueryPermit permit;
   final bool filtered;
+  final bool maskedSensitiveRows;
   final Set<String> masked;
   final List<QueryPermit> maskPermits;
   final Map<String, List<QueryScope>> scopes;
@@ -391,7 +604,12 @@ final class _QueryPlan {
       'appliedGovernance': {
         'filtered': filtered,
         'scope': filtered ? 'row-scoped' : 'org-wide',
+        if (maskedSensitiveRows) 'maskedSensitiveRows': true,
       },
+      if (maskedSensitiveRows)
+        'reportingObligations': QuerySecurityObligations(
+          maskedSensitiveRows: maskedSensitiveRows,
+        ).toJson(),
       'obligations': <String>[],
     };
   }

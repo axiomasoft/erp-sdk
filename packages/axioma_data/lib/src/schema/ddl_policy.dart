@@ -14,6 +14,11 @@ final class DdlPolicy {
     }
   }
 
+  String _quote(String id) {
+    identifier(id);
+    return '"$id"';
+  }
+
   /// Checks namespace ownership, primitives, keys and reference shape.
   void validateTable(SchemaTable table, Set<String> prefixes) {
     identifier(table.name);
@@ -145,6 +150,8 @@ final class DdlPolicy {
       ]) {
         identifier('${table.name}$suffix');
       }
+      identifier('trg_${table.name}_no_overlap');
+      identifier('trg_${table.name}_supersede_only');
       if (names.contains('validity')) {
         throw StateError('Reserved temporal column');
       }
@@ -183,6 +190,172 @@ final class DdlPolicy {
             !names.containsAll(table.exclusiveReferences))) {
       throw StateError('Invalid exclusive references');
     }
+  }
+
+  /// Renders sentinel-free bitemporal table constraints shared by PG & SQLite.
+  List<String> temporalConstraints(
+    SchemaTable table, {
+    required bool postgres,
+  }) {
+    if (table.temporalKey.isEmpty) return const [];
+    final org = table.name == 'ext_field_def'
+        ? '"scope_key", '
+        : table.tenant
+        ? '"org_id", '
+        : '';
+    final validFromCol = table.columns.firstWhere(
+      (c) => c.name == 'valid_from',
+    );
+    final isTextDate = validFromCol.type == StorageType.text;
+    final fkConstraint =
+        'CONSTRAINT ${_quote('${table.name}_temporal_fk')} '
+        'FOREIGN KEY ($org"superseded_by_id") REFERENCES '
+        '${_quote(table.name)} ($org"id") DEFERRABLE INITIALLY DEFERRED';
+    final sentinelCheck = isTextDate
+        ? "CHECK (valid_from <> '9999-12-31' "
+              "AND (valid_to IS NULL OR valid_to <> '9999-12-31'))"
+        : 'CHECK (valid_from < 9223372036854775807 '
+              'AND (valid_to IS NULL OR valid_to < 9223372036854775807))';
+    const sqliteValidFromCheck =
+        "CHECK (length(valid_from) = 10 AND date(valid_from, '+0 days') "
+        'IS valid_from)';
+    const sqliteValidToCheck =
+        'CHECK (valid_to IS NULL OR '
+        "(length(valid_to) = 10 AND date(valid_to, '+0 days') IS valid_to))";
+    return [
+      fkConstraint,
+      'CHECK (valid_to IS NULL OR valid_from < valid_to)',
+      'CHECK ((superseded_by_id IS NULL) = (superseded_at IS NULL))',
+      sentinelCheck,
+      if (isTextDate && !postgres) sqliteValidFromCheck,
+      if (isTextDate && !postgres) sqliteValidToCheck,
+    ];
+  }
+
+  /// Renders idempotent PostgreSQL `IMMUTABLE STRICT` ISO date helpers and
+  /// `axioma.fn_enforce_temporal_supersede_only()`.
+  List<String> postgresTemporalHelperStatements() {
+    const isValidDateSql =
+        'CREATE OR REPLACE FUNCTION axioma.is_valid_iso_date(p_val TEXT) '
+        r'RETURNS BOOLEAN LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS $$ '
+        'SELECT CASE '
+        r"WHEN p_val !~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' "
+        'THEN FALSE '
+        'ELSE (WITH parts AS ( '
+        'SELECT substring(p_val, 1, 4)::INTEGER AS y, '
+        'substring(p_val, 6, 2)::INTEGER AS m, '
+        'substring(p_val, 9, 2)::INTEGER AS d) '
+        'SELECT CASE '
+        'WHEN y < 1900 OR y > 2999 THEN FALSE '
+        'WHEN m IN (4, 6, 9, 11) AND d > 30 THEN FALSE '
+        'WHEN m = 2 AND d > CASE '
+        'WHEN (y % 4 = 0 AND y % 100 <> 0) OR (y % 400 = 0) THEN 29 '
+        'ELSE 28 END THEN FALSE '
+        r'ELSE TRUE END FROM parts) END; $$';
+    const parseDateSql =
+        'CREATE OR REPLACE FUNCTION axioma.parse_iso_date(p_val TEXT) '
+        r'RETURNS DATE LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS $$ '
+        'SELECT make_date( '
+        'substring(p_val, 1, 4)::INTEGER, '
+        'substring(p_val, 6, 2)::INTEGER, '
+        r'substring(p_val, 9, 2)::INTEGER); $$';
+    const supersedeFnSql =
+        'CREATE OR REPLACE FUNCTION '
+        'axioma.fn_enforce_temporal_supersede_only() '
+        r'RETURNS TRIGGER LANGUAGE plpgsql AS $$ '
+        'DECLARE '
+        "v_old JSONB := (to_jsonb(OLD) - 'superseded_by_id') "
+        "- 'superseded_at'; "
+        "v_new JSONB := (to_jsonb(NEW) - 'superseded_by_id') "
+        "- 'superseded_at'; "
+        'BEGIN '
+        'IF OLD.superseded_by_id IS NOT NULL '
+        'OR NEW.superseded_by_id IS NULL '
+        'OR NEW.superseded_at IS NULL '
+        'OR v_old <> v_new THEN '
+        "RAISE EXCEPTION 'ERR_TEMPORAL_UPDATE_FORBIDDEN: "
+        'only superseded_by_id + superseded_at (NULL -> value) may change '
+        "on %.%', TG_TABLE_SCHEMA, TG_TABLE_NAME USING ERRCODE = '55000'; "
+        'END IF; '
+        'RETURN NEW; '
+        r'END; $$';
+    return const [
+      'CREATE SCHEMA IF NOT EXISTS axioma',
+      'GRANT USAGE ON SCHEMA axioma TO PUBLIC',
+      isValidDateSql,
+      parseDateSql,
+      supersedeFnSql,
+    ];
+  }
+
+  /// Renders the sentinel-free PostgreSQL GiST exclusion constraint DDL for a
+  /// bitemporal [table].
+  String postgresTemporalExcludeSql(SchemaTable table) {
+    final name = _quote(table.name);
+    final equality = table.temporalKey
+        .map((key) => '${_quote(key)} WITH =')
+        .join(', ');
+    final validFromCol = table.columns.firstWhere(
+      (c) => c.name == 'valid_from',
+    );
+    final rangeExpr = validFromCol.type == StorageType.text
+        ? 'daterange(axioma.parse_iso_date("valid_from"), '
+              'axioma.parse_iso_date("valid_to"), \'[)\')'
+        : 'int8range("valid_from", "valid_to", \'[)\')';
+    return 'ALTER TABLE $name ADD CONSTRAINT '
+        '${_quote('${table.name}_no_overlap')} EXCLUDE USING gist '
+        '($equality, $rangeExpr WITH &&) '
+        'WHERE (superseded_by_id IS NULL) DEFERRABLE INITIALLY IMMEDIATE';
+  }
+
+  /// Renders the PostgreSQL `BEFORE UPDATE` supersede-only trigger DDL.
+  String postgresTemporalSupersedeTriggerSql(SchemaTable table) =>
+      'CREATE TRIGGER ${_quote('trg_${table.name}_supersede_only')} '
+      'BEFORE UPDATE ON ${_quote(table.name)} '
+      'FOR EACH ROW EXECUTE FUNCTION '
+      'axioma.fn_enforce_temporal_supersede_only()';
+
+  /// Renders the SQLite sentinel-free half-open non-overlap trigger DDL.
+  String sqliteTemporalNoOverlapTriggerSql(SchemaTable table) {
+    final name = _quote(table.name);
+    final keyMatches = table.temporalKey
+        .map((k) => 'existing.${_quote(k)} = NEW.${_quote(k)}')
+        .join(' AND ');
+    return 'CREATE TRIGGER IF NOT EXISTS '
+        '${_quote('trg_${table.name}_no_overlap')} '
+        'BEFORE INSERT ON $name '
+        'FOR EACH ROW '
+        'WHEN NEW."superseded_by_id" IS NULL '
+        'BEGIN '
+        'SELECT CASE WHEN EXISTS ( '
+        'SELECT 1 FROM $name existing '
+        'WHERE $keyMatches '
+        'AND existing."superseded_by_id" IS NULL '
+        'AND (existing."valid_to" IS NULL '
+        'OR NEW."valid_from" < existing."valid_to") '
+        'AND (NEW."valid_to" IS NULL '
+        'OR existing."valid_from" < NEW."valid_to") '
+        ") THEN RAISE(ABORT, 'ERR_TEMPORAL_OVERLAP: 23P01') END; "
+        'END';
+  }
+
+  /// Renders the SQLite full-column null-safe `IS NOT` supersede-only trigger.
+  String sqliteTemporalSupersedeOnlyTriggerSql(SchemaTable table) {
+    final name = _quote(table.name);
+    final conditions = <String>[
+      'OLD."superseded_by_id" IS NOT NULL',
+      'NEW."superseded_by_id" IS NULL',
+      'NEW."superseded_at" IS NULL',
+      for (final col in table.columns)
+        if (col.name != 'superseded_by_id' && col.name != 'superseded_at')
+          'NEW.${_quote(col.name)} IS NOT OLD.${_quote(col.name)}',
+    ];
+    return 'CREATE TRIGGER IF NOT EXISTS '
+        '${_quote('trg_${table.name}_supersede_only')} '
+        'BEFORE UPDATE ON $name '
+        'FOR EACH ROW '
+        'WHEN ${conditions.join(' OR ')} '
+        "BEGIN SELECT RAISE(ABORT, 'ERR_TEMPORAL_UPDATE_FORBIDDEN'); END";
   }
 
   /// Validates the complete composed catalog before opening storage.

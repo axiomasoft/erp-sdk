@@ -12,6 +12,43 @@ DurableJobStorage createDurableJobStorage(
   UlidGenerator ids,
 ) => DurableJobStorage._(storage, kind, ids);
 
+/// Authoritative external epoch/effect anchor fetched outside the database
+/// (control plane or OS keystore seal) to prevent PITR split-brain (`ADR-015`).
+final class ExternalAuthorityAnchor {
+  /// Creates an immutable external anchor snapshot for one organization.
+  const ExternalAuthorityAnchor({
+    required this.orgId,
+    required this.expectedWriterEpoch,
+    required this.highWaterEffectSeq,
+    this.placementEpoch = 1,
+    this.activeLineageId,
+  });
+
+  /// Target organization identifier.
+  final String orgId;
+
+  /// Minimum writer epoch required before external effects are permitted.
+  final int expectedWriterEpoch;
+
+  /// External high-water sequence of already-emitted effects.
+  final int highWaterEffectSeq;
+
+  /// Expected placement epoch for the organization.
+  final int placementEpoch;
+
+  /// Optional expected active writer lineage identifier.
+  final String? activeLineageId;
+}
+
+/// Out-of-band anchor port consulted by [RuntimeAuthority] before enabling
+/// external-effect workers (`INV-AUTH-FENCE-BEFORE-EFFECT`, `ADR-015`).
+// Single-method external port contract prescribed by P0.2.
+// ignore: one_member_abstracts
+abstract interface class ExternalAuthorityAnchorPort {
+  /// Reads the authoritative external epoch/high-water anchor for [orgId].
+  Future<ExternalAuthorityAnchor> fetchAnchor(String orgId);
+}
+
 /// Finite persistence owners sharing scheduling/CAS mechanics, not domain FSMs.
 enum DurableQueueKind {
   /// Serialized fiscal intent and append-only driver evidence.
@@ -38,7 +75,8 @@ String _journalTable(DurableQueueKind kind) => switch (kind) {
 /// Portable queue schema reused by the three concrete owning modules.
 List<SchemaTable> durableQueueTables(DurableQueueKind kind) {
   SchemaColumn text(String name) => SchemaColumn(name, StorageType.text);
-  SchemaColumn integer(String name) => SchemaColumn(name, StorageType.int64);
+  SchemaColumn integer(String name, {int? defaultValue}) =>
+      SchemaColumn(name, StorageType.int64, defaultValue: defaultValue);
   final job = _jobTable(kind);
   final journal = _journalTable(kind);
   final orgReference = SchemaReference(
@@ -61,6 +99,7 @@ List<SchemaTable> durableQueueTables(DurableQueueKind kind) {
         text('state'),
         text('result'),
         integer('revision'),
+        integer('attempt_count', defaultValue: 0),
         integer('created_at'),
         integer('updated_at'),
         integer('next_attempt_at'),
@@ -119,6 +158,7 @@ final class DurableJob {
       correlationId = row['correlation_id']! as String,
       state = row['state']! as String,
       revision = row['revision']! as int,
+      attemptCount = (row['attempt_count'] as int?) ?? 0,
       intent = row['intent']! as String,
       result = row['result']! as String,
       nextAttemptAt = row['next_attempt_at']! as int;
@@ -147,6 +187,10 @@ final class DurableJob {
   /// Compare-and-set revision.
   final int revision;
 
+  /// Number of dispatch attempts (preserved unchanged when parked by kill
+  /// switch).
+  final int attemptCount;
+
   /// Canonical immutable input snapshot, detached when decoded by the owner.
   final String intent;
 
@@ -160,6 +204,10 @@ final class DurableJob {
 /// SQL-owned durable jobs with immutable intents and transactional journal/CAS.
 final class DurableJobStorage {
   DurableJobStorage._(this._storage, this.kind, this._ids);
+
+  /// Job state parked by a kill switch without consuming retry attempts.
+  static const String parkedByKillSwitch = 'PARKED_BY_KILL_SWITCH';
+
   final UlidGenerator _ids;
   final WorkPersistence _storage;
 
@@ -173,6 +221,10 @@ final class DurableJobStorage {
   /// Atomic domain intent creation, CAS updates and append-only journal writes.
   Future<T> transaction<T>(Future<T> Function() body) =>
       _storage.transaction(body);
+
+  /// Acquires transaction-scoped locks on deduplicated, sorted [keys] (T08).
+  Future<void> lockOrderedKeys(Iterable<String> keys) =>
+      _storage.lockOrderedKeys(keys);
 
   /// Creates or returns an exactly identical business intent.
   Future<DurableJob> create({
@@ -223,6 +275,7 @@ final class DurableJobStorage {
         'state': state,
         'result': '{}',
         'revision': 0,
+        'attempt_count': 0,
         'created_at': now.millisecondsSinceEpoch,
         'updated_at': now.millisecondsSinceEpoch,
         'next_attempt_at': 0,
@@ -270,13 +323,14 @@ final class DurableJobStorage {
   });
 
   /// Compare-and-set state and journal in one transaction; intent cannot
-  /// change.
+  /// change. Parking in [parkedByKillSwitch] never increments `attempt_count`.
   Future<DurableJob> transition(
     DurableJob expected,
     String state, {
     required Map<String, Object?> result,
     required DateTime now,
     DateTime? nextAttempt,
+    bool incrementAttempt = true,
   }) {
     final wire = CanonicalJson.canonicalize(result);
     if (expected.orgId != orgId ||
@@ -286,6 +340,7 @@ final class DurableJobStorage {
         !now.isUtc) {
       throw ArgumentError('Invalid job transition');
     }
+    final isKillSwitchPark = state == parkedByKillSwitch;
     return transaction(() async {
       final current = await get(expected.id);
       if (current == null ||
@@ -293,9 +348,13 @@ final class DurableJobStorage {
           current.state != expected.state) {
         throw StateError('Stale job revision');
       }
+      final nextAttemptCount = (isKillSwitchPark || !incrementAttempt)
+          ? current.attemptCount
+          : current.attemptCount + 1;
       await _storage.update(_table, current.id, {
         'state': state,
         'revision': current.revision + 1,
+        'attempt_count': nextAttemptCount,
         'result': wire,
         'updated_at': now.millisecondsSinceEpoch,
         'next_attempt_at': nextAttempt?.millisecondsSinceEpoch ?? 0,
@@ -304,6 +363,21 @@ final class DurableJobStorage {
       return (await get(current.id))!;
     });
   }
+
+  /// Parks a job in [parkedByKillSwitch] without incrementing `attempt_count`.
+  Future<DurableJob> parkByKillSwitch(
+    DurableJob expected, {
+    required Map<String, Object?> reason,
+    required DateTime now,
+    DateTime? nextAttempt,
+  }) => transition(
+    expected,
+    parkedByKillSwitch,
+    result: reason,
+    now: now,
+    nextAttempt: nextAttempt,
+    incrementAttempt: false,
+  );
 
   Future<void> _append(
     DurableJob job,
@@ -342,7 +416,7 @@ final class RuntimeAuthoritySchemaModule extends SchemaModule {
   @override
   List<String> get dependencies => ['core'];
   @override
-  Set<String> get prefixes => {'sync_'};
+  Set<String> get prefixes => {'sync_', 'sys_runtime_'};
   @override
   List<SchemaTable> get tables => [
     SchemaTable(
@@ -354,6 +428,12 @@ final class RuntimeAuthoritySchemaModule extends SchemaModule {
         SchemaColumn('resource', StorageType.text),
         SchemaColumn('node_id', StorageType.text),
         SchemaColumn('token', StorageType.text),
+        SchemaColumn('writer_epoch', StorageType.int64, defaultValue: 1),
+        SchemaColumn(
+          'high_water_effect_seq',
+          StorageType.int64,
+          defaultValue: 0,
+        ),
       ],
       references: [
         SchemaReference(
@@ -369,6 +449,38 @@ final class RuntimeAuthoritySchemaModule extends SchemaModule {
         ], unique: true),
       ],
     ),
+    SchemaTable(
+      name: 'sys_runtime_lineage',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('lineage_id', StorageType.text),
+        SchemaColumn('db_writer_epoch', StorageType.int64, defaultValue: 1),
+        SchemaColumn(
+          'last_external_effect_seq',
+          StorageType.int64,
+          defaultValue: 0,
+        ),
+        SchemaColumn('high_water_hlc', StorageType.text),
+        SchemaColumn(
+          'fenced_read_only',
+          StorageType.boolean,
+          defaultValue: false,
+        ),
+        SchemaColumn('updated_at', StorageType.int64),
+      ],
+      references: [
+        SchemaReference(
+          table: 'core_organization',
+          columns: ['org_id'],
+          targetColumns: ['id'],
+        ),
+      ],
+      indexes: [
+        SchemaIndex('sys_runtime_lineage_org_idx', ['org_id'], unique: true),
+      ],
+    ),
   ];
 }
 
@@ -380,6 +492,7 @@ final class RuntimeAuthority {
   final _tails = <String, Future<void>>{};
   var _active = 0;
   var _releasing = false;
+  var _fencedReadOnly = false;
 
   /// Fixed tenant.
   String get orgId => _storage.orgId;
@@ -390,9 +503,120 @@ final class RuntimeAuthority {
   /// Enrolled authority node.
   final String nodeId;
 
+  /// Whether external anchor verification has fenced this instance read-only.
+  bool get isFencedReadOnly => _fencedReadOnly;
+
+  /// Acquires deadlock-free transaction locks on deduplicated, sorted [keys].
+  Future<void> lockOrderedKeys(Iterable<String> keys) =>
+      _storage.transaction(() => _storage.lockOrderedKeys(keys));
+
+  /// Records or updates the local database lineage row (`sys_runtime_lineage`).
+  Future<void> recordLineage({
+    required String id,
+    required String lineageId,
+    required int dbWriterEpoch,
+    required int lastExternalEffectSeq,
+    required String highWaterHlc,
+    required DateTime now,
+    bool fencedReadOnly = false,
+  }) => _storage.transaction(() async {
+    final existing = await _storage.rows('sys_runtime_lineage');
+    if (existing.isEmpty) {
+      await _storage.insert('sys_runtime_lineage', {
+        'id': id,
+        'org_id': orgId,
+        'lineage_id': lineageId,
+        'db_writer_epoch': dbWriterEpoch,
+        'last_external_effect_seq': lastExternalEffectSeq,
+        'high_water_hlc': highWaterHlc,
+        'fenced_read_only': fencedReadOnly,
+        'updated_at': now.millisecondsSinceEpoch,
+      });
+    } else {
+      await _storage.update(
+        'sys_runtime_lineage',
+        existing.single['id']! as String,
+        {
+          'lineage_id': lineageId,
+          'db_writer_epoch': dbWriterEpoch,
+          'last_external_effect_seq': lastExternalEffectSeq,
+          'high_water_hlc': highWaterHlc,
+          'fenced_read_only': fencedReadOnly,
+          'updated_at': now.millisecondsSinceEpoch,
+        },
+      );
+    }
+    _fencedReadOnly = fencedReadOnly;
+  });
+
+  /// Reads the persisted `sys_runtime_lineage` row for this organization.
+  Future<Map<String, Object?>?> readLineage() => _storage.transaction(() async {
+    final rows = await _storage.rows('sys_runtime_lineage');
+    if (rows.isEmpty) return null;
+    return Map<String, Object?>.unmodifiable(rows.single);
+  });
+
+  /// Verifies the local database lineage against [anchorPort] (`ADR-015`).
+  ///
+  /// When `db_writer_epoch < anchor.expectedWriterEpoch` or
+  /// `last_external_effect_seq < anchor.highWaterEffectSeq`, persists
+  /// `fenced_read_only = true` in `sys_runtime_lineage` and returns `false`.
+  Future<bool> verifyWithAnchor(
+    ExternalAuthorityAnchorPort anchorPort, {
+    required DateTime now,
+  }) async {
+    final anchor = await anchorPort.fetchAnchor(orgId);
+    if (anchor.orgId != orgId) {
+      throw StateError('External authority anchor organization mismatch');
+    }
+    return _storage.transaction(() async {
+      final lineageRows = await _storage.rows('sys_runtime_lineage');
+      if (lineageRows.length != 1) {
+        _fencedReadOnly = true;
+        return false;
+      }
+      final lineage = lineageRows.single;
+      final dbEpoch = lineage['db_writer_epoch']! as int;
+      final lastSeq = lineage['last_external_effect_seq']! as int;
+      final alreadyFenced = lineage['fenced_read_only']! as bool;
+      final stale =
+          dbEpoch < anchor.expectedWriterEpoch ||
+          lastSeq < anchor.highWaterEffectSeq;
+      if (stale || alreadyFenced) {
+        if (!alreadyFenced) {
+          await _storage.update(
+            'sys_runtime_lineage',
+            lineage['id']! as String,
+            {
+              'fenced_read_only': true,
+              'updated_at': now.millisecondsSinceEpoch,
+            },
+          );
+        }
+        _fencedReadOnly = true;
+        return false;
+      }
+      final authRows = await _storage.rows(
+        'sync_authority',
+        field: 'resource',
+        value: resource,
+      );
+      if (authRows.length != 1 ||
+          authRows.single['token'] != _token ||
+          authRows.single['node_id'] != nodeId) {
+        _fencedReadOnly = true;
+        return false;
+      }
+      _fencedReadOnly = false;
+      return true;
+    });
+  }
+
   /// Serializes device/worker bindings without blocking unrelated endpoints.
   Future<T> runExclusive<T>(String binding, Future<T> Function() body) async {
-    if (_releasing || (_tails.length >= 128 && !_tails.containsKey(binding))) {
+    if (_fencedReadOnly ||
+        _releasing ||
+        (_tails.length >= 128 && !_tails.containsKey(binding))) {
       throw StateError('Authority unavailable');
     }
     final previous = _tails[binding] ?? Future<void>.value();
@@ -414,6 +638,15 @@ final class RuntimeAuthority {
 
   /// Checks persistent fencing before each mutation/device boundary.
   Future<void> verify() => _storage.transaction(() async {
+    if (_fencedReadOnly) {
+      throw StateError('Authority fenced read-only');
+    }
+    final lineageRows = await _storage.rows('sys_runtime_lineage');
+    if (lineageRows.isNotEmpty &&
+        lineageRows.single['fenced_read_only'] == true) {
+      _fencedReadOnly = true;
+      throw StateError('Authority fenced read-only');
+    }
     final rows = await _storage.rows(
       'sync_authority',
       field: 'resource',
@@ -467,6 +700,8 @@ Future<RuntimeAuthority> createRuntimeAuthority(
         'resource': resource,
         'node_id': node,
         'token': token,
+        'writer_epoch': 1,
+        'high_water_effect_seq': 0,
       },
     );
     return RuntimeAuthority._(storage, resource, node, token);

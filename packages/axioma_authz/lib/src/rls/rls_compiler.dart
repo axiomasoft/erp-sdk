@@ -1,5 +1,13 @@
 import 'package:axioma_authz/src/policy/model.dart';
-import 'package:axioma_data/axioma_data.dart' show renderRls;
+import 'package:axioma_data/axioma_data.dart'
+    show
+        defaultAppRole,
+        defaultGuardRole,
+        directionScopePredicate,
+        renderPairedForceRlsHelpers,
+        renderRls,
+        sandboxWritePredicate,
+        sensitiveScopePredicate;
 
 /// Quotes a validated SQL identifier.
 String identifier(String value) {
@@ -12,16 +20,31 @@ String identifier(String value) {
 /// Escapes a text literal emitted by the policy compiler.
 String literal(String value) => "'${value.replaceAll("'", "''")}'";
 
-/// Maps a tenant table to its resource type for scope generation.
+/// Maps a tenant table to its resource type and paired RLS dimensions.
 class TableSpec {
   /// Maps a tenant table to its resource type for scope generation.
-  const TableSpec(this.name, this.type);
+  const TableSpec(
+    this.name,
+    this.type, {
+    this.directionColumn,
+    this.sensitiveColumn,
+    this.allowInSandbox = false,
+  });
 
   /// Database table name.
   final String name;
 
   /// Resource type governed by this ability or table.
   final String type;
+
+  /// Optional direction/subdivision column guarded via InitPlan `::TEXT[]`.
+  final String? directionColumn;
+
+  /// Optional boolean sensitivity column guarded symmetrically on read/write.
+  final String? sensitiveColumn;
+
+  /// Whether sandbox sessions (`axioma.sandbox = 'true'`) may mutate rows.
+  final bool allowInSandbox;
 }
 
 /// Default tenant resource tables covered by the deployment manifest.
@@ -38,6 +61,7 @@ const commands = {
   'update': 'UPDATE',
   'delete': 'DELETE',
 };
+
 // None means not exactly translatable. Widen an entire unsupported OR/NOT,
 // never negate a widened predicate: NOT(TRUE) would incorrectly reject rows.
 /// Returns exact SQL for supported expressions; null requires widening.
@@ -47,7 +71,6 @@ String? exactSql(AxfExpr e, {String? subjectId}) => switch (e) {
     'resource.cost_center' => 'cost_center',
     'resource.state' => 'state',
     'subject.id' => subjectId == null ? null : literal(subjectId),
-
     _ => null,
   },
   Lit(:final value) when value is String => literal(value),
@@ -61,6 +84,7 @@ String? exactSql(AxfExpr e, {String? subjectId}) => switch (e) {
         : '(NOT ${exactSql(child, subjectId: subjectId)})',
   _ => null,
 };
+
 String? _binary(String op, AxfExpr a, AxfExpr b, String? subjectId) {
   final left = exactSql(a, subjectId: subjectId);
   final right = exactSql(b, subjectId: subjectId);
@@ -78,15 +102,24 @@ String widen(AxfExpr e, {String? subjectId}) {
   return exactSql(e, subjectId: subjectId) ?? 'TRUE';
 }
 
-/// Compiles org-wide conservative source scopes from the same bound PDP
-/// sources.
+String _combinePredicate(String base, List<String> extras) {
+  if (base == 'FALSE' || extras.isEmpty) return base;
+  return '($base) AND ${extras.join(' AND ')}';
+}
+
+/// Compiles paired `RESTRICTIVE + PERMISSIVE` RLS statements for both the
+/// application contour (`axioma_app`) and the invariant guard role
+/// (`axioma_ledger_guard`), preceded by idempotent `axioma.*` GUC/date helpers.
 List<String> compileRls(
   String schema,
   Map<String, Map<String, List<CompiledSource>>> subjects, {
-  String appRole = 'axioma_app',
+  String appRole = defaultAppRole,
+  String guardRole = defaultGuardRole,
   List<TableSpec> tenantTables = tables,
 }) {
-  final statements = <String>[];
+  final statements = <String>[
+    ...renderPairedForceRlsHelpers(appRole: appRole, guardRole: guardRole),
+  ];
   final orgs = subjects.keys.map((k) => k.split('/').first).toSet().toList()
     ..sort();
   final ordered = tenantTables.toList()
@@ -97,6 +130,15 @@ List<String> compileRls(
       'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',
       'DROP POLICY IF EXISTS tenant_scope ON $target',
     ]);
+    final dirPredicate = table.directionColumn == null
+        ? null
+        : directionScopePredicate(table.directionColumn!);
+    final sensPredicate = table.sensitiveColumn == null
+        ? null
+        : sensitiveScopePredicate(table.sensitiveColumn!);
+    final sandboxBarrier = table.allowInSandbox
+        ? null
+        : sandboxWritePredicate(allowInSandbox: false);
     final commandScopes = <String, String>{};
     for (final entry in commands.entries) {
       final scopes = <String>[];
@@ -123,19 +165,28 @@ List<String> compileRls(
         final sorted = alternatives.toList()..sort();
         if (sorted.isNotEmpty) {
           scopes.add(
-            "(current_setting('axioma.org_id', true) = ${literal(org)} "
+            '((SELECT axioma.current_org_id()) = ${literal(org)} '
             "AND (${sorted.map((s) => '($s)').join(' OR ')}))",
           );
         }
       }
-      final scope = scopes.isEmpty ? 'FALSE' : scopes.join(' OR ');
-      commandScopes[entry.value] = scope;
+      final baseScope = scopes.isEmpty ? 'FALSE' : scopes.join(' OR ');
+      final command = entry.value;
+      final extras = <String>[
+        if (command != 'SELECT' && sandboxBarrier != null) sandboxBarrier,
+        ?dirPredicate,
+        if (sensPredicate != null &&
+            const {'SELECT', 'INSERT', 'UPDATE'}.contains(command))
+          sensPredicate,
+      ];
+      commandScopes[command] = _combinePredicate(baseScope, extras);
     }
     statements.addAll(
       renderRls(
         table: table.name,
         schema: schema,
         role: appRole,
+        guardRole: guardRole,
         scopes: commandScopes,
       ),
     );

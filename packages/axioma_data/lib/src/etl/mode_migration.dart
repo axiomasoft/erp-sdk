@@ -48,10 +48,44 @@ final class ModeMigrationSchemaModule extends SchemaModule {
         SchemaColumn('snapshot', StorageType.text),
         SchemaColumn('state', StorageType.text),
         SchemaColumn('checkpoint', StorageType.text),
+        SchemaColumn('placement_epoch', StorageType.int64, nullable: true),
+        SchemaColumn('pii_vault_bundle', StorageType.text, nullable: true),
       ],
       primaryKey: ['id'],
     ),
   ];
+}
+
+/// PostgreSQL idempotent upsert SQL patterns for `cmd_receipt` under FORCE RLS
+/// (Trap T14: avoids silent empty result from `ON CONFLICT DO NOTHING`).
+abstract final class CmdReceiptUpsertSql {
+  /// PG 16–18 compatible idempotent upsert returning the existing or inserted
+  /// receipt row in one round-trip.
+  static const String pgOnConflictDoUpdateReturning =
+      'INSERT INTO "cmd_receipt" '
+      '("id", "org_id", "created_at", "command_key", "idempotency_key", '
+      '"fingerprint", "receipt_version", "state", "result") '
+      r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) '
+      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
+      'DO UPDATE SET "receipt_version" = "cmd_receipt"."receipt_version" '
+      'RETURNING *';
+
+  /// PostgreSQL 19 native `ON CONFLICT DO SELECT FOR UPDATE RETURNING *`
+  /// pattern avoiding dead-tuple write amplification on replay hits (`T14`).
+  static const String pg19OnConflictDoSelectForUpdateReturning =
+      'INSERT INTO "cmd_receipt" '
+      '("id", "org_id", "created_at", "command_key", "idempotency_key", '
+      '"fingerprint", "receipt_version", "state", "result") '
+      r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) '
+      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
+      'DO SELECT FOR UPDATE RETURNING *';
+
+  /// Selects the PG 19 native `DO SELECT FOR UPDATE RETURNING *` statement when
+  /// [serverMajorVersion] >= 19, falling back to `DO UPDATE ... RETURNING *`.
+  static String forServerMajorVersion(int serverMajorVersion) =>
+      serverMajorVersion >= 19
+      ? pg19OnConflictDoSelectForUpdateReturning
+      : pgOnConflictDoUpdateReturning;
 }
 
 /// Detached portable snapshot. Serialized data must pass identity/schema/hash
@@ -138,6 +172,7 @@ final class ModeMigration {
   static const _disposable = {
     'lic_state',
     'sync_authority',
+    'sys_runtime_lineage',
     'sys_projection_state',
     'fin_balance_projection',
     'tax_payer_state',
@@ -214,6 +249,8 @@ final class ModeMigration {
       'snapshot': snapshot._json,
       'state': state,
       'checkpoint': checkpoint,
+      'placement_epoch': data['placement_epoch'],
+      'pii_vault_bundle': data['pii_vault_bundle'],
     };
     await _store.writeControl(
       values,

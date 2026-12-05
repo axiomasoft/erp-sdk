@@ -52,6 +52,37 @@ final class AuthorizedDataAccess extends _TenantDataAccess {
     super.orgId,
     RepositoryReadAuthorization super.authorization,
   ) : super._();
+
+  /// Executes an authorized read and fulfills `AuditReadObligation` strictly
+  /// inside the same database transaction **before** returning [query]'s value.
+  ///
+  /// If writing to `authz_read_audit` or invoking `auditRead` fails, the whole
+  /// transaction rolls back and zero rows escape.
+  Future<Result<T>> readAudited<T>({
+    required String action,
+    required ResourceRef resource,
+    required Future<T> Function() query,
+    int count = 1,
+  }) => _guard(
+    () => transaction(() async {
+      final auth = _readAuthorization!;
+      final decision = auth.authz.can(
+        auth.subject,
+        action,
+        resource,
+        auth.context,
+      );
+      if (decision.effect != Effect.allow ||
+          decision.obligations.any((o) => o is! AuditReadObligation)) {
+        throw _RepositoryDenied(action);
+      }
+      final result = await query();
+      if (decision.obligations.any((o) => o is AuditReadObligation)) {
+        await _fulfillAuditReadInTx(auth, resource, count: count);
+      }
+      return result;
+    }),
+  );
 }
 
 abstract base class _TenantDataAccess extends DataAccess {
@@ -84,6 +115,40 @@ abstract base class _TenantDataAccess extends DataAccess {
     if (_readAuthorization != null) throw _RepositoryDenied(action);
   }
 
+  Future<void> _fulfillAuditReadInTx(
+    RepositoryReadAuthorization auth,
+    ResourceRef resource, {
+    int count = 1,
+  }) async {
+    if (_database._db._catalog.containsKey('authz_read_audit')) {
+      final clock = auth.clock ?? const SystemClock();
+      final ids = auth.ids ?? UuidV7UlidGenerator(clock);
+      final now = clock.nowUtc().millisecondsSinceEpoch;
+      await _database._db._dialectAdapter.insert(
+        _database._db._table('authz_read_audit'),
+        {
+          'id': ids.next().toString(),
+          'created_at': now,
+          'version': 1,
+          'org_id': auth.subject.orgId,
+          'user_id': auth.subject.id,
+          'actor_kind': auth.context.actorKind,
+          'initiator_user_id': auth.context.actorKind == 'ai'
+              ? auth.subject.id
+              : null,
+          'resource_type': resource.type,
+          'resource_id': resource.id ?? '*',
+          'sensitivity':
+              resource.attrs['sensitivity'] as String? ?? 'sensitive',
+          'occurred_at': now,
+          'channel': auth.context.channel,
+          'count': count,
+        },
+      );
+    }
+    await auth.auditRead(resource);
+  }
+
   Future<void> _authorize(
     String table,
     Map<String, Object?> row, {
@@ -112,8 +177,12 @@ abstract base class _TenantDataAccess extends DataAccess {
         decision.obligations.any((o) => o is! AuditReadObligation)) {
       throw _RepositoryDenied('$type.read');
     }
-    if (audit && decision.obligations.any((o) => o is AuditReadObligation)) {
-      await auth.auditRead(resource);
+    // Δ1: Execute AuditReadObligation synchronously INSIDE the active DB
+    // transaction (`audit == false` phase in _TenantRepository) BEFORE rows
+    // escape, so any `authz_read_audit` write error rolls back the entire
+    // transaction with 0 rows returned.
+    if (!audit && decision.obligations.any((o) => o is AuditReadObligation)) {
+      await _fulfillAuditReadInTx(auth, resource);
     }
   }
 
@@ -138,6 +207,8 @@ final class RepositoryReadAuthorization {
     required this.subject,
     required this.context,
     required this.auditRead,
+    this.clock,
+    this.ids,
   });
 
   /// Shared policy decision point.
@@ -151,6 +222,110 @@ final class RepositoryReadAuthorization {
 
   /// Persists sensitive-read evidence before the result leaves the repository.
   final Future<void> Function(ResourceRef resource) auditRead;
+
+  /// Optional clock used when persisting `authz_read_audit` rows in-tx.
+  final Clock? clock;
+
+  /// Optional ULID generator used when persisting `authz_read_audit` in-tx.
+  final UlidGenerator? ids;
+}
+
+/// Extension exposing index-guarded semantic reporting over the live schema
+/// catalog (`QueryCostGuard` + `MandatorySecurityRewriter`).
+extension GuardedReportingAccess on AxiomaDatabase {
+  /// Returns a [SemanticQuery] wrapped with static [QueryCostGuard] backed by
+  /// this database's declared [SchemaTable] indexes.
+  SemanticQuery guardedReporting({
+    required QueryAuthz authz,
+    required Clock clock,
+    required UlidGenerator ids,
+    ReportingObligations? fulfill,
+    ReportingLimits limits = const ReportingLimits(),
+  }) {
+    final inner = reporting(
+      authz: authz,
+      clock: clock,
+      ids: ids,
+      fulfill: fulfill,
+      limits: limits,
+    );
+    final tables = <String, SchemaTable>{
+      for (final entry in _db._catalog.entries)
+        entry.key: entry.value.definition,
+    };
+    return _CatalogGuardedSemanticQuery(
+      inner,
+      _DriftReportingPersistence(this),
+      QueryCostGuard(tables),
+    );
+  }
+}
+
+final class _CatalogGuardedSemanticQuery implements SemanticQuery {
+  _CatalogGuardedSemanticQuery(this._inner, this._store, this._costGuard);
+  final SemanticQuery _inner;
+  final ReportingPersistence _store;
+  final QueryCostGuard _costGuard;
+
+  Future<SemanticReject?> _checkCost(SemanticRequest request) async {
+    if (request.filters.isEmpty) return null;
+    final models = <String, Map<String, Object?>>{};
+    for (final row in await _store.definitions('rpt_semantic_model')) {
+      final content =
+          jsonDecode(row['content']! as String) as Map<String, Object?>;
+      models[content['id']! as String] = content;
+    }
+    final dimsByKey = <String, Map<String, Object?>>{};
+    for (final row in await _store.definitions('rpt_dimension')) {
+      final content =
+          jsonDecode(row['content']! as String) as Map<String, Object?>;
+      final key = content['key']! as String;
+      final prev = dimsByKey[key];
+      if (prev == null ||
+          (content['version']! as int) > (prev['version']! as int)) {
+        dimsByKey[key] = content;
+      }
+    }
+    for (final filter in request.filters) {
+      final dimKey = filter['dimension'] as String?;
+      if (dimKey == null) continue;
+      final dim = dimsByKey[dimKey];
+      if (dim == null) continue;
+      final model = models[dim['modelId']];
+      if (model == null) continue;
+      final relation = model['relation']! as String;
+      final col = dim['column']! as String;
+      final reject = _costGuard.verifyRelationFilter(
+        relation: relation,
+        filterColumns: [col],
+      );
+      if (reject != null) return reject;
+    }
+    return null;
+  }
+
+  @override
+  Future<Map<String, Object?>> describe() => _inner.describe();
+
+  @override
+  Future<SemanticValidation> validate(
+    SemanticRequest request,
+    ActorContext actor,
+  ) async {
+    final reject = await _checkCost(request);
+    if (reject != null) return SemanticValidation(reject.reason);
+    return _inner.validate(request, actor);
+  }
+
+  @override
+  Future<SemanticOutcome> run(
+    SemanticRequest request,
+    ActorContext actor,
+  ) async {
+    final reject = await _checkCost(request);
+    if (reject != null) return reject;
+    return _inner.run(request, actor);
+  }
 }
 
 final class _RepositoryDenied implements Exception {

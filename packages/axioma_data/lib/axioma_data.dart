@@ -15,9 +15,12 @@ export 'src/db/axioma_database.dart'
         ExtFieldDefinition,
         ExtFieldRegistry,
         FinanceStorage,
+        GuardedReportingAccess,
         OrgDataAccess,
         PartyRecord,
         PartyRepository,
+        PgTransactionContext,
+        PgTransactionPrologue,
         ProjectionBuilder,
         ProjectionSnapshot,
         RegcontentStorage,
@@ -25,6 +28,8 @@ export 'src/db/axioma_database.dart'
         SettingDefinition,
         SettingType,
         SettingsRepository,
+        SqliteMcCipherPrologue,
+        SqlitePrologueFailure,
         StoredFinanceEntry,
         StoredSyncInbox,
         StoredSyncItem,
@@ -32,10 +37,17 @@ export 'src/db/axioma_database.dart'
         SyncStorage,
         TaxCalculationStorage,
         TaxContentReader,
-        TaxPayerStateStorage;
+        TaxPayerStateStorage,
+        inspectPostgresCatalog,
+        inspectSqliteCatalog,
+        openDisposablePostgresParityDb,
+        openEncryptedSqlite,
+        verifyPostgresTemporalSemantics,
+        verifySqliteTemporalSemantics;
 export 'src/db/connection/options.dart';
 export 'src/etl/mode_migration.dart'
     show
+        CmdReceiptUpsertSql,
         MigrationReceipt,
         MigrationSnapshot,
         ModeMigration,
@@ -46,9 +58,12 @@ export 'src/jobs/durable_jobs.dart'
         DurableJob,
         DurableJobStorage,
         DurableQueueKind,
+        ExternalAuthorityAnchor,
+        ExternalAuthorityAnchorPort,
         RuntimeAuthority,
         RuntimeAuthoritySchemaModule,
         durableQueueTables;
+export 'src/jobs/work_persistence.dart' show canonicalizeOrderedLockKeys;
 export 'src/migrations/migration_plan.dart';
 export 'src/migrations/plugin_migrator.dart'
     show PluginMigrator, PluginSchemaMigration;
@@ -57,7 +72,10 @@ export 'src/projections/projection_source.dart'
 export 'src/reporting/reporting.dart'
     show
         ActorContext,
+        MandatorySecurityRewriter,
         MetricRegistry,
+        QueryCostGuard,
+        QuerySecurityObligations,
         ReportingLimits,
         ReportingObligations,
         RollupBuilder,
@@ -67,11 +85,22 @@ export 'src/reporting/reporting.dart'
         SemanticReject,
         SemanticRequest,
         SemanticResult,
-        SemanticValidation;
-export 'src/rls/policy_sql.dart' show renderRls;
+        SemanticValidation,
+        SensitiveSqlRewrite;
+export 'src/rls/policy_sql.dart'
+    show
+        defaultAppRole,
+        defaultGuardRole,
+        directionScopePredicate,
+        renderPairedForceRlsHelpers,
+        renderPairedTableRls,
+        renderRls,
+        sandboxWritePredicate,
+        sensitiveScopePredicate;
 export 'src/schema/ddl_policy.dart';
 export 'src/schema/modules/command_schema.dart' show CommandSchemaModule;
 export 'src/schema/modules/core_schema.dart';
+export 'src/schema/modules/cst_schema.dart';
 export 'src/schema/modules/doc_schema.dart';
 export 'src/schema/modules/ext_schema.dart';
 export 'src/schema/modules/imp_schema.dart';

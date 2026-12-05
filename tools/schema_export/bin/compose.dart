@@ -44,6 +44,7 @@ Future<void> main(List<String> args) async {
         CommandSchemaModule(),
         RuntimeAuthoritySchemaModule(),
         const ModeMigrationSchemaModule(),
+        const CstSchemaModule(),
         TaxSchemaModule(),
         FinSchemaModule(),
         AuthzSchemaModule(),

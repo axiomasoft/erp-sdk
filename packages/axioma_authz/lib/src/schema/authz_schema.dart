@@ -36,6 +36,7 @@ final class AuthzSchemaModule extends SchemaModule {
           nullable: true,
         ),
         const SchemaColumn('status', StorageType.text),
+        const SchemaColumn('default_persona', StorageType.text, nullable: true),
       ],
       references: [],
       indexes: [],

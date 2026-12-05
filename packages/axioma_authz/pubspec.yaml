@@ -12,10 +12,10 @@ dependencies:
   axioma_data: ^0.1.0
   axioma_utils: ^0.1.0
 
-  postgres: ^3.5.12
+  postgres: ^3.5.19
 dev_dependencies:
   crypto: any
-  sqlite3: ^3.5.0
+  sqlite3: ^3.9.0
   test: any
   very_good_analysis: ^10.3.0
 

@@ -15,6 +15,7 @@ final class _DriftWorkPersistence implements WorkPersistence {
       'ai_pending_action',
       'ai_pending_action_journal',
       'sync_authority',
+      'sys_runtime_lineage',
     }.contains(name)) {
       throw ArgumentError('Not a work table');
     }
@@ -25,6 +26,31 @@ final class _DriftWorkPersistence implements WorkPersistence {
   Future<T> transaction<T>(Future<T> Function() body) =>
       // Preserve the deployed lock namespace for mixed-version hosts.
       _tenantWrite(_db, _access.orgId, 'sync:$orgId', body);
+
+  @override
+  Future<void> lockOrderedKeys(Iterable<String> keys) async {
+    final ordered = canonicalizeOrderedLockKeys(keys);
+    if (ordered.isEmpty) return;
+    if (_db.executor.dialect == SqlDialect.postgres) {
+      for (final key in ordered) {
+        await _db
+            .customSelect(
+              r'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+              variables: [Variable<String>(key)],
+            )
+            .get();
+      }
+      return;
+    }
+    // SQLite relies on single-writer serialization (`BEGIN IMMEDIATE` /
+    // `_tenantWrite` write-upgrade on `core_organization`).
+    await _db.customStatement(
+      'UPDATE core_organization '
+      'SET period_locked_until = period_locked_until WHERE id = ?',
+      [orgId],
+    );
+  }
+
   @override
   Future<List<Map<String, Object?>>> rows(
     String table, {
