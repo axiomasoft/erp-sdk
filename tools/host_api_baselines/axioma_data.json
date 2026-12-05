@@ -29,11 +29,44 @@
           "import 'package:axioma_data/src/ext/index_generator.dart' ;"
         ]
       },
+      "AgentoolsSqlSession": {
+        "origin": "package:axioma_data/src/repositories/agentools.dart",
+        "signature": {
+          "header": "/// Active transactional SQL capability bound to a single tenant [OrgId].",
+          "members": [
+            "/// Canonical step 1 lock in TX2: acquires period lock for `(orgId, scopeKey)`.",
+            "/// Canonical step 2 lock in TX2: verifies `plg_module_epoch` is not /// kill-switched and matches [expectedEpoch] (when table exists).",
+            "/// Executes a parameterized DML statement (`INSERT`, `UPDATE`, `DELETE`) /// returning affected row count.",
+            "/// Executes a parameterized `SELECT` statement returning unmodifiable row maps.",
+            "/// Records a durable command completion receipt when `cmd_receipt` is composed.",
+            "/// True when backed by PostgreSQL (`$1, $2` parameters + FORCE RLS).",
+            "final OrgId orgId"
+          ]
+        },
+        "imports": []
+      },
+      "AgentoolsStorage": {
+        "origin": "package:axioma_data/src/repositories/agentools.dart",
+        "signature": {
+          "header": "/// Scoped tenant persistence capability consumed by `axioma_agentools` and /// `KillSwitchSnapshot` without exposing Drift outside `axioma_data`.",
+          "members": [
+            "/// Bound organization id.",
+            "/// Executes [body] inside an immediate transaction with PostgreSQL RLS /// session context (`bindOrg`) or SQLite write reservation.",
+            "/// True when backed by PostgreSQL.",
+            "@ override Future < PluginEpochRecord > bumpEpoch ( { required String orgId , required String moduleId , bool killSwitched = false , String ? reason , } )",
+            "@ override Future < PluginEpochRecord > readEpoch ( { required String orgId , required String moduleId , } )",
+            "@ override Future < int > parkJobs ( { required String orgId , required String moduleId , required String parkState , } )"
+          ]
+        },
+        "imports": []
+      },
       "AuthorizedDataAccess": {
         "origin": "package:axioma_data/src/tenancy/org_data_access.dart",
         "signature": {
           "header": "/// Authenticated tenant reads. Neither this runtime type nor its repositories /// expose the database, host storage, tenant rebinding, or direct mutations.",
-          "members": []
+          "members": [
+            "/// Executes an authorized read and fulfills `AuditReadObligation` strictly /// inside the same database transaction **before** returning [query]'s value. /// /// If writing to `authz_read_audit` or invoking `auditRead` fails, the whole /// transaction rolls back and zero rows escape."
+          ]
         },
         "imports": []
       },
@@ -83,6 +116,7 @@
             "/// Independent plugin schema migrator; does not alter the core version lane.",
             "/// Reads immutable global tax content without exposing tables or SQL.",
             "/// Registry bound to a global deployment scope or one organization.",
+            "/// Scoped SQL & epoch-fencing storage capability for `axioma_agentools`.",
             "/// Shared governed reporting endpoint for human and MCP clients.",
             "/// Trusted deployment capability for global verified regulatory content.",
             "/// Typed installation settings, with optional immutable organization /// overrides.",
@@ -94,7 +128,7 @@
           "import 'dart:convert' ;",
           "import 'dart:io' ;",
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
-          "import 'package:axioma_core/axioma_core.dart' show AuditRecord , mapInfraFailure ;",
+          "import 'package:axioma_core/axioma_core.dart' show AuditRecord , PluginEpochPort , PluginEpochRecord , mapInfraFailure ;",
           "import 'package:axioma_data/src/commands/command_persistence.dart' ;",
           "import 'package:axioma_data/src/commands/command_store.dart' ;",
           "import 'package:axioma_data/src/db/connection/options.dart' ;",
@@ -122,6 +156,28 @@
           "import 'package:drift_postgres/drift_postgres.dart' ;",
           "import 'package:postgres/postgres.dart' as pg ;",
           "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "CmdReceiptUpsertSql": {
+        "origin": "package:axioma_data/src/etl/mode_migration.dart",
+        "signature": {
+          "header": "/// PostgreSQL idempotent upsert SQL patterns for `cmd_receipt` under FORCE RLS /// (Trap T14: avoids silent empty result from `ON CONFLICT DO NOTHING`).",
+          "members": [
+            "/// Selects the PG 19 native `DO SELECT FOR UPDATE RETURNING *` statement when /// [serverMajorVersion] >= 19, falling back to `DO UPDATE ... RETURNING *`.",
+            "/// Selects the `ON CONFLICT ... RETURNING *` clause for [serverMajorVersion].",
+            "static const String pg19OnConflictDoSelectForUpdateClause = 'ON CONFLICT (\"org_id\", \"command_key\", \"idempotency_key\") ' 'DO SELECT FOR UPDATE RETURNING *'",
+            "static const String pg19OnConflictDoSelectForUpdateReturning = 'INSERT INTO \"cmd_receipt\" ' '(\"id\", \"org_id\", \"created_at\", \"command_key\", \"idempotency_key\", ' '\"fingerprint\", \"receipt_version\", \"state\", \"result\") ' r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ' ' $ pg19OnConflictDoSelectForUpdateClause '",
+            "static const String pgOnConflictDoUpdateClause = 'ON CONFLICT (\"org_id\", \"command_key\", \"idempotency_key\") ' 'DO UPDATE SET \"receipt_version\" = \"cmd_receipt\".\"receipt_version\" ' 'RETURNING *'",
+            "static const String pgOnConflictDoUpdateReturning = 'INSERT INTO \"cmd_receipt\" ' '(\"id\", \"org_id\", \"created_at\", \"command_key\", \"idempotency_key\", ' '\"fingerprint\", \"receipt_version\", \"state\", \"result\") ' r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ' ' $ pgOnConflictDoUpdateClause '"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/db/axioma_database.dart' show AxiomaDatabase ;",
+          "import 'package:axioma_data/src/migrations/deployment_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
       "CommandSchemaModule": {
@@ -226,6 +282,28 @@
           "import 'package:axioma_data/src/ext/index_generator.dart' ;"
         ]
       },
+      "CstSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/cst_schema.dart",
+        "signature": {
+          "header": "/// Zero-DDL custom entity and studio metadata schema (`cst_*`, `studio_*`).",
+          "members": [
+            "/// Declares the 8 tenant-scoped Zero-DDL constructor and Studio tables.",
+            "@ override List < SchemaMigration > get migrations",
+            "@ override List < SchemaTable > get tables",
+            "@ override List < String > get dependencies",
+            "@ override Set < String > get prefixes",
+            "@ override String get key",
+            "final int? installAt"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:postgres/postgres.dart' as pg ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
       "DataConnection": {
         "origin": "package:axioma_data/src/db/connection/options.dart",
         "signature": {
@@ -248,6 +326,12 @@
             "/// Creates the fail-closed declarative DDL policy.",
             "/// Rejects core DDL and ambiguous or foreign plugin namespaces.",
             "/// Rejects unsafe SQL identifiers before any interpolation.",
+            "/// Renders idempotent PostgreSQL `IMMUTABLE STRICT` ISO date helpers and /// `axioma.fn_enforce_temporal_supersede_only()`.",
+            "/// Renders sentinel-free bitemporal table constraints shared by PG & SQLite.",
+            "/// Renders the PostgreSQL `BEFORE UPDATE` supersede-only trigger DDL.",
+            "/// Renders the SQLite full-column null-safe `IS NOT` supersede-only trigger.",
+            "/// Renders the SQLite sentinel-free half-open non-overlap trigger DDL.",
+            "/// Renders the sentinel-free PostgreSQL GiST exclusion constraint DDL for a /// bitemporal [table].",
             "/// Validates the complete composed catalog before opening storage."
           ]
         },
@@ -316,6 +400,7 @@
             "final String orgId",
             "final String result",
             "final String state",
+            "final int attemptCount",
             "final int nextAttemptAt",
             "final int revision"
           ]
@@ -333,15 +418,18 @@
         "signature": {
           "header": "/// SQL-owned durable jobs with immutable intents and transactional journal/CAS.",
           "members": [
+            "/// Acquires transaction-scoped locks on deduplicated, sorted [keys] (T08).",
             "/// Append-only driver/recovery evidence, scoped to the job and tenant.",
             "/// Atomic domain intent creation, CAS updates and append-only journal writes.",
             "/// Bounded worker scan; callers select their own finite FSM states.",
-            "/// Compare-and-set state and journal in one transaction; intent cannot /// change.",
+            "/// Compare-and-set state and journal in one transaction; intent cannot /// change. Parking in [parkedByKillSwitch] never increments `attempt_count`.",
             "/// Creates or returns an exactly identical business intent.",
             "/// Immutable host tenant.",
+            "/// Parks a job in [parkedByKillSwitch] without incrementing `attempt_count`.",
             "/// Reads an existing immutable business intent before repeated preparation.",
             "/// Reads only the bound organization's job.",
-            "final DurableQueueKind kind"
+            "final DurableQueueKind kind",
+            "static const String parkedByKillSwitch = 'PARKED_BY_KILL_SWITCH'"
           ]
         },
         "imports": [
@@ -453,13 +541,15 @@
         "signature": {
           "header": "/// ext tables owned by data (canon 01 §8); behavior stays with its domain.",
           "members": [
-            "/// Declares current tables and optional host-provided bootstrap content.",
+            "/// Declares current tables and optional host-provided bootstrap content. /// /// Existing installations upgrading from before `ext_identity_link` / /// `ext_identity_alias` receive both tables automatically during any host /// `schemaVersion` upgrade, or can pin an explicit revision via /// [installIdentityAtSchemaVersion].",
             "@ override List < SchemaMigration > get migrations",
             "@ override List < SchemaSeed > get seeds",
             "@ override List < String > get dependencies",
             "@ override Set < String > get prefixes",
             "@ override String get key",
-            "final List<SchemaTable> tables"
+            "final List<SchemaTable> tables",
+            "static final SchemaTable identityAliasTable",
+            "static final SchemaTable identityLinkTable"
           ]
         },
         "imports": [
@@ -486,6 +576,43 @@
           "import 'package:axioma_data/src/schema/schema_module.dart' ;"
         ]
       },
+      "ExternalAuthorityAnchor": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// Authoritative external epoch/effect anchor fetched outside the database /// (control plane or OS keystore seal) to prevent PITR split-brain (`ADR-015`).",
+          "members": [
+            "/// Creates an immutable external anchor snapshot for one organization.",
+            "final String orgId",
+            "final String? activeLineageId",
+            "final int expectedWriterEpoch",
+            "final int highWaterEffectSeq",
+            "final int placementEpoch"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ExternalAuthorityAnchorPort": {
+        "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
+        "signature": {
+          "header": "/// Out-of-band anchor port consulted by [RuntimeAuthority] before enabling /// external-effect workers (`INV-AUTH-FENCE-BEFORE-EFFECT`, `ADR-015`). // Single-method external port contract prescribed by P0.2. // ignore: one_member_abstracts",
+          "members": [
+            "/// Reads the authoritative external epoch/high-water anchor for [orgId]."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_data/src/jobs/work_persistence.dart' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "FinanceStorage": {
         "origin": "package:axioma_data/src/repositories/finance.dart",
         "signature": {
@@ -494,26 +621,53 @@
             "/// Active lineage version at business date; ambiguous content fails closed.",
             "/// Appends a complete balanced header/legs/group range atomically.",
             "/// Appends a period event and updates the disposable organization soft lock.",
+            "/// Appends an immutable N-ary settlement batch and its signed legs.",
             "/// CAS the complete draft to posted after checking its header/line stamp.",
             "/// Complete immutable close/reopen history.",
             "/// Complete own entries for balance rebuild, in committed range order.",
+            "/// Creates a new `fin_open_item` row.",
             "/// Creates only a new account lineage; version changes use supersede().",
+            "/// Deduplicates and lexicographically sorts [keys] before acquiring /// transaction-scoped locks (`pg_advisory_xact_lock` on PG; writer lock on /// SQLite) to prevent cross-key deadlocks in multi-party clearing.",
             "/// Durable audit within the financial write transaction.",
             "/// Exact business-date, explicit type/source selection; never a network /// lookup.",
+            "/// Finds the single full reversal of an own original (optionally scoped by /// [bookCode]).",
             "/// Finds the single full reversal of an own original.",
             "/// Frozen currency denomination from reference content.",
             "/// Hash of the complete draft header and lines, before generated posting /// fields.",
+            "/// Inserts a deduplicated `fin_dimension_set` and its entries atomically.",
+            "/// Inserts or updates a `fin_period_lock` row inside the current org lock.",
+            "/// Inserts or updates a `tax_period_lock` row inside the current org lock.",
+            "/// Lists own `fin_open_item` rows filtered by optional selectors.",
             "/// Locks the own draft header; line writers lock the same parent in SQL.",
+            "/// Looks up a deduplicated `fin_dimension_set` by its canonical digest.",
+            "/// Looks up a settlement batch by idempotency key.",
+            "/// Looks up an UNALLOCATION batch reversing [reversedBatchId], if any.",
+            "/// Looks up an own account lineage by account [code].",
             "/// Organization attributes used for functional currency and soft lock.",
             "/// Organization permanently bound to this host capability.",
             "/// Own account lineage for lifecycle and currency validation.",
             "/// Own document header for facts and CAS.",
             "/// Own document monetary facts in deterministic input order.",
+            "/// Persists an FX revaluation audit snapshot in `fin_fx_revaluation`.",
+            "/// Reads a `fin_period_lock` row, taking `FOR SHARE` on PostgreSQL when /// [forShare] is `true`.",
+            "/// Reads a `tax_period_lock` row, taking `FOR SHARE` on PostgreSQL when /// [forShare] is `true`.",
+            "/// Reads a settlement batch by [id].",
+            "/// Reads all legs belonging to [batchId].",
+            "/// Reads all own entries belonging to [postingGroupId].",
+            "/// Reads all settlement legs applied to [openItemId].",
+            "/// Reads all storno entries (partial and full) targeting [originalId].",
+            "/// Reads an own account version by its surrogate [id].",
+            "/// Reads an own journal line by its [id].",
+            "/// Reads explicit correspondence pairs recorded for [entryId].",
+            "/// Reads one `fin_open_item` by [id].",
             "/// Reads one own entry; absent and foreign identities are indistinguishable.",
+            "/// Reads own `fin_fx_revaluation` history.",
+            "/// Reads the O(1) storno ceiling counter for [origLineId].",
             "/// Reads the persistent idempotency identity.",
             "/// Replaces only the own-org disposable balance materialization.",
             "/// Serializes ledger writers and period changes before projection locks.",
             "/// Trusted own-org projection read; end-user analytics use SemanticQuery.",
+            "/// Updates open balances / status of an existing `fin_open_item`.",
             "/// Whether this capability is executing inside a caller-owned transaction.",
             "@ override Future < List < ProjectionEvent > > read ( OrgId org , { required int after , required int through , } )",
             "@ override Future < int > head ( OrgId org )"
@@ -535,6 +689,16 @@
         "imports": [
           "import 'package:axioma_data/src/ext/index_generator.dart' ;"
         ]
+      },
+      "GuardedReportingAccess": {
+        "origin": "package:axioma_data/src/tenancy/org_data_access.dart",
+        "signature": {
+          "header": "/// Extension exposing index-guarded semantic reporting over the live schema /// catalog (`QueryCostGuard` + `MandatorySecurityRewriter`).",
+          "members": [
+            "/// Returns a [SemanticQuery] wrapped with static [QueryCostGuard] backed by /// this database's declared [SchemaTable] indexes."
+          ]
+        },
+        "imports": []
       },
       "ImpSchemaModule": {
         "origin": "package:axioma_data/src/schema/modules/imp_schema.dart",
@@ -559,6 +723,19 @@
           "header": "/// A syntactically valid interval is empty or reversed.",
           "members": [
             "/// Creates an interval conflict."
+          ]
+        },
+        "imports": []
+      },
+      "MandatorySecurityRewriter": {
+        "origin": "package:axioma_data/src/reporting/query_compiler.dart",
+        "signature": {
+          "header": "/// Enforces non-bypassable exclusion of sensitive `fin_journal_entry` rows /// (both debit and credit legs) strictly BEFORE `GROUP BY` / aggregation when /// `readSensitive == false` (`ADR-012`, `Premortem K4`).",
+          "members": [
+            "/// Builds a pre-aggregation `QueryScope` (`NOT is_sensitive_entry`) when /// [readSensitive] is `false`.",
+            "/// Resolves the model's registered sensitivity attribute path, if declared.",
+            "/// Returns `true` ONLY when the caller explicitly carries sensitive-read /// clearance (`read_sensitive == true` on context or subject and never /// explicitly `false`). Absent attributes fail closed (`false`).",
+            "/// Rewrites a SQL query over `fin_journal_entry` / `fin_journal_line` by /// injecting `NOT <entryAlias>.\"<sensitiveColumn>\"` into `WHERE` strictly /// before `GROUP BY` / `ORDER BY` / `LIMIT` when [readSensitive] is `false`."
           ]
         },
         "imports": []
@@ -671,7 +848,8 @@
             "@ override List < String > get dependencies",
             "@ override Set < String > get prefixes",
             "@ override String get key",
-            "final int? installAt"
+            "final int? installAt",
+            "final int? upgradeAt"
           ]
         },
         "imports": [
@@ -682,6 +860,22 @@
           "import 'package:axioma_data/src/schema/schema_module.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
+      },
+      "ModuleEpochFenceException": {
+        "origin": "package:axioma_data/src/repositories/agentools.dart",
+        "signature": {
+          "header": "/// Exception thrown when a commit or plugin execution violates the durable /// `plg_module_epoch` fence or kill switch.",
+          "members": [
+            "/// Creates a stale epoch / kill-switched fence exception.",
+            "@ override String toString ( )",
+            "final String moduleId",
+            "final String? reason",
+            "final bool killSwitched",
+            "final int actualEpoch",
+            "final int expectedEpoch"
+          ]
+        },
+        "imports": []
       },
       "OrgDataAccess": {
         "origin": "package:axioma_data/src/tenancy/org_data_access.dart",
@@ -748,6 +942,60 @@
           ]
         },
         "imports": []
+      },
+      "PgTransactionContext": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": {
+          "header": "/// 8-GUC transaction-local context bound at the start of every PostgreSQL /// transaction (`Pool.runTx` / `Connection.runTx`).",
+          "members": [
+            "/// Constructs a validated 8-GUC context without hardcoded persona names.",
+            "final Duration statementTimeout",
+            "final List<String> visibleDirectionIds",
+            "final String activePersona",
+            "final String actorId",
+            "final String orgId",
+            "final String tenantId",
+            "final bool isWrite",
+            "final bool readSensitive",
+            "final bool sandbox",
+            "final int placementEpoch"
+          ]
+        },
+        "imports": []
+      },
+      "PgTransactionPrologue": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": {
+          "header": "/// 1-RTT 8-GUC transaction prologue (`set_config(..., true)`) with optional /// shared org advisory lock and `SET LOCAL statement_timeout`.",
+          "members": [
+            "/// Active [PgTransactionContext] bound via [withContext], if any.",
+            "/// Applies `SET LOCAL statement_timeout` (bounding any advisory lock wait) /// and all 8 transaction-local GUCs + optional shared org lock in a single /// network round-trip (`1-RTT`) via the PostgreSQL simple query protocol.",
+            "/// Executes [body] with [context] bound as the transaction prologue context /// for PostgreSQL transactions opened within this zone.",
+            "/// Most recent rewritten `cmd_receipt` T14 upsert SQL executed on PostgreSQL, /// exposed for diagnostic/verification assertions.",
+            "/// Opens a PostgreSQL transaction (`Pool.runTx` / `Connection.runTx`), /// binds `statement_timeout` and all 8 local GUCs, and executes [body].",
+            "/// Positional parameter list (`$1..$9`) corresponding to [batchSql].",
+            "/// Renders a single-RTT simple-protocol SQL batch that sets /// `SET LOCAL statement_timeout` BEFORE binding all 8 transaction-local GUCs /// and (when `context.isWrite == true`) acquiring /// `pg_advisory_xact_lock_shared` on `org:<orgId>`.",
+            "/// Renders the transaction-local statement timeout statement.",
+            "/// Total count of `cmd_receipt` T14 upserts executed on PostgreSQL in this /// process, exposed for diagnostic/verification assertions.",
+            "static const String batchSql = 'SELECT ' r\"set_config('axioma.tenant_id', $1, true), \" r\"set_config('axioma.org_id', $2, true), \" r\"set_config('axioma.actor_id', $3, true), \" r\"set_config('axioma.active_persona', $4, true), \" r\"set_config('axioma.visible_direction_ids', $5, true), \" r\"set_config('axioma.read_sensitive', $6, true), \" r\"set_config('axioma.sandbox', $7, true), \" r\"set_config('axioma.placement_epoch', $8, true), \" r'CASE WHEN $9::boolean THEN ' r\"pg_advisory_xact_lock_shared(hashtextextended('org:' || $2, 0)) END\""
+          ]
+        },
+        "imports": []
+      },
+      "PlgEpochSchemaModule": {
+        "origin": "package:axioma_data/src/schema/modules/plg_epoch_schema.dart",
+        "signature": {
+          "header": "/// Durable tenant `plg_module_epoch` fence & kill-switch schema module.",
+          "members": [
+            "/// Creates the plugin epoch fence schema module.",
+            "@ override List < SchemaTable > get tables",
+            "@ override Set < String > get prefixes",
+            "@ override String get key"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;"
+        ]
       },
       "PluginMigrator": {
         "origin": "package:axioma_data/src/migrations/plugin_migrator.dart",
@@ -870,6 +1118,34 @@
           "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
+      "QueryCostGuard": {
+        "origin": "package:axioma_data/src/reporting/query_compiler.dart",
+        "signature": {
+          "header": "/// Static index-coverage guard rejecting semantic queries that filter on /// columns lacking a covering index with leading `org_id` /// (`ERR_QUERY_MISSING_INDEX`).",
+          "members": [
+            "/// Convenience constructor indexing every table across [modules].",
+            "/// Creates a guard over declared [SchemaTable] metadata keyed by table name.",
+            "/// Resolves [relation] in [tables] and validates [filterColumns].",
+            "/// Returns `true` iff [column] is covered by an index or key on [table] /// whose leading column is [tenantColumn] (`org_id`).",
+            "/// Validates that every column in [filterColumns] is covered by an index /// leading with [tenantColumn]; returns `ERR_QUERY_MISSING_INDEX` on the /// first unindexed column.",
+            "final Map<String, SchemaTable> tables",
+            "static const String missingIndexCode = 'ERR_QUERY_MISSING_INDEX'"
+          ]
+        },
+        "imports": []
+      },
+      "QuerySecurityObligations": {
+        "origin": "package:axioma_data/src/reporting/query_compiler.dart",
+        "signature": {
+          "header": "/// Structured governance obligations attached to a rewritten semantic query.",
+          "members": [
+            "/// Records whether sensitive rows were masked/excluded prior to aggregation.",
+            "/// Serializes obligations for explanation / API transport.",
+            "final bool maskedSensitiveRows"
+          ]
+        },
+        "imports": []
+      },
       "RefSchemaModule": {
         "origin": "package:axioma_data/src/schema/modules/ref_schema.dart",
         "signature": {
@@ -898,6 +1174,7 @@
             "/// Latest accepted instant using the immutable package's original lane. /// This also preserves advisory freshness for legacy receipts without the /// newer accepted_metadata field populated.",
             "/// One immutable package identity; does not materialize the global catalog.",
             "/// Reads the finite registry/content catalog with optional tenant binding.",
+            "/// Runs [body] inside a named SQL `SAVEPOINT` within the active transaction. /// /// On any thrown error, issues `ROLLBACK TO SAVEPOINT <name>` and /// `RELEASE SAVEPOINT <name>` before rethrowing, preserving earlier /// transaction state without downtime.",
             "/// Serializes imports for this repository, including separate PG connections.",
             "/// Updates only operational metadata. Accepted floors are rechecked by /// client.",
             "final AxiomaDatabase database"
@@ -930,8 +1207,10 @@
             "/// Requires the sole PDP and an audit implementation that completes durably.",
             "final Authz authz",
             "final AuthzContext context",
+            "final Clock? clock",
             "final Future<void> Function(ResourceRef resource) auditRead",
-            "final Subject subject"
+            "final Subject subject",
+            "final UlidGenerator? ids"
           ]
         },
         "imports": []
@@ -979,10 +1258,18 @@
         "signature": {
           "header": "/// Private-constructor fencing capability issued by the trusted storage host.",
           "members": [
-            "/// Checks persistent fencing before each mutation/device boundary.",
+            "/// Acquires deadlock-free transaction locks on deduplicated, sorted [keys]. /// /// Must be called inside an active [transaction] or [runWithOrderedKeys] /// so transaction-scoped advisory locks remain held across protected work.",
+            "/// Attaches an out-of-band [ExternalAuthorityAnchorPort] that [verify] and /// [runExclusive] consult automatically before permitting any effect.",
+            "/// Checks persistent fencing and external anchor verification before each /// mutation/device boundary (`INV-AUTH-FENCE-BEFORE-EFFECT`). Fails closed /// whenever external anchor verification has not succeeded or /// `sys_runtime_lineage` is absent/fenced.",
             "/// Explicit host shutdown; no automatic timeout/heartbeat takeover exists.",
             "/// Fixed tenant.",
+            "/// Opens a tenant writer transaction on this authority's storage boundary.",
+            "/// Reads the persisted `sys_runtime_lineage` row for this organization.",
+            "/// Records or updates the local database lineage row (`sys_runtime_lineage`).",
+            "/// Runs [body] inside a single transaction while holding canonical, /// deadlock-free locks on deduplicated, sorted [keys] (T08).",
             "/// Serializes device/worker bindings without blocking unrelated endpoints.",
+            "/// Verifies the local database lineage against [anchorPort] (`ADR-015`). /// /// When `db_writer_epoch < anchor.expectedWriterEpoch` or /// `last_external_effect_seq < anchor.highWaterEffectSeq`, persists /// `fenced_read_only = true` in `sys_runtime_lineage` and returns `false`.",
+            "/// Whether external anchor verification has fenced this instance read-only.",
             "final String nodeId",
             "final String resource"
           ]
@@ -1000,10 +1287,13 @@
         "signature": {
           "header": "/// Durable fencing registry. Partitions never elect a replacement authority.",
           "members": [
+            "/// Declares `sync_authority` and `sys_runtime_lineage`, with an optional /// [upgradeAt] migration step for pre-existing (`BASE_SHA`) databases.",
+            "@ override List < SchemaMigration > get migrations",
             "@ override List < SchemaTable > get tables",
             "@ override List < String > get dependencies",
             "@ override Set < String > get prefixes",
-            "@ override String get key"
+            "@ override String get key",
+            "final int? upgradeAt"
           ]
         },
         "imports": [
@@ -1035,6 +1325,7 @@
             "final Object? defaultValue",
             "final StorageType type",
             "final String name",
+            "final bool isUlid",
             "final bool nullable"
           ]
         },
@@ -1047,9 +1338,11 @@
         "signature": {
           "header": "/// Declarative index; all identifiers are validated before SQL lowering.",
           "members": [
-            "/// Declares an index with immutable column ordering.",
+            "/// Declares an index with immutable column ordering and optional /// `WHERE \"<whereIsNull>\" IS NULL` or validated [whereClause] predicate.",
             "final List<String> columns",
             "final String name",
+            "final String? whereClause",
+            "final String? whereIsNull",
             "final bool unique"
           ]
         },
@@ -1098,7 +1391,8 @@
             "/// Declares an ordered composite foreign key.",
             "final List<String> columns",
             "final List<String> targetColumns",
-            "final String table"
+            "final String table",
+            "final bool deferrableInitiallyDeferred"
           ]
         },
         "imports": [
@@ -1218,6 +1512,18 @@
         },
         "imports": []
       },
+      "SensitiveSqlRewrite": {
+        "origin": "package:axioma_data/src/reporting/query_compiler.dart",
+        "signature": {
+          "header": "/// Result of rewriting a SQL query through [MandatorySecurityRewriter].",
+          "members": [
+            "/// Captures the rewritten SQL and resulting [obligations].",
+            "final QuerySecurityObligations obligations",
+            "final String sql"
+          ]
+        },
+        "imports": []
+      },
       "SettingDefinition": {
         "origin": "package:axioma_data/src/ext/settings_repository.dart",
         "signature": {
@@ -1296,6 +1602,34 @@
         },
         "imports": []
       },
+      "SqliteMcCipherPrologue": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": {
+          "header": "/// 3-barrier fail-closed crypto and hardening prologue for `sqlite3mc` /// (`ChaCha20-Poly1305` + `pragma_cipher` + `sqlite_master` + /// `pragma_foreign_keys == 1`).",
+          "members": [
+            "/// Executes a write transaction strictly via `BEGIN IMMEDIATE` (Trap T08).",
+            "/// Executes all 3 fail-closed barriers directly on a live [sqlite.Database].",
+            "/// Executes the 3-barrier fail-closed sequence via injectable SQL callbacks.",
+            "/// Hardening pragmas applied between Barrier 2 and Barrier 3.",
+            "/// Validates the 256-bit hex DEK and mandatory `chacha20` cipher.",
+            "final String cipher",
+            "final String hexKey",
+            "final int busyTimeoutMs",
+            "static const String requiredCipher = 'chacha20'"
+          ]
+        },
+        "imports": []
+      },
+      "SqlitePrologueFailure": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": {
+          "header": "/// Fail-closed infrastructure failure raised by [SqliteMcCipherPrologue].",
+          "members": [
+            "/// Creates a non-retryable fail-closed prologue failure."
+          ]
+        },
+        "imports": []
+      },
       "StorageType": {
         "origin": "package:axioma_data/src/schema/schema_module.dart",
         "signature": {
@@ -1359,6 +1693,48 @@
           ]
         },
         "imports": []
+      },
+      "StudioIndexManager": {
+        "origin": "package:axioma_data/src/schema/modules/cst_schema.dart",
+        "signature": {
+          "header": "/// Safe planner and executor for partial JSON expression indexes on /// `cst_records` across PostgreSQL 19 (`CREATE INDEX CONCURRENTLY` with /// `SET lock_timeout = '2s'`) and SQLite (`json_extract`).",
+          "members": [
+            "/// Builds the PostgreSQL statements: `SET lock_timeout = '2s'` followed by /// `CREATE [UNIQUE] INDEX CONCURRENTLY ...`.",
+            "/// Builds the SQLite `CREATE [UNIQUE] INDEX IF NOT EXISTS` statement over /// `json_extract(\"data_json\", '$.<fieldPath>')`.",
+            "/// Creates a Studio partial-index manager with a bounded PG lock timeout.",
+            "/// Executes `CREATE INDEX IF NOT EXISTS` on a live SQLite connection after /// verifying that any existing index with the same schema-global name matches /// [spec] identically.",
+            "/// Executes `SET lock_timeout` and `CREATE INDEX CONCURRENTLY` on a direct /// (non-transactional) PostgreSQL session, serialized via both a /// per-connection in-process FIFO lock (covering concurrent calls sharing one /// [pg.Connection], where PostgreSQL advisory locks are re-entrant, without /// blocking independent connections or databases) and a session-level /// PostgreSQL advisory lock (covering separate sessions and processes) so /// concurrent Studio callers never race or mistake an in-flight build /// (`indisvalid = false`) for an abandoned index. /// Fails closed with [StateError] when an index named /// [StudioIndexSpec.indexName] already exists for a different entity, field /// path, type, or uniqueness specification.",
+            "final Duration lockTimeout"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:postgres/postgres.dart' as pg ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
+      },
+      "StudioIndexSpec": {
+        "origin": "package:axioma_data/src/schema/modules/cst_schema.dart",
+        "signature": {
+          "header": "/// Validated specification for a partial JSON index on `cst_records`.",
+          "members": [
+            "/// Validates identifiers, JSON path segments, and scalar type before DDL /// generation.",
+            "final StorageType valueType",
+            "final String entityDefId",
+            "final String fieldPath",
+            "final String indexName",
+            "final bool unique"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:collection' ;",
+          "import 'package:axioma_data/src/schema/schema_module.dart' ;",
+          "import 'package:postgres/postgres.dart' as pg ;",
+          "import 'package:sqlite3/sqlite3.dart' as sqlite ;"
+        ]
       },
       "SupersedeTargetNotActive": {
         "origin": "package:axioma_data/src/temporal/temporal_errors.dart",
@@ -1718,6 +2094,26 @@
           "import 'package:axioma_data/src/ext/index_generator.dart' ;"
         ]
       },
+      "canonicalizeOrderedLockKeys": {
+        "origin": "package:axioma_data/src/jobs/work_persistence.dart",
+        "signature": "/// Returns a deterministic deduplicated, lexicographically sorted list of /// non-empty lock keys for T08 deadlock-free acquisition.",
+        "imports": []
+      },
+      "defaultAppRole": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Default application database role governed by paired FORCE RLS.",
+        "imports": []
+      },
+      "defaultGuardRole": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Default invariant-guard database role (`NOLOGIN NOSUPERUSER NOBYPASSRLS`).",
+        "imports": []
+      },
+      "directionScopePredicate": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Builds the PostgreSQL InitPlan array predicate for direction scoping.",
+        "imports": []
+      },
       "durableQueueTables": {
         "origin": "package:axioma_data/src/jobs/durable_jobs.dart",
         "signature": "/// Portable queue schema reused by the three concrete owning modules.",
@@ -1729,6 +2125,31 @@
           "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
+      "inspectPostgresCatalog": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": "/// Captures a deterministic structural catalog snapshot from a PostgreSQL /// database for schema parity and idempotency verification.",
+        "imports": []
+      },
+      "inspectSqliteCatalog": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": "/// Captures a deterministic structural catalog snapshot from a SQLite file for /// schema parity and idempotency verification (`tools/schema_export`).",
+        "imports": []
+      },
+      "isSandboxAllowedTable": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Returns whether [table] permits writes during sandbox sessions /// (`axioma.sandbox = 'true'`). Production business tables return `false`.",
+        "imports": []
+      },
+      "openDisposablePostgresParityDb": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": "/// Provisions and disposes a temporary PostgreSQL database for schema parity /// verification. Fails closed (throws) when PostgreSQL is unreachable or /// authentication fails.",
+        "imports": []
+      },
+      "openEncryptedSqlite": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": "/// Opens a local SQLite database with the fail-closed [SqliteMcCipherPrologue].",
+        "imports": []
+      },
       "projectionStateTable": {
         "origin": "package:axioma_data/src/schema/modules/sys_schema.dart",
         "signature": "/// Disposable cache: payload, validity and watermark commit in one row.",
@@ -1736,9 +2157,29 @@
           "import 'package:axioma_data/src/schema/schema_module.dart' ;"
         ]
       },
+      "renderPairedForceRlsHelpers": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Emits idempotent PostgreSQL statements defining the `axioma` schema, /// `axioma_ledger_guard` role, 8-GUC InitPlan readers, `IMMUTABLE STRICT` ISO /// date helpers, `public.app_*` aliases, and `axioma.install_paired_force_rls`.",
+        "imports": []
+      },
+      "renderPairedTableRls": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Renders paired `axioma_app` + `axioma_ledger_guard` FORCE RLS policies for /// one tenant table with direction InitPlan, symmetric sensitivity, and sandbox /// write barrier predicates.",
+        "imports": []
+      },
       "renderRls": {
         "origin": "package:axioma_data/src/rls/policy_sql.dart",
         "signature": "/// The only renderer for tenant and resource policies, including bootstrap. /// Predicates are compiler output, never request text.",
+        "imports": []
+      },
+      "sandboxWritePredicate": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Builds the sandbox write barrier (`TRUE` when sandbox writes are allowed).",
+        "imports": []
+      },
+      "sensitiveScopePredicate": {
+        "origin": "package:axioma_data/src/rls/policy_sql.dart",
+        "signature": "/// Builds the symmetric sensitivity predicate applied to SELECT/INSERT/UPDATE.",
         "imports": []
       },
       "settingTables": {
@@ -1755,14 +2196,75 @@
           "import 'package:axioma_data/src/schema/schema_module.dart' ;",
           "import 'package:drift/drift.dart' ;"
         ]
+      },
+      "verifyPostgresTemporalSemantics": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": "/// Probes temporal overlap, sentinel ban, deferred FK, and supersede-only /// semantics directly against a materialized PostgreSQL database.",
+        "imports": []
+      },
+      "verifySqliteTemporalSemantics": {
+        "origin": "package:axioma_data/src/db/connection/connect.dart",
+        "signature": "/// Probes temporal overlap, sentinel ban, deferred FK, and supersede-only /// semantics directly against a materialized SQLite database file.",
+        "imports": []
       }
     },
     "rls_tools.dart": {
-      "catalog": {
+      "CatalogAuditIssue": {
         "origin": "package:axioma_data/src/rls/catalog_diff.dart",
-        "signature": "/// PostgreSQL normalizes both independently installed schemas. Include RLS /// flags, /// roles, USING and WITH CHECK, so weakening enforcement cannot hide in the /// diff.",
+        "signature": {
+          "header": "/// Defect detected while auditing paired `FORCE RLS` catalog invariants.",
+          "members": [
+            "/// Creates an immutable audit defect record.",
+            "@ override String toString ( )",
+            "final String code",
+            "final String message",
+            "final String tableName"
+          ]
+        },
         "imports": [
           "import 'dart:convert' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' show defaultAppRole , defaultGuardRole , knownPairedRlsPolicies ;",
+          "import 'package:postgres/postgres.dart' ;"
+        ]
+      },
+      "CatalogPolicyRow": {
+        "origin": "package:axioma_data/src/rls/catalog_diff.dart",
+        "signature": {
+          "header": "/// One normalized `pg_class` + `pg_policy` row for catalog verification.",
+          "members": [
+            "/// Constructs a normalized catalog row.",
+            "final List<String> roles",
+            "final String tableName",
+            "final String? command",
+            "final String? policyName",
+            "final String? usingExpr",
+            "final String? withCheckExpr",
+            "final bool rlsEnabled",
+            "final bool rlsForced",
+            "final bool? permissive"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' show defaultAppRole , defaultGuardRole , knownPairedRlsPolicies ;",
+          "import 'package:postgres/postgres.dart' ;"
+        ]
+      },
+      "auditPairedRlsCatalog": {
+        "origin": "package:axioma_data/src/rls/catalog_diff.dart",
+        "signature": "/// Audits normalized catalog rows for paired `FORCE RLS` (`Premortem K4`): /// - `relrowsecurity && relforcerowsecurity` on every tenant table; /// - `0` policies without the `axg_` prefix; /// - `axg_tenant` (RESTRICTIVE ALL) + `axg_scope_{select,insert,update,delete}` ///   (PERMISSIVE) for [appRole]; /// - `axg_guard_tenant` (RESTRICTIVE ALL) + `axg_guard_scope` ///   (PERMISSIVE FOR ALL) for [guardRole].",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' show defaultAppRole , defaultGuardRole , knownPairedRlsPolicies ;",
+          "import 'package:postgres/postgres.dart' ;"
+        ]
+      },
+      "catalog": {
+        "origin": "package:axioma_data/src/rls/catalog_diff.dart",
+        "signature": "/// PostgreSQL normalizes both independently installed schemas. Include RLS /// flags, roles, USING and WITH CHECK, so weakening enforcement cannot hide in /// the diff.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' show defaultAppRole , defaultGuardRole , knownPairedRlsPolicies ;",
           "import 'package:postgres/postgres.dart' ;"
         ]
       },
@@ -1771,6 +2273,16 @@
         "signature": "/// Compares normalized flags, roles and both policy predicates.",
         "imports": [
           "import 'dart:convert' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' show defaultAppRole , defaultGuardRole , knownPairedRlsPolicies ;",
+          "import 'package:postgres/postgres.dart' ;"
+        ]
+      },
+      "verifyPairedRlsCatalog": {
+        "origin": "package:axioma_data/src/rls/catalog_diff.dart",
+        "signature": "/// Queries live PostgreSQL system catalogs for [schema] and audits paired /// `FORCE RLS` invariants across all (or selected [tenantTables]) tables.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_data/src/rls/policy_sql.dart' show defaultAppRole , defaultGuardRole , knownPairedRlsPolicies ;",
           "import 'package:postgres/postgres.dart' ;"
         ]
       }

@@ -737,12 +737,36 @@
           "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
+      "RuFfd12Tag1199": {
+        "origin": "package:axioma_fiscal/src/adapters/ru_ffd/tax_bridge/preparer.dart",
+        "signature": {
+          "header": "/// Canonical Russian FFD 1.2 tag `1199` VAT rate codes (Order FNS /// ED-7-20/1050@, including 425-FZ 2026+ rates `7..12`). /// /// Strictly isolated inside `packages/axioma_fiscal/lib/src/adapters/ru_ffd/`.",
+          "members": [
+            "static const Map<String, int> calculatedRateCodes = { '5/105' : code5Over105 , '7/107' : code7Over107 , '22/122' : code22Over122 , }",
+            "static const Map<int, int> extendedNanoRateCodes = { 50000000 : code5Pct , 70000000 : code7Pct , 47619048 : code5Over105 , 65420561 : code7Over107 , 220000000 : code22Pct , 180327869 : code22Over122 , }",
+            "static const int code22Over122 = 12",
+            "static const int code22Pct = 11",
+            "static const int code5Over105 = 9",
+            "static const int code5Pct = 7",
+            "static const int code7Over107 = 10",
+            "static const int code7Pct = 8"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_fiscal/src/domain/fiscal.dart' ;",
+          "import 'package:axioma_tax/axioma_tax.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "RuFfdMapping": {
         "origin": "package:axioma_fiscal/src/adapters/ru_ffd/tax_bridge/preparer.dart",
         "signature": {
           "header": "/// Versioned reviewed country/driver dictionaries; tax rates themselves are /// content.",
           "members": [
+            "/// Convenience factory adding FFD 1.2 tag `1199` codes `7..12` (`5%`, `7%`, /// `5/105`, `7/107`, `22%`, `22/122`) on top of caller-supplied [rateCodes].",
+            "/// Resolves FFD 1.2 tag `1199` code strictly from the authoritative /// [rateNano] proven by `calculate()`. /// /// When an explicit [calculatedRateKey] (`'5/105'`, `'7/107'`, `'22/122'`) is /// supplied on the item, it MUST agree with the tag code resolved from /// [rateNano] (and is rejected on exempt / `null`-rate items). Returns `null` /// on any mismatch or unknown rate (fail-closed).",
             "/// Unknown rates/regimes/units fail closed; no nearest-code fallback exists.",
+            "final Map<String, int> calculatedRateCodes",
             "final Map<String, int> measures",
             "final Map<String, int> regimes",
             "final Map<int, int> rateCodes",

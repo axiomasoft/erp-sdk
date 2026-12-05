@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:axioma_assistant/axioma_assistant.dart';
+import 'package:axioma_agentools/axioma_agentools.dart';
 import 'package:axioma_authz/axioma_authz.dart';
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_finance/axioma_finance.dart';
@@ -30,7 +30,8 @@ List<SchemaModule> _sdkModules() => [
   SyncSchemaModule(),
   FiscalSchemaModule(),
   ReceiptSchemaModule(),
-  AssistantQueueSchemaModule(),
+  const AgtSchemaModule(),
+  const PlgEpochSchemaModule(),
 ];
 
 Map<String, SchemaTable> _declaredTables(List<SchemaModule> modules) => {

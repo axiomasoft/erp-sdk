@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:axioma_contracts/axioma_contracts.dart';
-import 'package:axioma_core/axioma_core.dart' show AuditRecord, mapInfraFailure;
+import 'package:axioma_core/axioma_core.dart'
+    show AuditRecord, PluginEpochPort, PluginEpochRecord, mapInfraFailure;
 import 'package:axioma_data/src/commands/command_persistence.dart';
 import 'package:axioma_data/src/commands/command_store.dart';
 import 'package:axioma_data/src/db/connection/options.dart';
@@ -40,6 +41,7 @@ part '../jobs/drift_work_persistence.dart';
 part '../migrations/drift_deployment_persistence.dart';
 part '../projections/projection_builder.dart';
 part '../reporting/drift_reporting_persistence.dart';
+part '../repositories/agentools.dart';
 part '../repositories/finance.dart';
 part '../repositories/regcontent.dart';
 part '../repositories/repositories.dart';
@@ -172,6 +174,14 @@ final class AxiomaDatabase {
 
   /// Creates a typed data facet permanently bound to an organization.
   OrgDataAccess forOrganization(OrgId orgId) => OrgDataAccess._(this, orgId);
+
+  /// Scoped SQL & epoch-fencing storage capability for `axioma_agentools`.
+  AgentoolsStorage agentools(OrgDataAccess access) {
+    if (!identical(access.database, this)) {
+      throw ArgumentError('Foreign OrgDataAccess capability');
+    }
+    return AgentoolsStorage._(access);
+  }
 
   /// Host completion capability; schema must include CommandSchemaModule.
   /// Bind the returned object as BOTH IdempotencyStore and AuditSink.

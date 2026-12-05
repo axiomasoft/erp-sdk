@@ -3,6 +3,63 @@
   "audience": "module SDK",
   "entrypoints": {
     "axioma_module_api.dart": {
+      "AccumulationRegisterDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 accumulation registers.",
+          "members": [
+            "/// Aggregatable numeric resources.",
+            "/// Balance + turnover vs turnover-only mode.",
+            "/// Converts into [AccumulationRegisterNode].",
+            "/// Creates an accumulation register definition.",
+            "/// Logical register name.",
+            "/// Register dimensions.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ActionBuilder": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Builder helper for assembling [ModuleActionSpec] cleanly in SDK 2.0.",
+          "members": [
+            "/// Builds a validated [ModuleActionSpec].",
+            "/// Creates an action builder."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AxiomaModuleBuilder": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base class for SDK 2.0 declarative module compilation into IR.",
+          "members": [
+            "/// Builds and validates the canonical [AxiomaIrBundle].",
+            "/// Creates a module builder.",
+            "/// Declared accumulation registers.",
+            "/// Declared calculation registers.",
+            "/// Declared catalogs.",
+            "/// Declared documents.",
+            "/// Declared information registers.",
+            "/// Declared module actions.",
+            "/// Declared pages.",
+            "/// Reverse-domain module id.",
+            "/// Semantic version.",
+            "/// Short SQL prefix token (`^[a-z][a-z0-9_]*$`)."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "AxiomaPlugin": {
         "origin": "package:axioma_module_api/src/plugin/axioma_plugin.dart",
         "signature": {
@@ -17,6 +74,136 @@
         "imports": [
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:axioma_module_api/src/module_manifest.dart' ;"
+        ]
+      },
+      "CalculationRegisterDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 calculation registers.",
+          "members": [
+            "/// Computed minor-unit resources.",
+            "/// Converts into [CalculationRegisterNode].",
+            "/// Creates a calculation register definition.",
+            "/// Dimensions.",
+            "/// Logical name.",
+            "/// Period granularity (`month`, `day`, `shift`).",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CatalogDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 reference catalogs.",
+          "members": [
+            "/// Catalog fields.",
+            "/// Converts this catalog definition into a [CatalogNode].",
+            "/// Creates a catalog definition.",
+            "/// Developer-facing name.",
+            "/// Hierarchical parent-child structure flag.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DocumentDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 transactional documents.",
+          "members": [
+            "/// Converts into canonical [DocumentNode].",
+            "/// Creates a document definition.",
+            "/// Declarative posting rules.",
+            "/// Developer-facing document name.",
+            "/// Header fields.",
+            "/// Optional line collection definitions.",
+            "/// Optional signed pro-code escape-hatch contributor reference.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "FieldDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Typed field descriptor inside SDK 2.0 metadata builders.",
+          "members": [
+            "/// Converts to canonical [IrFieldSpec].",
+            "/// Creates a field descriptor mapped to [IrFieldSpec].",
+            "final IrFieldType type",
+            "final String name",
+            "final String? refUlid",
+            "final bool nullable",
+            "final bool requiredRef",
+            "final int? minorScale"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "InfoRegisterDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 information registers.",
+          "members": [
+            "/// Converts into [InfoRegisterNode].",
+            "/// Creates an information register definition.",
+            "/// Dimensions.",
+            "/// Logical register name.",
+            "/// Periodic time-sliced vs non-periodic.",
+            "/// Stable node ULID.",
+            "/// Values."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "LineCollectionDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for document tabular line collections.",
+          "members": [
+            "/// Collection field name.",
+            "/// Creates a line collection definition.",
+            "/// Line fields."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ModuleActionSpec": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Immutable action descriptor produced by [ActionBuilder].",
+          "members": [
+            "/// Creates an action spec compatible with MCP descriptor synthesis.",
+            "final Map<String, Object?> inputSchema",
+            "final String name",
+            "final String permission",
+            "final String tier",
+            "final bool aiForbidden",
+            "final bool requiresConfirmation"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "ModuleBinding": {
@@ -105,6 +292,25 @@
           "import 'package:axioma_module_api/src/module_manifest.dart' ;"
         ]
       },
+      "PageDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for UI page declarations.",
+          "members": [
+            "/// Converts into [PageNode].",
+            "/// Creates a page definition.",
+            "/// Localization title key.",
+            "/// Logical page name.",
+            "/// Optional bound IR node ULID.",
+            "/// Route segment inside module namespace.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "PluginManifest": {
         "origin": "package:axioma_module_api/src/module_manifest.dart",
         "signature": {
@@ -154,6 +360,56 @@
         "imports": [
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:axioma_module_api/src/module_manifest.dart' ;"
+        ]
+      },
+      "PostingContext": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Read-only posting snapshot supplied to [PostingContributor].",
+          "members": [
+            "/// Creates a posting invocation context.",
+            "final DateTime postingInstantUtc",
+            "final List<Map<String, Object?>> lines",
+            "final Map<String, Object?> header",
+            "final String documentId",
+            "final String documentUlid",
+            "final String orgId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PostingContributor": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Two-phase posting escape hatch prohibiting ad-hoc I/O during [contribute].",
+          "members": [
+            "/// Batch prefetch phase returning read-only snapshot data needed by [contribute].",
+            "/// Pure synchronous movement computation without DB/network side effects."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PostingEntry": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Single deterministic movement emitted by a [PostingContributor].",
+          "members": [
+            "/// Creates a posting entry bound to a register ULID.",
+            "final Map<String, Object?> dimensions",
+            "final Map<String, int> minorResources",
+            "final PostingRuleAction action",
+            "final String registerUlid"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       }
     }

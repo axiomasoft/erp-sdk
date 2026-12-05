@@ -121,6 +121,8 @@ export 'src/profiles/deploy_profile.dart'
 export 'src/profiles/scheduler/in_process_scheduler.dart'
     show InProcessScheduler;
 export 'src/security/manifest_permissions.dart' show ManifestPermissions;
+export 'src/security/plugin_epoch_port.dart'
+    show PluginEpochPort, PluginEpochRecord;
 export 'src/security/session_impl.dart' show SessionImpl;
 export 'src/security/tuf_verifier_port.dart'
     show TufRoleKind, TufVerificationOutcome, TufVerifierPort;

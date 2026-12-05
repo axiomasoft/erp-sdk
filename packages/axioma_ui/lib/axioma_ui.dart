@@ -7,7 +7,7 @@ export 'axf/compiler.dart' show AxfCompiler, AxfFooter, CompiledAxf;
 export 'axf/view.dart';
 export 'catalog/adapters/chart_fl.dart' show FlChartAdapter;
 export 'catalog/adapters/export_csv.dart' show CsvPrintAdapter;
-export 'catalog/adapters/grid_trina.dart' show TrinaGridAdapter;
+export 'catalog/ax_data_grid.dart';
 export 'catalog/data_catalog.dart';
 export 'shell/shell_view.dart';
 export 'slots/composition.dart';

@@ -188,6 +188,50 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "CashBasisSplitEvent": {
+        "origin": "package:axioma_tax/src/application/payer_state.dart",
+        "signature": {
+          "header": "/// Cash-basis proportional split event allocating accrued tax buckets by the /// actual payout fraction `P_actual / P_planned` through /// `MoneyAllocation.allocateKeyed` without floating-point drift.",
+          "members": [
+            "/// Computes telescopic proportional recognition using `BigInt` and /// `MoneyAllocation.allocateKeyed`. When cumulative payouts reach /// `plannedPayoutMinor`, 100% of every bucket converges to the exact minor /// unit (`0` residual kopecks).",
+            "/// Declares a cash payout event against accrued tax buckets.",
+            "final BusinessDate effectiveDate",
+            "final Map<String, int> accruedTaxByBucket",
+            "final Map<String, int> alreadyRecognizedByBucket",
+            "final RoundingMode rounding",
+            "final String currencyCode",
+            "final String eventId",
+            "final int actualPayoutMinor",
+            "final int cumulativePaidBeforeMinor",
+            "final int plannedPayoutMinor"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_tax/src/domain/facts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
+      "CashBasisSplitResult": {
+        "origin": "package:axioma_tax/src/application/payer_state.dart",
+        "signature": {
+          "header": "/// Result of splitting accrued tax buckets on an actual cash payout event.",
+          "members": [
+            "/// Freezes per-bucket incremental deltas and new cumulative recognized map.",
+            "/// Total incremental tax recognized in this payout event.",
+            "final BusinessDate effectiveDate",
+            "final Map<String, int> cumulativeRecognizedByBucket",
+            "final Map<String, int> recognizedDeltaByBucket",
+            "final String eventId",
+            "final int cumulativePaidAfterMinor"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_tax/src/domain/facts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
       "CompoundOnPrevious": {
         "origin": "package:axioma_tax/src/domain/model/formula.dart",
         "signature": {
@@ -246,12 +290,14 @@
           "members": [
             "/// Rule-specific date, never an ambient clock.",
             "/// Selection fingerprint input.",
-            "/// Supplies independent valid-time dates for each rule basis.",
+            "/// Supplies independent valid-time dates for each rule basis. /// /// When [taxPointDateOverride] is supplied (e.g. a corrective document or /// return referencing a prior-period shipment), [byBasis] resolves rules as /// of [taxPointDateOverride] so historical statutory rates apply.",
             "final BusinessDate docDate",
             "final BusinessDate? paymentDate",
             "final BusinessDate? paymentDueDate",
             "final BusinessDate? registrationDate",
-            "final BusinessDate? shipmentDate"
+            "final BusinessDate? shipmentDate",
+            "final BusinessDate? taxPointDateOverride",
+            "final String? overrideReason"
           ]
         },
         "imports": [
@@ -473,6 +519,25 @@
         },
         "imports": [
           "import 'package:axioma_tax/src/domain/facts.dart' ;"
+        ]
+      },
+      "MonotonicCapDeltaResult": {
+        "origin": "package:axioma_tax/src/application/payer_state.dart",
+        "signature": {
+          "header": "/// Result of applying a signed delta against a monotonic annual cap.",
+          "members": [
+            "/// Captures pre/post cumulative values and the exact capped/excess slices.",
+            "final int cappedDeltaMinor",
+            "final int excessDeltaMinor",
+            "final int newCumulativeMinor",
+            "final int priorCumulativeMinor",
+            "final int remainingCapMinor"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_tax/src/domain/facts.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
         ]
       },
       "MultiplyParam": {
@@ -1175,6 +1240,7 @@
           ]
         },
         "imports": [
+          "import 'dart:convert' ;",
           "import 'package:axioma_tax/src/application/ruleset_cache.dart' ;",
           "import 'package:axioma_tax/src/application/tax_rule_resolver.dart' ;",
           "import 'package:axioma_tax/src/domain/facts.dart' ;",
@@ -1247,7 +1313,8 @@
             "@ override String get key",
             "final List<SchemaTable> tables",
             "final int? installAt",
-            "final int? rawStateUpgradeAt"
+            "final int? rawStateUpgradeAt",
+            "final int? windowedSliceUpgradeAt"
           ]
         },
         "imports": [
@@ -1370,12 +1437,78 @@
           "import 'package:decimal/decimal.dart' ;"
         ]
       },
+      "WindowedSliceResult": {
+        "origin": "package:axioma_tax/src/domain/schedule_eval.dart",
+        "signature": {
+          "header": "/// Exact breakdown of a 2D `MONTH x YEAR` [WindowedSliceSchedule] evaluation.",
+          "members": [
+            "/// Captures every slice component and exact unrounded/rounded totals.",
+            "final Decimal exactTaxDecimal",
+            "final int aboveCapBaseMinor",
+            "final int effectiveMonthlyFloorMinor",
+            "final int excessWithinCapBaseMinor",
+            "final int floorWithinCapBaseMinor",
+            "final int roundedTaxMinor"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_tax/src/domain/model/rate_schedule.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
+      "WindowedSliceSchedule": {
+        "origin": "package:axioma_tax/src/domain/model/rate_schedule.dart",
+        "signature": {
+          "header": "/// Two-dimensional `MONTH x YEAR` windowed slice schedule composing a /// minor-window floor (`minMonthlyFloorParamRef`) with a cumulative major /// annual window (`annualCapParamRef`) without hardcoded thresholds.",
+          "members": [
+            "/// Creates a 2D windowed slice schedule.",
+            "/// Returns a copy with updated [spec].",
+            "final WindowedSliceSpec spec"
+          ]
+        },
+        "imports": []
+      },
+      "WindowedSliceSpec": {
+        "origin": "package:axioma_tax/src/domain/model/rate_schedule.dart",
+        "signature": {
+          "header": "/// Content-driven specification for a 2D windowed schedule (`MONTH x YEAR`) /// combining a minor-window floor (referenced via [minMonthlyFloorParamRef]) /// and a major-window cumulative annual cap ([annualCapParamRef]). /// /// Zero statutory amounts or rates are hardcoded in the engine.",
+          "members": [
+            "/// Canonical JSON representation.",
+            "/// Declares the minor/major window composition and rate parameters.",
+            "/// Decodes a canonical JSON specification from `window_slice_spec_json`.",
+            "/// Returns a copy with materialized floor and/or annual cap values.",
+            "final String majorWindow",
+            "final String minorWindow",
+            "final String? annualCapParamRef",
+            "final String? minMonthlyFloorParamRef",
+            "final String? minorBaseRef",
+            "final int aboveCapRateNano",
+            "final int aboveFloorWithinCapRateNano",
+            "final int belowFloorRateNano",
+            "final int floorMultiplierDen",
+            "final int floorMultiplierNum",
+            "final int? annualCapMinor",
+            "final int? minMonthlyFloorMinor"
+          ]
+        },
+        "imports": []
+      },
       "activitySetSnapshot": {
         "origin": "package:axioma_tax/src/domain/trace.dart",
         "signature": "/// Canonical version-bound content set, shared by facts and ruleset hashes.",
         "imports": [
           "import 'package:axioma_tax/src/domain/facts.dart' ;",
           "import 'package:axioma_tax/src/domain/model/activity_set.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
+      "applyMonotonicCapDelta": {
+        "origin": "package:axioma_tax/src/application/payer_state.dart",
+        "signature": "/// Monotonic annual-cap distributor over signed integer deltas (including /// negative reversals). /// /// Guarantees telescoping path independence: /// `sum(cappedDeltaMinor) == clamp(sum(deltaBaseMinor), 0, annualCapMinor)`.",
+        "imports": [
+          "import 'package:axioma_tax/src/domain/facts.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",
           "import 'package:decimal/decimal.dart' ;"
         ]
@@ -1509,7 +1642,16 @@
       },
       "evalSchedule": {
         "origin": "package:axioma_tax/src/domain/schedule_eval.dart",
-        "signature": "/// Exact cumulative F(base); operation emissions are F(y+a) - F(y).",
+        "signature": "/// Exact cumulative F(base); operation emissions are F(y+a) - F(y). /// /// For 2D [WindowedSliceSchedule], callers must supply [ytdPriorBase] (or call /// [evalWindowedSlice] directly); omitting [ytdPriorBase] fails closed so the /// engine never silently fabricates `ytdPriorBaseMinor: 0`.",
+        "imports": [
+          "import 'package:axioma_tax/src/domain/model/rate_schedule.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
+      "evalWindowedSlice": {
+        "origin": "package:axioma_tax/src/domain/schedule_eval.dart",
+        "signature": "/// Evaluates a [WindowedSliceSchedule] for one `MONTH` slice /// ([monthlyBaseMinor]) starting at cumulative annual base /// ([ytdPriorBaseMinor]). /// /// Strictly conserves `floorWithinCapBaseMinor + excessWithinCapBaseMinor + /// aboveCapBaseMinor == monthlyBaseMinor` using `BigInt` / `Decimal`.",
         "imports": [
           "import 'package:axioma_tax/src/domain/model/rate_schedule.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;",

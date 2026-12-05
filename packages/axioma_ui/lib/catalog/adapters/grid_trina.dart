@@ -1,7 +1,7 @@
 import 'package:axioma_ui/catalog/data_catalog.dart';
 import 'package:axioma_ui/theme/generated/ax_tokens.dart';
 import 'package:flutter/material.dart';
-import 'package:trina_grid/trina_grid.dart';
+import 'package:trina_grid_lean/trina_grid_lean.dart';
 
 /// Vendor types remain entirely inside this adapter.
 final class TrinaGridAdapter implements AxGridAdapter {

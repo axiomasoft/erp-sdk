@@ -21,8 +21,9 @@ final class ToolTarget {
 }
 
 /// Inspected change, bound to principal, tenant, action, arguments and policy.
-final class ConfirmationPackage {
-  ConfirmationPackage._(
+/// Replaces legacy `ConfirmationPackage`.
+final class ConfirmationProposal {
+  ConfirmationProposal._(
     this._arguments, {
     required this.actor,
     required this.tool,
@@ -48,7 +49,7 @@ final class ConfirmationPackage {
 /// auditing.
 final class ToolConfirmation {
   ToolConfirmation._(this.package, {this.isStanding = false});
-  final ConfirmationPackage package;
+  final ConfirmationProposal package;
   final bool isStanding;
 }
 
@@ -73,7 +74,7 @@ final class ToolPostHocReview {
     this.correlationId,
     this.succeeded,
   );
-  final ConfirmationPackage package;
+  final ConfirmationProposal package;
   final String commandId;
   final String correlationId;
   final bool succeeded;
@@ -226,7 +227,7 @@ final class HostMcpRegistry extends McpRegistry {
   envelope;
   final Map<String, HostTool> _tools = {};
   final Set<ToolConfirmation> _signoffs = {};
-  final Set<ConfirmationPackage> _packages = {};
+  final Set<ConfirmationProposal> _packages = {};
 
   void _expireSignoffs() {
     final now = clock.nowUtc();
@@ -281,8 +282,8 @@ final class HostMcpRegistry extends McpRegistry {
     );
   }
 
-  /// Creates an inspectable package, never a reusable boolean consent flag.
-  Future<ConfirmationPackage> prepareConfirmation(
+  /// Creates an inspectable proposal, never a reusable boolean consent flag.
+  Future<ConfirmationProposal> prepareConfirmation(
     String name,
     Map<String, Object?> input, {
     Duration ttl = const Duration(minutes: 5),
@@ -311,7 +312,7 @@ final class HostMcpRegistry extends McpRegistry {
     if (diffs.isEmpty) throw StateError('Inspectable diffs required');
     if (!_isCurrent(current, tool)) throw StateError('Session changed');
     _expireSignoffs();
-    final package = ConfirmationPackage._(
+    final package = ConfirmationProposal._(
       args,
       actor: current,
       tool: name,
@@ -329,7 +330,7 @@ final class HostMcpRegistry extends McpRegistry {
   }
 
   /// Host invokes after actual user signoff; immutable audit precedes issuance.
-  Future<ToolConfirmation> confirm(ConfirmationPackage package) async {
+  Future<ToolConfirmation> confirm(ConfirmationProposal package) async {
     final current = actor();
     _expireSignoffs();
     if (_tools[package.tool]?.tier == ToolTier.standingPreAuth) {
@@ -357,7 +358,7 @@ final class HostMcpRegistry extends McpRegistry {
   /// Approves an inspected bounded effect set once, before Tier 3 execution.
   /// There are no wildcards or reusable boolean consent flags in this grant.
   Future<StandingAuthorization> authorizeStanding(
-    Iterable<ConfirmationPackage> packages,
+    Iterable<ConfirmationProposal> packages,
   ) async {
     _expireSignoffs();
     final scope = packages.toList();
@@ -366,7 +367,7 @@ final class HostMcpRegistry extends McpRegistry {
         scope.toSet().length != scope.length) {
       throw StateError('Standing scope budget or duplicate package');
     }
-    Future<void> verify(ConfirmationPackage p) async {
+    Future<void> verify(ConfirmationProposal p) async {
       final tool = _tools[p.tool];
       if (!_packages.contains(p) ||
           tool?.tier != ToolTier.standingPreAuth ||

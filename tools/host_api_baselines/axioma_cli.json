@@ -3,6 +3,39 @@
   "audience": "module SDK",
   "entrypoints": {
     "axioma_cli.dart": {
+      "AstPatchException": {
+        "origin": "package:axioma_cli/src/studio_ast_patcher.dart",
+        "signature": {
+          "header": "/// AST-level patch failure thrown when Dart source cannot be parsed or edited.",
+          "members": [
+            "/// Creates an AST patch exception.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AstPatchResult": {
+        "origin": "package:axioma_cli/src/studio_ast_patcher.dart",
+        "signature": {
+          "header": "/// Result of inspecting or patching a Dart source file via AST.",
+          "members": [
+            "/// Creates an AST patch outcome.",
+            "final List<String> discoveredClasses",
+            "final String patchedSource",
+            "final bool changed"
+          ]
+        },
+        "imports": [
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "AxiomaCli": {
         "origin": "package:axioma_cli/src/runner.dart",
         "signature": {
@@ -43,6 +76,23 @@
           "import 'package:crypto/crypto.dart' ;",
           "import 'package:pub_semver/pub_semver.dart' ;",
           "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "StudioAstPatcher": {
+        "origin": "package:axioma_cli/src/studio_ast_patcher.dart",
+        "signature": {
+          "header": "/// Round-trip AST patcher powered by `package:analyzer` for visual Studio edits.",
+          "members": [
+            "/// Adds or replaces a `FieldDef` entry inside a `List<FieldDef> get fields => [...]` /// getter of [targetClass] using exact analyzer AST spans.",
+            "/// Creates a stateless AST patcher.",
+            "/// Inserts an import directive if missing while preserving existing formatting.",
+            "/// Parses [source] and returns top-level class names, throwing on syntax error."
+          ]
+        },
+        "imports": [
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "canonicalApiModel": {

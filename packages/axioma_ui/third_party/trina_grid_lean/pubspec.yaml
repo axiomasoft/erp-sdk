@@ -1,0 +1,16 @@
+name: trina_grid_lean
+description: Vendored MIT lean subset of trina_grid without pdf or shadcn_ui dependencies.
+version: 2.2.2
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  collection: ^1.19.1
+  flutter:
+    sdk: flutter
+  intl: ^0.20.2
+  path: ^1.9.1
+  rxdart: ^0.28.0

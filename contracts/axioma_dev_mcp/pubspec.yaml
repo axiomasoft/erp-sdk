@@ -1,0 +1,22 @@
+name: axioma_dev_mcp
+description: "Stateless MCP 2026-07-28 developer server (4 resources, 10 tools)"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  axioma_cli: ^0.1.0
+  axioma_contracts: ^0.1.0
+  axioma_ir: ^0.1.0
+  axioma_module_api: ^0.1.0
+  axioma_query_dsl: ^0.1.0
+  meta: any
+
+dev_dependencies:
+  test: any
+  very_good_analysis: ^10.3.0
+
+# D78: native axioma_lints is inherited from root analysis_options.yaml.

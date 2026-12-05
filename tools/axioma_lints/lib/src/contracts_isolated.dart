@@ -57,6 +57,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     'axioma_ui',
     'axioma_mcp',
     'axioma_assistant',
+    'axioma_agentools',
     'axioma_fiscal',
     'axioma_receipt',
   };

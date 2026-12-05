@@ -22,7 +22,7 @@ void main(List<String> args) {
       packages[manifest['name'] as String] = dir.path;
     }
   }
-  if (packages.length != 21) throw StateError('Review SDK package inventory');
+  if (packages.length != 25) throw StateError('Review SDK package inventory');
   final inventory = ApiInventory(packages);
   final baseline = Directory(p.join(root, 'tools/host_api_baselines'))
     ..createSync(recursive: true);

@@ -4,6 +4,7 @@ analyzer:
   exclude:
     - '**/*.g.dart'
     - '**/*.freezed.dart'
+    - packages/axioma_ui/third_party/**
     - build/**
     - android/**
     - ios/**

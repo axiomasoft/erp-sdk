@@ -9,6 +9,8 @@ environment:
 
 dependencies:
   axioma_contracts: ^0.1.0
+  axioma_ir: ^0.1.0
+  axioma_query_dsl: ^0.1.0
   meta: any
   pub_semver: ^2.2.0
   yaml: ^3.1.3

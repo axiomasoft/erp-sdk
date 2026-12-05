@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:axioma_assistant/axioma_assistant.dart';
+import 'package:axioma_agentools/axioma_agentools.dart';
 import 'package:axioma_authz/axioma_authz.dart';
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_finance/axioma_finance.dart';
@@ -52,7 +52,8 @@ Future<void> main(List<String> args) async {
         SyncSchemaModule(),
         FiscalSchemaModule(),
         ReceiptSchemaModule(),
-        AssistantQueueSchemaModule(),
+        const AgtSchemaModule(),
+        const PlgEpochSchemaModule(),
       ],
     );
     await db.close();

@@ -214,9 +214,12 @@ void validateModuleSources(Directory directory) {
 
 const _publicPackages = {
   'axioma_contracts',
+  'axioma_ir',
+  'axioma_query_dsl',
   'axioma_module_api',
   'axioma_dev_runtime',
   'axioma_cli',
+  'axioma_dev_mcp',
   'axioma_dev_sdk',
 };
 const _trees = {'lib', 'test', 'axf', 'schemas', 'migrations', 'l10n'};

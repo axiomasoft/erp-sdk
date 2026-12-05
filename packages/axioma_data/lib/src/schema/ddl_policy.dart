@@ -396,7 +396,7 @@ final class DdlPolicy {
       identifier(module.key);
       for (final prefix in module.prefixes) {
         identifier(prefix);
-        if (prefix.startsWith('plg_')) {
+        if (prefix.startsWith('plg_') && prefix != 'plg_module_epoch') {
           throw StateError('Plugins use independent migrations');
         }
       }

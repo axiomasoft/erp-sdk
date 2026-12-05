@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 void main() {
   test('real workspace expands prefix globs and includes consumers', () {
     final packages = workspacePackages(Directory.current.parent.parent);
-    expect(packages, hasLength(25));
+    expect(packages, hasLength(30));
     expect(packages, contains('axioma_core'));
     expect(packages, contains('example_plugin'));
     expect(packages, isNot(contains('agentools_bridge')));

@@ -918,7 +918,8 @@
             "/// Nearest, with ties to the even integer.",
             "/// Toward negative infinity.",
             "/// Toward positive infinity.",
-            "/// Toward zero."
+            "/// Toward zero.",
+            "static const RoundingMode halfAwayFromZero = halfUp"
           ]
         },
         "imports": []

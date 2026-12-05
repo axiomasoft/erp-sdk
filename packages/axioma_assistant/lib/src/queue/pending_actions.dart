@@ -1,47 +1,71 @@
 import 'dart:convert';
 
+import 'package:axioma_agentools/axioma_agentools.dart';
 import 'package:axioma_assistant/src/orchestration/orchestration.dart';
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_mcp/axioma_mcp.dart';
 import 'package:axioma_utils/axioma_utils.dart';
 
-/// Only proposed actions are durable. Confirmation artifacts are never
-/// persisted.
-final class AssistantQueueSchemaModule extends SchemaModule {
-  /// Host includes this only where offline assistant proposals are enabled.
-  AssistantQueueSchemaModule();
-  @override
-  String get key => 'assistant_queue';
-  @override
-  Set<String> get prefixes => {'ai_'};
-  @override
-  List<String> get dependencies => ['core'];
-  @override
-  List<SchemaTable> get tables =>
-      durableQueueTables(DurableQueueKind.assistant);
+/// Persisted offline proposal row stored in `agt_run` (`AgtSchemaModule`).
+/// Replaces legacy `AssistantQueueSchemaModule` (`ai_pending_action`).
+final class PendingActionRecord {
+  /// Creates an immutable snapshot of one `agt_run` offline proposal.
+  const PendingActionRecord({
+    required this.id,
+    required this.actionId,
+    required this.orgId,
+    required this.actorId,
+    required this.correlationId,
+    required this.state,
+    required this.revision,
+    required this.intent,
+  });
+
+  /// Primary `agt_run.id`.
+  final String id;
+
+  /// Bound AgenTools `action_id` stream identifier.
+  final String actionId;
+
+  /// Tenant identifier.
+  final String orgId;
+
+  /// Originating actor identifier.
+  final String actorId;
+
+  /// Request correlation identifier.
+  final String correlationId;
+
+  /// Current durable state (`queuedReconfirmation`, `dispatching`, `complete`, `blocked`).
+  final String state;
+
+  /// Monotonic optimistic revision counter.
+  final int revision;
+
+  /// Canonical JSON intent payload.
+  final String intent;
 }
 
-/// Fresh inspection capability, minted by this queue after reconnect.
-/// It contains no reusable/persisted authorization.
+/// Fresh inspection capability, minted by [AssistantPendingActions] after
+/// reconnect. Contains no reusable/persisted authorization.
 final class PendingActionInspection {
   PendingActionInspection._(this.job, this.confirmation, this._owner);
 
   /// Exact immutable proposal/revision being inspected.
-  final DurableJob job;
+  final PendingActionRecord job;
 
-  /// Newly prepared host confirmation package, for explicit human signoff.
-  final ConfirmationPackage confirmation;
+  /// Newly prepared host confirmation proposal, for explicit human signoff.
+  final ConfirmationProposal confirmation;
   final Object _owner;
 }
 
-/// Offline proposals retain tenant, initiator, arguments and frozen write
-/// scope.
-/// Effects run only through the existing HostMcpRegistry/CommandBus boundary.
+/// Offline proposals stored in `AgtSchemaModule` (`agt_session` + `agt_run` +
+/// `agt_events`) retaining tenant, initiator, arguments, and frozen write scope.
+/// Effects run only through the existing [HostMcpRegistry] / CommandBus boundary.
 final class AssistantPendingActions {
-  /// Authenticated host composes the tenant store, actor and current
-  /// availability.
+  /// Authenticated host composes [AgentoolsStorage], authority, and registry.
   AssistantPendingActions({
-    required this.jobs,
+    required this.storage,
     required this.authority,
     required this.registry,
     required this.clock,
@@ -50,15 +74,14 @@ final class AssistantPendingActions {
     required this.connected,
   }) {
     Ulid.parse(deviceId);
-    if (jobs.kind != DurableQueueKind.assistant ||
-        jobs.orgId != registry.orgId ||
-        authority.orgId != jobs.orgId) {
+    if (storage.orgId.value.toString() != registry.orgId ||
+        authority.orgId != registry.orgId) {
       throw ArgumentError('Invalid assistant queue binding');
     }
   }
 
-  /// Dedicated data-owned proposal store.
-  final DurableJobStorage jobs;
+  /// Tenant-scoped AgenTools SQL store (`agt_*`).
+  final AgentoolsStorage storage;
 
   /// Explicit host single-writer capability.
   final RuntimeAuthority authority;
@@ -79,16 +102,115 @@ final class AssistantPendingActions {
   final bool Function() connected;
   final Object _identity = Object();
 
+  String get _orgStr => storage.orgId.value.toString();
+
   void _actor(String actorId) {
     final current = registry.actor();
-    if (current.subject.id != actorId || current.subject.orgId != jobs.orgId) {
+    if (current.subject.id != actorId || current.subject.orgId != _orgStr) {
       throw StateError('Pending action belongs to another initiator');
     }
   }
 
-  /// Called by the existing orchestrator when an offline Tier 2+ step is
-  /// blocked.
-  Future<DurableJob> propose(AssistantPlan plan, AssistantStep step) async {
+  /// Reads one persisted proposal record by `agt_run.id`, or `null` if missing.
+  Future<PendingActionRecord?> get(String id) =>
+      storage.runImmediateTransaction((tx) => _getInTx(tx, id));
+
+  /// Returns chronological state transition entries from `agt_events` for [runId].
+  Future<List<Map<String, Object?>>> journal(String runId) async {
+    return storage.runImmediateTransaction((tx) async {
+      final rows = await tx.query(
+        tx.isPostgres
+            ? 'SELECT kind, payload_json, seq FROM agt_events '
+                  r'WHERE org_id = $1 AND action_id = $2 ORDER BY seq ASC'
+            : 'SELECT kind, payload_json, seq FROM agt_events '
+                  'WHERE org_id = ? AND action_id = ? ORDER BY seq ASC',
+        [_orgStr, runId],
+      );
+      return [
+        for (final row in rows)
+          jsonDecode(row['payload_json']! as String) as Map<String, Object?>,
+      ];
+    });
+  }
+
+  Future<PendingActionRecord?> _getInTx(
+    AgentoolsSqlSession tx,
+    String id,
+  ) async {
+    final rows = await tx.query(
+      tx.isPostgres
+          ? 'SELECT r.id, r.action_id, r.org_id, r.status, r.payload_json, '
+                'r.updated_at, s.actor_id '
+                'FROM agt_run r JOIN agt_session s ON s.id = r.session_id '
+                r'WHERE r.org_id = $1 AND r.id = $2'
+          : 'SELECT r.id, r.action_id, r.org_id, r.status, r.payload_json, '
+                'r.updated_at, s.actor_id '
+                'FROM agt_run r JOIN agt_session s ON s.id = r.session_id '
+                'WHERE r.org_id = ? AND r.id = ?',
+      [_orgStr, id],
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    final payload =
+        jsonDecode(row['payload_json']! as String) as Map<String, Object?>;
+    return PendingActionRecord(
+      id: row['id']! as String,
+      actionId: row['action_id']! as String,
+      orgId: row['org_id']! as String,
+      actorId: row['actor_id']! as String,
+      correlationId: payload['correlationId']! as String,
+      state: row['status']! as String,
+      revision: (payload['revision'] as int?) ?? 1,
+      intent: jsonEncode(payload['intent']),
+    );
+  }
+
+  Future<void> _appendTransitionEvent(
+    AgentoolsSqlSession tx, {
+    required String runId,
+    required String state,
+    required String actorId,
+    required int seq,
+    Map<String, Object?> extra = const {},
+  }) async {
+    final nowIso = clock.nowUtc().toIso8601String();
+    final eventId = ids.next().toString();
+    final payloadJson = jsonEncode({'state': state, ...extra});
+    await tx.execute(
+      tx.isPostgres
+          ? 'INSERT INTO agt_events '
+                '(id, org_id, action_id, seq, event_id, kind, event_version, spec_rev, '
+                'actor_type, actor_id, ts, ts_text, payload_json, prev_hash, content_hash, expected_prev_seq, global_position) '
+                r'VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, $10, $11, $12, NULL, $13, $14, $15)'
+          : 'INSERT INTO agt_events '
+                '(id, org_id, action_id, seq, event_id, kind, event_version, spec_rev, '
+                'actor_type, actor_id, ts, ts_text, payload_json, prev_hash, content_hash, expected_prev_seq, global_position) '
+                'VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)',
+      [
+        ids.next().toString(),
+        _orgStr,
+        runId,
+        seq,
+        eventId,
+        'audit.pending_action',
+        'v1',
+        'user',
+        actorId,
+        nowIso,
+        nowIso,
+        payloadJson,
+        sha256TextHex('$runId:$seq:$state'),
+        seq - 1,
+        seq,
+      ],
+    );
+  }
+
+  /// Called by the orchestrator when an offline Tier 2+ step is blocked.
+  Future<PendingActionRecord> propose(
+    AssistantPlan plan,
+    AssistantStep step,
+  ) async {
     final actor = registry.actor().subject;
     _actor(actor.id);
     final tool = registry
@@ -101,40 +223,96 @@ final class AssistantPendingActions {
       throw StateError('Offline proposal exceeds frozen scope');
     }
     final frozenScope = plan.writeTools.toList()..sort();
-    return jobs.create(
-      id: ids.next().toString(),
-      deviceId: deviceId,
-      key: '${plan.correlationId}:${step.id}',
-      actorId: actor.id,
-      correlationId: plan.correlationId,
-      state: 'queuedReconfirmation',
-      now: clock.nowUtc(),
-      intent: {
-        'tool': step.tool,
-        'stepId': step.id,
-        'arguments': step.arguments,
-        'writeTools': frozenScope,
-      },
-    );
+    final key = '${plan.correlationId}:${step.id}';
+    final intent = <String, Object?>{
+      'tool': step.tool,
+      'stepId': step.id,
+      'arguments': step.arguments,
+      'writeTools': frozenScope,
+    };
+
+    return storage.runImmediateTransaction((tx) async {
+      // Idempotent lookup by deterministic offline token_id = key.
+      final existing = await tx.query(
+        tx.isPostgres
+            ? r'SELECT id FROM agt_run WHERE org_id = $1 AND token_id = $2'
+            : 'SELECT id FROM agt_run WHERE org_id = ? AND token_id = ?',
+        [_orgStr, key],
+      );
+      if (existing.isNotEmpty) {
+        return (await _getInTx(tx, existing.single['id']! as String))!;
+      }
+
+      final nowMs = clock.nowUtc().millisecondsSinceEpoch;
+      final sessionId = ids.next().toString();
+      final runId = ids.next().toString();
+      final payload = jsonEncode({
+        'correlationId': plan.correlationId,
+        'revision': 1,
+        'seq': 1,
+        'intent': intent,
+      });
+
+      await tx.execute(
+        tx.isPostgres
+            ? 'INSERT INTO agt_session '
+                  '(id, org_id, actor_id, title, taint_mode, created_at, updated_at) '
+                  r'VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING'
+            : 'INSERT OR IGNORE INTO agt_session '
+                  '(id, org_id, actor_id, title, taint_mode, created_at, updated_at) '
+                  'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [sessionId, _orgStr, actor.id, step.tool, 'clean', nowMs, nowMs],
+      );
+      await tx.execute(
+        tx.isPostgres
+            ? 'INSERT INTO agt_run '
+                  '(id, org_id, session_id, action_id, proposal_id, token_id, tool_name, status, payload_json, created_at, updated_at) '
+                  r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)'
+            : 'INSERT INTO agt_run '
+                  '(id, org_id, session_id, action_id, proposal_id, token_id, tool_name, status, payload_json, created_at, updated_at) '
+                  'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          runId,
+          _orgStr,
+          sessionId,
+          runId,
+          runId,
+          key,
+          step.tool,
+          'queuedReconfirmation',
+          payload,
+          nowMs,
+          nowMs,
+        ],
+      );
+      await _appendTransitionEvent(
+        tx,
+        runId: runId,
+        state: 'queuedReconfirmation',
+        actorId: actor.id,
+        seq: 1,
+      );
+      return (await _getInTx(tx, runId))!;
+    });
   }
 
   /// Reconnect requires a new inspection; no previous confirmation is accepted.
   Future<PendingActionInspection> inspect(String id) async {
     if (!connected()) throw StateError('Reconnect before inspection');
     await authority.verify();
-    final job = await jobs.get(id);
+    final job = await get(id);
     if (job == null || job.state != 'queuedReconfirmation') {
       throw StateError('Proposal unavailable');
     }
     _actor(job.actorId);
-    final intent = jsonDecode(job.intent) as Map;
+    final intent = jsonDecode(job.intent) as Map<String, Object?>;
     final tool = intent['tool']! as String;
-    if (!(intent['writeTools']! as List).contains(tool)) {
+    if (!(intent['writeTools']! as List<Object?>).contains(tool)) {
       throw StateError('Invalid frozen scope');
     }
     final confirmation = await registry.prepareConfirmation(
       tool,
-      Map<String, Object?>.from(intent['arguments']! as Map),
+      Map<String, Object?>.from(intent['arguments']! as Map<Object?, Object?>),
     );
     _actor(job.actorId);
     if (!connected()) {
@@ -143,15 +321,54 @@ final class AssistantPendingActions {
     return PendingActionInspection._(job, confirmation, _identity);
   }
 
-  /// Host calls after actual human signoff on [inspection]. Unknown command
-  /// outcomes remain dispatching and require receipt reconciliation, never
-  /// retry.
+  Future<PendingActionRecord> _transition(
+    PendingActionRecord current,
+    String nextState, {
+    Map<String, Object?> extra = const {},
+  }) => storage.runImmediateTransaction((tx) async {
+    final rows = await tx.query(
+      tx.isPostgres
+          ? r'SELECT payload_json FROM agt_run WHERE org_id = $1 AND id = $2'
+          : 'SELECT payload_json FROM agt_run WHERE org_id = ? AND id = ?',
+      [_orgStr, current.id],
+    );
+    final existingPayload =
+        jsonDecode(rows.single['payload_json']! as String)
+            as Map<String, Object?>;
+    final nextRev = ((existingPayload['revision'] as int?) ?? 1) + 1;
+    final nextSeq = ((existingPayload['seq'] as int?) ?? 1) + 1;
+    final nextPayload = jsonEncode({
+      ...existingPayload,
+      'revision': nextRev,
+      'seq': nextSeq,
+    });
+    final nowMs = clock.nowUtc().millisecondsSinceEpoch;
+    await tx.execute(
+      tx.isPostgres
+          ? r'UPDATE agt_run SET status = $1, payload_json = $2, updated_at = $3 '
+                r'WHERE org_id = $4 AND id = $5'
+          : 'UPDATE agt_run SET status = ?, payload_json = ?, updated_at = ? '
+                'WHERE org_id = ? AND id = ?',
+      [nextState, nextPayload, nowMs, _orgStr, current.id],
+    );
+    await _appendTransitionEvent(
+      tx,
+      runId: current.id,
+      state: nextState,
+      actorId: current.actorId,
+      seq: nextSeq,
+      extra: extra,
+    );
+    return (await _getInTx(tx, current.id))!;
+  });
+
+  /// Host calls after actual human signoff on [inspection].
   Future<HostToolResult> confirmAndRun(PendingActionInspection inspection) =>
       authority.runExclusive('assistant:$deviceId', () async {
         if (!identical(inspection._owner, _identity) || !connected()) {
           throw StateError('Fresh online inspection required');
         }
-        final job = await jobs.get(inspection.job.id);
+        final job = await get(inspection.job.id);
         if (job == null ||
             job.state != 'queuedReconfirmation' ||
             job.revision != inspection.job.revision) {
@@ -161,30 +378,26 @@ final class AssistantPendingActions {
         final proof = await registry.confirm(inspection.confirmation);
         _actor(job.actorId);
         if (!connected()) throw StateError('Connection lost before dispatch');
-        final sent = await jobs.transition(
-          job,
-          'dispatching',
-          result: const {},
-          now: clock.nowUtc(),
-        );
-        final intent = jsonDecode(job.intent) as Map;
+        final sent = await _transition(job, 'dispatching');
+        final intent = jsonDecode(job.intent) as Map<String, Object?>;
         final result = await registry.invoke(
           intent['tool']! as String,
-          Map<String, Object?>.from(intent['arguments']! as Map),
+          Map<String, Object?>.from(
+            intent['arguments']! as Map<Object?, Object?>,
+          ),
           correlationId: job.correlationId,
           stepId: intent['stepId']! as String,
           confirmation: proof,
           cancelled: () =>
               !connected() || registry.actor().subject.id != job.actorId,
         );
-        await jobs.transition(
+        await _transition(
           sent,
           result.isSuccess ? 'complete' : 'blocked',
-          result: {
+          extra: {
             'success': result.isSuccess,
             if (result.error != null) 'reason': result.error,
           },
-          now: clock.nowUtc(),
         );
         return result;
       });

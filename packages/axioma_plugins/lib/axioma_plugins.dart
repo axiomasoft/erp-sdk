@@ -10,3 +10,4 @@ export 'src/manifest/manifest_loader.dart';
 export 'src/permissions/enforcement.dart';
 export 'src/registry/compiled_registry.dart';
 export 'src/registry/plugin_registry.dart';
+export 'src/security/kill_switch.dart';

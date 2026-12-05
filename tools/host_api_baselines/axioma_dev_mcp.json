@@ -1,0 +1,91 @@
+{
+  "package": "axioma_dev_mcp",
+  "audience": "module SDK",
+  "entrypoints": {
+    "axioma_dev_mcp.dart": {
+      "AxiomaDevMcpServer": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Stateless MCP 2026-07-28 developer server backed by AxiomaIR v2.0, /// [StudioAstPatcher], and [SourceQuery].",
+          "members": [
+            "/// Creates a dev MCP server anchored to an initial [AxiomaIrBundle] and source files.",
+            "/// Current active IR bundle.",
+            "/// Current in-memory source map.",
+            "/// Handles an MCP HTTP POST (`2026-07-28` stateless enforcement).",
+            "static const List<DevMcpResource> resources = [ DevMcpResource ( uri : 'axioma://ir/bundle' , name : 'ir_bundle' , description : 'Active AxiomaIR v2.0 canonical bundle' , mimeType : 'application/json' , ) , DevMcpResource ( uri : 'axioma://ir/keys' , name : 'ir_keys' , description : 'AxiomaIR v2.0 IrKeyLedger ULID-to-physical mappings' , mimeType : 'application/json' , ) , DevMcpResource ( uri : 'axioma://module/manifest' , name : 'module_manifest' , description : 'Parsed module manifest metadata and declared targets' , mimeType : 'application/json' , ) , DevMcpResource ( uri : 'axioma://workspace/graph' , name : 'workspace_graph' , description : 'Module dependency and workspace architecture summary' , mimeType : 'application/json' , ) , ]",
+            "static const List<DevMcpToolDescriptor> tools = [ DevMcpToolDescriptor ( name : 'ir.inspect' , description : 'Inspect current AxiomaIR v2.0 nodes and ledger entries.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'properties' : { 'kind' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.validate' , description : 'Validate AxiomaIR v2.0 bundle and Tarjan cycle invariants.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'properties' : { 'bundle' : { 'type' : 'object' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.allocate_key' , description : 'Allocate an immutable ULID->plg_<short>_<uid8> key entry.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'ulid' , 'kind' , 'logicalName' ] , 'properties' : { 'ulid' : { 'type' : 'string' } , 'kind' : { 'type' : 'string' } , 'logicalName' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.add_node' , description : 'Add a Catalog/Document/Register IR node and register key.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'node' ] , 'properties' : { 'node' : { 'type' : 'object' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.add_posting_rule' , description : 'Attach a declarative posting rule to a DocumentNode.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'documentUlid' , 'rule' ] , 'properties' : { 'documentUlid' : { 'type' : 'string' } , 'rule' : { 'type' : 'object' } , } , } , ) , DevMcpToolDescriptor ( name : 'ast.preview_patch' , description : 'Preview a StudioAstPatcher edit without mutating sources.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'filePath' , 'targetClass' , 'fieldEntryCode' ] , 'properties' : { 'filePath' : { 'type' : 'string' } , 'targetClass' : { 'type' : 'string' } , 'fieldEntryCode' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'ast.apply_patch' , description : 'Apply an analyzer-verified AST patch to a source file.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'filePath' , 'targetClass' , 'fieldEntryCode' ] , 'properties' : { 'filePath' : { 'type' : 'string' } , 'targetClass' : { 'type' : 'string' } , 'fieldEntryCode' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'query.compile_dsl' , description : 'Compile a fan-out-safe SourceQuery DSL AST plan.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'sourceName' ] , 'properties' : { 'sourceName' : { 'type' : 'string' } , 'columns' : { 'type' : 'array' } , 'asOfUtc' : { 'type' : 'string' } , 'childAggregates' : { 'type' : 'array' } , } , } , ) , DevMcpToolDescriptor ( name : 'module.validate' , description : 'Validate module bundle and return summary diagnostics.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'properties' : < String , Object ? > { } , } , ) , DevMcpToolDescriptor ( name : 'module.diff_schema' , description : 'Diff two AxiomaIR v2.0 bundles for table/column changes.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'previousBundle' ] , 'properties' : { 'previousBundle' : { 'type' : 'object' } , } , } , ) , ]",
+            "static const String protocolVersion = '2026-07-28'",
+            "static const int maxPayloadBytes = 256 * 1024"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DevMcpHttpResponse": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Stateless HTTP response returned by [AxiomaDevMcpServer].",
+          "members": [
+            "/// Creates an HTTP response tuple.",
+            "final Map<String, Object?> body",
+            "final Map<String, String> headers",
+            "final int statusCode"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DevMcpResource": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Resource descriptor exposed over MCP `resources/list`.",
+          "members": [
+            "/// Creates a resource entry.",
+            "/// Serializes to MCP protocol wire format.",
+            "final String description",
+            "final String mimeType",
+            "final String name",
+            "final String uri"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DevMcpToolDescriptor": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Deterministic developer tool descriptor exposed over MCP `tools/list`.",
+          "members": [
+            "/// Creates a developer MCP tool descriptor.",
+            "/// Serializes to MCP `tools/list` entry.",
+            "final Map<String, Object?> inputSchema",
+            "final String description",
+            "final String name"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      }
+    }
+  }
+}

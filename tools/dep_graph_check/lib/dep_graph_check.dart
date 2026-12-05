@@ -2,20 +2,32 @@ import 'dart:io';
 
 import 'package:yaml/yaml.dart';
 
-/// Canonical core count; P1.10 owns any 16/17 change.
-const expectedCorePackages = 16;
+/// Canonical core count; P0.4 adds 17th core package `axioma_agentools`.
+const expectedCorePackages = 17;
 
 /// Direct edges in plans/erp/02_Codebase_Architecture.md §3.1.
 const Map<String, Set<String>> kAllowedDirect = {
   'axioma_contracts': {},
-  'axioma_module_api': {'axioma_contracts'},
+  'axioma_ir': {'axioma_contracts'},
+  'axioma_query_dsl': {'axioma_contracts', 'axioma_ir'},
+  'axioma_module_api': {'axioma_contracts', 'axioma_ir', 'axioma_query_dsl'},
   'axioma_dev_runtime': {'axioma_contracts', 'axioma_module_api'},
   'axioma_cli': {'axioma_contracts', 'axioma_module_api'},
+  'axioma_dev_mcp': {
+    'axioma_contracts',
+    'axioma_module_api',
+    'axioma_ir',
+    'axioma_query_dsl',
+    'axioma_cli',
+  },
   'axioma_dev_sdk': {
     'axioma_contracts',
     'axioma_module_api',
     'axioma_dev_runtime',
     'axioma_cli',
+    'axioma_ir',
+    'axioma_query_dsl',
+    'axioma_dev_mcp',
   },
   'axioma_utils': {'axioma_contracts'},
   'axioma_events': {'axioma_utils'},
@@ -31,8 +43,19 @@ const Map<String, Set<String>> kAllowedDirect = {
   'axioma_fiscal': {'axioma_tax', 'axioma_core'},
   'axioma_receipt': {'axioma_core', 'axioma_data'},
   'axioma_ui': {'axioma_router', 'axioma_core'},
-  'axioma_mcp': {'axioma_core'},
-  'axioma_assistant': {'axioma_mcp', 'axioma_core', 'axioma_data'},
+  'axioma_agentools': {
+    'axioma_core',
+    'axioma_data',
+    'axioma_authz',
+    'axioma_utils',
+  },
+  'axioma_mcp': {'axioma_core', 'axioma_agentools'},
+  'axioma_assistant': {
+    'axioma_mcp',
+    'axioma_core',
+    'axioma_data',
+    'axioma_agentools',
+  },
 };
 
 /// Freezed runtime annotations implement the approved Freezed dependency.

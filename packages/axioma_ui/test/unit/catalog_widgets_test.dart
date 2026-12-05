@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:axioma_ui/axioma_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -19,8 +21,8 @@ void main() {
     Future<void> showPage(int offset) async {
       await tester.pumpWidget(
         _app(
-          const TrinaGridAdapter().build(
-            CatalogTable(
+          AxDataGrid.editableSheet(
+            page: CatalogTable(
               columns: const [
                 CatalogColumn('name', 'Name'),
                 CatalogColumn('amount', 'Amount', numeric: true),
@@ -79,4 +81,51 @@ void main() {
       const FlSpot(3, -2),
     ]);
   });
+
+  testWidgets(
+    'analyticalPivot renders 100k Int64List rows virtually with exact minor '
+    'totals',
+    (tester) async {
+      const rowCount = 100000;
+      final labels = List<String>.generate(rowCount, (i) => 'SKU-$i');
+      final amounts = Int64List(rowCount);
+      for (var i = 0; i < rowCount; i++) {
+        amounts[i] = 105; // 1.05 per row -> exact total 10500000 = 105000.00
+      }
+      final source = Int64PivotGridSource(
+        columns: const [
+          CatalogColumn('sku', 'SKU'),
+          CatalogColumn('amount', 'Amount', numeric: true),
+        ],
+        rowLabels: labels,
+        minorColumns: {1: amounts},
+      );
+      final tapped = <int>[];
+
+      await tester.pumpWidget(
+        _app(
+          AxDataGrid.analyticalPivot(
+            source: source,
+            stickyTotals: const AxStickyTotalsSpec(
+              label: 'Grand Total',
+              minorColumnIndices: {1},
+            ),
+            onRowTap: tapped.add,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('SKU'), findsOneWidget);
+      expect(find.text('SKU-0'), findsOneWidget);
+      expect(find.text('1.05'), findsAtLeastNWidgets(1));
+      expect(find.text('Grand Total'), findsOneWidget);
+      expect(find.text('105000.00'), findsOneWidget);
+      // Virtualized TableView never mounts all 100k row widgets simultaneously.
+      expect(find.text('SKU-99999'), findsNothing);
+
+      await tester.tap(find.text('SKU-0'));
+      expect(tapped, [0]);
+    },
+  );
 }

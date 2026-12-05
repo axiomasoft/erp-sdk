@@ -6,6 +6,7 @@ environment:
 
 workspace:
   - packages/axioma_*
+  - packages/axioma_ui/third_party/trina_grid_lean
   - contracts/*
   - tools/dep_graph_check
   - tools/schema_export

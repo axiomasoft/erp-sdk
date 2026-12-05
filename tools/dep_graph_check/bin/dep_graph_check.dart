@@ -15,7 +15,9 @@ void main(List<String> args) {
   ];
   if (violations.isEmpty) {
     stdout.writeln(
-      'dep_graph_check: 16 core packages, 5 contracts, dependencies OK',
+      'dep_graph_check: $expectedCorePackages core packages, '
+      '${kAllowedDirect.length - expectedCorePackages} contracts, '
+      'dependencies OK',
     );
   } else {
     violations.forEach(stderr.writeln);

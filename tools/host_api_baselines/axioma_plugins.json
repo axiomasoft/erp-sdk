@@ -119,6 +119,152 @@
           "import 'package:axioma_plugins/src/activation/activation_store.dart' ;"
         ]
       },
+      "HttpKillSwitchResult": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Result returned synchronously by Barrier 1 (HTTP edge) checks.",
+          "members": [
+            "/// Blocked HTTP edge response (`503`, `PluginIncompatible`, `retryable: false`).",
+            "/// Module key blocked (when [allowed] is `false`).",
+            "/// Optional revocation reason.",
+            "/// Permitted request.",
+            "final Map<String, Object?> body",
+            "final String? errorCode",
+            "final bool allowed",
+            "final bool retryable",
+            "final int statusCode"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchCoordinator": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Atomic 4-barrier kill-switch coordinator backed by `plg_module_epoch` /// ([PluginEpochPort]) and `TufVerifierPort` (zero dependency on `axioma_regcontent`).",
+          "members": [
+            "/// Atomically activates the 4-barrier kill switch in `< 5ms`: /// 1. Swaps immutable [KillSwitchSnapshot] in memory (HTTP + MCP + Command). /// 2. Interrupts active worker/WASM handles (Barrier 4). /// 3. Deactivates registry contributions synchronously/immediately. /// 4. Persists durable `plg_module_epoch` bump + parks queued jobs in ///    `PARKED_BY_KILL_SWITCH` / `PARKED_IN_DOUBT` without incrementing ///    `attempt_count`.",
+            "/// Creates a kill-switch coordinator for one tenant [orgId].",
+            "/// Lock-free current atomic snapshot.",
+            "/// Registers a WASM / background worker handle for Barrier 4 interruption.",
+            "/// Registers an internal registry cleanup callback when kill switch fires.",
+            "/// Synchronizes security revocations published via [TufVerifierPort] /// (`axioma_core`) without importing `axioma_regcontent`.",
+            "final PluginEpochPort? epochPort",
+            "final String orgId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchEntry": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Immutable kill-switch entry inside a swapped [KillSwitchSnapshot].",
+          "members": [
+            "/// Creates an entry fencing [moduleKey] at [epoch].",
+            "final KillSwitchMode mode",
+            "final String moduleKey",
+            "final String? reason",
+            "final int epoch",
+            "final int revokedAtEpochMs"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchMode": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Revocation severity mode controlling job parking status.",
+          "members": [
+            "/// Confirmed security revocation -> jobs transition to `PARKED_BY_KILL_SWITCH`.",
+            "/// Suspected compromise / metadata doubt -> jobs transition to `PARKED_IN_DOUBT`.",
+            "const KillSwitchMode ( this . parkState )",
+            "final String parkState"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchRegistryUnloadHook": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": "/// Callback invoked when [KillSwitchCoordinator] needs a host registry cleanup.",
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchSnapshot": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Lock-free O(1) immutable read snapshot shared across all 4 enforcement /// barriers (`HTTP`, `MCP`, `CommandBus/PDP/plg_module_epoch`, `WASM/worker`).",
+          "members": [
+            "/// Barrier 1 (HTTP edge): returns `503` (`PluginIncompatible`, `retryable: false`).",
+            "/// Barrier 2 (MCP edge `Mcp-Name`): rejects killed plugin tools fail-closed.",
+            "/// Barrier 3 (CommandBus / PDP + `plg_module_epoch`): rejects killed modules /// or stale caller epoch `< entry.epoch`.",
+            "/// Creates an immutable kill-switch snapshot at [generation].",
+            "/// Empty initial snapshot.",
+            "/// Extracts plugin module key (`plg_<vendor>_<module>`) or returns input if /// formatted directly, mapping MCP `plg_<vendor>__<module>__<action>`.",
+            "/// O(1) check whether [moduleKey] is currently kill-switched.",
+            "/// Returns a new snapshot with [entry] added or updated.",
+            "final Map<String, KillSwitchEntry> entries",
+            "final int generation"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchTriggeredException": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Exception thrown at Barrier 2 (MCP), Barrier 3 (CommandBus/PDP/DB epoch), /// or Barrier 4 (worker interrupt) when an active kill switch blocks execution.",
+          "members": [
+            "/// Creates a fail-closed kill-switch cutoff exception.",
+            "@ override String toString ( )",
+            "final String barrier",
+            "final String errorCode",
+            "final String moduleKey",
+            "final String parkState",
+            "final String? reason",
+            "final bool retryable"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "KillSwitchWorkerHandle": {
+        "origin": "package:axioma_plugins/src/security/kill_switch.dart",
+        "signature": {
+          "header": "/// Active worker / WASM isolate handle interrupted immediately by Barrier 4.",
+          "members": [
+            "/// Synchronously aborts or interrupts in-flight module execution."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:axioma_core/axioma_core.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "ManifestLoader": {
         "origin": "package:axioma_plugins/src/manifest/manifest_loader.dart",
         "signature": {
@@ -241,6 +387,7 @@
             "final CompatGate compatGate",
             "final ContributionDispatcher dispatcher",
             "final EntitlementGate entitlementGate",
+            "final KillSwitchCoordinator? killSwitch",
             "final String orgId"
           ]
         },
@@ -250,7 +397,8 @@
           "import 'package:axioma_plugins/src/contributions/dispatcher.dart' ;",
           "import 'package:axioma_plugins/src/manifest/compat_gate.dart' ;",
           "import 'package:axioma_plugins/src/manifest/manifest_loader.dart' ;",
-          "import 'package:axioma_plugins/src/registry/compiled_registry.dart' ;"
+          "import 'package:axioma_plugins/src/registry/compiled_registry.dart' ;",
+          "import 'package:axioma_plugins/src/security/kill_switch.dart' ;"
         ]
       },
       "PluginStatus": {
@@ -268,7 +416,8 @@
           "import 'package:axioma_plugins/src/contributions/dispatcher.dart' ;",
           "import 'package:axioma_plugins/src/manifest/compat_gate.dart' ;",
           "import 'package:axioma_plugins/src/manifest/manifest_loader.dart' ;",
-          "import 'package:axioma_plugins/src/registry/compiled_registry.dart' ;"
+          "import 'package:axioma_plugins/src/registry/compiled_registry.dart' ;",
+          "import 'package:axioma_plugins/src/security/kill_switch.dart' ;"
         ]
       },
       "RegisteredPlugin": {
@@ -288,7 +437,8 @@
           "import 'package:axioma_plugins/src/contributions/dispatcher.dart' ;",
           "import 'package:axioma_plugins/src/manifest/compat_gate.dart' ;",
           "import 'package:axioma_plugins/src/manifest/manifest_loader.dart' ;",
-          "import 'package:axioma_plugins/src/registry/compiled_registry.dart' ;"
+          "import 'package:axioma_plugins/src/registry/compiled_registry.dart' ;",
+          "import 'package:axioma_plugins/src/security/kill_switch.dart' ;"
         ]
       },
       "SubscriptionContributionTarget": {

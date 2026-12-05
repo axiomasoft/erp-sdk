@@ -1,0 +1,27 @@
+name: axioma_agentools
+description: "17th core package: L3 AgenTools adapter (AgtSchemaModule, 2-TX Co-Commit, PDP authorizer, MCP descriptors)"
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  agentools:
+    path: /home/vostrikov/projects/packages/agentools/dart/agentools
+  agentools_mcp_dart:
+    path: /home/vostrikov/projects/packages/agentools/dart/agentools_mcp_dart
+  axioma_authz: ^0.1.0
+  axioma_contracts: ^0.1.0
+  axioma_core: ^0.1.0
+  axioma_data: ^0.1.0
+  axioma_utils: ^0.1.0
+  crypto: ^3.0.7
+  meta: any
+
+dev_dependencies:
+  test: any
+  very_good_analysis: ^10.3.0
+
+# D78: native axioma_lints is inherited from root analysis_options.yaml.

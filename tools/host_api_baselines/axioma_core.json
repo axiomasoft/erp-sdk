@@ -3,6 +3,30 @@
   "audience": "trusted host",
   "entrypoints": {
     "axioma_core.dart": {
+      "AccountEntitlementRecord": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Persistent anti-rollback state bound to `(accountId, instanceId)`.",
+          "members": [
+            "/// Creates an immutable [AccountEntitlementRecord].",
+            "/// Returns `true` when [other] has identical persisted field values.",
+            "/// Returns a copy of this record with [isConflictQuarantined] updated.",
+            "final String accountId",
+            "final String payloadSha256Hex",
+            "final String? instanceId",
+            "final bool isConflictQuarantined",
+            "final int envelopeSeq",
+            "final int tarifflerPolicyEpoch"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "AuditMiddleware": {
         "origin": "package:axioma_core/src/commands/middleware/audit_middleware.dart",
         "signature": {
@@ -159,6 +183,41 @@
           "import 'package:axioma_contracts/axioma_contracts.dart' ;"
         ]
       },
+      "AxiomaEntitlementEnvelope": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// 3-Plane cryptographic `.axlic` entitlement envelope (`v1`).",
+          "members": [
+            "/// Exact UTF-8 bytes of RFC 8785 JCS canonicalization of `payload`.",
+            "/// Lowercase SHA-256 hex digest of [canonicalPayloadBytes].",
+            "/// Parsed UTC issuance timestamp.",
+            "/// Parses an [AxiomaEntitlementEnvelope] from decoded `.axlic` JSON.",
+            "/// Parses an [AxiomaEntitlementEnvelope] from raw UTF-8 JSON text.",
+            "/// Returns the canonical payload map covered by [signatureEd25519].",
+            "/// Serializes the full `.axlic` envelope to JSON.",
+            "/// Validates and constructs an immutable [AxiomaEntitlementEnvelope].",
+            "final PlaneAInstanceEntitlement planeAInstance",
+            "final PlaneBRegcontentEntitlement planeBRegcontent",
+            "final PlaneCTarifflerEntitlement planeCTariffler",
+            "final String accountId",
+            "final String envelopeId",
+            "final String issuedAtIso",
+            "final String keyId",
+            "final String schema",
+            "final String signatureEd25519",
+            "final int envelopeSeq",
+            "final int envelopeVersion",
+            "static const String expectedSchema = 'axioma.entitlement.envelope.v1'"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "AxiomaKernel": {
         "origin": "package:axioma_core/src/lifecycle/kernel_bootstrap.dart",
         "signature": {
@@ -177,6 +236,87 @@
           "import 'package:axioma_core/src/lifecycle/shutdown.dart' ;",
           "import 'package:axioma_core/src/profiles/deploy_profile.dart' ;",
           "import 'package:riverpod/riverpod.dart' ;"
+        ]
+      },
+      "ClockCheckResult": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Outcome of evaluating wall time against [MonotonicClockGuard].",
+          "members": [
+            "/// Creates an immutable [ClockCheckResult].",
+            "final EnvelopeVerificationStatus? status",
+            "final bool isRollbackDetected",
+            "final bool isValid",
+            "final int effectiveNowUtcEpochSec",
+            "final int maxObservedUtcEpochSec",
+            "final int skewSec"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ClockGuardState": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Persisted monotonic clock guard state (`max_observed_utc`, rollback lock, /// and administrative re-anchor generation).",
+          "members": [
+            "/// Creates an immutable [ClockGuardState] snapshot.",
+            "/// Returns `true` when [other] has identical persisted field values.",
+            "final bool isRollbackDetected",
+            "final int anchorGeneration",
+            "final int maxObservedUtcEpochSec"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ClockReanchorAuditEvent": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Immutable WORM audit event emitted by `reanchorAfterVerifiedRollback`.",
+          "members": [
+            "/// Creates an immutable [ClockReanchorAuditEvent].",
+            "final String adminActorId",
+            "final String proofSha256Hex",
+            "final String reason",
+            "final int newAnchorUtcEpochSec",
+            "final int previousMaxObservedUtcEpochSec",
+            "final int reanchoredAtUtcEpochSec"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "ClockStateStore": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Persistent storage port for [MonotonicClockGuard] state across restarts.",
+          "members": [
+            "/// Atomically updates persisted clock state from [expected] to [next]. /// /// Returns `true` when [expected] matched the current persisted snapshot and /// [next] was stored; returns `false` if another writer modified state first.",
+            "/// Reads the persisted clock state, or `null` on a fresh installation."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
       "CommandAuthorization": {
@@ -532,6 +672,26 @@
         },
         "imports": []
       },
+      "Ed25519EnvelopeVerifier": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Verifies `.axlic` envelopes via PureEdDSA Ed25519 over `Rfc8785Jcs`, /// enforcing key rotation, `(accountId, instanceId)`-scoped anti-rollback /// (`envelopeSeq` and `tarifflerPolicyEpoch`), `K=3/5` hardware quorum, and /// [TrustedImportClock].",
+          "members": [
+            "/// Constructs a verifier from Base64-encoded 32-byte Ed25519 public keys and /// a mandatory persistent [stateStore].",
+            "/// Constructs a verifier with rotated public keys keyed by `keyId` and a /// mandatory persistent [stateStore].",
+            "/// Re-evaluates an already accepted [envelope] at runtime without returning /// `NOOP` and without accepting or storing new revisions.",
+            "/// Verifies and imports [envelope] (when [isImport] is `true`), enforcing /// Ed25519 signature, `(accountId, instanceId)` sequence & policy epoch /// monotonicity, signed clock anchor & rollback guard, hardware quorum, and /// lifecycle / statutory completion window. /// /// When [isImport] is `true` (default), re-verifying the identical already /// accepted envelope at equal `envelopeSeq` returns /// [EnvelopeVerificationStatus.idempotentNoop] after all runtime checks pass. /// When [isImport] is `false` (or via [evaluateActive]), only the already /// accepted stored envelope is re-evaluated without accepting new revisions.",
+            "final EnvelopeStateStore stateStore"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "Ed25519LicenseVerifier": {
         "origin": "package:axioma_core/src/licensing/license_verifier.dart",
         "signature": {
@@ -544,6 +704,28 @@
         "imports": [
           "import 'dart:typed_data' ;",
           "import 'package:cryptography_plus/cryptography_plus.dart' ;"
+        ]
+      },
+      "EntitlementQuotas": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Plane C quotas with decimal-string serialization for 64-bit bounds.",
+          "members": [
+            "/// Parses [EntitlementQuotas] from a JSON object.",
+            "/// Serializes to the canonical JSON representation.",
+            "/// Validates and constructs an immutable [EntitlementQuotas].",
+            "final BigInt maxStorageBytes",
+            "final BigInt monthlyAiCreditsMinor",
+            "final int maxActiveOrgs",
+            "final int maxConcurrentSeats"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
       "EntitlementState": {
@@ -580,6 +762,134 @@
           "import 'package:axioma_core/src/licensing/offline_lease.dart' ;"
         ]
       },
+      "EnvelopeStateStore": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Persistent state store for `.axlic` anti-rollback enforcement keyed by /// `(accountId, instanceId)`.",
+          "members": [
+            "/// Atomically compares the stored record against [expected] and replaces it /// with [next] if equal and non-regressing. /// /// Returns `true` when [next] was committed, or `false` on concurrent /// modification or monotonic regression.",
+            "/// Reads the last accepted record for `(accountId, instanceId)`, or `null`."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "EnvelopeVerificationResult": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Outcome of verifying an [AxiomaEntitlementEnvelope].",
+          "members": [
+            "/// Creates an immutable verification outcome.",
+            "/// Whether the envelope is accepted for normal active/warn/grace operation.",
+            "final ClockCheckResult? clockResult",
+            "final EnvelopeVerificationStatus status",
+            "final HardwareQuorumResult? quorumResult",
+            "final List<String> completableSlots",
+            "final String payloadSha256Hex",
+            "final String? reason",
+            "final int envelopeSeq"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "EnvelopeVerificationStatus": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Verification and lifecycle evaluation statuses for `.axlic` and clocks.",
+          "members": [
+            "/// Expired license inside signed `graceDays` window (full RW).",
+            "/// Expired past grace, but `activePeriod <= paidThroughPeriod`.",
+            "/// Expiry past paid horizon or clock rollback > skew: read/export open.",
+            "/// Hardware quorum `< K/N` (`< 3/5`): read/export remains open.",
+            "/// Re-import of identical envelope at the same `envelopeSeq`.",
+            "/// Signature, sequence, hardware quorum, and clock checks all passed.",
+            "/// Unknown key or invalid Ed25519 signature: fail closed.",
+            "/// Valid license approaching expiry within `warnBeforeDays`.",
+            "/// Validly signed conflicting payload at equal `envelopeSeq`.",
+            "/// Validly signed envelope with `envelopeSeq < stored` (409 anti-rollback).",
+            "const EnvelopeVerificationStatus ( this . code )",
+            "final String code"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "HardwareBindingSpec": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// K-of-N hardware binding specification (`K = 3` of `N = 5`) for Plane A.",
+          "members": [
+            "/// Parses [HardwareBindingSpec] from a JSON object.",
+            "/// Serializes to the canonical JSON representation.",
+            "/// Validates and constructs an immutable [HardwareBindingSpec].",
+            "final List<String> traitDigests",
+            "final String installSaltHex",
+            "final int thresholdK",
+            "final int totalN"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "HardwareQuorumEvaluator": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Evaluates K-of-N hardware binding quorums without floating point.",
+          "members": [
+            "/// Checks whether [observedTraitDigests] meets `expected.thresholdK` of /// `expected.totalN` (`3/5`) across distinct hardware trait types."
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "HardwareQuorumResult": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Result of K-of-N hardware quorum evaluation.",
+          "members": [
+            "/// Constructs an immutable [HardwareQuorumResult].",
+            "/// Whether at least [thresholdK] of [totalN] traits matched.",
+            "final List<String> matchedTraits",
+            "final List<String> missingTraits",
+            "final int matchedCount",
+            "final int thresholdK",
+            "final int totalN"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "IdempotencyMiddleware": {
         "origin": "package:axioma_core/src/commands/middleware/idempotency_middleware.dart",
         "signature": {
@@ -612,6 +922,42 @@
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:axioma_core/src/commands/command_registry.dart' ;",
           "import 'package:axioma_core/src/commands/middleware/command_middleware.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "InMemoryClockStateStore": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// In-memory [ClockStateStore] for unit tests and ephemeral callers.",
+          "members": [
+            "/// Creates an [InMemoryClockStateStore] with optional [initialState].",
+            "@ override Future < ClockGuardState ? > read ( )",
+            "@ override Future < bool > compareAndSet ( { required ClockGuardState ? expected , required ClockGuardState next , } )"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "InMemoryEnvelopeStateStore": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// In-memory [EnvelopeStateStore] keyed by `(accountId, instanceId)`.",
+          "members": [
+            "/// Creates an [InMemoryEnvelopeStateStore] seeded with [initialRecords].",
+            "@ override Future < AccountEntitlementRecord ? > read ( { required String accountId , required String ? instanceId , } )",
+            "@ override Future < bool > compareAndSet ( { required AccountEntitlementRecord ? expected , required AccountEntitlementRecord next , } )"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
@@ -849,6 +1195,30 @@
           "import 'package:axioma_core/src/commands/middleware/command_middleware.dart' ;"
         ]
       },
+      "MonotonicClockGuard": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Persistent high-water mark and session monotonic clock guard (`300s` skew).",
+          "members": [
+            "/// Advances and persists `max_observed_utc` monotonically from a signed /// `.axlic` or TUF timestamp without resetting any active rollback flag.",
+            "/// Auditable administrative recovery after a verified CMOS/NTP rollback. /// /// Verifies the proof signature against the configured recovery authority /// key for [authorityKeyId], appends the WORM [ClockReanchorAuditEvent] /// BEFORE persisting or clearing the rollback lock, and only unlocks once /// both audit and persistent state updates succeed.",
+            "/// Evaluates current wall clock against both persistent `max_observed_utc` /// and session monotonic elapsed time, persisting state transitions.",
+            "/// Opens a persistent [MonotonicClockGuard], loading `max_observed_utc` /// and any persisted rollback lock from [stateStore] before evaluating /// boot-time wall clock integrity.",
+            "/// Persistent high-water mark `max_observed_utc` in epoch seconds.",
+            "/// Session-monotonic effective UTC time (`bootWallUtc + monotonicElapsed`).",
+            "/// Whether a rollback beyond [maxSkewSec] has locked writes into /// `READ_ONLY_DETERMINISTIC`.",
+            "final int maxSkewSec",
+            "static const int defaultMaxSkewSec = 300"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
       "OfflineLease": {
         "origin": "package:axioma_core/src/licensing/offline_lease.dart",
         "signature": {
@@ -877,6 +1247,111 @@
           "import 'dart:typed_data' ;",
           "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
+      },
+      "PlaneAInstanceEntitlement": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Plane A entitlement: deployment contour, lease lifecycle, and 3/5 HW quorum.",
+          "members": [
+            "/// Parsed UTC expiry timestamp when [expiresAtIso] is non-null.",
+            "/// Parses [PlaneAInstanceEntitlement] from a JSON object.",
+            "/// Serializes to the canonical JSON representation.",
+            "/// Validates and constructs an immutable [PlaneAInstanceEntitlement].",
+            "final HardwareBindingSpec? hwBinding",
+            "final String contour",
+            "final String leaseMode",
+            "final String? expiresAtIso",
+            "final String? instanceId",
+            "final String? paidThroughPeriod",
+            "final int graceDays",
+            "final int monotonicClockAnchorEpochSec",
+            "final int warnBeforeDays"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PlaneBRegcontentEntitlement": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Plane B entitlement: regulatory content channels, `.atcp`, and TKS quotas.",
+          "members": [
+            "/// Parsed UTC timestamp for [updatesUntilIso].",
+            "/// Parses [PlaneBRegcontentEntitlement] from a JSON object.",
+            "/// Serializes to the canonical JSON representation.",
+            "/// Validates and constructs an immutable [PlaneBRegcontentEntitlement].",
+            "final List<String> channels",
+            "final String tksSubmissionProvider",
+            "final String updatesUntilIso",
+            "final bool lawWatchDeltasEnabled",
+            "final bool stalePackReadWriteAllowed",
+            "final int tksSubmissionOrgsQuota"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PlaneCTarifflerEntitlement": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Plane C entitlement: commercial slots, policy epoch, and quotas.",
+          "members": [
+            "/// Parses [PlaneCTarifflerEntitlement] from a JSON object.",
+            "/// Serializes to the canonical JSON representation.",
+            "/// Validates and constructs an immutable [PlaneCTarifflerEntitlement].",
+            "final EntitlementQuotas quotas",
+            "final List<String> activeSlots",
+            "final Map<String, String>? slotPaidThrough",
+            "final String assignmentRevisionId",
+            "final String fundingMode",
+            "final String? airgapLocalAiEd25519Pub",
+            "final int tarifflerPolicyEpoch"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PluginEpochPort": {
+        "origin": "package:axioma_core/src/security/plugin_epoch_port.dart",
+        "signature": {
+          "header": "/// Durable storage port for `plg_module_epoch` fencing and job parking.",
+          "members": [
+            "/// Atomically increments epoch and optionally marks kill-switch state.",
+            "/// Moves pending background jobs for [moduleId] into [parkState] without /// incrementing `attempt_count`. Returns count of parked jobs.",
+            "/// Reads current durable fence state for `(orgId, moduleId)`."
+          ]
+        },
+        "imports": []
+      },
+      "PluginEpochRecord": {
+        "origin": "package:axioma_core/src/security/plugin_epoch_port.dart",
+        "signature": {
+          "header": "/// Snapshot of a tenant's durable epoch fence and kill-switch state for a module.",
+          "members": [
+            "/// Creates an immutable module epoch state record.",
+            "final String moduleId",
+            "final String orgId",
+            "final String? reason",
+            "final bool killSwitched",
+            "final int epoch"
+          ]
+        },
+        "imports": []
       },
       "RouterRegistry": {
         "origin": "package:axioma_contracts/src/context/facets.dart",
@@ -1002,6 +1477,76 @@
         "imports": [
           "import 'package:axioma_contracts/src/events/correlation.dart' ;",
           "import 'package:axioma_contracts/src/values/org_id.dart' ;"
+        ]
+      },
+      "TrustedImportClock": {
+        "origin": "package:axioma_core/src/licensing/entitlement_envelope.dart",
+        "signature": {
+          "header": "/// Unified trusted-time facade over [MonotonicClockGuard] for `.axlic` and /// `.atcp-bundle` verification in connected and air-gapped deployments.",
+          "members": [
+            "/// Checks whether a signed `.atcp-bundle` exported at /// [bundleExportedAtEpochSec] is within the [maxAgeDays] (`90`) offline /// transfer window.",
+            "/// Current persistent high-water mark `max_observed_utc`.",
+            "/// Delegates auditable administrative clock recovery to [guard].",
+            "/// Evaluates current trusted UTC time.",
+            "/// Updates `max_observed_utc` from a verified TUF `.atcp-bundle` timestamp.",
+            "/// Updates `max_observed_utc` from a verified `.axlic` envelope.",
+            "/// Whether a clock rollback forced `READ_ONLY_DETERMINISTIC`.",
+            "/// Wraps [guard] as the single source of trusted monotonic UTC time.",
+            "final MonotonicClockGuard guard"
+          ]
+        },
+        "imports": [
+          "import 'dart:async' ;",
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_core/src/licensing/license_verifier.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "TufRoleKind": {
+        "origin": "package:axioma_core/src/security/tuf_verifier_port.dart",
+        "signature": {
+          "header": "/// Cryptographic roles in the 4-role TUF trust hierarchy.",
+          "members": [
+            "/// Root role pinning verification keys for subordinate roles.",
+            "/// Snapshot role preventing mix-and-match attacks across targets.",
+            "/// Targets role signing package hashes and version metadata.",
+            "/// Timestamp role bounding metadata freshness."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "TufVerificationOutcome": {
+        "origin": "package:axioma_core/src/security/tuf_verifier_port.dart",
+        "signature": {
+          "header": "/// Immutable result of verifying a target entry against TUF metadata.",
+          "members": [
+            "/// Creates an immutable TUF verification outcome.",
+            "final String targetSha256Hex",
+            "final String? revocationReason",
+            "final bool isSecurityRevoked",
+            "final bool isValid",
+            "final int targetVersion",
+            "final int verifiedAtEpochMs"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "TufVerifierPort": {
+        "origin": "package:axioma_core/src/security/tuf_verifier_port.dart",
+        "signature": {
+          "header": "/// Pure port in `axioma_core` decoupling consumers (such as `axioma_plugins`) /// from concrete `axioma_regcontent` TUF verifier implementations.",
+          "members": [
+            "/// Lists security-revoked target keys published on [channel].",
+            "/// Verifies target metadata and digest on [channel] at [nowEpochMs]."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
         ]
       },
       "UiRegistry": {

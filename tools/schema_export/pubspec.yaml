@@ -7,6 +7,7 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
+  axioma_agentools: ^0.1.0
   axioma_assistant: ^0.1.0
   axioma_authz: ^0.1.0
   axioma_data: ^0.1.0

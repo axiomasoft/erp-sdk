@@ -120,10 +120,10 @@
       "CanonicalJson": {
         "origin": "package:axioma_utils/src/json/canonical_json.dart",
         "signature": {
-          "header": "/// Internal trace canonicalization: integer numbers and UTF-8 byte key order. /// /// This intentionally differs from JCS's UTF-16 key order.",
+          "header": "/// Legacy delegating alias for [CanonicalJsonUtf8V1]. /// /// Deprecated: Use `Rfc8785Jcs` on external/crypto seams or /// [CanonicalJsonUtf8V1] for local historical hashes.",
           "members": [
-            "/// Produces compact JSON, rejecting unsupported values before hashing.",
-            "/// UTF-8 bytes of the canonical representation."
+            "/// Delegates to [CanonicalJsonUtf8V1.canonicalBytes].",
+            "/// Delegates to [CanonicalJsonUtf8V1.canonicalize]."
           ]
         },
         "imports": [
@@ -139,6 +139,21 @@
             "/// Reports the invalid value and reason.",
             "final Object? offending",
             "final String message"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;"
+        ]
+      },
+      "CanonicalJsonUtf8V1": {
+        "origin": "package:axioma_utils/src/json/canonical_json.dart",
+        "signature": {
+          "header": "/// Internal trace canonicalization: integer numbers and UTF-8 byte key order. /// /// This intentionally differs from RFC 8785 JCS's UTF-16 key order and is /// preserved verbatim for local historical hashes such as /// `tax_calculation.facts_hash` and `CanonicalDecisionTrace`.",
+          "members": [
+            "/// Produces compact JSON, rejecting unsupported values before hashing.",
+            "/// UTF-8 bytes of the canonical representation.",
+            "static const String algorithmId = 'axioma-utf8-v1'"
           ]
         },
         "imports": [
@@ -232,6 +247,32 @@
           "import 'package:axioma_utils/src/ids/ulid_generator.dart' ;"
         ]
       },
+      "JcsLoneSurrogateException": {
+        "origin": "package:axioma_utils/src/json/canonical_json.dart",
+        "signature": {
+          "header": "/// Unpaired UTF-16 surrogate (`0xD800..0xDFFF`) rejected by `Rfc8785Jcs`.",
+          "members": [
+            "/// Reports the offending string containing an unpaired surrogate."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;"
+        ]
+      },
+      "JcsUnsafeIntegerException": {
+        "origin": "package:axioma_utils/src/json/canonical_json.dart",
+        "signature": {
+          "header": "/// Integer outside the RFC 7493 I-JSON safe range `±(2^53 - 1)`.",
+          "members": [
+            "/// Reports the unsafe integer value."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;"
+        ]
+      },
       "Lit": {
         "origin": "package:axioma_utils/src/expr/axf.dart",
         "signature": {
@@ -278,10 +319,12 @@
       "MoneyAllocation": {
         "origin": "package:axioma_utils/src/money/allocation.dart",
         "signature": {
-          "header": "/// Exact minor-unit distribution extensions.",
+          "header": "/// Exact minor-unit distribution extensions using Hamilton largest-remainder.",
           "members": [
+            "/// Distributes this money amount across keyed [rates] (`rateNano >= 0`, /// sum > 0) through `allocateKeyed` without per-item rounding drift.",
+            "/// Top-down Hamilton largest-remainder allocation across keyed [buckets]. /// /// Uses Euclidean floor/remainder (`product = |total| * weight`, /// `q = product ~/ sumWeights`, `rem = product % sumWeights`), deterministic /// tie-break `(-remainder, -weight, key ASC)` and exact sign antisymmetry /// `(-m).allocateKeyed(w) == -(m.allocateKeyed(w))`.",
             "/// Поровну на n частей (расхождение ≤ 1 минорной единицы между частями).",
-            "/// Распределяет сумму по весам БЕЗ потери минорных единиц: Σ результата /// == this (инвариант). /// Алгоритм largest-remainder: floor-доли, затем остаток раздаётся по /// убыванию /// дробного остатка; при равенстве — меньший индекс (детерминизм, §9.2 /// «Округление»)."
+            "/// Распределяет сумму по весам БЕЗ потери минорных единиц: Σ результата /// == this (инвариант). /// Алгоритм largest-remainder: floor-доли, затем остаток раздаётся по /// убыванию дробного остатка; при равенстве — меньший индекс (детерминизм, /// §9.2 «Округление»)."
           ]
         },
         "imports": [
@@ -397,7 +440,7 @@
         "signature": {
           "header": "/// Total boolean result plus diagnostics.",
           "members": [
-            "/// Freezes evaluator diagnostics. // Value-object positional field order mirrors the evaluator result. // ignore: avoid_positional_boolean_parameters",
+            "/// Freezes evaluator diagnostics. // Value-object positional field order mirrors the evaluator result.",
             "final List<String> warnings",
             "final bool value"
           ]
@@ -424,6 +467,23 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "Rfc8785Jcs": {
+        "origin": "package:axioma_utils/src/json/rfc8785_jcs.dart",
+        "signature": {
+          "header": "/// Strict RFC 8785 (JCS) canonical JSON encoder for external/crypto seams. /// /// Sorts object keys by UTF-16 code units (`String.compareTo`), rejects /// unpaired UTF-16 surrogates via [JcsLoneSurrogateException], enforces the /// RFC 7493 I-JSON safe integer range via [JcsUnsafeIntegerException], and /// normalizes `-0.0` to `\"0\"`.",
+          "members": [
+            "/// Encodes [value] into RFC 8785 canonical UTF-8 bytes.",
+            "/// Encodes [value] into an RFC 8785 canonical JSON string.",
+            "static const int maxSafeInteger = 9007199254740991",
+            "static const int minSafeInteger = - 9007199254740991"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_utils/src/json/canonical_json.dart' ;"
+        ]
+      },
       "RoundingMode": {
         "origin": "package:axioma_contracts/src/values/rounding_mode.dart",
         "signature": {
@@ -434,7 +494,8 @@
             "/// Nearest, with ties to the even integer.",
             "/// Toward negative infinity.",
             "/// Toward positive infinity.",
-            "/// Toward zero."
+            "/// Toward zero.",
+            "static const RoundingMode halfAwayFromZero = halfUp"
           ]
         },
         "imports": []
@@ -603,6 +664,20 @@
           "import 'package:uuid/uuid.dart' ;"
         ]
       },
+      "allocateByRates": {
+        "origin": "package:axioma_utils/src/money/allocation.dart",
+        "signature": "/// Top-level convenience wrapper for [MoneyAllocation.allocateByRates].",
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
+      "allocateKeyed": {
+        "origin": "package:axioma_utils/src/money/allocation.dart",
+        "signature": "/// Top-level convenience wrapper for [MoneyAllocation.allocateKeyed].",
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;"
+        ]
+      },
       "applyRateNano": {
         "origin": "package:axioma_utils/src/money/rate_nano.dart",
         "signature": "/// amountMinor × (rateNano / 10^9) → minor, explicit rounding. BigInt /// промежуточно.",
@@ -635,6 +710,14 @@
           "import 'package:decimal/decimal.dart' ;"
         ]
       },
+      "divRoundedBigInt": {
+        "origin": "package:axioma_utils/src/money/money_decimal.dart",
+        "signature": "/// Exact rounded integer division over [BigInt] operands. /// /// Delegates to [divRounded] to keep a single rounding kernel in /// `axioma_utils`.",
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
       "nanoScale": {
         "origin": "package:axioma_utils/src/money/rate_nano.dart",
         "signature": "/// Common scale for persisted integer rates.",
@@ -659,6 +742,14 @@
         "imports": [
           "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:axioma_utils/src/money/money_decimal.dart' ;",
+          "import 'package:decimal/decimal.dart' ;"
+        ]
+      },
+      "roundHalfAwayFromZero": {
+        "origin": "package:axioma_utils/src/money/money_decimal.dart",
+        "signature": "/// Symmetric half-away-from-zero division of signed minor units by [unit]. /// /// Computes `sign(m) * ((|m| + unit ~/ 2) ~/ unit)` without floating point.",
+        "imports": [
+          "import 'package:axioma_contracts/axioma_contracts.dart' ;",
           "import 'package:decimal/decimal.dart' ;"
         ]
       },

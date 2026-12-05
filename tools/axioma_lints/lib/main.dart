@@ -3,6 +3,7 @@ import 'package:analysis_server_plugin/registry.dart';
 import 'package:axioma_lints/src/contracts_isolated.dart';
 import 'package:axioma_lints/src/dep_matrix.dart';
 import 'package:axioma_lints/src/no_autoincrement.dart';
+import 'package:axioma_lints/src/no_direct_trina_grid.dart';
 import 'package:axioma_lints/src/no_double_money.dart';
 import 'package:axioma_lints/src/no_dynamic_public.dart';
 import 'package:axioma_lints/src/no_flutter_in_domain.dart';
@@ -30,6 +31,7 @@ class _AxiomaPlugin extends Plugin {
       ..registerWarningRule(AxiomaNoDynamicPublic())
       ..registerWarningRule(AxiomaContractsIsolated())
       ..registerWarningRule(AxiomaNoFlutterInDomain())
-      ..registerWarningRule(AxiomaDepMatrix());
+      ..registerWarningRule(AxiomaDepMatrix())
+      ..registerWarningRule(AxiomaNoDirectTrinaGrid());
   }
 }

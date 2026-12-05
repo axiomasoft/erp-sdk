@@ -1,3 +1,4 @@
+import 'package:axioma_agentools/axioma_agentools.dart';
 import 'package:axioma_assistant/axioma_assistant.dart';
 import 'package:axioma_contracts/axioma_contracts.dart';
 import 'package:axioma_data/axioma_data.dart';
@@ -25,8 +26,8 @@ void main() {
     group(postgres ? 'assistant PG' : 'assistant SQLite', () {
       late data.Fixture fixture;
       late host.HostFixture h;
+      late AgentoolsStorage agtStorage;
       late AssistantPendingActions queue;
-      late DurableJobStorage jobs;
       var online = false;
       setUp(() async {
         fixture = await (postgres
@@ -36,7 +37,7 @@ void main() {
           schema: data.modules(
             extra: [
               RuntimeAuthoritySchemaModule(),
-              AssistantQueueSchemaModule(),
+              const AgtSchemaModule(),
             ],
           ),
         );
@@ -58,14 +59,14 @@ void main() {
           highWaterHlc: '2026-09-27T00:00:00Z#0',
           now: clock.nowUtc(),
         );
-        jobs = access.jobs(DurableQueueKind.assistant, ids: ids);
+        agtStorage = db.agentools(access);
         h = host.HostFixture(organization: data.orgA.value.toString());
         h.registry.registerTool(
           h.tool(name: 'save', tier: ToolTier.operational),
         );
         online = false;
         queue = AssistantPendingActions(
-          jobs: jobs,
+          storage: agtStorage,
           authority: authority,
           registry: h.registry,
           clock: h.clock,
@@ -99,13 +100,13 @@ void main() {
           );
           final turn = await orchestrator.run(plan(), AssistantCancellation());
           expect(turn.progress.phase, AssistantPhase.queuedReconfirmation);
-          final job = (await jobs.get(turn.proposalId!))!;
+          final job = (await queue.get(turn.proposalId!))!;
           expect((await queue.propose(plan(), step())).id, job.id);
           expect(h.bus.writes, 0);
           await expectLater(queue.inspect(job.id), throwsStateError);
           online = true;
           final replacement = AssistantPendingActions(
-            jobs: jobs,
+            storage: agtStorage,
             authority: queue.authority,
             registry: h.registry,
             clock: h.clock,
@@ -123,13 +124,13 @@ void main() {
             h.bus.envelopes.single.initiator.userId.toString(),
             host.uid(2),
           );
-          expect((await jobs.get(job.id))!.state, 'complete');
+          expect((await queue.get(job.id))!.state, 'complete');
           await expectLater(
             replacement.confirmAndRun(inspection),
             throwsStateError,
           );
           expect(h.bus.writes, 1);
-          expect((await jobs.journal(job.id)).map((r) => r['state']), [
+          expect((await queue.journal(job.id)).map((r) => r['state']), [
             'queuedReconfirmation',
             'dispatching',
             'complete',
@@ -167,7 +168,7 @@ void main() {
           final result = await queue.confirmAndRun(inspection);
           expect(result.isSuccess, false);
           expect(h.bus.writes, 0);
-          expect((await jobs.get(job.id))!.state, 'blocked');
+          expect((await queue.get(job.id))!.state, 'blocked');
         },
       );
     });

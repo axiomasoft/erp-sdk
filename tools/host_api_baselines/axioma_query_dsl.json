@@ -1,0 +1,241 @@
+{
+  "package": "axioma_query_dsl",
+  "audience": "module SDK",
+  "entrypoints": {
+    "axioma_query_dsl.dart": {
+      "ChildAggregateOp": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Supported aggregate operators for child-collection subqueries.",
+          "members": [
+            "/// Maximum column value (`MAX(col)`).",
+            "/// Minimum column value (`MIN(col)`).",
+            "/// Row count (`COUNT(*)` or `COUNT(col)`).",
+            "/// Sum of minor-unit integer column (`SUM(col)`).",
+            "const ChildAggregateOp ( this . sqlKeyword )",
+            "final String sqlKeyword"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ChildAggregateSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Pre-aggregated child collection projection eliminating Cartesian fan-out.",
+          "members": [
+            "/// Creates a fan-out-safe child aggregate specification.",
+            "/// Serializes to JSON.",
+            "final ChildAggregateOp op",
+            "final ChildJoinStrategy strategy",
+            "final String alias",
+            "final String childCollection",
+            "final String foreignKeyField",
+            "final String sourceField"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ChildJoinStrategy": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Strategy emitted for joined child tables (never flat row-multiplying joins).",
+          "members": [
+            "/// CTE aggregation prior to outer root join.",
+            "/// Correlated/lateral pre-aggregated subquery (`SUM/COUNT/MIN/MAX` grouped by FK).",
+            "const ChildJoinStrategy ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CompiledQueryAst": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Compiled intermediate AST emitted by [SourceQuery.buildAst].",
+          "members": [
+            "/// Creates a compiled deterministic query AST.",
+            "/// Serializes the compiled AST to JSON for `axioma_data` `QueryCompiler`.",
+            "/// True when every child projection uses a grouped subquery/CTE strategy.",
+            "final List<ChildAggregateSpec> childAggregates",
+            "final List<QueryFilterPredicate> filters",
+            "final List<String> orderBy",
+            "final List<String> selectedColumns",
+            "final RegisterSliceSpec? registerSlice",
+            "final String rootGrain",
+            "final String sourceName",
+            "final String? irNodeUlid",
+            "final TemporalSliceSpec? temporalSlice",
+            "final int? limitCount"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "HeaderGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Root grain representing document/catalog header rows.",
+          "members": [
+            "/// Header grain marker."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "LineGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Root grain representing child/line collection rows.",
+          "members": [
+            "/// Line grain marker."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryFanoutError": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Error thrown when a query attempts an operation that would cause join fan-out.",
+          "members": [
+            "/// Creates a fan-out prevention error.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryFilterPredicate": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Predicate filter attached to [SourceQuery].",
+          "members": [
+            "/// Creates an equality or range predicate.",
+            "/// Serializes to JSON.",
+            "final Object? rangeEnd",
+            "final Object? value",
+            "final String field",
+            "final String operatorName"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Base marker type for semantic query grain enforcement.",
+          "members": [
+            "/// Constant constructor for grain subclasses."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RegisterGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Root grain representing register slice rows.",
+          "members": [
+            "/// Register grain marker."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RegisterSliceKind": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Virtual register slice kind (`balances` or `turnovers`).",
+          "members": [
+            "/// Period turnover aggregation (`turnovers`).",
+            "/// Point-in-time net balance slice (`balances`).",
+            "const RegisterSliceKind ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RegisterSliceSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Virtual accumulation/information register projection spec.",
+          "members": [
+            "/// Creates a register virtual table projection spec.",
+            "/// Serializes to JSON.",
+            "final List<String> dimensions",
+            "final List<String> resources",
+            "final RegisterSliceKind kind",
+            "final String registerName",
+            "final String? periodBucket"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "SourceQuery": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Immutable fluent query builder typed by projection type [TCols] and /// grain [TRootGrain].",
+          "members": [
+            "/// Adds an equality predicate.",
+            "/// Adds an inclusive range predicate.",
+            "/// Adds an ordering clause.",
+            "/// Applies a point-in-time cutoff (`asOf`). Must be UTC.",
+            "/// Attaches a pre-aggregated child collection projection, preventing raw /// 1:N join fan-out across sibling child collections.",
+            "/// Bounds returned row count.",
+            "/// Compiles into an immutable, fan-out-safe [CompiledQueryAst].",
+            "/// Queries accumulation register virtual net balances (`balances`).",
+            "/// Queries accumulation register virtual period turnovers (`turnovers`).",
+            "/// Selects explicit columns (immutably returns a new query).",
+            "/// Slices periodic/temporal data along [dimension] buckets (`asOfEach`).",
+            "/// Starts an immutable query from a catalog/document header source.",
+            "/// Starts an immutable query from an arbitrary source with explicit [TRootGrain].",
+            "final RegisterSliceSpec? registerSlice",
+            "final String sourceName",
+            "final String? irNodeUlid",
+            "final TemporalSliceSpec? temporalSlice",
+            "final int? limitCount"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "TemporalSliceSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Temporal slicing mode for queries over bi-temporal or periodic data.",
+          "members": [
+            "/// Creates a temporal point-in-time or periodic partition slice.",
+            "/// Serializes to JSON.",
+            "final DateTime? asOfUtc",
+            "final DateTime? rangeEndUtc",
+            "final DateTime? rangeStartUtc",
+            "final String? asOfEachDimension"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      }
+    }
+  }
+}

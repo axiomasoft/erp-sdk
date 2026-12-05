@@ -50,11 +50,12 @@
           "header": "/// Durable two-person approval, executed by the command obligation port.",
           "members": [
             "/// Binds approval state to a tenant and the shared PDP.",
-            "/// First authorized approver creates a pending request. A distinct authorized /// second approver consumes it once; retries cannot reuse satisfied /// approvals.",
+            "/// First authorized approver creates a pending request. A distinct authorized /// human principal consumes it once; retries or delegated self-approvals /// cannot reuse satisfied or same-principal approvals.",
             "final Authz authz",
             "final AuthzStorage storage",
             "final Clock clock",
-            "final UlidGenerator ids"
+            "final UlidGenerator ids",
+            "final bool Function(String approverId)? isApproverActive"
           ]
         },
         "imports": [
@@ -212,11 +213,13 @@
           "header": "/// Authz-owned portable tables; migrations remain on the host schema lane.",
           "members": [
             "/// Registers authz schema and trusted global bootstrap rows.",
+            "@ override List < SchemaMigration > get migrations",
             "@ override List < SchemaSeed > get seeds",
             "@ override List < String > get dependencies",
             "@ override Set < String > get prefixes",
             "@ override String get key",
-            "final List<SchemaTable> tables"
+            "final List<SchemaTable> tables",
+            "final int? upgradeAt"
           ]
         },
         "imports": [
@@ -1080,7 +1083,7 @@
         "signature": {
           "header": "/// Total boolean result plus diagnostics.",
           "members": [
-            "/// Freezes evaluator diagnostics. // Value-object positional field order mirrors the evaluator result. // ignore: avoid_positional_boolean_parameters",
+            "/// Freezes evaluator diagnostics. // Value-object positional field order mirrors the evaluator result.",
             "final List<String> warnings",
             "final bool value"
           ]
@@ -1328,7 +1331,8 @@
             "/// Nearest, with ties to the even integer.",
             "/// Toward negative infinity.",
             "/// Toward positive infinity.",
-            "/// Toward zero."
+            "/// Toward zero.",
+            "static const RoundingMode halfAwayFromZero = halfUp"
           ]
         },
         "imports": []
@@ -1562,16 +1566,20 @@
       "TableSpec": {
         "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
         "signature": {
-          "header": "/// Maps a tenant table to its resource type for scope generation.",
+          "header": "/// Maps a tenant table to its resource type and paired RLS dimensions.",
           "members": [
             "/// Maps a tenant table to its resource type for scope generation.",
             "final String name",
-            "final String type"
+            "final String type",
+            "final String? directionColumn",
+            "final String? sensitiveColumn",
+            "final bool allowDelete",
+            "final bool allowInSandbox"
           ]
         },
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "TaskContext": {
@@ -1811,15 +1819,23 @@
         "signature": "/// Ability suffix to PostgreSQL command mapping.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "compileRls": {
         "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
-        "signature": "/// Compiles org-wide conservative source scopes from the same bound PDP /// sources.",
+        "signature": "/// Compiles paired `RESTRICTIVE + PERMISSIVE` RLS statements for both the /// application contour (`axioma_app`) and the invariant guard role /// (`axioma_ledger_guard`), preceded by idempotent `axioma.*` GUC/date helpers.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
+        ]
+      },
+      "compileRlsForModules": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Compiles paired `RESTRICTIVE + PERMISSIVE` RLS statements for every /// `tenant == true` table across [modules].",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "compileSources": {
@@ -1836,7 +1852,7 @@
         "signature": "/// Returns exact SQL for supported expressions; null requires widening.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "identifier": {
@@ -1844,7 +1860,7 @@
         "signature": "/// Quotes a validated SQL identifier.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "keyOf": {
@@ -1861,7 +1877,7 @@
         "signature": "/// Escapes a text literal emitted by the policy compiler.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "policyAttributes": {
@@ -1869,12 +1885,29 @@
         "signature": "/// Extends the closed vocabulary with host-declared profile/extension fields.",
         "imports": []
       },
+      "resolveApprovalPrincipal": {
+        "origin": "package:axioma_authz/src/audit/obligations.dart",
+        "signature": "/// Resolves the physical human principal for dynamic SoD / dual-control checks, /// preventing bypass via persona switching or AI delegation.",
+        "imports": [
+          "import 'package:axioma_authz/axioma_authz.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "tableSpecsFromModules": {
+        "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
+        "signature": "/// Derives [TableSpec] entries for every `tenant == true` table declared across /// [modules], automatically wiring direction scoping, symmetric sensitivity /// predicates, and sandbox write barriers (`CstSchemaModule`, /// `FinSchemaModule`, etc.).",
+        "imports": [
+          "import 'package:axioma_authz/src/policy/model.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
+        ]
+      },
       "tables": {
         "origin": "package:axioma_authz/src/rls/rls_compiler.dart",
         "signature": "/// Default tenant resource tables covered by the deployment manifest.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
         ]
       },
       "widen": {
@@ -1882,7 +1915,16 @@
         "signature": "/// Conservatively replaces unsupported subexpressions with TRUE.",
         "imports": [
           "import 'package:axioma_authz/src/policy/model.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' show renderRls ;"
+          "import 'package:axioma_data/axioma_data.dart' show SchemaModule , defaultAppRole , defaultGuardRole , directionScopePredicate , isSandboxAllowedTable , renderPairedForceRlsHelpers , renderRls , sandboxWritePredicate , sensitiveScopePredicate ;"
+        ]
+      },
+      "writeAuditReadObligation": {
+        "origin": "package:axioma_authz/src/audit/obligations.dart",
+        "signature": "/// Fail-closed synchronous executor for `AuditReadObligation` (`Δ1`). /// /// Writes directly into `authz_read_audit` inside the caller's active storage /// transaction so any write failure rolls back the transaction before any /// sensitive row escapes.",
+        "imports": [
+          "import 'package:axioma_authz/axioma_authz.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       }
     }

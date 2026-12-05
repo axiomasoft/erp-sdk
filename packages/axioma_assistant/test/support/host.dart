@@ -127,7 +127,7 @@ final class HostFixture {
   final audits = <ToolAudit>[];
   final reviews = <ToolPostHocReview>[];
   Future<void> Function(ToolPostHocReview)? onReview;
-  Future<ToolConfirmation> signoff(ConfirmationPackage package) async {
+  Future<ToolConfirmation> signoff(ConfirmationProposal package) async {
     if (registry.catalog().singleWhere((t) => t.name == package.tool).tier ==
         ToolTier.standingPreAuth) {
       return (await registry.authorizeStanding([

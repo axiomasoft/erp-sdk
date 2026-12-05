@@ -155,14 +155,16 @@
       "AssistantPendingActions": {
         "origin": "package:axioma_assistant/src/queue/pending_actions.dart",
         "signature": {
-          "header": "/// Offline proposals retain tenant, initiator, arguments and frozen write /// scope. /// Effects run only through the existing HostMcpRegistry/CommandBus boundary.",
+          "header": "/// Offline proposals stored in `AgtSchemaModule` (`agt_session` + `agt_run` + /// `agt_events`) retaining tenant, initiator, arguments, and frozen write scope. /// Effects run only through the existing [HostMcpRegistry] / CommandBus boundary.",
           "members": [
-            "/// Authenticated host composes the tenant store, actor and current /// availability.",
-            "/// Called by the existing orchestrator when an offline Tier 2+ step is /// blocked.",
-            "/// Host calls after actual human signoff on [inspection]. Unknown command /// outcomes remain dispatching and require receipt reconciliation, never /// retry.",
+            "/// Authenticated host composes [AgentoolsStorage], authority, and registry.",
+            "/// Called by the orchestrator when an offline Tier 2+ step is blocked.",
+            "/// Host calls after actual human signoff on [inspection].",
+            "/// Reads one persisted proposal record by `agt_run.id`, or `null` if missing.",
             "/// Reconnect requires a new inspection; no previous confirmation is accepted.",
+            "/// Returns chronological state transition entries from `agt_events` for [runId].",
+            "final AgentoolsStorage storage",
             "final Clock clock",
-            "final DurableJobStorage jobs",
             "final HostMcpRegistry registry",
             "final RuntimeAuthority authority",
             "final String deviceId",
@@ -172,6 +174,7 @@
         },
         "imports": [
           "import 'dart:convert' ;",
+          "import 'package:axioma_agentools/axioma_agentools.dart' ;",
           "import 'package:axioma_assistant/src/orchestration/orchestration.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;",
@@ -239,26 +242,6 @@
         "imports": [
           "import 'dart:async' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;"
-        ]
-      },
-      "AssistantQueueSchemaModule": {
-        "origin": "package:axioma_assistant/src/queue/pending_actions.dart",
-        "signature": {
-          "header": "/// Only proposed actions are durable. Confirmation artifacts are never /// persisted.",
-          "members": [
-            "/// Host includes this only where offline assistant proposals are enabled.",
-            "@ override List < SchemaTable > get tables",
-            "@ override List < String > get dependencies",
-            "@ override Set < String > get prefixes",
-            "@ override String get key"
-          ]
-        },
-        "imports": [
-          "import 'dart:convert' ;",
-          "import 'package:axioma_assistant/src/orchestration/orchestration.dart' ;",
-          "import 'package:axioma_data/axioma_data.dart' ;",
-          "import 'package:axioma_mcp/axioma_mcp.dart' ;",
-          "import 'package:axioma_utils/axioma_utils.dart' ;"
         ]
       },
       "AssistantRoute": {
@@ -451,6 +434,27 @@
           "import 'dart:convert' ;"
         ]
       },
+      "FrozenPlanBounds": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Immutable host plan bounds pinned before any LLM iteration begins. /// /// Prevents tool expansion, tenant hopping, step loops, or autonomy budget overrun /// induced by retrieved prompt-injection payloads.",
+          "members": [
+            "/// Creates frozen execution bounds for one turn/run.",
+            "/// Current consumed steps.",
+            "/// Current cumulative spend in minor units.",
+            "/// Verifies and consumes one tool invocation step + optional spend.",
+            "final Set<String> allowedTools",
+            "final String orgId",
+            "final int maxBudgetMinor",
+            "final int maxSteps"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "HttpLlmProvider": {
         "origin": "package:axioma_assistant/src/providers/async_provider.dart",
         "signature": {
@@ -630,14 +634,40 @@
       "PendingActionInspection": {
         "origin": "package:axioma_assistant/src/queue/pending_actions.dart",
         "signature": {
-          "header": "/// Fresh inspection capability, minted by this queue after reconnect. /// It contains no reusable/persisted authorization.",
+          "header": "/// Fresh inspection capability, minted by [AssistantPendingActions] after /// reconnect. Contains no reusable/persisted authorization.",
           "members": [
-            "final ConfirmationPackage confirmation",
-            "final DurableJob job"
+            "final ConfirmationProposal confirmation",
+            "final PendingActionRecord job"
           ]
         },
         "imports": [
           "import 'dart:convert' ;",
+          "import 'package:axioma_agentools/axioma_agentools.dart' ;",
+          "import 'package:axioma_assistant/src/orchestration/orchestration.dart' ;",
+          "import 'package:axioma_data/axioma_data.dart' ;",
+          "import 'package:axioma_mcp/axioma_mcp.dart' ;",
+          "import 'package:axioma_utils/axioma_utils.dart' ;"
+        ]
+      },
+      "PendingActionRecord": {
+        "origin": "package:axioma_assistant/src/queue/pending_actions.dart",
+        "signature": {
+          "header": "/// Persisted offline proposal row stored in `agt_run` (`AgtSchemaModule`). /// Replaces legacy `AssistantQueueSchemaModule` (`ai_pending_action`).",
+          "members": [
+            "/// Creates an immutable snapshot of one `agt_run` offline proposal.",
+            "final String actionId",
+            "final String actorId",
+            "final String correlationId",
+            "final String id",
+            "final String intent",
+            "final String orgId",
+            "final String state",
+            "final int revision"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_agentools/axioma_agentools.dart' ;",
           "import 'package:axioma_assistant/src/orchestration/orchestration.dart' ;",
           "import 'package:axioma_data/axioma_data.dart' ;",
           "import 'package:axioma_mcp/axioma_mcp.dart' ;",
@@ -662,6 +692,37 @@
         },
         "imports": [
           "import 'dart:convert' ;"
+        ]
+      },
+      "PiiScrubber": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Low-overhead O(N) PII scrubber (`< 0.4ms` per 4 KiB) masking emails, /// phones, tax IDs (10/12 digits), SNILS, passport numbers, and payment PANs /// before LLM egress.",
+          "members": [
+            "/// Creates a linear-time PII scrubber.",
+            "/// Redacts detected PII patterns in a single O(N) pass (`< 0.4ms` / 4 KiB)."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PlanBoundViolationException": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Exception thrown when an untrusted turn tries to expand frozen plan bounds.",
+          "members": [
+            "/// Creates a plan-bound exception.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "PlannerInput": {
@@ -736,6 +797,21 @@
           "import 'dart:convert' ;"
         ]
       },
+      "SpotlightingEncoder": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Encodes retrieved RAG/OCR/web text inside an explicit delimiter-isolated /// data channel with nonce fencing to defend against indirect prompt injection (XPIA).",
+          "members": [
+            "/// Creates an encoder using [random] for nonce generation when omitted.",
+            "/// Wraps untrusted [rawText] in a non-spoofable nonce envelope and neutralizes /// nested pseudo-system control tags."
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "Surface": {
         "origin": "package:axioma_assistant/src/orchestration/explanation.dart",
         "signature": {
@@ -798,6 +874,22 @@
           "import 'dart:convert' ;"
         ]
       },
+      "UngroundedNumberException": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Exception thrown when LLM narrative contains an ungrounded raw number /// absent from verified [NumberSlot] anchors (`ZeroRawNumberValidator`).",
+          "members": [
+            "/// Creates an ungrounded number validation error.",
+            "@ override String toString ( )",
+            "final List<String> ungroundedTokens"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "UntrustedData": {
         "origin": "package:axioma_assistant/src/orchestration/explanation.dart",
         "signature": {
@@ -810,6 +902,40 @@
         },
         "imports": [
           "import 'dart:convert' ;"
+        ]
+      },
+      "VerifiedNumberSlot": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Verified numeric fact emitted by deterministic calculations (`SemanticTrace`) /// to ground assistant narrative without hallucinated numbers.",
+          "members": [
+            "/// All canonical surface renderings (`1500` -> `15.00`, `15,00`, `1500`, `15`).",
+            "/// Creates a grounded numeric slot from deterministic minor units.",
+            "final String slotId",
+            "final int minorUnits",
+            "final int scale"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ZeroRawNumberValidator": {
+        "origin": "package:axioma_assistant/src/security/prompt_and_output_guards.dart",
+        "signature": {
+          "header": "/// Rejects LLM narrative outputs containing ungrounded monetary/quantitative /// numbers that do not trace back to verified [NumberSlot]s.",
+          "members": [
+            "/// Creates a strict number-grounding validator.",
+            "/// Validates [narrative] against [verifiedSlots]; throws /// [UngroundedNumberException] if any quantitative number lacks a matching slot.",
+            "final Set<String> allowedPlainIntegers"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'dart:math' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "localLink": {

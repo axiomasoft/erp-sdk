@@ -10,6 +10,61 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "AccumulationRegisterDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 accumulation registers.",
+          "members": [
+            "/// Aggregatable numeric resources.",
+            "/// Balance + turnover vs turnover-only mode.",
+            "/// Converts into [AccumulationRegisterNode].",
+            "/// Creates an accumulation register definition.",
+            "/// Logical register name.",
+            "/// Register dimensions.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AccumulationRegisterNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 3. Accumulation register primitive (`AccumulationRegisterNode`).",
+          "members": [
+            "/// Creates an accumulation register IR node.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Iterable < IrFieldSpec > get allFields",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<IrFieldSpec> attributes",
+            "final List<IrFieldSpec> dimensions",
+            "final List<IrFieldSpec> resources",
+            "final StorageTier storageTier",
+            "final bool balanceSupporting"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ActionBuilder": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Builder helper for assembling [ModuleActionSpec] cleanly in SDK 2.0.",
+          "members": [
+            "/// Builds a validated [ModuleActionSpec].",
+            "/// Creates an action builder."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "ActorKind": {
         "origin": "package:axioma_contracts/src/events/initiator.dart",
         "signature": {
@@ -24,6 +79,39 @@
         },
         "imports": [
           "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "AstPatchException": {
+        "origin": "package:axioma_cli/src/studio_ast_patcher.dart",
+        "signature": {
+          "header": "/// AST-level patch failure thrown when Dart source cannot be parsed or edited.",
+          "members": [
+            "/// Creates an AST patch exception.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AstPatchResult": {
+        "origin": "package:axioma_cli/src/studio_ast_patcher.dart",
+        "signature": {
+          "header": "/// Result of inspecting or patching a Dart source file via AST.",
+          "members": [
+            "/// Creates an AST patch outcome.",
+            "final List<String> discoveredClasses",
+            "final String patchedSource",
+            "final bool changed"
+          ]
+        },
+        "imports": [
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "AuditReadObligation": {
@@ -128,6 +216,97 @@
           "import 'package:axioma_contracts/src/context/session.dart' ;"
         ]
       },
+      "AxiomaDevMcpServer": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Stateless MCP 2026-07-28 developer server backed by AxiomaIR v2.0, /// [StudioAstPatcher], and [SourceQuery].",
+          "members": [
+            "/// Creates a dev MCP server anchored to an initial [AxiomaIrBundle] and source files.",
+            "/// Current active IR bundle.",
+            "/// Current in-memory source map.",
+            "/// Handles an MCP HTTP POST (`2026-07-28` stateless enforcement).",
+            "static const List<DevMcpResource> resources = [ DevMcpResource ( uri : 'axioma://ir/bundle' , name : 'ir_bundle' , description : 'Active AxiomaIR v2.0 canonical bundle' , mimeType : 'application/json' , ) , DevMcpResource ( uri : 'axioma://ir/keys' , name : 'ir_keys' , description : 'AxiomaIR v2.0 IrKeyLedger ULID-to-physical mappings' , mimeType : 'application/json' , ) , DevMcpResource ( uri : 'axioma://module/manifest' , name : 'module_manifest' , description : 'Parsed module manifest metadata and declared targets' , mimeType : 'application/json' , ) , DevMcpResource ( uri : 'axioma://workspace/graph' , name : 'workspace_graph' , description : 'Module dependency and workspace architecture summary' , mimeType : 'application/json' , ) , ]",
+            "static const List<DevMcpToolDescriptor> tools = [ DevMcpToolDescriptor ( name : 'ir.inspect' , description : 'Inspect current AxiomaIR v2.0 nodes and ledger entries.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'properties' : { 'kind' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.validate' , description : 'Validate AxiomaIR v2.0 bundle and Tarjan cycle invariants.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'properties' : { 'bundle' : { 'type' : 'object' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.allocate_key' , description : 'Allocate an immutable ULID->plg_<short>_<uid8> key entry.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'ulid' , 'kind' , 'logicalName' ] , 'properties' : { 'ulid' : { 'type' : 'string' } , 'kind' : { 'type' : 'string' } , 'logicalName' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.add_node' , description : 'Add a Catalog/Document/Register IR node and register key.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'node' ] , 'properties' : { 'node' : { 'type' : 'object' } , } , } , ) , DevMcpToolDescriptor ( name : 'ir.add_posting_rule' , description : 'Attach a declarative posting rule to a DocumentNode.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'documentUlid' , 'rule' ] , 'properties' : { 'documentUlid' : { 'type' : 'string' } , 'rule' : { 'type' : 'object' } , } , } , ) , DevMcpToolDescriptor ( name : 'ast.preview_patch' , description : 'Preview a StudioAstPatcher edit without mutating sources.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'filePath' , 'targetClass' , 'fieldEntryCode' ] , 'properties' : { 'filePath' : { 'type' : 'string' } , 'targetClass' : { 'type' : 'string' } , 'fieldEntryCode' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'ast.apply_patch' , description : 'Apply an analyzer-verified AST patch to a source file.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'filePath' , 'targetClass' , 'fieldEntryCode' ] , 'properties' : { 'filePath' : { 'type' : 'string' } , 'targetClass' : { 'type' : 'string' } , 'fieldEntryCode' : { 'type' : 'string' } , } , } , ) , DevMcpToolDescriptor ( name : 'query.compile_dsl' , description : 'Compile a fan-out-safe SourceQuery DSL AST plan.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'sourceName' ] , 'properties' : { 'sourceName' : { 'type' : 'string' } , 'columns' : { 'type' : 'array' } , 'asOfUtc' : { 'type' : 'string' } , 'childAggregates' : { 'type' : 'array' } , } , } , ) , DevMcpToolDescriptor ( name : 'module.validate' , description : 'Validate module bundle and return summary diagnostics.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'properties' : < String , Object ? > { } , } , ) , DevMcpToolDescriptor ( name : 'module.diff_schema' , description : 'Diff two AxiomaIR v2.0 bundles for table/column changes.' , inputSchema : { 'type' : 'object' , 'additionalProperties' : false , 'required' : [ 'previousBundle' ] , 'properties' : { 'previousBundle' : { 'type' : 'object' } , } , } , ) , ]",
+            "static const String protocolVersion = '2026-07-28'",
+            "static const int maxPayloadBytes = 256 * 1024"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AxiomaIrBundle": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Canonical AxiomaIR v2.0 bundle (`axioma.ir.v2`).",
+          "members": [
+            "/// Creates an [AxiomaIrBundle].",
+            "/// Parses an [AxiomaIrBundle] from decoded JSON.",
+            "/// Serializes this bundle to JSON.",
+            "/// Validates key ledger completeness, reference existence, posting targets, /// and acyclicity of `requiredRef` `refUlid` edges via Tarjan SCC.",
+            "final IrKeyLedger ledger",
+            "final List<AxiomaIrNode> nodes",
+            "final PublishGates? publishGates",
+            "final String moduleId",
+            "final String moduleShort",
+            "final String moduleVersion",
+            "final String schemaVersion",
+            "static const String currentSchemaVersion = 'axioma.ir.v2'"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AxiomaIrNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Sealed AST base for all 9 AxiomaIR v2.0 primitives.",
+          "members": [
+            "/// All fields whose `requiredRef` contributes to acyclic graph validation.",
+            "/// Base constructor validating ULID and logicalName.",
+            "/// Deserializes one of the 9 concrete IR nodes by `kind`.",
+            "/// Node kind discriminator.",
+            "/// Optional storage tier if the node owns physical persistence.",
+            "/// Serializes this node to JSON.",
+            "final String logicalName",
+            "final String ulid"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "AxiomaModuleBuilder": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base class for SDK 2.0 declarative module compilation into IR.",
+          "members": [
+            "/// Builds and validates the canonical [AxiomaIrBundle].",
+            "/// Creates a module builder.",
+            "/// Declared accumulation registers.",
+            "/// Declared calculation registers.",
+            "/// Declared catalogs.",
+            "/// Declared documents.",
+            "/// Declared information registers.",
+            "/// Declared module actions.",
+            "/// Declared pages.",
+            "/// Reverse-domain module id.",
+            "/// Semantic version.",
+            "/// Short SQL prefix token (`^[a-z][a-z0-9_]*$`)."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "AxiomaPlugin": {
         "origin": "package:axioma_module_api/src/plugin/axioma_plugin.dart",
         "signature": {
@@ -169,6 +348,135 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "CalculationRegisterDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 calculation registers.",
+          "members": [
+            "/// Computed minor-unit resources.",
+            "/// Converts into [CalculationRegisterNode].",
+            "/// Creates a calculation register definition.",
+            "/// Dimensions.",
+            "/// Logical name.",
+            "/// Period granularity (`month`, `day`, `shift`).",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CalculationRegisterNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 5. Calculation register primitive (`CalculationRegisterNode`).",
+          "members": [
+            "/// Creates a calculation register IR node.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Iterable < IrFieldSpec > get allFields",
+            "@ override Map < String , Object ? > toJson ( )",
+            "@ override StorageTier get storageTier",
+            "final List<IrFieldSpec> dimensions",
+            "final List<IrFieldSpec> resources",
+            "final String schedulePeriod"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CatalogDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 reference catalogs.",
+          "members": [
+            "/// Catalog fields.",
+            "/// Converts this catalog definition into a [CatalogNode].",
+            "/// Creates a catalog definition.",
+            "/// Developer-facing name.",
+            "/// Hierarchical parent-child structure flag.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "CatalogNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 1. Catalog primitive (`CatalogNode`).",
+          "members": [
+            "/// Creates a catalog IR node.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Iterable < IrFieldSpec > get allFields",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<IrFieldSpec> fields",
+            "final StorageTier storageTier",
+            "final bool hierarchical"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ChildAggregateOp": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Supported aggregate operators for child-collection subqueries.",
+          "members": [
+            "/// Maximum column value (`MAX(col)`).",
+            "/// Minimum column value (`MIN(col)`).",
+            "/// Row count (`COUNT(*)` or `COUNT(col)`).",
+            "/// Sum of minor-unit integer column (`SUM(col)`).",
+            "const ChildAggregateOp ( this . sqlKeyword )",
+            "final String sqlKeyword"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ChildAggregateSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Pre-aggregated child collection projection eliminating Cartesian fan-out.",
+          "members": [
+            "/// Creates a fan-out-safe child aggregate specification.",
+            "/// Serializes to JSON.",
+            "final ChildAggregateOp op",
+            "final ChildJoinStrategy strategy",
+            "final String alias",
+            "final String childCollection",
+            "final String foreignKeyField",
+            "final String sourceField"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ChildJoinStrategy": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Strategy emitted for joined child tables (never flat row-multiplying joins).",
+          "members": [
+            "/// CTE aggregation prior to outer root join.",
+            "/// Correlated/lateral pre-aggregated subquery (`SUM/COUNT/MIN/MAX` grouped by FK).",
+            "const ChildJoinStrategy ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "CommandBus": {
         "origin": "package:axioma_contracts/src/context/command_bus.dart",
         "signature": {
@@ -204,6 +512,30 @@
           "import 'package:axioma_contracts/src/events/initiator.dart' ;",
           "import 'package:axioma_contracts/src/values/org_id.dart' ;",
           "import 'package:axioma_contracts/src/values/ulid.dart' ;"
+        ]
+      },
+      "CompiledQueryAst": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Compiled intermediate AST emitted by [SourceQuery.buildAst].",
+          "members": [
+            "/// Creates a compiled deterministic query AST.",
+            "/// Serializes the compiled AST to JSON for `axioma_data` `QueryCompiler`.",
+            "/// True when every child projection uses a grouped subquery/CTE strategy.",
+            "final List<ChildAggregateSpec> childAggregates",
+            "final List<QueryFilterPredicate> filters",
+            "final List<String> orderBy",
+            "final List<String> selectedColumns",
+            "final RegisterSliceSpec? registerSlice",
+            "final String rootGrain",
+            "final String sourceName",
+            "final String? irNodeUlid",
+            "final TemporalSliceSpec? temporalSlice",
+            "final int? limitCount"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "ConfirmObligation": {
@@ -375,6 +707,27 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "DeclarativePostingRule": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Declarative posting rule compiled deterministically without runtime eval.",
+          "members": [
+            "/// Creates a declarative posting rule.",
+            "/// Restores from JSON.",
+            "/// Serializes to JSON.",
+            "final Map<String, String> dimensionBindings",
+            "final PostingRuleAction action",
+            "final String amountExpr",
+            "final String ruleId",
+            "final String targetRegisterUlid",
+            "final String? conditionExpr"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "DeliveryMode": {
         "origin": "package:axioma_contracts/src/context/event_bus.dart",
         "signature": {
@@ -386,6 +739,108 @@
         },
         "imports": [
           "import 'package:axioma_contracts/src/events/event_envelope.dart' ;"
+        ]
+      },
+      "DevMcpHttpResponse": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Stateless HTTP response returned by [AxiomaDevMcpServer].",
+          "members": [
+            "/// Creates an HTTP response tuple.",
+            "final Map<String, Object?> body",
+            "final Map<String, String> headers",
+            "final int statusCode"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DevMcpResource": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Resource descriptor exposed over MCP `resources/list`.",
+          "members": [
+            "/// Creates a resource entry.",
+            "/// Serializes to MCP protocol wire format.",
+            "final String description",
+            "final String mimeType",
+            "final String name",
+            "final String uri"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DevMcpToolDescriptor": {
+        "origin": "package:axioma_dev_mcp/src/dev_mcp_server.dart",
+        "signature": {
+          "header": "/// Deterministic developer tool descriptor exposed over MCP `tools/list`.",
+          "members": [
+            "/// Creates a developer MCP tool descriptor.",
+            "/// Serializes to MCP `tools/list` entry.",
+            "final Map<String, Object?> inputSchema",
+            "final String description",
+            "final String name"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:axioma_cli/axioma_cli.dart' ;",
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:axioma_query_dsl/axioma_query_dsl.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DocumentDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 transactional documents.",
+          "members": [
+            "/// Converts into canonical [DocumentNode].",
+            "/// Creates a document definition.",
+            "/// Declarative posting rules.",
+            "/// Developer-facing document name.",
+            "/// Header fields.",
+            "/// Optional line collection definitions.",
+            "/// Optional signed pro-code escape-hatch contributor reference.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "DocumentNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 2. Document primitive (`DocumentNode`).",
+          "members": [
+            "/// Creates a document IR node with optional line collection, rules and hook.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Iterable < IrFieldSpec > get allFields",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<DeclarativePostingRule> postingRules",
+            "final List<IrFieldSpec> fields",
+            "final List<IrFieldSpec> lines",
+            "final ProCodeHookRef? proCodeHook",
+            "final StorageTier storageTier"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "DualControlObligation": {
@@ -785,6 +1240,26 @@
           "import 'package:crypto/crypto.dart' ;"
         ]
       },
+      "FieldDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Typed field descriptor inside SDK 2.0 metadata builders.",
+          "members": [
+            "/// Converts to canonical [IrFieldSpec].",
+            "/// Creates a field descriptor mapped to [IrFieldSpec].",
+            "final IrFieldType type",
+            "final String name",
+            "final String? refUlid",
+            "final bool nullable",
+            "final bool requiredRef",
+            "final int? minorScale"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "FieldViolation": {
         "origin": "package:axioma_contracts/src/result/failure.dart",
         "signature": {
@@ -814,6 +1289,18 @@
           "import 'package:axioma_contracts/src/result/failure.dart' ;"
         ]
       },
+      "HeaderGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Root grain representing document/catalog header rows.",
+          "members": [
+            "/// Header grain marker."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "HostSemanticServices": {
         "origin": "package:axioma_contracts/src/context/semantic_services.dart",
         "signature": {
@@ -829,6 +1316,46 @@
         },
         "imports": [
           "import 'package:axioma_contracts/src/context/authz.dart' ;"
+        ]
+      },
+      "InfoRegisterDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for SDK 2.0 information registers.",
+          "members": [
+            "/// Converts into [InfoRegisterNode].",
+            "/// Creates an information register definition.",
+            "/// Dimensions.",
+            "/// Logical register name.",
+            "/// Periodic time-sliced vs non-periodic.",
+            "/// Stable node ULID.",
+            "/// Values."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "InfoRegisterNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 4. Information register primitive (`InfoRegisterNode`).",
+          "members": [
+            "/// Creates an information register IR node.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Iterable < IrFieldSpec > get allFields",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<IrFieldSpec> dimensions",
+            "final List<IrFieldSpec> resources",
+            "final StorageTier storageTier",
+            "final bool periodic"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "InfraFailure": {
@@ -862,6 +1389,187 @@
           "import 'package:axioma_contracts/src/values/ulid.dart' ;"
         ]
       },
+      "IrCycleException": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Validation failure thrown when required `refUlid` references form a cycle.",
+          "members": [
+            "/// Creates a cycle exception recording strongly connected component nodes.",
+            "@ override String toString ( )",
+            "final List<String> cycleUlids"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrFieldSpec": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Field schema specification within a catalog, document, or register.",
+          "members": [
+            "/// Creates a field definition.",
+            "/// Parses from JSON map.",
+            "/// Serializes to JSON.",
+            "final IrFieldType type",
+            "final RefDeleteBehavior deleteBehavior",
+            "final String name",
+            "final String? refUlid",
+            "final bool nullable",
+            "final bool requiredRef",
+            "final int? minorScale"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrFieldType": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Primitive field types allowed in AxiomaIR v2.0 schemas.",
+          "members": [
+            "/// 64-bit signed integer.",
+            "/// Boolean flag.",
+            "/// Foreign-key reference to another IR node ULID.",
+            "/// Minor-unit integer money/quantity (never floating-point).",
+            "/// Parses [IrFieldType] from wire string.",
+            "/// Structured JSON document payload.",
+            "/// Symbolic code from bounded enum set.",
+            "/// UTC timestamp.",
+            "/// Variable-length UTF-8 text.",
+            "const IrFieldType ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrKeyEntry": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": {
+          "header": "/// Single entry inside an [IrKeyLedger] mapping a stable ULID to physical key.",
+          "members": [
+            "/// Creates and validates an immutable key ledger entry.",
+            "/// Parses from JSON map.",
+            "/// Serializes this entry to JSON.",
+            "final IrKind kind",
+            "final String key",
+            "final String logicalName",
+            "final String ulid"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrKeyLedger": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": {
+          "header": "/// Ledger mapping stable ULIDs to bounded physical keys (`axioma.ir.keys.v2`).",
+          "members": [
+            "/// Creates an [IrKeyLedger] after validating unique ULIDs and keys.",
+            "/// Creates an empty ledger.",
+            "/// Formats and verifies a physical key `plg_<moduleShort>_<uid8>`.",
+            "/// Registers a new node or updates `logicalName` of an existing ULID. /// /// Throws [IrKeyLedgerException] if [kind] differs for an existing [ulid].",
+            "/// Restores a ledger from decoded JSON.",
+            "/// Serializes this ledger to canonical JSON structure.",
+            "final Map<String, IrKeyEntry> entries",
+            "final String schemaVersion",
+            "static const String currentSchemaVersion = 'axioma.ir.keys.v2'"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrKeyLedgerException": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": {
+          "header": "/// Error thrown when an operation attempts an illegal key ledger mutation.",
+          "members": [
+            "/// Creates a ledger exception with a descriptive reason.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrKind": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": {
+          "header": "/// Canonical IR node kinds tracked in [IrKeyLedger].",
+          "members": [
+            "/// Accumulation register (balances/turnovers).",
+            "/// Analytical report node.",
+            "/// Authorization role / predicate set.",
+            "/// Calculation register.",
+            "/// Information register (periodic or non-periodic).",
+            "/// Multi-step compensating scenario specification.",
+            "/// Parses [IrKind] from its wire representation.",
+            "/// Reference catalog node.",
+            "/// Transactional document node.",
+            "/// UI page definition.",
+            "const IrKind ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "IrValidationException": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Validation failure thrown for non-cyclic structural errors in [AxiomaIrBundle].",
+          "members": [
+            "/// Creates an IR validation exception.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "LineCollectionDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for document tabular line collections.",
+          "members": [
+            "/// Collection field name.",
+            "/// Creates a line collection definition.",
+            "/// Line fields."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "LineGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Root grain representing child/line collection rows.",
+          "members": [
+            "/// Line grain marker."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "LocaleContext": {
         "origin": "package:axioma_contracts/src/context/locale_context.dart",
         "signature": {
@@ -891,6 +1599,25 @@
           ]
         },
         "imports": []
+      },
+      "ModuleActionSpec": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Immutable action descriptor produced by [ActionBuilder].",
+          "members": [
+            "/// Creates an action spec compatible with MCP descriptor synthesis.",
+            "final Map<String, Object?> inputSchema",
+            "final String name",
+            "final String permission",
+            "final String tier",
+            "final bool aiForbidden",
+            "final bool requiresConfirmation"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
       },
       "ModuleArtifact": {
         "origin": "package:axioma_cli/src/module_tools.dart",
@@ -1104,6 +1831,45 @@
           "import 'package:axioma_contracts/src/result/failure.dart' ;"
         ]
       },
+      "PageDef": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Abstract base contract for UI page declarations.",
+          "members": [
+            "/// Converts into [PageNode].",
+            "/// Creates a page definition.",
+            "/// Localization title key.",
+            "/// Logical page name.",
+            "/// Optional bound IR node ULID.",
+            "/// Route segment inside module namespace.",
+            "/// Stable node ULID."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PageNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 7. UI page primitive (`PageNode`).",
+          "members": [
+            "/// Creates a UI page IR node.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final Map<String, Object?> layoutSpec",
+            "final String route",
+            "final String titleKey",
+            "final String? boundNodeUlid"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "Pagination": {
         "origin": "package:axioma_contracts/src/data/pagination.dart",
         "signature": {
@@ -1270,6 +2036,135 @@
           "import 'package:axioma_module_api/src/module_manifest.dart' ;"
         ]
       },
+      "PostingContext": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Read-only posting snapshot supplied to [PostingContributor].",
+          "members": [
+            "/// Creates a posting invocation context.",
+            "final DateTime postingInstantUtc",
+            "final List<Map<String, Object?>> lines",
+            "final Map<String, Object?> header",
+            "final String documentId",
+            "final String documentUlid",
+            "final String orgId"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PostingContributor": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Two-phase posting escape hatch prohibiting ad-hoc I/O during [contribute].",
+          "members": [
+            "/// Batch prefetch phase returning read-only snapshot data needed by [contribute].",
+            "/// Pure synchronous movement computation without DB/network side effects."
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PostingEntry": {
+        "origin": "package:axioma_module_api/src/sdk2/module_builder.dart",
+        "signature": {
+          "header": "/// Single deterministic movement emitted by a [PostingContributor].",
+          "members": [
+            "/// Creates a posting entry bound to a register ULID.",
+            "final Map<String, Object?> dimensions",
+            "final Map<String, int> minorResources",
+            "final PostingRuleAction action",
+            "final String registerUlid"
+          ]
+        },
+        "imports": [
+          "import 'package:axioma_ir/axioma_ir.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PostingRuleAction": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Declarative posting mutation kind.",
+          "members": [
+            "/// Credit accumulation register movement.",
+            "/// Debit accumulation register movement.",
+            "/// Information/calculation register row write.",
+            "/// Parses from wire identifier.",
+            "const PostingRuleAction ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ProCodeHookRef": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Escape-hatch binding for a verified Dart `PostingContributor` hook.",
+          "members": [
+            "/// Creates a verified pro-code escape-hatch reference.",
+            "/// Restores from JSON.",
+            "/// Serializes to JSON.",
+            "final String libraryPath",
+            "final String sha256Hex",
+            "final String symbolName",
+            "final int memoryLimitMb",
+            "final int timeoutMs"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PublishAttestation": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Signed publish attestation block embedded in [PublishGates].",
+          "members": [
+            "/// Creates a signed publish attestation receipt.",
+            "/// Parses from JSON.",
+            "/// Serializes to JSON.",
+            "final DateTime signedAtUtc",
+            "final String artifactSha256",
+            "final String sbomSha256",
+            "final String signatureAlg",
+            "final String signatureBase64",
+            "final String signedBy"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "PublishGates": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Publish gates status recorded inside an AxiomaIR v2.0 bundle.",
+          "members": [
+            "/// Creates publish gate verification evidence.",
+            "/// Restores from JSON.",
+            "/// Serializes to JSON.",
+            "final PublishAttestation? attestation",
+            "final bool analyzeClean",
+            "final bool lintsClean",
+            "final bool schemaParityVerified",
+            "final bool testsPassed"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "Quantity": {
         "origin": "package:axioma_contracts/src/values/quantity.dart",
         "signature": {
@@ -1322,6 +2217,49 @@
           "members": [
             "/// Preserves the policy decision and its diagnostic evidence.",
             "final Decision decision"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryFanoutError": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Error thrown when a query attempts an operation that would cause join fan-out.",
+          "members": [
+            "/// Creates a fan-out prevention error.",
+            "@ override String toString ( )",
+            "final String message"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryFilterPredicate": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Predicate filter attached to [SourceQuery].",
+          "members": [
+            "/// Creates an equality or range predicate.",
+            "/// Serializes to JSON.",
+            "final Object? rangeEnd",
+            "final Object? value",
+            "final String field",
+            "final String operatorName"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "QueryGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Base marker type for semantic query grain enforcement.",
+          "members": [
+            "/// Constant constructor for grain subclasses."
           ]
         },
         "imports": [
@@ -1387,6 +2325,87 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "RefDeleteBehavior": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Referential delete action on `ulidRef` fields.",
+          "members": [
+            "/// Cascade child row deletion.",
+            "/// Clear nullable foreign key on target deletion.",
+            "/// Parses from wire value.",
+            "/// Reject delete when referenced.",
+            "const RefDeleteBehavior ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RegisterGrain": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Root grain representing register slice rows.",
+          "members": [
+            "/// Register grain marker."
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RegisterSliceKind": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Virtual register slice kind (`balances` or `turnovers`).",
+          "members": [
+            "/// Period turnover aggregation (`turnovers`).",
+            "/// Point-in-time net balance slice (`balances`).",
+            "const RegisterSliceKind ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "RegisterSliceSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Virtual accumulation/information register projection spec.",
+          "members": [
+            "/// Creates a register virtual table projection spec.",
+            "/// Serializes to JSON.",
+            "final List<String> dimensions",
+            "final List<String> resources",
+            "final RegisterSliceKind kind",
+            "final String registerName",
+            "final String? periodBucket"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ReportNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 6. Analytical report primitive (`ReportNode`).",
+          "members": [
+            "/// Creates a report IR node bound to source nodes.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<String> sourceNodeUlids",
+            "final Map<String, Object?> querySpec"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "ResourceRef": {
         "origin": "package:axioma_contracts/src/context/authz.dart",
         "signature": {
@@ -1428,6 +2447,24 @@
           "import 'package:axioma_contracts/src/result/failure.dart' ;"
         ]
       },
+      "RoleNode": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 8. Authorization role primitive (`RoleNode`).",
+          "members": [
+            "/// Creates a role IR node defining declared permissions and predicates.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<String> permissions",
+            "final Map<String, String> rlsPredicates"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "RoundingMode": {
         "origin": "package:axioma_contracts/src/values/rounding_mode.dart",
         "signature": {
@@ -1438,7 +2475,8 @@
             "/// Nearest, with ties to the even integer.",
             "/// Toward negative infinity.",
             "/// Toward positive infinity.",
-            "/// Toward zero."
+            "/// Toward zero.",
+            "static const RoundingMode halfAwayFromZero = halfUp"
           ]
         },
         "imports": []
@@ -1453,6 +2491,47 @@
           ]
         },
         "imports": []
+      },
+      "ScenarioSpec": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// 9. Multi-step scenario primitive (`ScenarioSpec`).",
+          "members": [
+            "/// Creates a scenario IR node enforcing Saga step invariants.",
+            "/// Parses from JSON.",
+            "@ override IrKind get kind",
+            "@ override Map < String , Object ? > toJson ( )",
+            "final List<ScenarioStepSpec> steps",
+            "final int maxBudgetMinor"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "ScenarioStepSpec": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Single deterministic step within a [ScenarioSpec].",
+          "members": [
+            "/// Creates a scenario step definition with strict dual-key discipline.",
+            "/// Restores from JSON.",
+            "/// Serializes to JSON using normative `K_exec` and `K_comp` field names.",
+            "final StepExecutionSemantics stepSemantics",
+            "final String executionIdempotencyKey",
+            "final String onCompensatedResult",
+            "final String stepId",
+            "final String toolName",
+            "final String? compensationIdempotencyKey",
+            "final String? compensationToolName",
+            "static const String compensatedNoopCode = 'COMPENSATED_NOOP'"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
       },
       "ScheduledTask": {
         "origin": "package:axioma_contracts/src/context/scheduler.dart",
@@ -1536,6 +2615,94 @@
           ]
         },
         "imports": []
+      },
+      "SourceQuery": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Immutable fluent query builder typed by projection type [TCols] and /// grain [TRootGrain].",
+          "members": [
+            "/// Adds an equality predicate.",
+            "/// Adds an inclusive range predicate.",
+            "/// Adds an ordering clause.",
+            "/// Applies a point-in-time cutoff (`asOf`). Must be UTC.",
+            "/// Attaches a pre-aggregated child collection projection, preventing raw /// 1:N join fan-out across sibling child collections.",
+            "/// Bounds returned row count.",
+            "/// Compiles into an immutable, fan-out-safe [CompiledQueryAst].",
+            "/// Queries accumulation register virtual net balances (`balances`).",
+            "/// Queries accumulation register virtual period turnovers (`turnovers`).",
+            "/// Selects explicit columns (immutably returns a new query).",
+            "/// Slices periodic/temporal data along [dimension] buckets (`asOfEach`).",
+            "/// Starts an immutable query from a catalog/document header source.",
+            "/// Starts an immutable query from an arbitrary source with explicit [TRootGrain].",
+            "final RegisterSliceSpec? registerSlice",
+            "final String sourceName",
+            "final String? irNodeUlid",
+            "final TemporalSliceSpec? temporalSlice",
+            "final int? limitCount"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "StepExecutionSemantics": {
+        "origin": "package:axioma_ir/src/ir_nodes.dart",
+        "signature": {
+          "header": "/// Step execution / rollback semantics inside a [ScenarioSpec].",
+          "members": [
+            "/// Irreversible effect requiring explicit human hold/signoff.",
+            "/// Parses from wire token.",
+            "/// Reversible action paired with explicit compensating step.",
+            "/// Safe idempotent replay without external mutation.",
+            "const StepExecutionSemantics ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'ir_key_ledger.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "StorageTier": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": {
+          "header": "/// Physical storage tier attached to a data-bearing IR node.",
+          "members": [
+            "/// Balance-supporting accumulation register.",
+            "/// Document header + lines ledger tables.",
+            "/// Flat or lightly indexed catalog table.",
+            "/// Non-periodic information register.",
+            "/// Parses [StorageTier] from its wire string.",
+            "/// Period-driven calculation register.",
+            "/// Periodic information register.",
+            "/// Posted document journal table.",
+            "/// Self-referencing hierarchical catalog table.",
+            "/// Turnover-only accumulation register.",
+            "const StorageTier ( this . wireValue )",
+            "final String wireValue"
+          ]
+        },
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "StudioAstPatcher": {
+        "origin": "package:axioma_cli/src/studio_ast_patcher.dart",
+        "signature": {
+          "header": "/// Round-trip AST patcher powered by `package:analyzer` for visual Studio edits.",
+          "members": [
+            "/// Adds or replaces a `FieldDef` entry inside a `List<FieldDef> get fields => [...]` /// getter of [targetClass] using exact analyzer AST spans.",
+            "/// Creates a stateless AST patcher.",
+            "/// Inserts an import directive if missing while preserving existing formatting.",
+            "/// Parses [source] and returns top-level class names, throwing on syntax error."
+          ]
+        },
+        "imports": [
+          "import 'package:analyzer/dart/analysis/utilities.dart' ;",
+          "import 'package:analyzer/dart/ast/ast.dart' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
       },
       "Subject": {
         "origin": "package:axioma_contracts/src/context/authz.dart",
@@ -1701,6 +2868,23 @@
           "import 'package:meta/meta.dart' ;"
         ]
       },
+      "TemporalSliceSpec": {
+        "origin": "package:axioma_query_dsl/src/source_query.dart",
+        "signature": {
+          "header": "/// Temporal slicing mode for queries over bi-temporal or periodic data.",
+          "members": [
+            "/// Creates a temporal point-in-time or periodic partition slice.",
+            "/// Serializes to JSON.",
+            "final DateTime? asOfUtc",
+            "final DateTime? rangeEndUtc",
+            "final DateTime? rangeStartUtc",
+            "final String? asOfEachDimension"
+          ]
+        },
+        "imports": [
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
       "TraceLine": {
         "origin": "package:axioma_contracts/src/context/authz.dart",
         "signature": {
@@ -1850,6 +3034,22 @@
           "import 'package:crypto/crypto.dart' ;",
           "import 'package:pub_semver/pub_semver.dart' ;",
           "import 'package:yaml/yaml.dart' ;"
+        ]
+      },
+      "irPhysicalKeyPattern": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": "/// Pattern for physical table/identifier keys generated by [IrKeyLedger].",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
+        ]
+      },
+      "irUlidPattern": {
+        "origin": "package:axioma_ir/src/ir_key_ledger.dart",
+        "signature": "/// Validates physical key `plg_<short>_<uid8>` <= 63 ASCII bytes and ULID syntax.",
+        "imports": [
+          "import 'dart:convert' ;",
+          "import 'package:meta/meta.dart' ;"
         ]
       },
       "packageModule": {

@@ -4,6 +4,7 @@ import 'package:axioma_plugins/src/contributions/dispatcher.dart';
 import 'package:axioma_plugins/src/manifest/compat_gate.dart';
 import 'package:axioma_plugins/src/manifest/manifest_loader.dart';
 import 'package:axioma_plugins/src/registry/compiled_registry.dart';
+import 'package:axioma_plugins/src/security/kill_switch.dart';
 
 /// Observable org-local activation outcome.
 enum PluginStatus {
@@ -42,7 +43,10 @@ final class PluginRegistry {
     required this.compatGate,
     required this.dispatcher,
     this.entitlementGate = const EntitlementGate(),
-  });
+    this.killSwitch,
+  }) {
+    killSwitch?.addUnloadHook(unload);
+  }
 
   /// Organization whose durable activation flags are consulted on every load.
   final String orgId;
@@ -58,6 +62,9 @@ final class PluginRegistry {
 
   /// v1 enabled flag gate.
   final EntitlementGate entitlementGate;
+
+  /// Optional atomic 4-barrier kill-switch coordinator.
+  final KillSwitchCoordinator? killSwitch;
   final Map<String, RegisteredPlugin> _plugins = {};
   final Map<String, Object> _owners = {};
   Future<void> _tail = Future.value();
@@ -85,6 +92,14 @@ final class PluginRegistry {
         key,
         PluginStatus.disabled,
         'manifest_lane',
+        null,
+      );
+    }
+    if (killSwitch?.snapshot.isKilled(key) ?? false) {
+      return _plugins[key] = RegisteredPlugin._(
+        key,
+        PluginStatus.disabled,
+        'security_kill_switch',
         null,
       );
     }

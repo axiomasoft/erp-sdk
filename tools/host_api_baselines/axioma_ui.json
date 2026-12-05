@@ -273,6 +273,32 @@
           "import 'package:flutter/widgets.dart' ;"
         ]
       },
+      "AxDataGrid": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Canonical Axioma data grid widget encapsulating both editable sheets and /// 2D virtualized analytical pivots without leaking vendor `Trina*` types.",
+          "members": [
+            "/// Constructs a virtualized 2D analytical pivot grid on [TableView].",
+            "/// Constructs an editable operational grid delegated internally to /// `trina_grid_lean`.",
+            "@ override Widget build ( BuildContext context )",
+            "final AxGridMode mode",
+            "final AxStickyTotalsSpec? stickyTotals",
+            "final AxWindowedGridSource? source",
+            "final CatalogTable? page",
+            "final ValueChanged<int>? onOpen",
+            "final ValueChanged<int>? onPage",
+            "final ValueChanged<int>? onRowTap"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
       "AxDensity": {
         "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
         "signature": {
@@ -315,6 +341,24 @@
           "import 'package:flutter/widgets.dart' ;"
         ]
       },
+      "AxGridMode": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Rendering engine mode for [AxDataGrid].",
+          "members": [
+            "/// Editable spreadsheet-style operational grid delegated internally to /// vendored `trina_grid_lean`.",
+            "/// High-volume virtualized analytical / pivot grid powered by /// `two_dimensional_scrollables` [TableView] and [Int64List] minor-unit storage."
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
       "AxMode": {
         "origin": "package:axioma_ui/theme/generated/ax_tokens.dart",
         "signature": {
@@ -327,6 +371,27 @@
         },
         "imports": [
           "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxStickyTotalsSpec": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Configuration for exact minor-unit sticky footer totals in analytical grids.",
+          "members": [
+            "/// Computes exact integer totals for every configured minor-unit column.",
+            "/// Creates a sticky totals configuration aggregating [minorColumnIndices].",
+            "final Set<int> minorColumnIndices",
+            "final String label",
+            "final int minorScale"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
         ]
       },
       "AxTokens": {
@@ -363,6 +428,27 @@
         },
         "imports": [
           "import 'package:flutter/material.dart' ;"
+        ]
+      },
+      "AxWindowedGridSource": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Virtualized windowed data provider for [AxGridMode.analyticalPivot].",
+          "members": [
+            "/// Display string at data cell ([rowIndex], [colIndex]).",
+            "/// Metadata for column [colIndex].",
+            "/// Optional integer minor-unit column buffer for exact summation without `double`.",
+            "/// Total columns.",
+            "/// Total data rows (excluding header row)."
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
         ]
       },
       "AxfAsyncData": {
@@ -757,6 +843,30 @@
           "import 'package:axioma_contracts/axioma_contracts.dart' ;"
         ]
       },
+      "Int64PivotGridSource": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Columnar [Int64List]-backed pivot grid source avoiding `double` arithmetic /// even across 100k+ rows.",
+          "members": [
+            "/// Creates an immutable columnar source.",
+            "/// Exact integer-only decimal string formatter (`12345` -> `\"123.45\"`).",
+            "@ override CatalogColumn columnAt ( int colIndex )",
+            "@ override Int64List ? minorColumnValues ( int colIndex )",
+            "@ override String cellText ( int rowIndex , int colIndex )",
+            "@ override int get columnCount",
+            "@ override int get rowCount",
+            "final int minorScale"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
       "SemanticCatalogClient": {
         "origin": "package:axioma_ui/catalog/data_catalog.dart",
         "signature": {
@@ -864,22 +974,6 @@
           "import 'package:axioma_contracts/axioma_contracts.dart' ;"
         ]
       },
-      "TrinaGridAdapter": {
-        "origin": "package:axioma_ui/catalog/adapters/grid_trina.dart",
-        "signature": {
-          "header": "/// Vendor types remain entirely inside this adapter.",
-          "members": [
-            "/// Creates a trina grid adapter from host inputs.",
-            "@ override Widget build ( CatalogTable page , { required ValueChanged < int > onOpen , required ValueChanged < int > onPage , } )"
-          ]
-        },
-        "imports": [
-          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
-          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
-          "import 'package:flutter/material.dart' ;",
-          "import 'package:trina_grid/trina_grid.dart' ;"
-        ]
-      },
       "UiActionDispatcher": {
         "origin": "package:axioma_ui/axf/action_dispatcher.dart",
         "signature": {
@@ -955,7 +1049,119 @@
           "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
           "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
           "import 'package:flutter/material.dart' ;",
-          "import 'package:trina_grid/trina_grid.dart' ;"
+          "import 'package:trina_grid_lean/trina_grid_lean.dart' ;"
+        ]
+      }
+    },
+    "catalog/ax_data_grid.dart": {
+      "AxDataGrid": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Canonical Axioma data grid widget encapsulating both editable sheets and /// 2D virtualized analytical pivots without leaking vendor `Trina*` types.",
+          "members": [
+            "/// Constructs a virtualized 2D analytical pivot grid on [TableView].",
+            "/// Constructs an editable operational grid delegated internally to /// `trina_grid_lean`.",
+            "@ override Widget build ( BuildContext context )",
+            "final AxGridMode mode",
+            "final AxStickyTotalsSpec? stickyTotals",
+            "final AxWindowedGridSource? source",
+            "final CatalogTable? page",
+            "final ValueChanged<int>? onOpen",
+            "final ValueChanged<int>? onPage",
+            "final ValueChanged<int>? onRowTap"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
+      "AxGridMode": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Rendering engine mode for [AxDataGrid].",
+          "members": [
+            "/// Editable spreadsheet-style operational grid delegated internally to /// vendored `trina_grid_lean`.",
+            "/// High-volume virtualized analytical / pivot grid powered by /// `two_dimensional_scrollables` [TableView] and [Int64List] minor-unit storage."
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
+      "AxStickyTotalsSpec": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Configuration for exact minor-unit sticky footer totals in analytical grids.",
+          "members": [
+            "/// Computes exact integer totals for every configured minor-unit column.",
+            "/// Creates a sticky totals configuration aggregating [minorColumnIndices].",
+            "final Set<int> minorColumnIndices",
+            "final String label",
+            "final int minorScale"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
+      "AxWindowedGridSource": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Virtualized windowed data provider for [AxGridMode.analyticalPivot].",
+          "members": [
+            "/// Display string at data cell ([rowIndex], [colIndex]).",
+            "/// Metadata for column [colIndex].",
+            "/// Optional integer minor-unit column buffer for exact summation without `double`.",
+            "/// Total columns.",
+            "/// Total data rows (excluding header row)."
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
+        ]
+      },
+      "Int64PivotGridSource": {
+        "origin": "package:axioma_ui/catalog/ax_data_grid.dart",
+        "signature": {
+          "header": "/// Columnar [Int64List]-backed pivot grid source avoiding `double` arithmetic /// even across 100k+ rows.",
+          "members": [
+            "/// Creates an immutable columnar source.",
+            "/// Exact integer-only decimal string formatter (`12345` -> `\"123.45\"`).",
+            "@ override CatalogColumn columnAt ( int colIndex )",
+            "@ override Int64List ? minorColumnValues ( int colIndex )",
+            "@ override String cellText ( int rowIndex , int colIndex )",
+            "@ override int get columnCount",
+            "@ override int get rowCount",
+            "final int minorScale"
+          ]
+        },
+        "imports": [
+          "import 'dart:typed_data' ;",
+          "import 'package:axioma_ui/catalog/adapters/grid_trina.dart' ;",
+          "import 'package:axioma_ui/catalog/data_catalog.dart' ;",
+          "import 'package:axioma_ui/theme/generated/ax_tokens.dart' ;",
+          "import 'package:flutter/material.dart' ;",
+          "import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart' ;"
         ]
       }
     },

@@ -10,9 +10,12 @@ void main() {
     final group =
         {
           'axioma_contracts',
+          'axioma_ir',
+          'axioma_query_dsl',
           'axioma_module_api',
           'axioma_dev_runtime',
           'axioma_cli',
+          'axioma_dev_mcp',
           'axioma_dev_sdk',
         }.contains(name)
         ? 'contracts'
@@ -61,14 +64,14 @@ void main() {
     Directory('${root.path}/packages/axioma_utils').deleteSync(recursive: true);
     expect(
       checkWorkspace(root).map((v) => v.message),
-      contains(contains('found 15')),
+      contains(contains('found 16')),
     );
   });
   test('extra core package fails the counter and matrix', () {
     write('axioma_extra', []);
     expect(
       checkWorkspace(root).map((v) => v.message),
-      contains(contains('found 17')),
+      contains(contains('found 18')),
     );
   });
   test('same count with wrong package identity cannot pass', () {

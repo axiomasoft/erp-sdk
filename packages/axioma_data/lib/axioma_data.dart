@@ -6,6 +6,8 @@ export 'package:axioma_contracts/axioma_contracts.dart' show Pagination;
 export 'src/commands/command_store.dart' show CommandStore;
 export 'src/db/axioma_database.dart'
     show
+        AgentoolsSqlSession,
+        AgentoolsStorage,
         AuthorizedDataAccess,
         AuthzStorage,
         AuthzStorageAccess,
@@ -16,6 +18,7 @@ export 'src/db/axioma_database.dart'
         ExtFieldRegistry,
         FinanceStorage,
         GuardedReportingAccess,
+        ModuleEpochFenceException,
         OrgDataAccess,
         PartyRecord,
         PartyRepository,
@@ -105,6 +108,7 @@ export 'src/schema/modules/cst_schema.dart';
 export 'src/schema/modules/doc_schema.dart';
 export 'src/schema/modules/ext_schema.dart';
 export 'src/schema/modules/imp_schema.dart';
+export 'src/schema/modules/plg_epoch_schema.dart';
 export 'src/schema/modules/ref_schema.dart';
 export 'src/schema/modules/rpt_schema.dart';
 export 'src/schema/modules/sys_schema.dart';

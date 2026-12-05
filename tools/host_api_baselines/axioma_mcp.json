@@ -29,16 +29,21 @@
       "AxiomaMcpServer": {
         "origin": "package:axioma_mcp/src/axioma_mcp_server.dart",
         "signature": {
-          "header": "/// Single registry for MCP tools with catalog + invoke gates (axioma_mcp §D).",
+          "header": "/// Single registry for MCP tools and stateless MCP `2026-07-28` HTTP /// transport (`POST /mcp/v1`) delegated to [StatelessMcpServerProfile] from /// `axioma_agentools` (`agentools_mcp_dart`).",
           "members": [
+            "/// Builds a fresh [StatelessMcpServerProfile] (`2026-07-28`) over registered /// descriptors with Merkle catalog pinning.",
             "/// Catalog gate: money-excluded and permission-denied tools are absent.",
+            "/// Handles `POST /mcp/v1` via [StatelessMcpServerProfile] (`agentools_mcp_dart`), /// enforcing `MCP-Protocol-Version`, `Mcp-Name`, forbidding `Mcp-Session-Id`, /// and running [ForbiddenContextArgumentGuard] before dispatching.",
             "/// Invoke gate: repeats catalog rules before execution.",
-            "void registerTool ( AxiomaTool tool )"
+            "/// Registers a legacy [AxiomaTool] definition.",
+            "/// Registers a pre-synthesized canonical MCP descriptor record."
           ]
         },
         "imports": [
           "import 'axioma_tool.dart' ;",
+          "import 'dart:convert' ;",
           "import 'human_initiator.dart' ;",
+          "import 'package:axioma_agentools/axioma_agentools.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
       },
@@ -77,10 +82,10 @@
           "import 'tool_tier.dart' ;"
         ]
       },
-      "ConfirmationPackage": {
+      "ConfirmationProposal": {
         "origin": "package:axioma_mcp/src/host_registry.dart",
         "signature": {
-          "header": "/// Inspected change, bound to principal, tenant, action, arguments and policy.",
+          "header": "/// Inspected change, bound to principal, tenant, action, arguments and policy. /// Replaces legacy `ConfirmationPackage`.",
           "members": [
             "final DateTime expiresAt",
             "final List<Map<String, Object?>> diffs",
@@ -107,7 +112,7 @@
           "members": [
             "/// Approves an inspected bounded effect set once, before Tier 3 execution. /// There are no wildcards or reusable boolean consent flags in this grant.",
             "/// Atomically registers a validated contribution batch. /// A conflict leaves startup state unchanged.",
-            "/// Creates an inspectable package, never a reusable boolean consent flag.",
+            "/// Creates an inspectable proposal, never a reusable boolean consent flag.",
             "/// Host invokes after actual user signoff; immutable audit precedes issuance.",
             "/// Removes an unloaded module's tool and invalidates its confirmations.",
             "@ override void registerTool ( Object tool )",
@@ -209,6 +214,17 @@
           "import 'tool_tier.dart' ;"
         ]
       },
+      "StatelessToolCallHandler": {
+        "origin": "package:axioma_mcp/src/axioma_mcp_server.dart",
+        "signature": "/// Callback executing an authorized stateless `tools/call` invocation on /// `POST /mcp/v1`.",
+        "imports": [
+          "import 'axioma_tool.dart' ;",
+          "import 'dart:convert' ;",
+          "import 'human_initiator.dart' ;",
+          "import 'package:axioma_agentools/axioma_agentools.dart' ;",
+          "import 'tool_tier.dart' ;"
+        ]
+      },
       "ToolActor": {
         "origin": "package:axioma_mcp/src/host_registry.dart",
         "signature": {
@@ -252,9 +268,9 @@
       "ToolCatalogEntry": {
         "origin": "package:axioma_mcp/src/axioma_mcp_server.dart",
         "signature": {
-          "header": "final class ToolCatalogEntry",
+          "header": "/// Catalog entry exposed by [AxiomaMcpServer].",
           "members": [
-            "const ToolCatalogEntry ( { required this . name , required this . tier , required this . requiredPermission , } )",
+            "/// Creates a catalog summary entry.",
             "final String name",
             "final String requiredPermission",
             "final ToolTier tier"
@@ -262,7 +278,9 @@
         },
         "imports": [
           "import 'axioma_tool.dart' ;",
+          "import 'dart:convert' ;",
           "import 'human_initiator.dart' ;",
+          "import 'package:axioma_agentools/axioma_agentools.dart' ;",
           "import 'tool_tier.dart' ;"
         ]
       },
@@ -271,7 +289,7 @@
         "signature": {
           "header": "/// Opaque signoff. Only the host registry can mint this artifact after /// auditing.",
           "members": [
-            "final ConfirmationPackage package",
+            "final ConfirmationProposal package",
             "final bool isStanding"
           ]
         },
@@ -288,7 +306,7 @@
         "signature": {
           "header": "/// Receipt delivered to the host's durable post-hoc review workflow.",
           "members": [
-            "final ConfirmationPackage package",
+            "final ConfirmationProposal package",
             "final String commandId",
             "final String correlationId",
             "final bool succeeded"
