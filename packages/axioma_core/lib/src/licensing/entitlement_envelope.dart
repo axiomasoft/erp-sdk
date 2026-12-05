@@ -1032,12 +1032,14 @@ final class ClockReanchorAuditEvent {
   final String proofSha256Hex;
 }
 
-/// Persisted monotonic clock guard state (`max_observed_utc` & rollback lock).
+/// Persisted monotonic clock guard state (`max_observed_utc`, rollback lock,
+/// and administrative re-anchor generation).
 final class ClockGuardState {
   /// Creates an immutable [ClockGuardState] snapshot.
   const ClockGuardState({
     required this.maxObservedUtcEpochSec,
     required this.isRollbackDetected,
+    this.anchorGeneration = 0,
   });
 
   /// Persistent high-water mark UTC epoch seconds (`max_observed_utc`).
@@ -1046,11 +1048,16 @@ final class ClockGuardState {
   /// Whether a clock rollback beyond `maxSkewSec` locked writes fail-closed.
   final bool isRollbackDetected;
 
+  /// Monotonic re-anchor generation incremented on every verified
+  /// `reanchorAfterVerifiedRollback` so sibling instances sync recovery state.
+  final int anchorGeneration;
+
   /// Returns `true` when [other] has identical persisted field values.
   bool matches(ClockGuardState? other) =>
       other != null &&
       other.maxObservedUtcEpochSec == maxObservedUtcEpochSec &&
-      other.isRollbackDetected == isRollbackDetected;
+      other.isRollbackDetected == isRollbackDetected &&
+      other.anchorGeneration == anchorGeneration;
 }
 
 bool _sameClockState(ClockGuardState? a, ClockGuardState? b) =>
@@ -1128,6 +1135,7 @@ final class MonotonicClockGuard {
     required this._licenseVerifier,
     required this._maxObservedUtcEpochSec,
     required this._isRollbackDetected,
+    required this._anchorGeneration,
     required this._bootWallUtcEpochSec,
     required this._bootMonotonicOffsetSec,
   });
@@ -1178,6 +1186,9 @@ final class MonotonicClockGuard {
               persisted.maxObservedUtcEpochSec > _maxSafeInt53)) {
         throw StateError('Invalid persisted maxObservedUtcEpochSec');
       }
+      if (persisted != null && persisted.anchorGeneration < 0) {
+        throw StateError('Invalid persisted anchorGeneration');
+      }
 
       final bootWall = wallFn();
       if (bootWall < 0 || bootWall > _maxSafeInt53) {
@@ -1187,6 +1198,7 @@ final class MonotonicClockGuard {
 
       var maxObserved = persisted?.maxObservedUtcEpochSec ?? 0;
       var rollbackDetected = persisted?.isRollbackDetected ?? false;
+      final anchorGeneration = persisted?.anchorGeneration ?? 0;
       var needsPersist = persisted == null;
 
       if (!rollbackDetected &&
@@ -1205,6 +1217,7 @@ final class MonotonicClockGuard {
           next: ClockGuardState(
             maxObservedUtcEpochSec: maxObserved,
             isRollbackDetected: rollbackDetected,
+            anchorGeneration: anchorGeneration,
           ),
         );
         if (!committed) continue;
@@ -1220,6 +1233,7 @@ final class MonotonicClockGuard {
         licenseVerifier: licenseVerifier ?? Ed25519LicenseVerifier(),
         maxObservedUtcEpochSec: maxObserved,
         isRollbackDetected: rollbackDetected,
+        anchorGeneration: anchorGeneration,
         bootWallUtcEpochSec: bootWall,
         bootMonotonicOffsetSec: bootMono,
       );
@@ -1249,6 +1263,30 @@ final class MonotonicClockGuard {
   int _bootWallUtcEpochSec;
   int _bootMonotonicOffsetSec;
   bool _isRollbackDetected;
+  int _anchorGeneration;
+
+  void _syncFromPersisted(ClockGuardState? persisted) {
+    if (persisted == null) return;
+    if (persisted.anchorGeneration < 0) {
+      throw StateError('Invalid persisted anchorGeneration');
+    }
+    if (persisted.anchorGeneration > _anchorGeneration) {
+      // A sibling instance re-anchored the shared clock; reset local state so
+      // stale rollback locks or superseded HWM/session baselines cannot stick.
+      _anchorGeneration = persisted.anchorGeneration;
+      _maxObservedUtcEpochSec = persisted.maxObservedUtcEpochSec;
+      _isRollbackDetected = persisted.isRollbackDetected;
+      _bootWallUtcEpochSec = persisted.maxObservedUtcEpochSec;
+      _bootMonotonicOffsetSec = _monotonicElapsedSec();
+      return;
+    }
+    if (persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec) {
+      _maxObservedUtcEpochSec = persisted.maxObservedUtcEpochSec;
+    }
+    if (persisted.isRollbackDetected) {
+      _isRollbackDetected = true;
+    }
+  }
 
   /// Persistent high-water mark `max_observed_utc` in epoch seconds.
   int get maxObservedUtcEpochSec => _maxObservedUtcEpochSec;
@@ -1278,22 +1316,15 @@ final class MonotonicClockGuard {
     }
     while (true) {
       final persisted = await _stateStore.read();
-      final currentMax =
-          persisted != null &&
-              persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec
-          ? persisted.maxObservedUtcEpochSec
-          : _maxObservedUtcEpochSec;
-      final currentRollback =
-          _isRollbackDetected || (persisted?.isRollbackDetected ?? false);
-      _maxObservedUtcEpochSec = currentMax;
-      _isRollbackDetected = currentRollback;
+      _syncFromPersisted(persisted);
 
-      final nextMax = signedUtcEpochSec > currentMax
+      final nextMax = signedUtcEpochSec > _maxObservedUtcEpochSec
           ? signedUtcEpochSec
-          : currentMax;
+          : _maxObservedUtcEpochSec;
       final nextState = ClockGuardState(
         maxObservedUtcEpochSec: nextMax,
-        isRollbackDetected: currentRollback,
+        isRollbackDetected: _isRollbackDetected,
+        anchorGeneration: _anchorGeneration,
       );
       if (_sameClockState(persisted, nextState)) {
         _maxObservedUtcEpochSec = nextMax;
@@ -1305,7 +1336,6 @@ final class MonotonicClockGuard {
       );
       if (committed) {
         _maxObservedUtcEpochSec = nextMax;
-        _isRollbackDetected = currentRollback;
         return;
       }
     }
@@ -1322,13 +1352,7 @@ final class MonotonicClockGuard {
     }
     while (true) {
       final persisted = await _stateStore.read();
-      if (persisted != null &&
-          persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec) {
-        _maxObservedUtcEpochSec = persisted.maxObservedUtcEpochSec;
-      }
-      if (persisted?.isRollbackDetected ?? false) {
-        _isRollbackDetected = true;
-      }
+      _syncFromPersisted(persisted);
 
       final observedWall = wallUtcEpochSec ?? _nowWallUtcEpochSec();
       final sessionNow = sessionEffectiveNowUtcEpochSec;
@@ -1340,6 +1364,7 @@ final class MonotonicClockGuard {
         final targetState = ClockGuardState(
           maxObservedUtcEpochSec: _maxObservedUtcEpochSec,
           isRollbackDetected: true,
+          anchorGeneration: _anchorGeneration,
         );
         if (!_sameClockState(persisted, targetState)) {
           final committed = await _stateStore.compareAndSet(
@@ -1367,6 +1392,7 @@ final class MonotonicClockGuard {
       final targetState = ClockGuardState(
         maxObservedUtcEpochSec: nextMax,
         isRollbackDetected: false,
+        anchorGeneration: _anchorGeneration,
       );
       if (effectiveNow > _maxObservedUtcEpochSec ||
           !_sameClockState(persisted, targetState)) {
@@ -1428,13 +1454,7 @@ final class MonotonicClockGuard {
 
     return _mutex.run(() async {
       final persisted = await _stateStore.read();
-      if (persisted != null &&
-          persisted.maxObservedUtcEpochSec > _maxObservedUtcEpochSec) {
-        _maxObservedUtcEpochSec = persisted.maxObservedUtcEpochSec;
-      }
-      if (persisted?.isRollbackDetected ?? false) {
-        _isRollbackDetected = true;
-      }
+      _syncFromPersisted(persisted);
       final previousMax = _maxObservedUtcEpochSec;
       final canonicalProof = Rfc8785Jcs.encodeUtf8({
         'adminActorId': adminActorId,
@@ -1462,11 +1482,13 @@ final class MonotonicClockGuard {
       );
       // WORM audit must succeed before clearing the rollback lock.
       await _onAuditEvent(event);
+      final nextGeneration = _anchorGeneration + 1;
       final committed = await _stateStore.compareAndSet(
         expected: persisted,
         next: ClockGuardState(
           maxObservedUtcEpochSec: verifiedUtcEpochSec,
           isRollbackDetected: false,
+          anchorGeneration: nextGeneration,
         ),
       );
       if (!committed) {
@@ -1475,6 +1497,7 @@ final class MonotonicClockGuard {
         );
       }
 
+      _anchorGeneration = nextGeneration;
       _isRollbackDetected = false;
       _maxObservedUtcEpochSec = verifiedUtcEpochSec;
       _bootWallUtcEpochSec = verifiedUtcEpochSec;

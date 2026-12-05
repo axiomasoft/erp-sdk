@@ -549,6 +549,73 @@ void main() {
         },
         tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
       );
+
+      test(
+        'upgrades v2 (auto-installed identity) to v3 with explicit '
+        'installIdentityAtSchemaVersion: 3 without duplicate index failure',
+        () async {
+          final activeFixture = fixture!;
+          await _verifyIdentityUpgrade(
+            activeFixture,
+            (seeds) => ExtSchemaModule(seeds: seeds),
+          );
+
+          final v3Modules = [
+            for (final m in modules())
+              if (m.key == 'ext')
+                ExtSchemaModule(
+                  seeds: m.seeds,
+                  installIdentityAtSchemaVersion: 3,
+                )
+              else
+                m,
+          ];
+          await activeFixture.open(schema: v3Modules, version: 3);
+
+          final links = await activeFixture.raw(
+            'SELECT id FROM ext_identity_link '
+            "WHERE org_id = '${orgA.value}'",
+            orgA,
+          );
+          expect(links, hasLength(1));
+
+          final aliases = await activeFixture.raw(
+            'SELECT id FROM ext_identity_alias '
+            "WHERE org_id = '${orgA.value}'",
+            orgA,
+          );
+          expect(aliases, hasLength(1));
+        },
+        tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
+      );
+
+      test(
+        'upgrades fresh v1 (with existing identity tables) to v2 with '
+        'explicit installIdentityAtSchemaVersion: 2',
+        () async {
+          final activeFixture = fixture!;
+          await activeFixture.open(schema: modules());
+
+          final v2Modules = [
+            for (final m in modules())
+              if (m.key == 'ext')
+                ExtSchemaModule(
+                  seeds: m.seeds,
+                  installIdentityAtSchemaVersion: 2,
+                )
+              else
+                m,
+          ];
+          await activeFixture.open(schema: v2Modules, version: 2);
+
+          final links = await activeFixture.raw(
+            'SELECT id FROM ext_identity_link',
+            orgA,
+          );
+          expect(links, isEmpty);
+        },
+        tags: [if (entry.key == 'postgres') 'pg' else 'sqlite'],
+      );
     });
   }
 }

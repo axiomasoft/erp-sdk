@@ -409,8 +409,7 @@ void main() {
           () => HardwareBindingSpec(
             installSaltHex: '9f86d081884c7d659a2feaa0c55ad015',
             traitDigests: [
-              for (var i = 0; i < 5; i++)
-                'os_machine_id:sha256:${'$i' * 64}',
+              for (var i = 0; i < 5; i++) 'os_machine_id:sha256:${'$i' * 64}',
             ],
           ),
           throwsFormatException,
@@ -1182,6 +1181,111 @@ void main() {
         final persistedClock = await delayedClockStore.read();
         expect(persistedClock?.isRollbackDetected, isTrue);
         expect(persistedClock?.maxObservedUtcEpochSec, 1800006000);
+      },
+    );
+
+    test(
+      'sibling MonotonicClockGuard syncs anchor generation after '
+      'reanchorAfterVerifiedRollback without re-locking store',
+      () async {
+        final store = InMemoryClockStateStore();
+        var wallSec = 1800001000;
+        final guard1 = await MonotonicClockGuard.open(
+          stateStore: store,
+          recoveryAuthorityKeysById: {
+            _testKeyId: base64Decode(_testPublicKeyBase64),
+          },
+          onAuditEvent: (_) async {},
+          nowWallUtcEpochSec: () => wallSec,
+        );
+        final guard2 = await MonotonicClockGuard.open(
+          stateStore: store,
+          recoveryAuthorityKeysById: {
+            _testKeyId: base64Decode(_testPublicKeyBase64),
+          },
+          onAuditEvent: (_) async {},
+          nowWallUtcEpochSec: () => wallSec,
+        );
+
+        // Both guards observe rollback beyond 300s and lock locally & in store.
+        wallSec = 1800000000;
+        expect((await guard1.evaluate()).isRollbackDetected, isTrue);
+        expect((await guard2.evaluate()).isRollbackDetected, isTrue);
+        expect((await store.read())?.isRollbackDetected, isTrue);
+
+        // Admin recovers via guard1 (even re-anchoring to a verified UTC lower
+        // than the pre-rollback HWM, e.g., after an erroneous future jump).
+        const verifiedUtc = 1800000500;
+        final kp = await _testKeyPair();
+        final proofBytes = Rfc8785Jcs.encodeUtf8({
+          'adminActorId': 'admin_01JEC9Q7',
+          'authorityKeyId': _testKeyId,
+          'previousMaxObservedUtcEpochSec': guard1.maxObservedUtcEpochSec,
+          'reason': 'Verified NTP recovery across multi-instance store',
+          'verifiedUtcEpochSec': verifiedUtc,
+        });
+        final proofSig = await Ed25519().sign(proofBytes, keyPair: kp);
+
+        wallSec = verifiedUtc;
+        await guard1.reanchorAfterVerifiedRollback(
+          adminActorId: 'admin_01JEC9Q7',
+          adminConfirmed: true,
+          verifiedUtcEpochSec: verifiedUtc,
+          authorityKeyId: _testKeyId,
+          cryptographicProofSignature: Uint8List.fromList(proofSig.bytes),
+          reason: 'Verified NTP recovery across multi-instance store',
+        );
+        expect(guard1.isRollbackDetected, isFalse);
+        expect((await store.read())?.isRollbackDetected, isFalse);
+
+        // Sibling guard2 must adopt the new anchor generation on evaluate(),
+        // clear its local rollback flag, and NOT re-persist true to store.
+        final eval2 = await guard2.evaluate();
+        expect(eval2.isValid, isTrue);
+        expect(eval2.isRollbackDetected, isFalse);
+        expect(guard2.isRollbackDetected, isFalse);
+        expect(guard2.maxObservedUtcEpochSec, verifiedUtc);
+        expect((await store.read())?.isRollbackDetected, isFalse);
+
+        // Restarting a fresh guard3 sees unlocked state.
+        final guard3 = await MonotonicClockGuard.open(
+          stateStore: store,
+          recoveryAuthorityKeysById: {
+            _testKeyId: base64Decode(_testPublicKeyBase64),
+          },
+          onAuditEvent: (_) async {},
+          nowWallUtcEpochSec: () => wallSec,
+        );
+        expect(guard3.isRollbackDetected, isFalse);
+        expect((await guard3.evaluate()).isValid, isTrue);
+
+        // Also verify observeSignedTimestamp on a stale sibling after a second
+        // rollback + reanchor does not overwrite the cleared rollback lock.
+        wallSec = 1799999000;
+        expect((await guard2.evaluate()).isRollbackDetected, isTrue);
+        expect((await guard3.evaluate()).isRollbackDetected, isTrue);
+
+        const secondVerifiedUtc = 1800000800;
+        final proofBytes2 = Rfc8785Jcs.encodeUtf8({
+          'adminActorId': 'admin_01JEC9Q7',
+          'authorityKeyId': _testKeyId,
+          'previousMaxObservedUtcEpochSec': guard2.maxObservedUtcEpochSec,
+          'reason': 'Second verified recovery',
+          'verifiedUtcEpochSec': secondVerifiedUtc,
+        });
+        final proofSig2 = await Ed25519().sign(proofBytes2, keyPair: kp);
+        wallSec = secondVerifiedUtc;
+        await guard2.reanchorAfterVerifiedRollback(
+          adminActorId: 'admin_01JEC9Q7',
+          adminConfirmed: true,
+          verifiedUtcEpochSec: secondVerifiedUtc,
+          authorityKeyId: _testKeyId,
+          cryptographicProofSignature: Uint8List.fromList(proofSig2.bytes),
+          reason: 'Second verified recovery',
+        );
+        await guard3.observeSignedTimestamp(secondVerifiedUtc + 10);
+        expect(guard3.isRollbackDetected, isFalse);
+        expect((await store.read())?.isRollbackDetected, isFalse);
       },
     );
   });

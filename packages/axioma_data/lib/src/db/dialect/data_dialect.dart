@@ -28,8 +28,7 @@ final class _DataDialect {
     ..._FinanceDialect(db).constraints(table),
   ];
 
-  static final String _sqliteUlidGlob =
-      '[0-7]${'[0-9A-HJKMNP-TV-Z]' * 25}';
+  static final String _sqliteUlidGlob = '[0-7]${'[0-9A-HJKMNP-TV-Z]' * 25}';
 
   Iterable<String> _constraints(SchemaTable table) sync* {
     if (table.tenant) yield 'UNIQUE ("org_id", "id")';
@@ -206,6 +205,7 @@ final class _DataDialect {
       case CreateExtIndex(:final index):
         await _ExtDialect(db).migrate(index);
       case CreateTable(:final table):
+        if (await _tableExists(table.name)) return;
         final mapped = _SchemaTable(db, table);
         await Migrator(db).createTable(mapped);
         await _TemporalDialect(db).install(table);
@@ -238,7 +238,7 @@ final class _DataDialect {
             ? ''
             : ' WHERE ${quote(index.whereIsNull!)} IS NULL';
         await db.customStatement(
-          'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX '
+          'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS '
           '${quote(index.name)} ON ${quote(table)} (${names(index.columns)})'
           '$whereClause',
         );
