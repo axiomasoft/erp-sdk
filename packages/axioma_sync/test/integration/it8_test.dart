@@ -28,6 +28,18 @@ final class Printer extends ReceiptPrinterDriver {
       : const PrintConfirmed();
 }
 
+final class _TestAnchorPort implements ExternalAuthorityAnchorPort {
+  const _TestAnchorPort(this.orgId);
+  final String orgId;
+  @override
+  Future<ExternalAuthorityAnchor> fetchAnchor(String requestedOrgId) async =>
+      ExternalAuthorityAnchor(
+        orgId: orgId,
+        expectedWriterEpoch: 1,
+        highWaterEffectSeq: 0,
+      );
+}
+
 void main() {
   for (final pg in [false, true]) {
     test(
@@ -49,6 +61,16 @@ void main() {
           'venue',
           h.id(10),
           ids: ids,
+          anchorPort: _TestAnchorPort(h.org.value.toString()),
+          clock: clock,
+        );
+        await authority.recordLineage(
+          id: ids.next().toString(),
+          lineageId: ids.next().toString(),
+          dbWriterEpoch: 1,
+          lastExternalEffectSeq: 0,
+          highWaterHlc: '2026-09-27T00:00:00Z#0',
+          now: clock.nowUtc(),
         );
         await expectLater(
           access.claimAuthority('venue', h.id(20), ids: ids),

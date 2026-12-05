@@ -10,6 +10,8 @@ final class _DriftReportingPersistence implements ReportingPersistence {
   bool get postgres => _db.executor.dialect == SqlDialect.postgres;
   @override
   SchemaTable schema(String name) => _db._table(name).definition;
+  @override
+  SchemaTable? schemaOrNull(String name) => _db._catalog[name]?.definition;
   _SchemaTable _owned(String name) {
     if (!const {
       'rpt_semantic_model',

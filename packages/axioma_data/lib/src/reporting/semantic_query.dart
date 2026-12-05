@@ -281,6 +281,7 @@ final class _SemanticQuery implements SemanticQuery {
         actor,
         _authz,
         _limits,
+        _store,
       );
       _ReportingCompiler(_store).compile(
         plan,
@@ -315,7 +316,7 @@ final class _SemanticQuery implements SemanticQuery {
         final org = OrgId(Ulid.parse(actor.subject.orgId));
         await _store.bind(org, user: actor.subject.id);
         final c = await _registry._load();
-        final plan = _prepare(c, request, actor, _authz, _limits);
+        final plan = _prepare(c, request, actor, _authz, _limits, _store);
         final knowledge =
             request.asOf ?? _clock.nowUtc().microsecondsSinceEpoch;
         final resolved = SemanticRequest.fromJson({

@@ -618,6 +618,7 @@ final class RuntimeAuthority {
       );
     }
     _fencedReadOnly = fencedReadOnly;
+    _anchorVerified = false;
   });
 
   /// Reads the persisted `sys_runtime_lineage` row for this organization.
@@ -644,6 +645,7 @@ final class RuntimeAuthority {
       final lineageRows = await _storage.rows('sys_runtime_lineage');
       if (lineageRows.length != 1) {
         _fencedReadOnly = true;
+        _anchorVerified = false;
         return false;
       }
       final lineage = lineageRows.single;
@@ -714,9 +716,10 @@ final class RuntimeAuthority {
     }
   }
 
-  /// Checks persistent fencing (and external anchor epoch whenever an anchor
-  /// port is bound or a `sys_runtime_lineage` row exists) before each
-  /// mutation/device boundary (`INV-AUTH-FENCE-BEFORE-EFFECT`).
+  /// Checks persistent fencing and external anchor verification before each
+  /// mutation/device boundary (`INV-AUTH-FENCE-BEFORE-EFFECT`). Fails closed
+  /// whenever external anchor verification has not succeeded or
+  /// `sys_runtime_lineage` is absent/fenced.
   Future<void> verify() async {
     if (_fencedReadOnly) {
       throw StateError('Authority fenced read-only');
@@ -729,21 +732,28 @@ final class RuntimeAuthority {
       }
       return;
     }
+    if (!_anchorVerified) {
+      throw StateError(
+        'Authority requires external anchor verification before effects',
+      );
+    }
     await _storage.transaction(() async {
       if (_fencedReadOnly) {
         throw StateError('Authority fenced read-only');
       }
       final lineageRows = await _storage.rows('sys_runtime_lineage');
-      if (lineageRows.isNotEmpty) {
-        if (lineageRows.single['fenced_read_only'] == true) {
-          _fencedReadOnly = true;
-          throw StateError('Authority fenced read-only');
-        }
-        if (!_anchorVerified) {
-          throw StateError(
-            'Authority requires external anchor verification before effects',
-          );
-        }
+      if (lineageRows.length != 1) {
+        _fencedReadOnly = true;
+        _anchorVerified = false;
+        throw StateError(
+          'Authority requires persisted lineage and external anchor '
+          'verification',
+        );
+      }
+      if (lineageRows.single['fenced_read_only'] == true) {
+        _fencedReadOnly = true;
+        _anchorVerified = false;
+        throw StateError('Authority fenced read-only');
       }
       final rows = await _storage.rows(
         'sync_authority',

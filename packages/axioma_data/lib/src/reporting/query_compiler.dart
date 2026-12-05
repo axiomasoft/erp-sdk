@@ -243,12 +243,119 @@ List<String> _reachableDimensions(
         .toList()
       ..sort();
 
+SchemaTable? _trySchema(ReportingPersistence store, String relation) =>
+    store.schemaOrNull(relation);
+
+String? _physicalSensitivityColumn(SchemaTable? table) {
+  if (table == null) return null;
+  if (table.columns.any((c) => c.name == 'is_sensitive_entry')) {
+    return 'is_sensitive_entry';
+  }
+  if (table.columns.any((c) => c.name == 'is_sensitive')) {
+    return 'is_sensitive';
+  }
+  return null;
+}
+
+typedef _RequiredSensitivityHeader = ({
+  String targetRelation,
+  String sensitiveColumn,
+  String? localCol,
+  String? targetCol,
+});
+
+List<_RequiredSensitivityHeader> _requiredSensitivityHeaders(
+  ReportingPersistence store,
+  String relation,
+  SchemaTable? schemaTable,
+) {
+  final required = <_RequiredSensitivityHeader>[];
+  if (schemaTable != null) {
+    for (final ref in schemaTable.references) {
+      if (ref.table == relation || ref.table == 'core_organization') continue;
+      final targetTable = _trySchema(store, ref.table);
+      final targetHasEntryFlag =
+          targetTable != null &&
+          targetTable.columns.any((c) => c.name == 'is_sensitive_entry');
+      final isJournalLineToEntry =
+          relation == 'fin_journal_line' && ref.table == 'fin_journal_entry';
+      if (!targetHasEntryFlag && !isJournalLineToEntry) continue;
+      final pairs = <(String, String)>[
+        for (var i = 0; i < ref.columns.length; i++)
+          if (!(ref.columns[i] == 'org_id' && ref.targetColumns[i] == 'org_id'))
+            (ref.columns[i], ref.targetColumns[i]),
+      ];
+      final localCol = pairs.length == 1 ? pairs.single.$1 : null;
+      final targetCol = pairs.length == 1 ? pairs.single.$2 : null;
+      required.add((
+        targetRelation: ref.table,
+        sensitiveColumn: targetHasEntryFlag
+            ? 'is_sensitive_entry'
+            : _physicalSensitivityColumn(targetTable) ?? 'is_sensitive_entry',
+        localCol: localCol,
+        targetCol: targetCol,
+      ));
+    }
+  }
+  if (relation == 'fin_journal_line' &&
+      !required.any((h) => h.targetRelation == 'fin_journal_entry')) {
+    final entryTable = _trySchema(store, 'fin_journal_entry');
+    required.add((
+      targetRelation: 'fin_journal_entry',
+      sensitiveColumn:
+          _physicalSensitivityColumn(entryTable) ?? 'is_sensitive_entry',
+      localCol: 'entry_id',
+      targetCol: 'id',
+    ));
+  }
+  return required;
+}
+
+({String targetModelId, Map<String, Object?> join})? _findMatchingHeaderJoin({
+  required _Catalog catalog,
+  required String modelId,
+  required _RequiredSensitivityHeader requiredHeader,
+}) {
+  final sourceModel = catalog.models[modelId];
+  if (sourceModel == null) return null;
+  final matches = <({String targetModelId, Map<String, Object?> join})>[];
+  for (final rawJoin in _objects(sourceModel['joins'])) {
+    final targetId = _string(rawJoin, 'targetModel');
+    final targetModel = catalog.models[targetId];
+    if (targetModel == null) continue;
+    if (_string(targetModel, 'relation') != requiredHeader.targetRelation) {
+      continue;
+    }
+    if (requiredHeader.localCol != null &&
+        rawJoin['localColumn'] != requiredHeader.localCol) {
+      continue;
+    }
+    if (requiredHeader.targetCol != null &&
+        rawJoin['targetColumn'] != requiredHeader.targetCol) {
+      continue;
+    }
+    final attrPath = MandatorySecurityRewriter.sensitivityAttributePath(
+      targetModel,
+    );
+    if (attrPath == null) continue;
+    final attrs = _object(targetModel['attributes']);
+    if (attrs[attrPath] != requiredHeader.sensitiveColumn) continue;
+    matches.add((
+      targetModelId: targetId,
+      join: {'source': modelId, ...rawJoin},
+    ));
+  }
+  if (matches.length != 1) return null;
+  return matches.single;
+}
+
 _QueryPlan _prepare(
   _Catalog catalog,
   SemanticRequest input,
   ActorContext actor,
   QueryAuthz authz,
   ReportingLimits limits,
+  ReportingPersistence store,
 ) {
   var request = input;
   final selected = [
@@ -329,13 +436,14 @@ _QueryPlan _prepare(
   }
   // Static QueryCostGuard: every filter column (using the exact resolved
   // dimension version honoring `request.dimensionVersions`) must be covered by
-  // an index leading with `org_id` (`ERR_QUERY_MISSING_INDEX`).
+  // an index leading with `org_id` (`ERR_QUERY_MISSING_INDEX`) from THIS
+  // database composition's own catalog.
   for (final filter in request.filters) {
     final dim = dimensions[_string(filter, 'dimension')]!;
     final model = models[_string(dim, 'modelId')]!;
     final relation = _string(model, 'relation');
     final col = _string(dim, 'column');
-    final table = DdlPolicy.validatedTable(relation);
+    final table = _trySchema(store, relation);
     if (table != null &&
         !const QueryCostGuard(
           {},
@@ -409,50 +517,79 @@ _QueryPlan _prepare(
   };
 
   // MandatorySecurityRewriter: when readSensitive == false, inject pre-GROUP BY
-  // `NOT is_sensitive_entry` filter on any model carrying sensitivity flags.
-  // If a queried model (e.g. journal lines) lacks a direct sensitivity column
-  // itself, automatically join any reachable header model carrying a
-  // sensitivity attribute (e.g. `fin_journal_entry`) so both legs of every
-  // sensitive entry are excluded strictly before aggregation.
+  // `NOT is_sensitive_entry` / `NOT is_sensitive` filter on any active model
+  // carrying sensitivity flags, AND require every child model referencing a
+  // sensitive entry header (e.g. `fin_journal_line -> fin_journal_entry`) to
+  // join THAT exact physical header table along its FK columns. Unrelated
+  // reachable models (e.g. `party_party`) are never accepted as substitutes.
   final readSensitive = MandatorySecurityRewriter.canReadSensitive(actor);
   var maskedSensitiveRows = false;
   if (!readSensitive) {
     final activeModelIds = models.keys.toList();
     for (final modelId in activeModelIds) {
       final model = models[modelId]!;
+      final relation = _string(model, 'relation');
+      final schemaTable = _trySchema(store, relation);
+      final physicalSensCol = _physicalSensitivityColumn(schemaTable);
       final directScope = MandatorySecurityRewriter.buildSensitivityScope(
         model: model,
         orgId: actor.subject.orgId,
         readSensitive: false,
       );
+      if (physicalSensCol != null || relation == 'fin_journal_entry') {
+        final mappedAttr = MandatorySecurityRewriter.sensitivityAttributePath(
+          model,
+        );
+        final attrs = _object(model['attributes']);
+        if (directScope == null ||
+            mappedAttr == null ||
+            (physicalSensCol != null && attrs[mappedAttr] != physicalSensCol)) {
+          throw const _ReportDenied('deny.unmapped_sensitivity_guard');
+        }
+      }
       if (directScope != null) {
         scopesByModel[modelId]!.add(directScope);
         maskedSensitiveRows = true;
-        continue;
       }
-      var guardedViaHeader = false;
-      for (final candidate in catalog.models.entries) {
-        if (candidate.key == modelId) continue;
+
+      final requiredHeaders = _requiredSensitivityHeaders(
+        store,
+        relation,
+        schemaTable,
+      );
+      for (final reqHeader in requiredHeaders) {
+        final directAttr = MandatorySecurityRewriter.sensitivityAttributePath(
+          model,
+        );
+        if (directScope != null &&
+            directAttr != null &&
+            _object(model['attributes'])[directAttr] ==
+                reqHeader.sensitiveColumn) {
+          continue;
+        }
+        final matched = _findMatchingHeaderJoin(
+          catalog: catalog,
+          modelId: modelId,
+          requiredHeader: reqHeader,
+        );
+        if (matched == null) {
+          throw const _ReportDenied('deny.unmapped_sensitivity_guard');
+        }
         final headerScope = MandatorySecurityRewriter.buildSensitivityScope(
-          model: candidate.value,
+          model: catalog.models[matched.targetModelId]!,
           orgId: actor.subject.orgId,
           readSensitive: false,
         );
-        if (headerScope == null) continue;
-        final joinPaths = _paths(
-          catalog,
-          modelId,
-          candidate.key,
-          limits.maxJoinDepth,
-        );
-        if (joinPaths.length != 1) continue;
-        for (final join in joinPaths.single) {
-          final target = _string(join, 'targetModel');
-          joins.putIfAbsent(target, () => join);
-          models.putIfAbsent(target, () => catalog.models[target]!);
-          scopesByModel.putIfAbsent(target, () => <QueryScope>[]);
+        if (headerScope == null) {
+          throw const _ReportDenied('deny.unmapped_sensitivity_guard');
         }
-        final headerScopes = scopesByModel[candidate.key]!;
+        joins.putIfAbsent(matched.targetModelId, () => matched.join);
+        models.putIfAbsent(
+          matched.targetModelId,
+          () => catalog.models[matched.targetModelId]!,
+        );
+        scopesByModel.putIfAbsent(matched.targetModelId, () => <QueryScope>[]);
+        final headerScopes = scopesByModel[matched.targetModelId]!;
         if (!headerScopes.any(
           (s) =>
               CanonicalJson.canonicalize(s.predicate) ==
@@ -461,22 +598,6 @@ _QueryPlan _prepare(
           headerScopes.add(headerScope);
         }
         maskedSensitiveRows = true;
-        guardedViaHeader = true;
-      }
-      if (!guardedViaHeader) {
-        final relation = _string(model, 'relation');
-        final table = DdlPolicy.validatedTable(relation);
-        final hasPhysicalSensitivityCol =
-            table != null &&
-            table.columns.any(
-              (c) =>
-                  c.name == 'is_sensitive_entry' || c.name == 'is_sensitive',
-            );
-        if (hasPhysicalSensitivityCol ||
-            relation == 'fin_journal_line' ||
-            relation == 'fin_journal_entry') {
-          throw const _ReportDenied('deny.unmapped_sensitivity_guard');
-        }
       }
     }
   }

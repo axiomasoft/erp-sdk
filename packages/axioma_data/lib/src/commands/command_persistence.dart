@@ -15,6 +15,11 @@ abstract interface class CommandPersistence {
   /// Reserves or atomically completes a previously absent identity.
   Future<void> insert(Map<String, Object?> receipt);
 
+  /// Atomically inserts a pending receipt or returns the existing receipt via
+  /// `INSERT ... ON CONFLICT ("org_id", "command_key", "idempotency_key") ...
+  /// RETURNING *` (T14).
+  Future<Map<String, Object?>> upsertReceipt(Map<String, Object?> receipt);
+
   /// Compare-and-set pending to completed; never overwrites an outcome.
   Future<void> complete(OrgId org, String id, String result);
 

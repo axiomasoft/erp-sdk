@@ -52,6 +52,8 @@ List<String> renderRls({
   Map<String, String>? scopeChecks,
   String? guardRole,
   String orgColumn = 'org_id',
+  String? directionColumn,
+  String? sensitiveColumn,
 }) {
   final target =
       '${schema == null ? '' : '${rlsIdentifier(schema)}.'}'
@@ -63,13 +65,13 @@ List<String> renderRls({
 
   // Pure tenant tables composed via AxiomaDatabase.compose receive full paired
   // RESTRICTIVE + PERMISSIVE FORCE RLS (`axg_tenant`, `axg_scope_*` with
-  // sandbox write barrier, plus `axioma_ledger_guard` pair) instead of an
+  // direction scoping, symmetric sensitivity, and sandbox write barrier for
+  // `axioma_app`, plus `axioma_ledger_guard` pair) instead of `TO PUBLIC` or
   // unrestricted `bootstrap_scope_all USING (TRUE)`.
   final isPureBootstrapTenant =
       scopePrefix == 'bootstrap_scope_' &&
       tenantName == 'tenant_scope' &&
-      tenantCheck == null &&
-      role == null;
+      tenantCheck == null;
   if (isPureBootstrapTenant) {
     if (scopes.isEmpty) {
       return [
@@ -77,33 +79,42 @@ List<String> renderRls({
         'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
       ];
     }
+    final resolvedApp = role ?? defaultAppRole;
+    final app = rlsIdentifier(resolvedApp);
     final resolvedGuard = guardRole ?? defaultGuardRole;
     final guard = rlsIdentifier(resolvedGuard);
     final sandboxOk = sandboxWritePredicate(
       allowInSandbox: isSandboxAllowedTable(table),
     );
-    final dirPred = table == 'fin_journal_line'
-        ? directionScopePredicate('direction_id')
-        : null;
-    final selectUsing = dirPred ?? 'TRUE';
-    final writePred = dirPred == null ? sandboxOk : '$sandboxOk AND $dirPred';
+    final dirPred = directionColumn == null
+        ? null
+        : directionScopePredicate(directionColumn);
+    final sensPred = sensitiveColumn == null
+        ? null
+        : sensitiveScopePredicate(sensitiveColumn);
+    final selectParts = <String>[?dirPred, ?sensPred];
+    final selectUsing = selectParts.isEmpty
+        ? 'TRUE'
+        : selectParts.join(' AND ');
+    final writeParts = <String>[sandboxOk, ?dirPred, ?sensPred];
+    final writePred = writeParts.join(' AND ');
     final guardOrgExpr = '$orgCol = (SELECT axioma.current_org_id())';
     final appTenantSql =
-        'CREATE POLICY axg_tenant ON $target AS RESTRICTIVE FOR ALL TO PUBLIC '
+        'CREATE POLICY axg_tenant ON $target AS RESTRICTIVE FOR ALL TO $app '
         'USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
     final appSelectSql =
         'CREATE POLICY axg_scope_select ON $target AS PERMISSIVE FOR SELECT '
-        'TO PUBLIC USING ($selectUsing)';
+        'TO $app USING ($selectUsing)';
     final appInsertSql =
         'CREATE POLICY axg_scope_insert ON $target AS PERMISSIVE FOR INSERT '
-        'TO PUBLIC WITH CHECK ($writePred)';
+        'TO $app WITH CHECK ($writePred)';
     final appUpdateSql =
         'CREATE POLICY axg_scope_update ON $target AS PERMISSIVE FOR UPDATE '
-        'TO PUBLIC USING ($writePred) '
+        'TO $app USING ($writePred) '
         'WITH CHECK ($guardOrgExpr AND $writePred)';
     final appDeleteSql =
         'CREATE POLICY axg_scope_delete ON $target AS PERMISSIVE FOR DELETE '
-        'TO PUBLIC USING ($writePred)';
+        'TO $app USING ($writePred)';
     final guardTenantSql =
         'CREATE POLICY axg_guard_tenant ON $target AS RESTRICTIVE FOR ALL '
         'TO $guard USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
@@ -112,11 +123,16 @@ List<String> renderRls({
         'TO $guard USING ((SELECT axioma.current_org_id()) IS NOT NULL) '
         'WITH CHECK ($guardOrgExpr)';
     return [
-      ...renderPairedForceRlsHelpers(guardRole: resolvedGuard),
-      'GRANT USAGE ON SCHEMA public TO $guard',
-      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE $target TO $guard',
+      ...renderPairedForceRlsHelpers(
+        appRole: resolvedApp,
+        guardRole: resolvedGuard,
+      ),
+      'GRANT USAGE ON SCHEMA public TO $app, $guard',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE $target TO $app, $guard',
       'ALTER TABLE $target ENABLE ROW LEVEL SECURITY',
       'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
+      'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',
+      'DROP POLICY IF EXISTS tenant_scope ON $target',
       'DROP POLICY IF EXISTS axg_tenant ON $target',
       'DROP POLICY IF EXISTS axg_scope_select ON $target',
       'DROP POLICY IF EXISTS axg_scope_insert ON $target',

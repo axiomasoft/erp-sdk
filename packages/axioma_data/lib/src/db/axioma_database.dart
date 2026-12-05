@@ -258,7 +258,27 @@ final class StorageDatabase extends GeneratedDatabase {
 
   /// Validated module composition and migration lane.
   final MigrationPlan plan;
+  int? _pgMajorVersion;
   late final _DataDialect _dialectAdapter = _DataDialect(this);
+
+  Future<int> _resolvePgMajorVersion() async {
+    final cached = _pgMajorVersion;
+    if (cached != null) return cached;
+    try {
+      final rows = await customSelect(
+        "SELECT (current_setting('server_version_num')::int / 10000) AS major",
+      ).get();
+      if (rows.isNotEmpty) {
+        final major = rows.single.data['major'];
+        if (major is int && major > 0) {
+          return _pgMajorVersion = major;
+        }
+      }
+    } on Object {
+      // Conservative fallback when probing server version is unavailable.
+    }
+    return _pgMajorVersion = 16;
+  }
   late final Map<String, _SchemaTable> _catalog = {
     for (final module in plan.modules)
       for (final table in module.tables) table.name: _SchemaTable(this, table),

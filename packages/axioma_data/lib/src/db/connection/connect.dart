@@ -97,27 +97,48 @@ abstract final class PgTransactionPrologue {
       r'CASE WHEN $9::boolean THEN '
       r"pg_advisory_xact_lock_shared(hashtextextended('org:' || $2, 0)) END";
 
-  static final pg.Sql _typedBatchSql = pg.Sql(
-    batchSql,
-    types: const [
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.text,
-      pg.Type.boolean,
-    ],
-  );
-
   /// Renders the transaction-local statement timeout statement.
   static String statementTimeoutSql(Duration timeout) {
     if (timeout <= Duration.zero) {
       throw ArgumentError.value(timeout, 'timeout', 'Must be positive');
     }
     return "SET LOCAL statement_timeout = '${timeout.inMilliseconds}ms'";
+  }
+
+  static String _pgLiteral(String value) {
+    if (value.contains('\u0000')) {
+      throw ArgumentError('PostgreSQL text literal cannot contain NUL bytes');
+    }
+    return "'${value.replaceAll("'", "''")}'";
+  }
+
+  /// Renders a single-RTT simple-protocol SQL batch that sets
+  /// `SET LOCAL statement_timeout` BEFORE binding all 8 transaction-local GUCs
+  /// and (when `context.isWrite == true`) acquiring
+  /// `pg_advisory_xact_lock_shared` on `org:<orgId>`.
+  static String singleRttSql(PgTransactionContext context) {
+    final tenantLit = _pgLiteral(context.tenantId);
+    final orgLit = _pgLiteral(context.orgId);
+    final actorLit = _pgLiteral(context.actorId);
+    final personaLit = _pgLiteral(context.activePersona);
+    final dirsLit = _pgLiteral(context.visibleDirectionIds.join(','));
+    final readSensLit = context.readSensitive ? "'true'" : "'false'";
+    final sandboxLit = context.sandbox ? "'true'" : "'false'";
+    final epochLit = _pgLiteral(context.placementEpoch.toString());
+    final lockExpr = context.isWrite
+        ? "pg_advisory_xact_lock_shared(hashtextextended('org:' || $orgLit, 0))"
+        : 'NULL';
+    return '${statementTimeoutSql(context.statementTimeout)}; '
+        'SELECT '
+        "set_config('axioma.tenant_id', $tenantLit, true), "
+        "set_config('axioma.org_id', $orgLit, true), "
+        "set_config('axioma.actor_id', $actorLit, true), "
+        "set_config('axioma.active_persona', $personaLit, true), "
+        "set_config('axioma.visible_direction_ids', $dirsLit, true), "
+        "set_config('axioma.read_sensitive', $readSensLit, true), "
+        "set_config('axioma.sandbox', $sandboxLit, true), "
+        "set_config('axioma.placement_epoch', $epochLit, true), "
+        '$lockExpr';
   }
 
   /// Positional parameter list (`$1..$9`) corresponding to [batchSql].
@@ -135,10 +156,15 @@ abstract final class PgTransactionPrologue {
 
   static final Object _contextZoneKey = Object();
   static String? _lastCmdReceiptUpsertSql;
+  static int _cmdReceiptUpsertCount = 0;
 
   /// Most recent rewritten `cmd_receipt` T14 upsert SQL executed on PostgreSQL,
   /// exposed for diagnostic/verification assertions.
   static String? get lastCmdReceiptUpsertSql => _lastCmdReceiptUpsertSql;
+
+  /// Total count of `cmd_receipt` T14 upserts executed on PostgreSQL in this
+  /// process, exposed for diagnostic/verification assertions.
+  static int get cmdReceiptUpsertCount => _cmdReceiptUpsertCount;
 
   /// Active [PgTransactionContext] bound via [withContext], if any.
   static PgTransactionContext? get currentContext =>
@@ -151,15 +177,17 @@ abstract final class PgTransactionPrologue {
     Future<T> Function() body,
   ) => runZoned(body, zoneValues: {_contextZoneKey: context});
 
-  /// Applies `SET LOCAL statement_timeout` first (bounding any advisory lock
-  /// wait) followed by the single-batch 8-GUC + shared org lock prologue as the
-  /// first operations inside an active PostgreSQL transaction.
+  /// Applies `SET LOCAL statement_timeout` (bounding any advisory lock wait)
+  /// and all 8 transaction-local GUCs + optional shared org lock in a single
+  /// network round-trip (`1-RTT`) via the PostgreSQL simple query protocol.
   static Future<void> apply(
     pg.TxSession tx,
     PgTransactionContext context,
   ) async {
-    await tx.execute(statementTimeoutSql(context.statementTimeout));
-    await tx.execute(_typedBatchSql, parameters: parameters(context));
+    await tx.execute(
+      singleRttSql(context),
+      queryMode: pg.QueryMode.simple,
+    );
   }
 
   /// Opens a PostgreSQL transaction (`Pool.runTx` / `Connection.runTx`),
@@ -825,23 +853,30 @@ Future<_ExecutorLease> _connect(DataConnection options) async {
 
     SqliteFileConnection(:final path) => _file(path),
 
-    PostgresConnection() => _ExecutorLease(
-      PgDatabase(
-        enableMigrations: options.manageSchema,
-        endpoint: pg.Endpoint(
-          host: options.host,
-          port: options.port,
-          database: options.database,
-          username: options.username,
-          password: options.password,
-        ),
-        settings: pg.ConnectionSettings(
-          sslMode: options.requireTls ? pg.SslMode.require : pg.SslMode.disable,
-        ),
-      ).interceptWith(_PgPrologueInterceptor()),
-      () async {},
-    ),
+    PostgresConnection() => await _openPostgresLease(options),
   };
+}
+
+Future<_ExecutorLease> _openPostgresLease(PostgresConnection options) async {
+  final session = await pg.Connection.open(
+    pg.Endpoint(
+      host: options.host,
+      port: options.port,
+      database: options.database,
+      username: options.username,
+      password: options.password,
+    ),
+    settings: pg.ConnectionSettings(
+      sslMode: options.requireTls ? pg.SslMode.require : pg.SslMode.disable,
+    ),
+  );
+  return _ExecutorLease(
+    PgDatabase.opened(
+      session,
+      enableMigrations: options.manageSchema,
+    ).interceptWith(_PgPrologueInterceptor(session)),
+    session.close,
+  );
 }
 
 String _appendSqliteStrict(String statement) {
@@ -1008,6 +1043,252 @@ Future<void> _ensureP02AdditiveSchema(
   }
 }
 
+String _makeIndexIdempotent(String sql) {
+  if (RegExp(r'\bIF\s+NOT\s+EXISTS\b', caseSensitive: false).hasMatch(sql)) {
+    return sql;
+  }
+  return sql.replaceFirstMapped(
+    RegExp(r'^(CREATE\s+(?:UNIQUE\s+)?INDEX)\s+', caseSensitive: false),
+    (m) => '${m[1]} IF NOT EXISTS ',
+  );
+}
+
+String _makeTriggerIdempotent(String sql) {
+  if (RegExp(r'\bIF\s+NOT\s+EXISTS\b', caseSensitive: false).hasMatch(sql)) {
+    return sql;
+  }
+  return sql.replaceFirstMapped(
+    RegExp(r'^(CREATE\s+TRIGGER)\s+', caseSensitive: false),
+    (m) => '${m[1]} IF NOT EXISTS ',
+  );
+}
+
+/// Rebuilds pre-existing (`BASE_SHA`) SQLite tables that lack `STRICT` (or
+/// bitemporal sentinel-free constraints/triggers) into `STRICT` tables while
+/// preserving all rows, indexes, foreign keys, and protection triggers.
+Future<void> _ensureSqliteStrictTables(
+  StorageDatabase db,
+  QueryExecutor executor,
+  OpeningDetails details,
+) async {
+  if (details.versionBefore == null || !db.manageSchema) return;
+  final masterTables = await executor.runSelect(
+    'SELECT name, sql FROM sqlite_master '
+    "WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+    'ORDER BY name',
+    const [],
+  );
+  final tablesToRebuild = <String>[];
+  for (final row in masterTables) {
+    final name = row['name']! as String;
+    final sql = row['sql'] as String? ?? '';
+    final entry = db._catalog[name];
+    if (entry == null) continue;
+    final hasStrict = RegExp(
+      r'\bSTRICT\s*$',
+      caseSensitive: false,
+    ).hasMatch(sql.trimRight());
+    final def = entry.definition;
+    final needsTemporalConstraints =
+        def.temporalKey.isNotEmpty &&
+        !sql.contains('DEFERRABLE INITIALLY DEFERRED');
+    if (!hasStrict || needsTemporalConstraints) {
+      tablesToRebuild.add(name);
+    }
+  }
+
+  if (tablesToRebuild.isNotEmpty) {
+    final rebuildSet = tablesToRebuild.toSet();
+    final savedIndexes = <String, List<String>>{};
+    for (final row in await executor.runSelect(
+      'SELECT tbl_name, sql FROM sqlite_master '
+      "WHERE type = 'index' AND sql IS NOT NULL "
+      'ORDER BY tbl_name, name',
+      const [],
+    )) {
+      final tbl = row['tbl_name']! as String;
+      if (!rebuildSet.contains(tbl)) continue;
+      savedIndexes.putIfAbsent(tbl, () => []).add(row['sql']! as String);
+    }
+    // Snapshot EVERY trigger in the database (including cross-table triggers
+    // like mode_fence triggers referencing `mode_migration_run`) so SQLite's
+    // `ALTER TABLE ... RENAME TO` validation never fails on a temporarily
+    // dropped target table.
+    final allSavedTriggers = <(String name, String tbl, String sql)>[];
+    for (final row in await executor.runSelect(
+      'SELECT name, tbl_name, sql FROM sqlite_master '
+      "WHERE type = 'trigger' AND sql IS NOT NULL "
+      'ORDER BY tbl_name, name',
+      const [],
+    )) {
+      allSavedTriggers.add((
+        row['name']! as String,
+        row['tbl_name']! as String,
+        row['sql']! as String,
+      ));
+    }
+
+    await executor.runCustom('PRAGMA foreign_keys = OFF', const []);
+    await executor.runCustom('PRAGMA legacy_alter_table = OFF', const []);
+    try {
+      await executor.runCustom('BEGIN IMMEDIATE', const []);
+      try {
+        for (final (trgName, _, _) in allSavedTriggers) {
+          await executor.runCustom(
+            'DROP TRIGGER IF EXISTS "${trgName.replaceAll('"', '""')}"',
+            const [],
+          );
+        }
+        for (final tableName in tablesToRebuild) {
+          const DdlPolicy().identifier(tableName);
+          final schemaTable = db._catalog[tableName]!.definition;
+          final existingCols = await _executorTableColumns(
+            executor,
+            tableName,
+            postgres: false,
+          );
+          final tmpName = '__p02_strict_$tableName';
+          final extDialect = _ExtDialect(db);
+          final extCols = <String>[
+            for (final extIdx in schemaTable.extIndexes)
+              () {
+                final isInt = const {
+                  ExtValueType.int,
+                  ExtValueType.money,
+                  ExtValueType.bool,
+                }.contains(extIdx.type);
+                final sqlType = isInt ? 'INTEGER' : 'TEXT';
+                final expr = extDialect.expression(extIdx);
+                return '"${extIdx.columnName}" $sqlType '
+                    'GENERATED ALWAYS AS ($expr) STORED';
+              }(),
+          ];
+          final pkCols = schemaTable.primaryKey.map((c) => '"$c"').join(', ');
+          final parts = <String>[
+            for (final col in schemaTable.columns)
+              _sqlColumnDef(col, postgres: false),
+            ...extCols,
+            'PRIMARY KEY ($pkCols)',
+            ...db._dialectAdapter.constraints(schemaTable),
+          ];
+          await executor.runCustom('DROP TABLE IF EXISTS "$tmpName"', const []);
+          await executor.runCustom(
+            'CREATE TABLE "$tmpName" (${parts.join(', ')}) STRICT',
+            const [],
+          );
+          final copyCols = [
+            for (final col in schemaTable.columns)
+              if (existingCols.contains(col.name)) '"${col.name}"',
+          ];
+          if (copyCols.isNotEmpty) {
+            final colList = copyCols.join(', ');
+            await executor.runCustom(
+              'INSERT INTO "$tmpName" ($colList) '
+              'SELECT $colList FROM "$tableName"',
+              const [],
+            );
+          }
+          await executor.runCustom('DROP TABLE "$tableName"', const []);
+          await executor.runCustom(
+            'ALTER TABLE "$tmpName" RENAME TO "$tableName"',
+            const [],
+          );
+          for (final idxSql in savedIndexes[tableName] ?? const <String>[]) {
+            await executor.runCustom(_makeIndexIdempotent(idxSql), const []);
+          }
+          for (final index in schemaTable.indexes) {
+            final whereClause = index.whereIsNull == null
+                ? ''
+                : ' WHERE "${index.whereIsNull!}" IS NULL';
+            await executor.runCustom(
+              'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS '
+              '"${index.name}" ON "$tableName" '
+              '(${index.columns.map((c) => '"$c"').join(', ')})$whereClause',
+              const [],
+            );
+          }
+          for (final extIdx in schemaTable.extIndexes) {
+            await executor.runCustom(
+              'CREATE INDEX IF NOT EXISTS "${extIdx.indexName}" '
+              'ON "$tableName" ("${extIdx.columnName}")',
+              const [],
+            );
+          }
+          if (schemaTable.temporalKey.isNotEmpty) {
+            final keys = schemaTable.temporalKey.map((k) => '"$k"').join(', ');
+            await executor.runCustom(
+              'CREATE INDEX IF NOT EXISTS "${tableName}_key_valid" '
+              'ON "$tableName" ($keys, "valid_from")',
+              const [],
+            );
+            await executor.runCustom(
+              'CREATE INDEX IF NOT EXISTS "${tableName}_current" '
+              'ON "$tableName" ($keys, "valid_from") '
+              'WHERE superseded_by_id IS NULL',
+              const [],
+            );
+          }
+        }
+        // Recreate canonical bitemporal triggers and all saved triggers once
+        // every rebuilt table is back under its final name.
+        final canonicalTemporalTriggers = <String>{};
+        for (final tableName in tablesToRebuild) {
+          final schemaTable = db._catalog[tableName]!.definition;
+          if (schemaTable.temporalKey.isEmpty) continue;
+          canonicalTemporalTriggers.addAll([
+            'trg_${tableName}_no_overlap',
+            'trg_${tableName}_supersede_only',
+          ]);
+          await executor.runCustom(
+            const DdlPolicy().sqliteTemporalNoOverlapTriggerSql(schemaTable),
+            const [],
+          );
+          await executor.runCustom(
+            const DdlPolicy().sqliteTemporalSupersedeOnlyTriggerSql(
+              schemaTable,
+            ),
+            const [],
+          );
+        }
+        for (final (trgName, _, trgSql) in allSavedTriggers) {
+          if (canonicalTemporalTriggers.contains(trgName)) continue;
+          await executor.runCustom(_makeTriggerIdempotent(trgSql), const []);
+        }
+        final fkViolations = await executor.runSelect(
+          'PRAGMA foreign_key_check',
+          const [],
+        );
+        if (fkViolations.isNotEmpty) {
+          throw StateError(
+            'STRICT table upgrade violated foreign keys: $fkViolations',
+          );
+        }
+        await executor.runCustom('COMMIT', const []);
+      } catch (_) {
+        await executor.runCustom('ROLLBACK', const []);
+        rethrow;
+      }
+    } finally {
+      await executor.runCustom('PRAGMA foreign_keys = ON', const []);
+    }
+  }
+
+  // Ensure canonical bitemporal triggers exist even if tables already had
+  // STRICT without triggers.
+  for (final entry in db._catalog.values) {
+    final schemaTable = entry.definition;
+    if (schemaTable.temporalKey.isEmpty) continue;
+    await executor.runCustom(
+      const DdlPolicy().sqliteTemporalNoOverlapTriggerSql(schemaTable),
+      const [],
+    );
+    await executor.runCustom(
+      const DdlPolicy().sqliteTemporalSupersedeOnlyTriggerSql(schemaTable),
+      const [],
+    );
+  }
+}
+
 final class _P02MigrationUser implements QueryExecutorUser {
   _P02MigrationUser(
     this._inner,
@@ -1037,6 +1318,11 @@ final class _P02MigrationUser implements QueryExecutorUser {
       );
     }
     await _inner.beforeOpen(intercepted, details);
+    if (!postgres) {
+      if (_inner case final StorageDatabase storage) {
+        await _ensureSqliteStrictTables(storage, intercepted, details);
+      }
+    }
   }
 }
 
@@ -1058,42 +1344,19 @@ final class _SqliteStrictInterceptor extends QueryInterceptor {
 }
 
 final class _PgPrologueInterceptor extends QueryInterceptor {
-  int _serverMajorVersion = 16;
-  bool _versionDetected = false;
+  _PgPrologueInterceptor(this._session);
 
-  static final RegExp _cmdReceiptInsert = RegExp(
-    r'^\s*INSERT\s+INTO\s+"?cmd_receipt"?\b',
-    caseSensitive: false,
-  );
+  final pg.Connection _session;
 
   @override
   Future<bool> ensureOpen(
     QueryExecutor executor,
     QueryExecutorUser user,
-  ) async {
-    final opened = await executor.ensureOpen(
-      user is _P02MigrationUser
-          ? user
-          : _P02MigrationUser(user, this, postgres: true),
-    );
-    if (opened && !_versionDetected && executor is! TransactionExecutor) {
-      try {
-        final rows = await executor.runSelect(
-          "SELECT (current_setting('server_version_num')::int / 10000) "
-          'AS major',
-          const [],
-        );
-        if (rows.isNotEmpty) {
-          final major = rows.first['major'];
-          if (major is int && major > 0) _serverMajorVersion = major;
-        }
-      } on Object {
-        // Keep conservative fallback when probing version is unavailable.
-      }
-      _versionDetected = true;
-    }
-    return opened;
-  }
+  ) => executor.ensureOpen(
+    user is _P02MigrationUser
+        ? user
+        : _P02MigrationUser(user, this, postgres: true),
+  );
 
   @override
   Future<List<Map<String, Object?>>> runSelect(
@@ -1115,14 +1378,11 @@ final class _PgPrologueInterceptor extends QueryInterceptor {
               activePersona: 'system_worker',
               isWrite: true,
             );
-      await executor.runCustom(
-        PgTransactionPrologue.statementTimeoutSql(ctx.statementTimeout),
-        const [],
+      final result = await _session.execute(
+        PgTransactionPrologue.singleRttSql(ctx),
+        queryMode: pg.QueryMode.simple,
       );
-      return executor.runSelect(
-        PgTransactionPrologue.batchSql,
-        PgTransactionPrologue.parameters(ctx),
-      );
+      return [for (final row in result) row.toColumnMap()];
     }
     if (statement == r"SELECT set_config('axioma.user_id', $1, true)" &&
         args.length == 1 &&
@@ -1134,35 +1394,6 @@ final class _PgPrologueInterceptor extends QueryInterceptor {
       );
     }
     return executor.runSelect(statement, args);
-  }
-
-  @override
-  Future<int> runInsert(
-    QueryExecutor executor,
-    String statement,
-    List<Object?> args,
-  ) async {
-    if (_cmdReceiptInsert.hasMatch(statement) &&
-        !RegExp(r'\bON\s+CONFLICT\b', caseSensitive: false)
-            .hasMatch(statement)) {
-      final trimmed = statement.trimRight();
-      final base = trimmed.endsWith(';')
-          ? trimmed.substring(0, trimmed.length - 1).trimRight()
-          : trimmed;
-      final clause = CmdReceiptUpsertSql.conflictClauseForMajorVersion(
-        _serverMajorVersion,
-      );
-      final rewritten = '$base $clause';
-      PgTransactionPrologue._lastCmdReceiptUpsertSql = rewritten;
-      final rows = await executor.runSelect(rewritten, args);
-      if (rows.isEmpty) {
-        throw StateError(
-          'T14 violation: cmd_receipt upsert returned 0 rows under FORCE RLS',
-        );
-      }
-      return 0;
-    }
-    return executor.runInsert(statement, args);
   }
 }
 

@@ -57,6 +57,7 @@ final class RollupBuilder {
         _actor,
         _query._authz,
         _query._limits,
+        _store,
       );
       issued = plan.permit;
       columnPermits = plan.maskPermits;

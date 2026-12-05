@@ -90,7 +90,55 @@ final class _TestFinGuardModule extends SchemaModule {
         ),
       ],
     ),
+    SchemaTable(
+      name: 'fin_sensitive_item',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('direction_id', StorageType.text, nullable: true),
+        SchemaColumn('is_sensitive', StorageType.boolean, defaultValue: false),
+        SchemaColumn('amount_minor', StorageType.int64),
+      ],
+      references: [_org],
+    ),
   ];
+}
+
+final class _CountingTxSession implements pg.TxSession {
+  _CountingTxSession(this._inner);
+  final pg.TxSession _inner;
+  int executeCount = 0;
+
+  @override
+  Future<pg.Result> execute(
+    Object query, {
+    Object? parameters,
+    bool ignoreRows = false,
+    pg.QueryMode? queryMode,
+    Duration? timeout,
+  }) {
+    executeCount++;
+    return _inner.execute(
+      query,
+      parameters: parameters,
+      ignoreRows: ignoreRows,
+      queryMode: queryMode,
+      timeout: timeout,
+    );
+  }
+
+  @override
+  bool get isOpen => _inner.isOpen;
+
+  @override
+  Future<void> get closed => _inner.closed;
+
+  @override
+  Future<pg.Statement> prepare(Object query) => _inner.prepare(query);
+
+  @override
+  Future<void> rollback() => _inner.rollback();
 }
 
 final class _TemporalJurisdictionModule extends SchemaModule {
@@ -756,8 +804,8 @@ void main() {
         );
         try {
           // Blocker 1: every tenant table in AxiomaDatabase.compose has paired
-          // FORCE RLS (axg_tenant + axg_scope_* + axg_guard_tenant +
-          // axg_guard_scope) and zero bootstrap_scope_all / tenant_scope.
+          // FORCE RLS scoped strictly to `axioma_app` (NOT `TO PUBLIC`) +
+          // `axioma_ledger_guard`, with zero bootstrap_scope_all / tenant_scope.
           final allTenantTables = {
             for (final m in composedModules)
               for (final t in m.tables)
@@ -767,13 +815,119 @@ void main() {
             admin,
             'public',
             tenantTables: allTenantTables,
-            allowPublicAppRole: true,
           );
           expect(auditIssues, isEmpty, reason: auditIssues.join('; '));
 
           await runtime.execute('SET ROLE "${conn.runtimeRole}"');
           final org1 = h.orgA.value.toString();
           final actor1 = h.id(50).toString();
+
+          // Blocker 1 (sensitivity & direction on arbitrary composed tenant
+          // table `fin_sensitive_item`, plus non-`axioma_app` role blocked):
+          await PgTransactionPrologue.runTx(
+            runtime,
+            PgTransactionContext(
+              tenantId: org1,
+              orgId: org1,
+              actorId: actor1,
+              activePersona: 'chief_role',
+              readSensitive: true,
+              isWrite: true,
+            ),
+            (tx) => tx.execute(
+              'INSERT INTO public.fin_sensitive_item '
+              '(id, org_id, direction_id, is_sensitive, amount_minor) VALUES '
+              "('si_norm_a', '$org1', 'dir-a', FALSE, 100), "
+              "('si_norm_b', '$org1', 'dir-b', FALSE, 200), "
+              "('si_sens_a', '$org1', 'dir-a', TRUE, 900)",
+            ),
+          );
+          final restrictedRuntimeCtx = PgTransactionContext(
+            tenantId: org1,
+            orgId: org1,
+            actorId: actor1,
+            activePersona: 'operator_role',
+            visibleDirectionIds: const ['dir-a'],
+            isWrite: true,
+          );
+          await PgTransactionPrologue.runTx(runtime, restrictedRuntimeCtx, (
+            tx,
+          ) async {
+            final visible = await tx.execute(
+              'SELECT id FROM public.fin_sensitive_item ORDER BY id',
+            );
+            expect(visible.map((r) => r.first).toList(), ['si_norm_a']);
+          });
+          await expectLater(
+            PgTransactionPrologue.runTx(
+              runtime,
+              restrictedRuntimeCtx,
+              (tx) => tx.execute(
+                'INSERT INTO public.fin_sensitive_item '
+                '(id, org_id, direction_id, is_sensitive, amount_minor) VALUES '
+                "('si_blind', '$org1', 'dir-a', TRUE, 777)",
+              ),
+            ),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '42501'),
+            ),
+          );
+          await expectLater(
+            PgTransactionPrologue.runTx(
+              runtime,
+              restrictedRuntimeCtx,
+              (tx) => tx.execute(
+                'UPDATE public.fin_sensitive_item SET is_sensitive = TRUE '
+                "WHERE id = 'si_norm_a'",
+              ),
+            ),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '42501'),
+            ),
+          );
+          // Non-axioma_app role must NOT match app policies (not TO PUBLIC).
+          final rogueRole = '${conn.database}_rogue';
+          await admin.execute(
+            'CREATE ROLE "$rogueRole" NOLOGIN NOSUPERUSER NOBYPASSRLS',
+          );
+          await admin.execute('GRANT USAGE ON SCHEMA public TO "$rogueRole"');
+          await admin.execute(
+            'GRANT SELECT, INSERT ON TABLE public.fin_sensitive_item '
+            'TO "$rogueRole"',
+          );
+          final rogueConn = await pg.Connection.open(
+            pg.Endpoint(
+              host: conn.host,
+              port: conn.port,
+              database: conn.database,
+              username: conn.username,
+              password: conn.password,
+            ),
+            settings: const pg.ConnectionSettings(sslMode: pg.SslMode.disable),
+          );
+          try {
+            await rogueConn.execute('SET ROLE "$rogueRole"');
+            await PgTransactionPrologue.runTx(
+              rogueConn,
+              PgTransactionContext(
+                tenantId: org1,
+                orgId: org1,
+                actorId: actor1,
+                activePersona: 'chief_role',
+                readSensitive: true,
+              ),
+              (tx) async {
+                final leaked = await tx.execute(
+                  'SELECT id FROM public.fin_sensitive_item',
+                );
+                expect(leaked, isEmpty);
+              },
+            );
+          } finally {
+            await rogueConn.close();
+            await admin.execute('DROP OWNED BY "$rogueRole"');
+            await admin.execute('DROP ROLE "$rogueRole"');
+          }
 
           // Sandbox write inside own org is blocked on production tables
           // (doc_document, fin_journal_entry) and allowed on studio_packages.
@@ -871,10 +1025,31 @@ void main() {
             },
           );
 
-          // Blocker 2: PgTransactionPrologue sets statement_timeout BEFORE
-          // waiting on pg_advisory_xact_lock_shared, AND standard
-          // OrgDataAccess write transactions acquire the shared org:<id> lock
-          // and bind all 8 GUCs including axioma.actor_id.
+          // Blocker 2 / Major 1: PgTransactionPrologue binds statement_timeout
+          // + all 8 GUCs + shared org lock in ONE single network exchange
+          // (1-RTT), and sets statement_timeout BEFORE waiting on
+          // pg_advisory_xact_lock_shared on BOTH direct and Drift paths.
+          await runtime.runTx((tx) async {
+            final counting = _CountingTxSession(tx);
+            await PgTransactionPrologue.apply(
+              counting,
+              PgTransactionContext(
+                tenantId: org1,
+                orgId: org1,
+                actorId: actor1,
+                activePersona: 'writer',
+                isWrite: true,
+                statementTimeout: const Duration(milliseconds: 250),
+              ),
+            );
+            expect(
+              counting.executeCount,
+              1,
+              reason: 'Prologue must execute in 1 single network round-trip',
+            );
+            final st = await tx.execute('SHOW statement_timeout');
+            expect(st.single.first, '250ms');
+          });
           final lockHeld = Completer<void>();
           final releaseLock = Completer<void>();
           final holder = locker.runTx((tx) async {
@@ -902,6 +1077,28 @@ void main() {
                   statementTimeout: const Duration(milliseconds: 120),
                 ),
                 (tx) => tx.execute('SELECT 1'),
+              ),
+              throwsA(
+                isA<pg.ServerException>().having(
+                  (e) => e.code,
+                  'code',
+                  '57014',
+                ),
+              ),
+            );
+            // Drift working path also enforces 1-RTT statement_timeout before
+            // advisory lock wait!
+            await expectLater(
+              PgTransactionPrologue.withContext(
+                PgTransactionContext(
+                  tenantId: org1,
+                  orgId: org1,
+                  actorId: actor1,
+                  activePersona: 'writer',
+                  isWrite: true,
+                  statementTimeout: const Duration(milliseconds: 120),
+                ),
+                () => db.forOrganization(h.orgA).transaction(() async {}),
               ),
               throwsA(
                 isA<pg.ServerException>().having(

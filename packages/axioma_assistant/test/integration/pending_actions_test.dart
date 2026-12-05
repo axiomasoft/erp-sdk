@@ -8,6 +8,18 @@ import 'package:test/test.dart';
 import '../../../axioma_data/test/support/harness.dart' as data;
 import '../support/host.dart' as host;
 
+final class _TestAnchorPort implements ExternalAuthorityAnchorPort {
+  const _TestAnchorPort(this.orgId);
+  final String orgId;
+  @override
+  Future<ExternalAuthorityAnchor> fetchAnchor(String requestedOrgId) async =>
+      ExternalAuthorityAnchor(
+        orgId: orgId,
+        expectedWriterEpoch: 1,
+        highWaterEffectSeq: 0,
+      );
+}
+
 void main() {
   for (final postgres in [false, true]) {
     group(postgres ? 'assistant PG' : 'assistant SQLite', () {
@@ -28,12 +40,23 @@ void main() {
             ],
           ),
         );
-        final ids = UuidV7UlidGenerator(FixedClock(DateTime.utc(2026, 9, 27)));
+        final clock = FixedClock(DateTime.utc(2026, 9, 27));
+        final ids = UuidV7UlidGenerator(clock);
         final access = db.forOrganization(data.orgA);
         final authority = await access.claimAuthority(
           'venue',
           data.id(10).toString(),
           ids: ids,
+          anchorPort: _TestAnchorPort(data.orgA.value.toString()),
+          clock: clock,
+        );
+        await authority.recordLineage(
+          id: ids.next().toString(),
+          lineageId: ids.next().toString(),
+          dbWriterEpoch: 1,
+          lastExternalEffectSeq: 0,
+          highWaterHlc: '2026-09-27T00:00:00Z#0',
+          now: clock.nowUtc(),
         );
         jobs = access.jobs(DurableQueueKind.assistant, ids: ids);
         h = host.HostFixture(organization: data.orgA.value.toString());

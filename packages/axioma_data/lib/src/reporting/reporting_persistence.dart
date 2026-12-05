@@ -15,6 +15,9 @@ abstract interface class ReportingPersistence {
   /// Read-only validated table declarations for definition/type validation.
   SchemaTable schema(String name);
 
+  /// Returns the validated table declaration if present in this database.
+  SchemaTable? schemaOrNull(String name);
+
   /// Captures the caller's transaction for query/audit/materialization.
   Future<T> transaction<T>(Future<T> Function() body);
 

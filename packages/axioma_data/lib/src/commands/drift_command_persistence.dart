@@ -44,6 +44,54 @@ final class _DriftCommandPersistence implements CommandPersistence {
   Future<void> insert(Map<String, Object?> receipt) =>
       _db._dialectAdapter.insert(_db._table('cmd_receipt'), receipt);
 
+  static const String _sqliteReceiptUpsertSql =
+      'INSERT INTO "cmd_receipt" '
+      '("id", "org_id", "created_at", "command_key", "idempotency_key", '
+      '"fingerprint", "receipt_version", "state", "result") '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
+      'DO UPDATE SET "receipt_version" = "cmd_receipt"."receipt_version" '
+      'RETURNING *';
+
+  @override
+  Future<Map<String, Object?>> upsertReceipt(
+    Map<String, Object?> receipt,
+  ) async {
+    final isPg = _db.executor.dialect == SqlDialect.postgres;
+    final String sql;
+    if (isPg) {
+      final major = await _db._resolvePgMajorVersion();
+      sql = CmdReceiptUpsertSql.forServerMajorVersion(major);
+      PgTransactionPrologue._lastCmdReceiptUpsertSql = sql;
+      PgTransactionPrologue._cmdReceiptUpsertCount++;
+    } else {
+      sql = _sqliteReceiptUpsertSql;
+    }
+    final rows = await _db
+        .customSelect(
+          sql,
+          variables: [
+            Variable<String>(receipt['id']! as String),
+            Variable<String>(receipt['org_id']! as String),
+            Variable<int>(receipt['created_at']! as int),
+            Variable<String>(receipt['command_key']! as String),
+            Variable<String>(receipt['idempotency_key']! as String),
+            Variable<String>(receipt['fingerprint']! as String),
+            Variable<int>(receipt['receipt_version']! as int),
+            Variable<String>(receipt['state']! as String),
+            Variable<String>(receipt['result'] as String?),
+          ],
+        )
+        .get();
+    if (rows.length != 1) {
+      throw StateError(
+        'T14 violation: cmd_receipt upsert returned ${rows.length} rows '
+        'under FORCE RLS',
+      );
+    }
+    return Map<String, Object?>.from(rows.single.data);
+  }
+
   @override
   Future<void> complete(OrgId org, String id, String result) async {
     final table = _db._table('cmd_receipt');

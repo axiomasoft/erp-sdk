@@ -7,13 +7,6 @@ final class DdlPolicy {
   /// Creates the fail-closed declarative DDL policy.
   const DdlPolicy();
 
-  static final Map<String, SchemaTable> _validatedTables = {};
-
-  /// Returns the most recently validated [SchemaTable] declaration for
-  /// [tableName], populated during [validateComposition].
-  static SchemaTable? validatedTable(String tableName) =>
-      _validatedTables[tableName];
-
   /// Rejects unsafe SQL identifiers before any interpolation.
   void identifier(String value) {
     if (value.length > 63 || !RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(value)) {
@@ -477,7 +470,6 @@ final class DdlPolicy {
     for (final table in tables.values) {
       validateReferences(table, tables);
     }
-    _validatedTables.addAll(tables);
   }
 
   /// Applies the same tenant-reference rule to core and runtime plugin schemas.

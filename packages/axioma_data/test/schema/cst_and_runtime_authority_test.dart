@@ -33,6 +33,9 @@ final class _TestQueueModule extends SchemaModule {
 }
 
 final class _SensitiveJournalSchema extends SchemaModule {
+  _SensitiveJournalSchema({this.indexNoteColumn = false});
+  final bool indexNoteColumn;
+
   @override
   String get key => 'test_journal';
   @override
@@ -41,6 +44,22 @@ final class _SensitiveJournalSchema extends SchemaModule {
   Set<String> get prefixes => const {'fin_'};
   @override
   List<SchemaTable> get tables => [
+    SchemaTable(
+      name: 'fin_journal_test_party',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('is_sensitive', StorageType.boolean),
+      ],
+      references: [
+        SchemaReference(
+          table: 'core_organization',
+          columns: ['org_id'],
+          targetColumns: ['id'],
+        ),
+      ],
+    ),
     SchemaTable(
       name: 'fin_journal_test_entry',
       tenant: true,
@@ -66,6 +85,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         SchemaColumn('id', StorageType.text),
         SchemaColumn('org_id', StorageType.text),
         SchemaColumn('entry_id', StorageType.text),
+        SchemaColumn('party_id', StorageType.text),
         SchemaColumn('side', StorageType.text),
         SchemaColumn('account_code', StorageType.text),
         SchemaColumn('unindexed_note', StorageType.text),
@@ -84,6 +104,11 @@ final class _SensitiveJournalSchema extends SchemaModule {
           columns: ['org_id', 'entry_id'],
           targetColumns: ['org_id', 'id'],
         ),
+        SchemaReference(
+          table: 'fin_journal_test_party',
+          columns: ['org_id', 'party_id'],
+          targetColumns: ['org_id', 'id'],
+        ),
       ],
       indexes: [
         SchemaIndex('fin_journal_test_leg_acct_idx', [
@@ -91,6 +116,11 @@ final class _SensitiveJournalSchema extends SchemaModule {
           'account_code',
           'occurred_at',
         ]),
+        if (indexNoteColumn)
+          SchemaIndex('fin_journal_test_leg_note_idx', [
+            'org_id',
+            'unindexed_note',
+          ]),
       ],
     ),
   ];
@@ -99,6 +129,11 @@ final class _SensitiveJournalSchema extends SchemaModule {
   List<SchemaSeed> get seeds {
     final org = h.orgA.value.toString();
     return [
+      SchemaSeed('fin_journal_test_party', {
+        'id': 'p_regular',
+        'org_id': org,
+        'is_sensitive': false,
+      }),
       // Header table holds is_sensitive_entry; lines do NOT duplicate it!
       SchemaSeed('fin_journal_test_entry', {
         'id': 'e_regular',
@@ -119,6 +154,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'id': h.id(601).toString(),
         'org_id': org,
         'entry_id': 'e_regular',
+        'party_id': 'p_regular',
         'side': 'debit',
         'account_code': '51',
         'unindexed_note': 'normal',
@@ -130,6 +166,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'id': h.id(602).toString(),
         'org_id': org,
         'entry_id': 'e_regular',
+        'party_id': 'p_regular',
         'side': 'credit',
         'account_code': '62',
         'unindexed_note': 'normal',
@@ -143,6 +180,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'id': h.id(603).toString(),
         'org_id': org,
         'entry_id': 'e_payroll',
+        'party_id': 'p_regular',
         'side': 'debit',
         'account_code': '26',
         'unindexed_note': 'exec_bonus',
@@ -154,6 +192,7 @@ final class _SensitiveJournalSchema extends SchemaModule {
         'id': h.id(604).toString(),
         'org_id': org,
         'entry_id': 'e_payroll',
+        'party_id': 'p_regular',
         'side': 'credit',
         'account_code': '70',
         'unindexed_note': 'exec_bonus',
@@ -163,6 +202,25 @@ final class _SensitiveJournalSchema extends SchemaModule {
       }),
     ];
   }
+}
+
+final class _BitemporalUpgradeModule extends SchemaModule {
+  @override
+  String get key => 'test_bitemporal';
+  @override
+  Set<String> get prefixes => const {'bt_'};
+  @override
+  List<SchemaTable> get tables => [
+    SchemaTable(
+      name: 'bt_rate',
+      columns: [
+        ...temporalColumns,
+        const SchemaColumn('code', StorageType.text),
+        const SchemaColumn('rate_bps', StorageType.int64),
+      ],
+      temporalKey: const ['code'],
+    ),
+  ];
 }
 
 Directory _repoRoot() {
@@ -234,8 +292,8 @@ void main() {
         expect(idx, hasLength(1));
         expect(idx.single['sql'], contains('json_extract'));
 
-        // Major 7: colliding indexName for another entity/field/unique MUST
-        // throw StateError instead of silently skipping.
+        // Major 7 / R2 M5: colliding indexName for another entity/field/unique
+        // OR case-differing JSON key / entityDefId MUST throw StateError.
         expect(
           () => manager.executeOnSqlite(
             sqliteConn,
@@ -248,11 +306,36 @@ void main() {
           ),
           throwsStateError,
         );
+        expect(
+          () => manager.executeOnSqlite(
+            sqliteConn,
+            StudioIndexSpec(
+              indexName: 'cst_idx_invoice_total',
+              entityDefId: spec.entityDefId,
+              fieldPath: 'totals.Amount_minor',
+              valueType: StorageType.int64,
+            ),
+          ),
+          throwsStateError,
+        );
+        expect(
+          () => manager.executeOnSqlite(
+            sqliteConn,
+            StudioIndexSpec(
+              indexName: 'cst_idx_invoice_total',
+              entityDefId: spec.entityDefId.toLowerCase(),
+              fieldPath: spec.fieldPath,
+              valueType: StorageType.int64,
+            ),
+          ),
+          throwsStateError,
+        );
       } finally {
         sqliteConn.close();
       }
 
-      // Verify identical collision rejection on PostgreSQL direct session.
+      // Verify identical collision rejection (including case sensitivity) on
+      // PostgreSQL direct session.
       final pgFixture = await h.Fixture.postgres();
       try {
         final pgDb = await pgFixture.open(schema: h.modules(extra: [cst]));
@@ -279,6 +362,30 @@ void main() {
                 entityDefId: h.id(701).toString(),
                 fieldPath: 'totals.other_field',
                 unique: true,
+              ),
+            ),
+            throwsStateError,
+          );
+          await expectLater(
+            manager.executeOnPostgres(
+              direct,
+              StudioIndexSpec(
+                indexName: 'cst_idx_invoice_total',
+                entityDefId: spec.entityDefId,
+                fieldPath: 'totals.Amount_minor',
+                valueType: StorageType.int64,
+              ),
+            ),
+            throwsStateError,
+          );
+          await expectLater(
+            manager.executeOnPostgres(
+              direct,
+              StudioIndexSpec(
+                indexName: 'cst_idx_invoice_total',
+                entityDefId: spec.entityDefId.toLowerCase(),
+                fieldPath: spec.fieldPath,
+                valueType: StorageType.int64,
               ),
             ),
             throwsStateError,
@@ -388,6 +495,18 @@ void main() {
             ],
           ]);
 
+          // Blocker 5 / R2 B3: Even BEFORE any lineage row exists (restored
+          // snapshot without lineage or upgraded DB with empty table),
+          // runExclusive() MUST fail closed with 0 external side effects!
+          var sideEffects = 0;
+          await expectLater(
+            authA.runExclusive('fiscal:dev1', () async {
+              sideEffects++;
+            }),
+            throwsStateError,
+          );
+          expect(sideEffects, 0);
+
           // Blocker 5: Restored DB with stale db_writer_epoch < anchor epoch
           // MUST block the very first runExclusive() call BEFORE any external
           // effect runs (without requiring a manual verifyWithAnchor() call).
@@ -400,7 +519,6 @@ void main() {
             now: clock.nowUtc(),
           );
           // Without an anchor attached, unverified lineage fails closed!
-          var sideEffects = 0;
           await expectLater(
             authA.runExclusive('fiscal:dev1', () async {
               sideEffects++;
@@ -857,9 +975,99 @@ void main() {
         isA<SemanticResult>(),
       );
 
-      // Latest v2 (`unindexed_note`) and `note` are REJECTED with
-      // ERR_QUERY_MISSING_INDEX through BOTH `db.reporting()` and
-      // `db.guardedReporting()`.
+      // R2 M2: Composing a SECOND database with the same table name
+      // `fin_journal_test_leg` WITH an index on `unindexed_note` MUST NOT
+      // leak index metadata into `db`'s `db.reporting()` QueryCostGuard!
+      final indexedFixture = await h.Fixture.sqlite();
+      addTearDown(indexedFixture.close);
+      final indexedDb = await indexedFixture.open(
+        schema: h.modules(
+          extra: [
+            _SensitiveJournalSchema(indexNoteColumn: true),
+            RptSchemaModule(),
+          ],
+        ),
+      );
+      await indexedDb.metrics.register({
+        'models': [
+          {
+            'id': entryModelId,
+            'key': 'fin_entries',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_entry',
+            'resourceType': 'fin.entry',
+            'readAbility': 'fin.entry.read',
+            'timeColumn': 'occurred_at',
+            'knowledgeColumn': 'posted_at',
+            'attributes': {
+              'resource.is_sensitive_entry': 'is_sensitive_entry',
+            },
+          },
+          {
+            'id': legModelId,
+            'key': 'fin_legs',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_leg',
+            'resourceType': 'fin.leg',
+            'readAbility': 'fin.leg.read',
+            'timeColumn': 'occurred_at',
+            'knowledgeColumn': 'posted_at',
+            'defaultGrouping': ['side'],
+            'attributes': {'resource.account_code': 'account_code'},
+            'joins': [
+              {
+                'targetModel': entryModelId,
+                'localColumn': 'entry_id',
+                'targetColumn': 'id',
+              },
+            ],
+          },
+        ],
+        'dimensions': [
+          {
+            'id': h.id(951).toString(),
+            'key': 'side',
+            'owner': 'core',
+            'version': 1,
+            'modelId': legModelId,
+            'column': 'side',
+            'kind': 'categorical',
+            'dataType': 'text',
+          },
+          {
+            'id': h.id(953).toString(),
+            'key': 'note',
+            'owner': 'core',
+            'version': 1,
+            'modelId': legModelId,
+            'column': 'unindexed_note',
+            'kind': 'categorical',
+            'dataType': 'text',
+          },
+        ],
+        'metrics': [
+          {
+            'id': h.id(954).toString(),
+            'key': 'turnover',
+            'owner': 'core',
+            'version': 1,
+            'modelId': legModelId,
+            'type': 'simple',
+            'expression': {'op': 'sum', 'column': 'amount_minor'},
+            'grain': 'leg',
+            'currencyRole': 'functional',
+            'statutorySafe': false,
+            'scopeSemantics': 'row_scoped',
+            'rowScopedAllowed': true,
+            'formatRole': 'money',
+          },
+        ],
+      });
+
+      // Latest v2 (`unindexed_note`) and `note` are STILL REJECTED on `db`
+      // even after `indexedDb` validated an index on the same table name!
       final unindexedReq = SemanticRequest.fromJson({
         'metrics': ['turnover'],
         'groupBy': ['side'],
@@ -882,6 +1090,110 @@ void main() {
           ),
         );
       }
+      // Meanwhile `indexedDb` (which actually owns the index) succeeds.
+      final indexedQuery = indexedDb.reporting(
+        authz: pdp,
+        clock: clock,
+        ids: ids,
+      );
+      expect(
+        await indexedQuery.run(unindexedReq, privilegedActor),
+        isA<SemanticResult>(),
+      );
+
+      // R2 B2: Journal leg model joined ONLY to an unrelated sensitive entity
+      // (`fin_journal_test_party` with `resource.is_sensitive`) and MISSING the
+      // join to `fin_journal_test_entry` MUST fail closed with
+      // `deny.unmapped_sensitivity_guard` instead of leaking sensitive legs!
+      final rogueFixture = await h.Fixture.sqlite();
+      addTearDown(rogueFixture.close);
+      final rogueDb = await rogueFixture.open(
+        schema: h.modules(
+          extra: [_SensitiveJournalSchema(), RptSchemaModule()],
+        ),
+      );
+      final partyModelId = h.id(960).toString();
+      final rogueLegModelId = h.id(961).toString();
+      await rogueDb.metrics.register({
+        'models': [
+          {
+            'id': partyModelId,
+            'key': 'fin_parties',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_party',
+            'resourceType': 'fin.party',
+            'readAbility': 'fin.party.read',
+            'attributes': {'resource.is_sensitive': 'is_sensitive'},
+          },
+          {
+            'id': rogueLegModelId,
+            'key': 'fin_legs',
+            'owner': 'core',
+            'version': 1,
+            'relation': 'fin_journal_test_leg',
+            'resourceType': 'fin.leg',
+            'readAbility': 'fin.leg.read',
+            'timeColumn': 'occurred_at',
+            'knowledgeColumn': 'posted_at',
+            'defaultGrouping': ['side'],
+            'attributes': {'resource.account_code': 'account_code'},
+            'joins': [
+              {
+                'targetModel': partyModelId,
+                'localColumn': 'party_id',
+                'targetColumn': 'id',
+              },
+            ],
+          },
+        ],
+        'dimensions': [
+          {
+            'id': h.id(962).toString(),
+            'key': 'side',
+            'owner': 'core',
+            'version': 1,
+            'modelId': rogueLegModelId,
+            'column': 'side',
+            'kind': 'categorical',
+            'dataType': 'text',
+          },
+        ],
+        'metrics': [
+          {
+            'id': h.id(963).toString(),
+            'key': 'turnover',
+            'owner': 'core',
+            'version': 1,
+            'modelId': rogueLegModelId,
+            'type': 'simple',
+            'expression': {'op': 'sum', 'column': 'amount_minor'},
+            'grain': 'leg',
+            'currencyRole': 'functional',
+            'statutorySafe': false,
+            'scopeSemantics': 'row_scoped',
+            'rowScopedAllowed': true,
+            'formatRole': 'money',
+          },
+        ],
+      });
+      final rogueQuery = rogueDb.reporting(authz: pdp, clock: clock, ids: ids);
+      final restrictedActor = ActorContext(
+        Subject('u_restricted', org, const ['accountant']),
+        AuthzContext(attrs: const {'read_sensitive': false}),
+      );
+      expect(
+        (await rogueQuery.validate(req, restrictedActor)).reason,
+        'deny.unmapped_sensitivity_guard',
+      );
+      expect(
+        await rogueQuery.run(req, restrictedActor),
+        isA<SemanticReject>().having(
+          (r) => r.reason,
+          'reason',
+          'deny.unmapped_sensitivity_guard',
+        ),
+      );
     },
   );
 
@@ -945,6 +1257,7 @@ void main() {
           context: core.testContext(authz: core.FakeAuthz()),
         );
         var executions = 0;
+        final upsertsBeforeFirst = PgTransactionPrologue.cmdReceiptUpsertCount;
         final firstRes = await store.execute<String>(ctx, 'fp-t14', () async {
           executions++;
           await store.record(
@@ -962,6 +1275,10 @@ void main() {
         expect(firstRes.valueOrNull, 'done-1');
         expect(executions, 1);
         expect(
+          PgTransactionPrologue.cmdReceiptUpsertCount,
+          upsertsBeforeFirst + 1,
+        );
+        expect(
           PgTransactionPrologue.lastCmdReceiptUpsertSql,
           allOf(
             contains(
@@ -970,12 +1287,81 @@ void main() {
             contains('RETURNING *'),
           ),
         );
+        // R2 M3: Replay MUST ALSO exercise T14 `ON CONFLICT ... RETURNING *`
+        // and consume the returned receipt row without running the handler.
+        final upsertsBeforeReplay = PgTransactionPrologue.cmdReceiptUpsertCount;
         final replayRes = await store.execute<String>(ctx, 'fp-t14', () async {
           executions++;
           return const Result.ok('should-not-run');
         });
         expect(replayRes.valueOrNull, 'done-1');
         expect(executions, 1);
+        expect(
+          PgTransactionPrologue.cmdReceiptUpsertCount,
+          upsertsBeforeReplay + 1,
+          reason: 'Replay must execute T14 ON CONFLICT ... RETURNING *',
+        );
+
+        // Non-atomic (external) command replay also executes T14 upsert.
+        final extSpec = CommandSpec<Object?, String>(
+          key: 'fin.external',
+          handler: (_, _) async => const Result.ok('ext-done'),
+          requiredAbility: 'fin.external',
+          payloadJsonSchema: const {},
+          completion: CommandCompletion.external,
+        );
+        final extEnvelope = CommandEnvelope<Object?>(
+          commandId: h.id(983),
+          commandKey: extSpec.key,
+          orgId: h.orgA,
+          idempotencyKey: 'cmd-idem-t14-ext',
+          initiator: const Initiator(actorKind: ActorKind.system),
+          correlationId: CorrelationId.fromUlid(h.id(983)),
+          payload: const {'y': 2},
+        );
+        final extCtx = CommandContext(
+          spec: extSpec,
+          envelope: extEnvelope,
+          context: core.testContext(authz: core.FakeAuthz()),
+        );
+        var extExecutions = 0;
+        final extBeforeFirst = PgTransactionPrologue.cmdReceiptUpsertCount;
+        final extFirst = await store.execute<String>(
+          extCtx,
+          'fp-ext',
+          () async {
+            extExecutions++;
+            await store.record(
+              AuditRecord(
+                orgId: h.orgA,
+                commandId: extEnvelope.commandId,
+                commandKey: extSpec.key,
+                initiator: extEnvelope.initiator,
+                correlationId: extEnvelope.correlationId!,
+                at: clock.nowUtc(),
+              ),
+            );
+            return const Result.ok('ext-done');
+          },
+        );
+        expect(extFirst.valueOrNull, 'ext-done');
+        expect(extExecutions, 1);
+        expect(PgTransactionPrologue.cmdReceiptUpsertCount, extBeforeFirst + 1);
+        final extBeforeReplay = PgTransactionPrologue.cmdReceiptUpsertCount;
+        final extReplay = await store.execute<String>(
+          extCtx,
+          'fp-ext',
+          () async {
+            extExecutions++;
+            return const Result.ok('should-not-run');
+          },
+        );
+        expect(extReplay.valueOrNull, 'ext-done');
+        expect(extExecutions, 1);
+        expect(
+          PgTransactionPrologue.cmdReceiptUpsertCount,
+          extBeforeReplay + 1,
+        );
         await db.close();
       } finally {
         await pgFixture.close();
@@ -1025,8 +1411,8 @@ void main() {
   );
 
   test(
-    '6. Pre-existing BASE_SHA SQLite & PG databases upgrade seamlessly with '
-    'sys_runtime_lineage and P0.2 additive columns (Major 4)',
+    '6. Pre-existing BASE_SHA SQLite (non-STRICT + bitemporal) & PG databases '
+    'upgrade seamlessly with STRICT, sys_runtime_lineage, and additive columns',
     () async {
       final legacyModules = h.modules(
         extra: [
@@ -1034,6 +1420,7 @@ void main() {
           RuntimeAuthoritySchemaModule(),
           const ModeMigrationSchemaModule(),
           AuthzSchemaModule(),
+          _BitemporalUpgradeModule(),
         ],
       );
       for (final isPg in [false, true]) {
@@ -1041,8 +1428,9 @@ void main() {
             ? h.Fixture.postgres()
             : h.Fixture.sqlite());
         try {
-          // Create fresh DB, then strip P0.2 additions to simulate a database
-          // originally created at BASE_SHA.
+          // Create fresh DB, seed a pre-existing bitemporal row, then strip
+          // P0.2 additions (and for SQLite, strip STRICT & bitemporal triggers
+          // from EVERY table to simulate a genuine BASE_SHA database).
           final initial = await fixture.open(schema: legacyModules);
           await initial.close();
 
@@ -1053,6 +1441,13 @@ void main() {
             try {
               raw
                 ..execute('PRAGMA foreign_keys = OFF')
+                ..execute(
+                  'INSERT INTO bt_rate '
+                  '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                  'superseded_at, code, rate_bps) VALUES '
+                  "('01ARZ3NDEKTSV4RRFFQ69G5901', '2026-01-01', NULL, 100, "
+                  "NULL, NULL, 'VAT', 2000)",
+                )
                 ..execute('DROP TABLE sys_runtime_lineage')
                 ..execute('ALTER TABLE sync_authority DROP COLUMN writer_epoch')
                 ..execute(
@@ -1067,6 +1462,79 @@ void main() {
                   'ALTER TABLE mode_migration_run DROP COLUMN pii_vault_bundle',
                 )
                 ..execute('ALTER TABLE authz_role DROP COLUMN default_persona')
+                ..execute('DROP TRIGGER IF EXISTS trg_bt_rate_no_overlap')
+                ..execute('DROP TRIGGER IF EXISTS trg_bt_rate_supersede_only');
+
+              // Strip `STRICT` from every pre-existing table to faithfully
+              // replicate a BASE_SHA SQLite database. Drop triggers first so
+              // cross-table triggers (e.g. mode_fence) don't block RENAME, then
+              // restore non-temporal triggers.
+              final savedTrgs = raw
+                  .select(
+                    'SELECT name, sql FROM sqlite_master '
+                    "WHERE type = 'trigger' AND sql IS NOT NULL",
+                  )
+                  .map((r) => (r['name']! as String, r['sql']! as String))
+                  .toList();
+              for (final (name, _) in savedTrgs) {
+                raw.execute('DROP TRIGGER IF EXISTS "$name"');
+              }
+              final tableRows = raw.select(
+                'SELECT name, sql FROM sqlite_master '
+                "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+              );
+              for (final row in tableRows) {
+                final tbl = row['name']! as String;
+                final ddl = row['sql']! as String;
+                final withoutStrict = ddl.replaceFirst(
+                  RegExp(r'\s+STRICT\s*$', caseSensitive: false),
+                  '',
+                );
+                if (withoutStrict == ddl) continue;
+                final tmp = '__legacy_$tbl';
+                final createTmp = withoutStrict.replaceFirst(
+                  RegExp(
+                    'CREATE\\s+TABLE\\s+"?${RegExp.escape(tbl)}"?',
+                    caseSensitive: false,
+                  ),
+                  'CREATE TABLE "$tmp"',
+                );
+                raw
+                  ..execute(createTmp)
+                  ..execute('INSERT INTO "$tmp" SELECT * FROM "$tbl"')
+                  ..execute('DROP TABLE "$tbl"')
+                  ..execute('ALTER TABLE "$tmp" RENAME TO "$tbl"');
+              }
+              for (final (name, sql) in savedTrgs) {
+                if (name == 'trg_bt_rate_no_overlap' ||
+                    name == 'trg_bt_rate_supersede_only') {
+                  continue;
+                }
+                raw.execute(sql);
+              }
+
+              // Confirm pre-upgrade DB truly lacks STRICT on bt_rate!
+              final preDdl = raw
+                  .select(
+                    "SELECT sql FROM sqlite_master WHERE type = 'table' "
+                    "AND name = 'bt_rate'",
+                  )
+                  .single['sql']! as String;
+              expect(
+                RegExp(r'\bSTRICT\s*$', caseSensitive: false).hasMatch(preDdl),
+                isFalse,
+              );
+              raw
+                ..execute(
+                  'INSERT INTO bt_rate '
+                  '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                  'superseded_at, code, rate_bps) VALUES '
+                  "('01ARZ3NDEKTSV4RRFFQ69G5902', '2026-01-01', NULL, "
+                  "'not-an-integer', NULL, NULL, 'TMP', 100)",
+                )
+                ..execute(
+                  "DELETE FROM bt_rate WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5902'",
+                )
                 ..execute('PRAGMA foreign_keys = ON');
             } finally {
               raw.close();
@@ -1106,10 +1574,51 @@ void main() {
             }
           }
 
-          // Re-open the BASE_SHA database with upgraded SDK -> additive tables
-          // and columns are restored seamlessly and RuntimeAuthority +
-          // DurableJobStorage work end-to-end!
+          // Re-open the BASE_SHA database with upgraded SDK -> additive tables,
+          // columns, AND SQLite STRICT rebuild are applied seamlessly!
           final upgraded = await fixture.open(schema: legacyModules);
+          if (!isPg) {
+            final sqlitePath =
+                (fixture.connection as SqliteFileConnection).path;
+            final catalogAfter = inspectSqliteCatalog(sqlitePath);
+            for (final t
+                in (catalogAfter['tables']! as List)
+                    .cast<Map<String, Object?>>()) {
+              expect(
+                RegExp(
+                  r'\bSTRICT\s*$',
+                  caseSensitive: false,
+                ).hasMatch(t['sql']! as String),
+                isTrue,
+                reason: 'Upgraded SQLite table ${t['name']} must be STRICT',
+              );
+            }
+            // Pre-existing bitemporal row survived AND bt_rate now enforces
+            // STRICT types + overlap trigger!
+            final rawAfter = sqlite.sqlite3.open(sqlitePath);
+            try {
+              rawAfter.execute('PRAGMA foreign_keys = ON');
+              final kept = rawAfter.select(
+                'SELECT code, rate_bps FROM bt_rate '
+                "WHERE id = '01ARZ3NDEKTSV4RRFFQ69G5901'",
+              );
+              expect(kept.single['code'], 'VAT');
+              expect(kept.single['rate_bps'], 2000);
+              expect(
+                () => rawAfter.execute(
+                  'INSERT INTO bt_rate '
+                  '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+                  'superseded_at, code, rate_bps) VALUES '
+                  "('01ARZ3NDEKTSV4RRFFQ69G5903', '2026-01-01', NULL, "
+                  "'not-an-integer', NULL, NULL, 'NEW', 100)",
+                ),
+                throwsA(isA<sqlite.SqliteException>()),
+              );
+            } finally {
+              rawAfter.close();
+            }
+          }
+
           final ids = TestIds();
           final clock = TestClock();
           final access = upgraded.forOrganization(h.orgA);
@@ -1118,7 +1627,19 @@ void main() {
             h.id(990).toString(),
             ids: ids,
           );
-          await authority.verify();
+          // R2 B3: Upgraded DB with empty sys_runtime_lineage MUST fail closed
+          // on verify() and runExclusive() until lineage + external anchor are
+          // verified!
+          var effectsBeforeAnchor = 0;
+          await expectLater(authority.verify(), throwsStateError);
+          await expectLater(
+            authority.runExclusive('fiscal:upgrade', () async {
+              effectsBeforeAnchor++;
+            }),
+            throwsStateError,
+          );
+          expect(effectsBeforeAnchor, 0);
+
           await authority.recordLineage(
             id: h.id(991).toString(),
             lineageId: h.id(992).toString(),
@@ -1127,6 +1648,22 @@ void main() {
             highWaterHlc: '2026-12-05T00:00:00Z#0',
             now: clock.nowUtc(),
           );
+          authority.attachAnchor(
+            _FakeAnchorPort(
+              ExternalAuthorityAnchor(
+                orgId: h.orgA.value.toString(),
+                expectedWriterEpoch: 1,
+                highWaterEffectSeq: 0,
+              ),
+            ),
+            clock: clock,
+          );
+          await authority.verify();
+          await authority.runExclusive('fiscal:upgrade', () async {
+            effectsBeforeAnchor++;
+          });
+          expect(effectsBeforeAnchor, 1);
+
           final queue = access.jobs(DurableQueueKind.fiscal, ids: ids);
           final job = await queue.create(
             id: h.id(993).toString(),

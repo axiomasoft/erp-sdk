@@ -641,6 +641,10 @@ void main() {
                 'ON ALL TABLES IN SCHEMA public TO "$role"',
                 null,
               );
+              await fixture.raw(
+                'GRANT "axioma_app" TO "$role"',
+                null,
+              );
               other = await AxiomaDatabase.compose(
                 connection: PostgresConnection(
                   host: connection.host,

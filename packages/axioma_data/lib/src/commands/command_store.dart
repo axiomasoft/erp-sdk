@@ -55,38 +55,42 @@ final class CommandStore implements IdempotencyStore, AuditSink {
     try {
       if (context.spec.completion == CommandCompletion.atomic) {
         return await _persistence.transaction(org, () async {
-          final hit = await lookup();
-          if (hit != null) return _replay<R>(context, fingerprint, hit);
+          String? reservationId;
+          if (key != null) {
+            final candidateId = _ids.next().toString();
+            final saved = await _persistence.upsertReceipt(
+              _receipt(context, fingerprint, candidateId),
+            );
+            final isFresh =
+                saved['id'] == candidateId && saved['state'] == 'pending';
+            if (!isFresh) return _replay<R>(context, fingerprint, saved);
+            reservationId = candidateId;
+          }
           final result = await invoke();
           if (result case Err(:final failure)) throw _Rejected(failure);
           final wire = _encode(context, result.valueOrNull);
           final decoded = context.spec.resultFromJson(jsonDecode(wire)) as R;
-          final id = _ids.next().toString();
-          await _writeAudit(attempt, id);
-          if (key != null) {
-            await _persistence.insert(
-              _receipt(
-                context,
-                fingerprint,
-                id,
-                state: 'completed',
-                result: wire,
-              ),
-            );
+          final auditId = reservationId ?? _ids.next().toString();
+          await _writeAudit(attempt, auditId);
+          if (reservationId != null) {
+            await _persistence.complete(org, reservationId, wire);
           }
           return Result.ok(decoded);
         });
       }
       if (key == null) throw StateError('Non-atomic completion requires a key');
       final reservation = await _persistence.transaction(org, () async {
-        final hit = await lookup();
-        if (hit != null) {
-          _checkFingerprint(fingerprint, hit);
-          return (row: hit, fresh: false);
+        final candidateId = _ids.next().toString();
+        final saved = await _persistence.upsertReceipt(
+          _receipt(context, fingerprint, candidateId),
+        );
+        final isFresh =
+            saved['id'] == candidateId && saved['state'] == 'pending';
+        if (!isFresh) {
+          _checkFingerprint(fingerprint, saved);
+          return (row: saved, fresh: false);
         }
-        final row = _receipt(context, fingerprint, _ids.next().toString());
-        await _persistence.insert(row);
-        return (row: row, fresh: true);
+        return (row: saved, fresh: true);
       });
       if (reservation.row['state'] == 'completed') {
         return _replay(context, fingerprint, reservation.row);

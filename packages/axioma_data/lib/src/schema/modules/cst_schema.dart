@@ -392,22 +392,63 @@ final class StudioIndexManager {
         "WHERE \"entity_def_id\" = '${spec.entityDefId}'";
   }
 
-  static String _normalizeSql(String sql) =>
-      sql.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+  /// Normalizes SQL keywords and whitespace outside single-quoted string
+  /// literals while preserving exact character case inside `'...'` literals
+  /// (critical for case-sensitive JSON paths and `entity_def_id` filters).
+  static String _normalizeSqlPreservingLiterals(String sql) {
+    final out = StringBuffer();
+    var inSingleQuote = false;
+    var lastWasSpace = true;
+    for (var i = 0; i < sql.length; i++) {
+      final ch = sql[i];
+      if (inSingleQuote) {
+        out.write(ch);
+        if (ch == "'") {
+          if (i + 1 < sql.length && sql[i + 1] == "'") {
+            out.write("'");
+            i++;
+          } else {
+            inSingleQuote = false;
+          }
+        }
+        lastWasSpace = false;
+        continue;
+      }
+      if (ch == "'") {
+        inSingleQuote = true;
+        out.write(ch);
+        lastWasSpace = false;
+        continue;
+      }
+      if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') {
+        if (!lastWasSpace) {
+          out.write(' ');
+          lastWasSpace = true;
+        }
+        continue;
+      }
+      out.write(ch.toLowerCase());
+      lastWasSpace = false;
+    }
+    return out.toString().trim();
+  }
 
   static bool _postgresIndexMatchesSpec(
     String indexDef,
     StudioIndexSpec spec,
   ) {
-    final normalized = _normalizeSql(indexDef);
+    final normalized = _normalizeSqlPreservingLiterals(indexDef);
     final isUnique = normalized.startsWith('create unique index ');
     if (isUnique != spec.unique) return false;
     final segments = spec.fieldPath.split('.');
-    final pgPath = '{${segments.join(',')}}'.toLowerCase();
-    final entityFilter = spec.entityDefId.toLowerCase();
+    final pgPath = '{${segments.join(',')}}';
+    final entityFilter = spec.entityDefId;
+    final matchesEntity =
+        normalized.contains("entity_def_id = '$entityFilter'") ||
+        normalized.contains('"entity_def_id" = \'$entityFilter\'');
     if (!normalized.contains('cst_records') ||
-        !normalized.contains("'$pgPath'") ||
-        !normalized.contains("'$entityFilter'")) {
+        !normalized.contains("#>> '$pgPath'") ||
+        !matchesEntity) {
       return false;
     }
     return switch (spec.valueType) {
@@ -466,7 +507,10 @@ final class StudioIndexManager {
       final expectedSql = buildSqliteStatement(
         spec,
       ).replaceFirst('IF NOT EXISTS ', '');
-      if (_normalizeSql(existingSql) == _normalizeSql(expectedSql)) return;
+      if (_normalizeSqlPreservingLiterals(existingSql) ==
+          _normalizeSqlPreservingLiterals(expectedSql)) {
+        return;
+      }
       throw StateError(
         'Studio index "${spec.indexName}" already exists with an incompatible '
         'definition: $existingSql',

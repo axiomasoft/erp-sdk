@@ -17,6 +17,18 @@ final class Queues extends SchemaModule {
   ];
 }
 
+final class _TestAnchorPort implements ExternalAuthorityAnchorPort {
+  const _TestAnchorPort(this.orgId);
+  final String orgId;
+  @override
+  Future<ExternalAuthorityAnchor> fetchAnchor(String requestedOrgId) async =>
+      ExternalAuthorityAnchor(
+        orgId: orgId,
+        expectedWriterEpoch: 1,
+        highWaterEffectSeq: 0,
+      );
+}
+
 void main() {
   for (final postgres in [false, true]) {
     group(postgres ? 'durable jobs PG' : 'durable jobs SQLite', () {
@@ -112,6 +124,17 @@ void main() {
             'venue',
             h.id(505).toString(),
             ids: ids,
+            anchorPort: _TestAnchorPort(h.orgA.value.toString()),
+            clock: clock,
+          );
+          await expectLater(replacement.verify(), throwsStateError);
+          await replacement.recordLineage(
+            id: ids.next().toString(),
+            lineageId: ids.next().toString(),
+            dbWriterEpoch: 1,
+            lastExternalEffectSeq: 0,
+            highWaterHlc: '2026-12-05T00:00:00Z#0',
+            now: clock.nowUtc(),
           );
           await replacement.verify();
         },

@@ -217,7 +217,7 @@ final class _DataDialect {
           await change(CreateIndex(table.name, index));
         }
         if (table.tenant && db.executor.dialect == SqlDialect.postgres) {
-          await _tenantPolicy(table.name);
+          await _tenantPolicy(table.name, schemaTable: table);
         }
       case AddColumn(:final table, :final column):
 
@@ -294,7 +294,10 @@ final class _DataDialect {
         }
       }
       for (final table in tables.where((t) => t.definition.tenant)) {
-        await _tenantPolicy(table.actualTableName);
+        await _tenantPolicy(
+          table.actualTableName,
+          schemaTable: table.definition,
+        );
       }
       for (final table in tables.where(
         (t) =>
@@ -433,7 +436,8 @@ final class _DataDialect {
     }
   }
 
-  Future<void> _tenantPolicy(String table) => _BootstrapRls(db).tenant(table);
+  Future<void> _tenantPolicy(String table, {SchemaTable? schemaTable}) =>
+      _BootstrapRls(db).tenant(table, schemaTable: schemaTable);
   Future<void> _fieldPolicy() => _BootstrapRls(db).fields();
 
   Future<void> lockPlugin(String pluginKey) async {
