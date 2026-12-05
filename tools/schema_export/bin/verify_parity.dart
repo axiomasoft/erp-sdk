@@ -118,6 +118,12 @@ Future<void> main(List<String> args) async {
         exitCode = 1;
         return;
       }
+      final ddl = sqliteTableMap[table.name]!;
+      if (!RegExp(r'\bSTRICT\s*$', caseSensitive: false).hasMatch(ddl)) {
+        stderr.writeln('PARITY FAILURE: SQLite ${table.name} lacks STRICT');
+        exitCode = 1;
+        return;
+      }
       final cols = {
         for (final c in sqliteColumns[table.name]!)
           (c! as Map)['name']! as String,
@@ -167,149 +173,149 @@ Future<void> main(List<String> args) async {
 
     verifySqliteTemporalSemantics(sqlitePath1);
 
-    // Dual-DB PostgreSQL parity & idempotency check when PG is reachable.
+    // Mandatory dual-DB PostgreSQL parity & idempotency check (fail-closed).
     final env = Platform.environment;
     final pgHost = env['PGHOST'] ?? '127.0.0.1';
     final pgPort = int.tryParse(env['PGPORT'] ?? '') ?? 55452;
     final pgUser = env['PGUSER'] ?? 'axioma_test';
     final pgPassword = env['PGPASSWORD'] ?? 'axioma_local_test';
 
-    final pgRun1 = await openDisposablePostgresParityDb(
-      host: pgHost,
-      port: pgPort,
-      username: pgUser,
-      password: pgPassword,
-    );
-    if (pgRun1 != null) {
-      ({PostgresConnection connection, Future<void> Function() dispose})?
-      pgRun2;
-      try {
-        Future<void> materializePg(PostgresConnection conn) async {
-          final db = await AxiomaDatabase.compose(
-            connection: conn,
-            modules: modules,
-          );
-          await db.close();
-        }
+    ({PostgresConnection connection, Future<void> Function() dispose}) pgRun1;
+    try {
+      pgRun1 = await openDisposablePostgresParityDb(
+        host: pgHost,
+        port: pgPort,
+        username: pgUser,
+        password: pgPassword,
+      );
+    } on Object catch (error) {
+      stderr.writeln(
+        'PARITY FAILURE: PostgreSQL parity database unavailable '
+        '($pgHost:$pgPort): $error',
+      );
+      exitCode = 1;
+      return;
+    }
 
-        await materializePg(pgRun1.connection);
-        final pgCatalog1 = await inspectPostgresCatalog(pgRun1.connection);
-        if (checkIdempotent) {
-          await materializePg(pgRun1.connection);
-          final pgReopen = await inspectPostgresCatalog(pgRun1.connection);
-          if (jsonEncode(pgCatalog1) != jsonEncode(pgReopen)) {
-            stderr.writeln('PARITY DRIFT: PG catalog changed on re-open');
-            exitCode = 1;
-            return;
-          }
-          pgRun2 = await openDisposablePostgresParityDb(
-            host: pgHost,
-            port: pgPort,
-            username: pgUser,
-            password: pgPassword,
-          );
-          if (pgRun2 != null) {
-            await materializePg(pgRun2.connection);
-            final pgCatalog2 = await inspectPostgresCatalog(pgRun2.connection);
-            if (jsonEncode(pgCatalog1) != jsonEncode(pgCatalog2)) {
-              stderr.writeln(
-                'PARITY DRIFT: PG catalogs differ across two fresh runs',
-              );
-              exitCode = 1;
-              return;
-            }
-          }
-        }
-
-        final pgTables = Set<String>.from(pgCatalog1['tables']! as List);
-        final pgColumns = (pgCatalog1['columns']! as Map)
-            .cast<String, List<Object?>>();
-        for (final table in declared.values) {
-          if (!pgTables.contains(table.name)) {
-            stderr.writeln('MISSING PG table: ${table.name}');
-            exitCode = 1;
-            return;
-          }
-          final cols = {
-            for (final c in pgColumns[table.name]!)
-              (c! as Map)['name']! as String,
-          };
-          for (final col in table.columns) {
-            if (!cols.contains(col.name)) {
-              stderr.writeln('MISSING PG column: ${table.name}.${col.name}');
-              exitCode = 1;
-              return;
-            }
-          }
-        }
-
-        final pgConstraints = (pgCatalog1['constraints']! as List)
-            .cast<Map<String, Object?>>();
-        final pgTriggers = {
-          for (final raw in pgCatalog1['triggers']! as List)
-            '${(raw as Map)['table']}.${raw['name']}': raw['def']! as String,
-        };
-        for (final table in temporalTables) {
-          final hasExclude = pgConstraints.any(
-            (c) =>
-                c['table'] == table.name &&
-                c['name'] == '${table.name}_no_overlap' &&
-                c['type'] == 'x' &&
-                (c['def']! as String).contains('axioma.parse_iso_date'),
-          );
-          final hasDeferredFk = pgConstraints.any(
-            (c) =>
-                c['table'] == table.name &&
-                c['name'] == '${table.name}_temporal_fk' &&
-                c['type'] == 'f' &&
-                c['deferrable'] == true &&
-                c['deferred'] == true &&
-                !mutateExpectedConstraint,
-          );
-          if (!hasExclude ||
-              !hasDeferredFk ||
-              !pgTriggers.containsKey(
-                '${table.name}.trg_${table.name}_supersede_only',
-              )) {
-            stderr.writeln(
-              'PARITY FAILURE: PG ${table.name} missing bitemporal guard '
-              '(exclude=$hasExclude deferredFk=$hasDeferredFk)',
-            );
-            exitCode = 1;
-            return;
-          }
-        }
-        final extDeferredFk = pgConstraints.any(
-          (c) =>
-              c['table'] == 'ext_identity_link' &&
-              c['type'] == 'f' &&
-              c['deferrable'] == true &&
-              c['deferred'] == true &&
-              (c['def']! as String).contains('superseded_by_link_id'),
+    ({PostgresConnection connection, Future<void> Function() dispose})? pgRun2;
+    try {
+      Future<void> materializePg(PostgresConnection conn) async {
+        final db = await AxiomaDatabase.compose(
+          connection: conn,
+          modules: modules,
         );
-        if (!extDeferredFk) {
+        await db.close();
+      }
+
+      await materializePg(pgRun1.connection);
+      final pgCatalog1 = await inspectPostgresCatalog(pgRun1.connection);
+      if (checkIdempotent) {
+        await materializePg(pgRun1.connection);
+        final pgReopen = await inspectPostgresCatalog(pgRun1.connection);
+        if (jsonEncode(pgCatalog1) != jsonEncode(pgReopen)) {
+          stderr.writeln('PARITY DRIFT: PG catalog changed on re-open');
+          exitCode = 1;
+          return;
+        }
+        pgRun2 = await openDisposablePostgresParityDb(
+          host: pgHost,
+          port: pgPort,
+          username: pgUser,
+          password: pgPassword,
+        );
+        await materializePg(pgRun2.connection);
+        final pgCatalog2 = await inspectPostgresCatalog(pgRun2.connection);
+        if (jsonEncode(pgCatalog1) != jsonEncode(pgCatalog2)) {
           stderr.writeln(
-            'PARITY FAILURE: PG ext_identity_link missing deferred tenant FK',
+            'PARITY DRIFT: PG catalogs differ across two fresh runs',
           );
           exitCode = 1;
           return;
         }
-
-        await verifyPostgresTemporalSemantics(pgRun1.connection);
-        stdout.writeln(
-          'PARITY OK: ${declared.length} SDK tables verified '
-          '(SQLite + PostgreSQL, idempotent=$checkIdempotent)',
-        );
-      } finally {
-        await pgRun2?.dispose();
-        await pgRun1.dispose();
       }
-    } else {
+
+      final pgTables = Set<String>.from(pgCatalog1['tables']! as List);
+      final pgColumns = (pgCatalog1['columns']! as Map)
+          .cast<String, List<Object?>>();
+      for (final table in declared.values) {
+        if (!pgTables.contains(table.name)) {
+          stderr.writeln('MISSING PG table: ${table.name}');
+          exitCode = 1;
+          return;
+        }
+        final cols = {
+          for (final c in pgColumns[table.name]!)
+            (c! as Map)['name']! as String,
+        };
+        for (final col in table.columns) {
+          if (!cols.contains(col.name)) {
+            stderr.writeln('MISSING PG column: ${table.name}.${col.name}');
+            exitCode = 1;
+            return;
+          }
+        }
+      }
+
+      final pgConstraints = (pgCatalog1['constraints']! as List)
+          .cast<Map<String, Object?>>();
+      final pgTriggers = {
+        for (final raw in pgCatalog1['triggers']! as List)
+          '${(raw as Map)['table']}.${raw['name']}': raw['def']! as String,
+      };
+      for (final table in temporalTables) {
+        final hasExclude = pgConstraints.any(
+          (c) =>
+              c['table'] == table.name &&
+              c['name'] == '${table.name}_no_overlap' &&
+              c['type'] == 'x' &&
+              (c['def']! as String).contains('axioma.parse_iso_date'),
+        );
+        final hasDeferredFk = pgConstraints.any(
+          (c) =>
+              c['table'] == table.name &&
+              c['name'] == '${table.name}_temporal_fk' &&
+              c['type'] == 'f' &&
+              c['deferrable'] == true &&
+              c['deferred'] == true &&
+              !mutateExpectedConstraint,
+        );
+        if (!hasExclude ||
+            !hasDeferredFk ||
+            !pgTriggers.containsKey(
+              '${table.name}.trg_${table.name}_supersede_only',
+            )) {
+          stderr.writeln(
+            'PARITY FAILURE: PG ${table.name} missing bitemporal guard '
+            '(exclude=$hasExclude deferredFk=$hasDeferredFk)',
+          );
+          exitCode = 1;
+          return;
+        }
+      }
+      final extDeferredFk = pgConstraints.any(
+        (c) =>
+            c['table'] == 'ext_identity_link' &&
+            c['type'] == 'f' &&
+            c['deferrable'] == true &&
+            c['deferred'] == true &&
+            (c['def']! as String).contains('superseded_by_link_id'),
+      );
+      if (!extDeferredFk) {
+        stderr.writeln(
+          'PARITY FAILURE: PG ext_identity_link missing deferred tenant FK',
+        );
+        exitCode = 1;
+        return;
+      }
+
+      await verifyPostgresTemporalSemantics(pgRun1.connection);
       stdout.writeln(
         'PARITY OK: ${declared.length} SDK tables verified '
-        '(SQLite; PostgreSQL skipped as unreachable, '
-        'idempotent=$checkIdempotent)',
+        '(SQLite STRICT + PostgreSQL, idempotent=$checkIdempotent)',
       );
+    } finally {
+      await pgRun2?.dispose();
+      await pgRun1.dispose();
     }
   } finally {
     await dir.delete(recursive: true);

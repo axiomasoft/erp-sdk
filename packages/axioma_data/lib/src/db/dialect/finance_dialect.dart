@@ -68,9 +68,22 @@ final class _FinanceDialect {
         !financial.any((t) => t.financePolicy == FinanceTablePolicy.entry)) {
       return;
     }
+    const guardRole = defaultGuardRole;
+    final guard = db._dialectAdapter.quote(guardRole);
+    await db.customStatement(
+      r'DO $$ BEGIN '
+      'CREATE ROLE $guard NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE '
+      'NOREPLICATION NOBYPASSRLS; '
+      r'EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$',
+    );
+    await db.customStatement('GRANT USAGE ON SCHEMA public TO $guard');
+    await db.customStatement(
+      'GRANT SELECT ON TABLE public."fin_journal_entry", '
+      'public."fin_journal_line", public."fin_posting_group" TO $guard',
+    );
     await db.customStatement(r'''
 CREATE OR REPLACE FUNCTION axioma_fin_append_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE own_tx boolean;
 BEGIN
   SELECT xmin::text::numeric >=
@@ -78,13 +91,16 @@ BEGIN
     AND pg_xact_status((pg_current_xact_id()::text::numeric -
       mod(pg_current_xact_id()::text::numeric,4294967296) +
       xmin::text::numeric)::text::xid8) = 'in progress'
-    INTO own_tx FROM fin_journal_entry
+    INTO own_tx FROM public.fin_journal_entry
     WHERE org_id=NEW.org_id AND id=NEW.entry_id;
   IF own_tx IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'Cannot extend a committed entry';
   END IF;
   RETURN NEW;
 END $$''');
+    await db.customStatement(
+      'ALTER FUNCTION axioma_fin_append_guard() OWNER TO $guard',
+    );
     for (final table in ['fin_journal_line', 'fin_posting_group']) {
       await db.customStatement('DROP TRIGGER IF EXISTS fin_append ON "$table"');
       await db.customStatement(
@@ -94,7 +110,7 @@ END $$''');
     }
     await db.customStatement(r'''
 CREATE OR REPLACE FUNCTION axioma_fin_balance() RETURNS trigger LANGUAGE
-plpgsql AS $$
+plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE entry text; tenant text; n bigint; d numeric; c numeric;
 BEGIN
   IF TG_TABLE_NAME = 'fin_journal_entry' THEN
@@ -106,11 +122,15 @@ BEGIN
   SELECT COUNT(*), COALESCE(SUM(CASE WHEN side='debit' THEN
 base_amount_minor::numeric ELSE 0 END),0), COALESCE(SUM(CASE WHEN
 side='credit' THEN base_amount_minor::numeric ELSE 0 END),0)
-    INTO n,d,c FROM fin_journal_line WHERE org_id=tenant AND entry_id=entry;
+    INTO n,d,c FROM public.fin_journal_line
+    WHERE org_id=tenant AND entry_id=entry;
   IF n < 2 OR d <> c OR d > 9223372036854775807 THEN RAISE EXCEPTION
 'Unbalanced financial entry'; END IF;
   RETURN NULL;
 END $$''');
+    await db.customStatement(
+      'ALTER FUNCTION axioma_fin_balance() OWNER TO $guard',
+    );
     for (final name in ['fin_journal_entry', 'fin_journal_line']) {
       await db.customStatement('DROP TRIGGER IF EXISTS fin_balance ON "$name"');
       await db.customStatement(
@@ -160,6 +180,25 @@ END $$''');
     }
     await trigger('doc_document', 'fin_doc_guard');
     await trigger('doc_line', 'fin_doc_guard');
+    if (finance.any((t) => t.financePolicy == FinanceTablePolicy.entry)) {
+      for (final fn in ['axioma_fin_append_guard', 'axioma_fin_balance']) {
+        final proc = await db
+            .customSelect(
+              r'SELECT prosecdef AND pg_get_userbyid(proowner) = $1 AS guarded '
+              r'FROM pg_proc WHERE proname = $2',
+              variables: [
+                const Variable<String>(defaultGuardRole),
+                Variable<String>(fn),
+              ],
+            )
+            .get();
+        if (proc.length != 1 || !proc.single.read<bool>('guarded')) {
+          throw StateError(
+            'Deployed financial trigger function lacks guard owner: $fn',
+          );
+        }
+      }
+    }
   }
 
   Future<void> _protectDocuments() async {

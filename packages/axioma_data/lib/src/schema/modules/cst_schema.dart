@@ -5,7 +5,11 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 /// Zero-DDL custom entity and studio metadata schema (`cst_*`, `studio_*`).
 final class CstSchemaModule extends SchemaModule {
   /// Declares the 8 tenant-scoped Zero-DDL constructor and Studio tables.
-  const CstSchemaModule();
+  const CstSchemaModule({this.installAt});
+
+  /// Optional host schema version for forward-installing CST tables on an
+  /// existing database.
+  final int? installAt;
 
   @override
   String get key => 'cst';
@@ -15,6 +19,17 @@ final class CstSchemaModule extends SchemaModule {
 
   @override
   Set<String> get prefixes => const {'cst_', 'studio_'};
+
+  @override
+  List<SchemaMigration> get migrations => installAt == null
+      ? const []
+      : [
+          SchemaMigration(
+            schemaVersion: installAt!,
+            moduleVersion: 1,
+            changes: tables.map(CreateTable.new),
+          ),
+        ];
 
   @override
   List<SchemaTable> get tables => _tables;
@@ -255,6 +270,9 @@ final class CstSchemaModule extends SchemaModule {
           'org_id',
           'index_name',
         ], unique: true),
+        SchemaIndex('studio_index_jobs_global_name_uq', [
+          'index_name',
+        ], unique: true),
         SchemaIndex('studio_index_jobs_state_idx', [
           'org_id',
           'state',
@@ -338,7 +356,7 @@ final class StudioIndexManager {
   final Duration lockTimeout;
 
   /// Builds the PostgreSQL statements: `SET lock_timeout = '2s'` followed by
-  /// `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS ...`.
+  /// `CREATE [UNIQUE] INDEX CONCURRENTLY ...`.
   List<String> buildPostgresStatements(StudioIndexSpec spec) {
     final segments = spec.fieldPath.split(',').join().split('.');
     final pgPath = '{${segments.join(',')}}';
@@ -354,7 +372,7 @@ final class StudioIndexManager {
         : '${lockTimeout.inMilliseconds}ms';
     final uniqueSql = spec.unique ? 'UNIQUE ' : '';
     final createSql =
-        'CREATE ${uniqueSql}INDEX CONCURRENTLY IF NOT EXISTS '
+        'CREATE ${uniqueSql}INDEX CONCURRENTLY '
         '"${spec.indexName}" '
         'ON "cst_records" ("org_id", "entity_def_id", ($typedExpr)) '
         "WHERE \"entity_def_id\" = '${spec.entityDefId}'";
@@ -374,8 +392,37 @@ final class StudioIndexManager {
         "WHERE \"entity_def_id\" = '${spec.entityDefId}'";
   }
 
+  static String _normalizeSql(String sql) =>
+      sql.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
+
+  static bool _postgresIndexMatchesSpec(
+    String indexDef,
+    StudioIndexSpec spec,
+  ) {
+    final normalized = _normalizeSql(indexDef);
+    final isUnique = normalized.startsWith('create unique index ');
+    if (isUnique != spec.unique) return false;
+    final segments = spec.fieldPath.split('.');
+    final pgPath = '{${segments.join(',')}}'.toLowerCase();
+    final entityFilter = spec.entityDefId.toLowerCase();
+    if (!normalized.contains('cst_records') ||
+        !normalized.contains("'$pgPath'") ||
+        !normalized.contains("'$entityFilter'")) {
+      return false;
+    }
+    return switch (spec.valueType) {
+      StorageType.int64 => normalized.contains('::bigint'),
+      StorageType.boolean => normalized.contains('::boolean'),
+      StorageType.text =>
+        !normalized.contains('::bigint') && !normalized.contains('::boolean'),
+      StorageType.blob => false,
+    };
+  }
+
   /// Executes `SET lock_timeout` and `CREATE INDEX CONCURRENTLY` on a direct
-  /// (non-transactional) PostgreSQL session.
+  /// (non-transactional) PostgreSQL session. Fails closed with [StateError]
+  /// when an index named [StudioIndexSpec.indexName] already exists for a
+  /// different entity, field path, type, or uniqueness specification.
   Future<void> executeOnPostgres(
     pg.Session directSession,
     StudioIndexSpec spec,
@@ -386,13 +433,45 @@ final class StudioIndexManager {
         'PostgreSQL session',
       );
     }
+    final existing = await directSession.execute(
+      pg.Sql.named(
+        'SELECT indexdef FROM pg_indexes '
+        'WHERE schemaname = current_schema() AND indexname = @name',
+      ),
+      parameters: {'name': spec.indexName},
+    );
+    if (existing.isNotEmpty) {
+      final indexDef = existing.first.first! as String;
+      if (_postgresIndexMatchesSpec(indexDef, spec)) return;
+      throw StateError(
+        'Studio index "${spec.indexName}" already exists with an incompatible '
+        'definition: $indexDef',
+      );
+    }
     for (final sql in buildPostgresStatements(spec)) {
       await directSession.execute(sql);
     }
   }
 
-  /// Executes `CREATE INDEX IF NOT EXISTS` on a live SQLite connection.
+  /// Executes `CREATE INDEX IF NOT EXISTS` on a live SQLite connection after
+  /// verifying that any existing index with the same schema-global name matches
+  /// [spec] identically.
   void executeOnSqlite(sqlite.Database db, StudioIndexSpec spec) {
+    final existing = db.select(
+      "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+      [spec.indexName],
+    );
+    if (existing.isNotEmpty) {
+      final existingSql = existing.first['sql'] as String? ?? '';
+      final expectedSql = buildSqliteStatement(
+        spec,
+      ).replaceFirst('IF NOT EXISTS ', '');
+      if (_normalizeSql(existingSql) == _normalizeSql(expectedSql)) return;
+      throw StateError(
+        'Studio index "${spec.indexName}" already exists with an incompatible '
+        'definition: $existingSql',
+      );
+    }
     db.execute(buildSqliteStatement(spec));
   }
 }

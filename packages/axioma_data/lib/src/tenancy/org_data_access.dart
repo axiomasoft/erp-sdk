@@ -32,11 +32,15 @@ final class OrgDataAccess extends _TenantDataAccess {
     String resource,
     String nodeId, {
     required UlidGenerator ids,
+    ExternalAuthorityAnchorPort? anchorPort,
+    Clock? clock,
   }) => createRuntimeAuthority(
     _DriftWorkPersistence(this),
     resource,
     nodeId,
     ids,
+    anchorPort: anchorPort,
+    clock: clock,
   );
 
   /// Host work queues. Their owners retain the domain state machines.
@@ -120,32 +124,34 @@ abstract base class _TenantDataAccess extends DataAccess {
     ResourceRef resource, {
     int count = 1,
   }) async {
-    if (_database._db._catalog.containsKey('authz_read_audit')) {
-      final clock = auth.clock ?? const SystemClock();
-      final ids = auth.ids ?? UuidV7UlidGenerator(clock);
-      final now = clock.nowUtc().millisecondsSinceEpoch;
-      await _database._db._dialectAdapter.insert(
-        _database._db._table('authz_read_audit'),
-        {
-          'id': ids.next().toString(),
-          'created_at': now,
-          'version': 1,
-          'org_id': auth.subject.orgId,
-          'user_id': auth.subject.id,
-          'actor_kind': auth.context.actorKind,
-          'initiator_user_id': auth.context.actorKind == 'ai'
-              ? auth.subject.id
-              : null,
-          'resource_type': resource.type,
-          'resource_id': resource.id ?? '*',
-          'sensitivity':
-              resource.attrs['sensitivity'] as String? ?? 'sensitive',
-          'occurred_at': now,
-          'channel': auth.context.channel,
-          'count': count,
-        },
+    if (!_database._db._catalog.containsKey('authz_read_audit')) {
+      throw const _AuditReadUnavailable(
+        'authz_read_audit table is required to fulfill AuditReadObligation',
       );
     }
+    final clock = auth.clock ?? const SystemClock();
+    final ids = auth.ids ?? UuidV7UlidGenerator(clock);
+    final now = clock.nowUtc().millisecondsSinceEpoch;
+    await _database._db._dialectAdapter.insert(
+      _database._db._table('authz_read_audit'),
+      {
+        'id': ids.next().toString(),
+        'created_at': now,
+        'version': 1,
+        'org_id': auth.subject.orgId,
+        'user_id': auth.subject.id,
+        'actor_kind': auth.context.actorKind,
+        'initiator_user_id': auth.context.actorKind == 'ai'
+            ? auth.subject.id
+            : null,
+        'resource_type': resource.type,
+        'resource_id': resource.id ?? '*',
+        'sensitivity': resource.attrs['sensitivity'] as String? ?? 'sensitive',
+        'occurred_at': now,
+        'channel': auth.context.channel,
+        'count': count,
+      },
+    );
     await auth.auditRead(resource);
   }
 
@@ -186,17 +192,67 @@ abstract base class _TenantDataAccess extends DataAccess {
     }
   }
 
+  PgTransactionContext _buildPgContext() {
+    final org = orgId.value.toString();
+    final auth = _readAuthorization;
+    if (auth == null) {
+      return PgTransactionContext(
+        tenantId: org,
+        orgId: org,
+        actorId: 'sys:host',
+        activePersona: 'system_worker',
+        isWrite: true,
+      );
+    }
+    final ctxAttrs = auth.context.attrs;
+    final subAttrs = auth.subject.attrs;
+    final tenantId =
+        (ctxAttrs['tenant_id'] as String?) ??
+        (subAttrs['tenant_id'] as String?) ??
+        org;
+    final persona =
+        (ctxAttrs['active_persona'] as String?) ??
+        (subAttrs['active_persona'] as String?) ??
+        'user';
+    final rawDirs =
+        ctxAttrs['visible_direction_ids'] ?? subAttrs['visible_direction_ids'];
+    final visibleDirs = rawDirs is List
+        ? rawDirs.whereType<String>().toList(growable: false)
+        : const ['*'];
+    final readSensitive =
+        ctxAttrs['read_sensitive'] != false &&
+        subAttrs['read_sensitive'] != false &&
+        (ctxAttrs['read_sensitive'] == true ||
+            subAttrs['read_sensitive'] == true);
+    final sandbox = ctxAttrs['sandbox'] == true || subAttrs['sandbox'] == true;
+    final epochRaw = ctxAttrs['placement_epoch'] ?? subAttrs['placement_epoch'];
+    final placementEpoch = epochRaw is int && epochRaw >= 0 ? epochRaw : 1;
+    return PgTransactionContext(
+      tenantId: tenantId,
+      orgId: org,
+      actorId: auth.subject.id,
+      activePersona: persona,
+      visibleDirectionIds: visibleDirs,
+      readSensitive: readSensitive,
+      sandbox: sandbox,
+      placementEpoch: placementEpoch,
+    );
+  }
+
   @override
-  Future<T> transaction<T>(Future<T> Function() body) =>
-      _database._db.transaction(() async {
+  Future<T> transaction<T>(Future<T> Function() body) {
+    final ambient = PgTransactionPrologue.currentContext;
+    final ctx = (ambient != null && ambient.orgId == orgId.value.toString())
+        ? ambient
+        : _buildPgContext();
+    return PgTransactionPrologue.withContext(
+      ctx,
+      () => _database._db.transaction(() async {
         await _database._db._dialectAdapter.bindOrg(orgId);
-        if (_readAuthorization case final authorization?) {
-          await _database._db._dialectAdapter.bindUser(
-            authorization.subject.id,
-          );
-        }
         return body();
-      });
+      }),
+    );
+  }
 }
 
 /// Trusted read PEP inputs and durable audit callback for a repository facet.
@@ -275,10 +331,13 @@ final class _CatalogGuardedSemanticQuery implements SemanticQuery {
           jsonDecode(row['content']! as String) as Map<String, Object?>;
       models[content['id']! as String] = content;
     }
+    final dimsById = <String, Map<String, Object?>>{};
     final dimsByKey = <String, Map<String, Object?>>{};
     for (final row in await _store.definitions('rpt_dimension')) {
       final content =
           jsonDecode(row['content']! as String) as Map<String, Object?>;
+      final id = content['id']! as String;
+      dimsById[id] = content;
       final key = content['key']! as String;
       final prev = dimsByKey[key];
       if (prev == null ||
@@ -289,8 +348,9 @@ final class _CatalogGuardedSemanticQuery implements SemanticQuery {
     for (final filter in request.filters) {
       final dimKey = filter['dimension'] as String?;
       if (dimKey == null) continue;
-      final dim = dimsByKey[dimKey];
-      if (dim == null) continue;
+      final pinnedId = request.dimensionVersions[dimKey];
+      final dim = pinnedId != null ? dimsById[pinnedId] : dimsByKey[dimKey];
+      if (dim == null || dim['key'] != dimKey) continue;
       final model = models[dim['modelId']];
       if (model == null) continue;
       final relation = model['relation']! as String;
@@ -331,4 +391,11 @@ final class _CatalogGuardedSemanticQuery implements SemanticQuery {
 final class _RepositoryDenied implements Exception {
   const _RepositoryDenied(this.action);
   final String action;
+}
+
+final class _AuditReadUnavailable implements Exception {
+  const _AuditReadUnavailable(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }

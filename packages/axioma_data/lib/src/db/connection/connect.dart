@@ -133,18 +133,37 @@ abstract final class PgTransactionPrologue {
     context.isWrite,
   ];
 
-  /// Applies the 8-GUC + shared org lock batch and local statement timeout as
-  /// the first operations inside an active PostgreSQL transaction.
+  static final Object _contextZoneKey = Object();
+  static String? _lastCmdReceiptUpsertSql;
+
+  /// Most recent rewritten `cmd_receipt` T14 upsert SQL executed on PostgreSQL,
+  /// exposed for diagnostic/verification assertions.
+  static String? get lastCmdReceiptUpsertSql => _lastCmdReceiptUpsertSql;
+
+  /// Active [PgTransactionContext] bound via [withContext], if any.
+  static PgTransactionContext? get currentContext =>
+      Zone.current[_contextZoneKey] as PgTransactionContext?;
+
+  /// Executes [body] with [context] bound as the transaction prologue context
+  /// for PostgreSQL transactions opened within this zone.
+  static Future<T> withContext<T>(
+    PgTransactionContext context,
+    Future<T> Function() body,
+  ) => runZoned(body, zoneValues: {_contextZoneKey: context});
+
+  /// Applies `SET LOCAL statement_timeout` first (bounding any advisory lock
+  /// wait) followed by the single-batch 8-GUC + shared org lock prologue as the
+  /// first operations inside an active PostgreSQL transaction.
   static Future<void> apply(
     pg.TxSession tx,
     PgTransactionContext context,
   ) async {
-    await tx.execute(_typedBatchSql, parameters: parameters(context));
     await tx.execute(statementTimeoutSql(context.statementTimeout));
+    await tx.execute(_typedBatchSql, parameters: parameters(context));
   }
 
   /// Opens a PostgreSQL transaction (`Pool.runTx` / `Connection.runTx`),
-  /// binds all 8 local GUCs in 1 batch, and executes [body].
+  /// binds `statement_timeout` and all 8 local GUCs, and executes [body].
   static Future<T> runTx<T>(
     pg.SessionExecutor session,
     PgTransactionContext context,
@@ -159,10 +178,10 @@ abstract final class PgTransactionPrologue {
 /// (`ChaCha20-Poly1305` + `pragma_cipher` + `sqlite_master` +
 /// `pragma_foreign_keys == 1`).
 final class SqliteMcCipherPrologue {
-  /// Validates the 256-bit hex DEK and cipher configuration.
+  /// Validates the 256-bit hex DEK and mandatory `chacha20` cipher.
   SqliteMcCipherPrologue({
     required this.hexKey,
-    this.cipher = 'chacha20',
+    this.cipher = requiredCipher,
     this.busyTimeoutMs = 5000,
   }) {
     if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hexKey)) {
@@ -172,13 +191,20 @@ final class SqliteMcCipherPrologue {
         'Expected 64 hex characters (256-bit DEK)',
       );
     }
-    if (!RegExp(r'^[a-z0-9_]+$').hasMatch(cipher)) {
-      throw ArgumentError.value(cipher, 'cipher', 'Unsafe cipher name');
+    if (cipher != requiredCipher) {
+      throw ArgumentError.value(
+        cipher,
+        'cipher',
+        'Only $requiredCipher cipher is permitted',
+      );
     }
     if (busyTimeoutMs < 0) {
       throw ArgumentError.value(busyTimeoutMs, 'busyTimeoutMs');
     }
   }
+
+  /// Mandatory `sqlite3mc` cipher identifier enforced by Barrier 1.
+  static const String requiredCipher = 'chacha20';
 
   /// 64-char hexadecimal 256-bit database encryption key.
   final String hexKey;
@@ -231,7 +257,7 @@ final class SqliteMcCipherPrologue {
     final activeCipher = cipherRows.isEmpty
         ? null
         : cipherRows.first['cipher']?.toString().toLowerCase();
-    if (activeCipher != cipher) {
+    if (activeCipher != requiredCipher) {
       throw SqlitePrologueFailure('sqlite3mc_cipher_unavailable');
     }
 
@@ -517,6 +543,41 @@ void verifySqliteTemporalSemantics(String path) {
       if (!rejectedSentinel) {
         throw StateError('SQLite failed to reject 9999-12-31 sentinel');
       }
+      for (final outOfRange in const ['3000-01-01', '1899-12-31']) {
+        var rejectedBound = false;
+        try {
+          conn.execute(
+            'INSERT INTO ref_jurisdiction '
+            '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+            'superseded_at, created_at, parent_id, kind, code, path, '
+            'name_i18n) '
+            "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5005', '2026-01-01', "
+            "'$outOfRange', 103, NULL, NULL, 103, NULL, 'country', 'ZZ', "
+            "'ZZ', '{}')",
+          );
+        } on sqlite.SqliteException {
+          rejectedBound = true;
+        }
+        if (!rejectedBound) {
+          throw StateError('SQLite failed to reject out-of-range $outOfRange');
+        }
+      }
+      var rejectedStrictType = false;
+      try {
+        conn.execute(
+          'INSERT INTO ref_jurisdiction '
+          '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+          'superseded_at, created_at, parent_id, kind, code, path, name_i18n) '
+          "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5006', '2026-01-01', NULL, "
+          "'not-an-integer', NULL, NULL, 104, NULL, 'country', 'QQ', "
+          "'QQ', '{}')",
+        );
+      } on sqlite.SqliteException {
+        rejectedStrictType = true;
+      }
+      if (!rejectedStrictType) {
+        throw StateError('SQLite table lacks STRICT type enforcement');
+      }
       var rejectedBusinessUpdate = false;
       try {
         conn.execute(
@@ -615,6 +676,29 @@ Future<void> verifyPostgresTemporalSemantics(
       if (!rejectedSentinel) {
         throw StateError('PostgreSQL failed to reject 9999-12-31 sentinel');
       }
+      for (final outOfRange in const ['3000-01-01', '1899-12-31']) {
+        var rejectedBound = false;
+        await tx.execute('SAVEPOINT sp_bound');
+        try {
+          await tx.execute(
+            'INSERT INTO ref_jurisdiction '
+            '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+            'superseded_at, created_at, parent_id, kind, code, path, '
+            'name_i18n) '
+            "VALUES ('01ARZ3NDEKTSV4RRFFQ69G5005', '2026-01-01', "
+            "'$outOfRange', 103, NULL, NULL, 103, NULL, 'country', 'ZZ', "
+            "'ZZ', '{}')",
+          );
+        } on pg.ServerException {
+          rejectedBound = true;
+          await tx.execute('ROLLBACK TO SAVEPOINT sp_bound');
+        }
+        if (!rejectedBound) {
+          throw StateError(
+            'PostgreSQL failed to reject out-of-range $outOfRange',
+          );
+        }
+      }
       var rejectedBusinessUpdate = false;
       await tx.execute('SAVEPOINT sp_update');
       try {
@@ -656,8 +740,9 @@ Future<void> verifyPostgresTemporalSemantics(
 }
 
 /// Provisions and disposes a temporary PostgreSQL database for schema parity
-/// verification, returning `null` if PostgreSQL is unreachable.
-Future<({PostgresConnection connection, Future<void> Function() dispose})?>
+/// verification. Fails closed (throws) when PostgreSQL is unreachable or
+/// authentication fails.
+Future<({PostgresConnection connection, Future<void> Function() dispose})>
 openDisposablePostgresParityDb({
   required String host,
   required int port,
@@ -666,21 +751,16 @@ openDisposablePostgresParityDb({
   String adminDatabase = 'axioma_data_test',
 }) async {
   const settings = pg.ConnectionSettings(sslMode: pg.SslMode.disable);
-  pg.Connection admin;
-  try {
-    admin = await pg.Connection.open(
-      pg.Endpoint(
-        host: host,
-        port: port,
-        database: adminDatabase,
-        username: username,
-        password: password,
-      ),
-      settings: settings,
-    );
-  } on Object {
-    return null;
-  }
+  final admin = await pg.Connection.open(
+    pg.Endpoint(
+      host: host,
+      port: port,
+      database: adminDatabase,
+      username: username,
+      password: password,
+    ),
+    settings: settings,
+  );
   final suffix = '${pid}_${DateTime.now().microsecondsSinceEpoch}';
   final dbName = 'axioma_parity_$suffix';
   final roleName = '${dbName}_runtime';
@@ -737,7 +817,9 @@ openDisposablePostgresParityDb({
 Future<_ExecutorLease> _connect(DataConnection options) async {
   return switch (options) {
     MemoryConnection() => _ExecutorLease(
-      NativeDatabase.memory(setup: _DataDialect.configureSqlite),
+      NativeDatabase.memory(
+        setup: _DataDialect.configureSqlite,
+      ).interceptWith(_SqliteStrictInterceptor()),
       () async {},
     ),
 
@@ -756,10 +838,332 @@ Future<_ExecutorLease> _connect(DataConnection options) async {
         settings: pg.ConnectionSettings(
           sslMode: options.requireTls ? pg.SslMode.require : pg.SslMode.disable,
         ),
-      ),
+      ).interceptWith(_PgPrologueInterceptor()),
       () async {},
     ),
   };
+}
+
+String _appendSqliteStrict(String statement) {
+  final trimmed = statement.trimRight();
+  final hasSemi = trimmed.endsWith(';');
+  final body = hasSemi
+      ? trimmed.substring(0, trimmed.length - 1).trimRight()
+      : trimmed;
+  if (!RegExp(r'^CREATE\s+TABLE\b', caseSensitive: false).hasMatch(body)) {
+    return statement;
+  }
+  if (RegExp(r'\bAS\s+SELECT\b', caseSensitive: false).hasMatch(body) ||
+      RegExp(r'\bSTRICT\s*$', caseSensitive: false).hasMatch(body) ||
+      RegExp(
+        r'^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?sqlite_',
+        caseSensitive: false,
+      ).hasMatch(body)) {
+    return statement;
+  }
+  return '$body STRICT${hasSemi ? ';' : ''}';
+}
+
+const _p02AdditiveColumns = <String, Set<String>>{
+  'sync_authority': {'writer_epoch', 'high_water_effect_seq'},
+  'fiscal_job': {'attempt_count'},
+  'receipt_print_job': {'attempt_count'},
+  'ai_pending_action': {'attempt_count'},
+  'mode_migration_run': {'placement_epoch', 'pii_vault_bundle'},
+  'authz_role': {'default_persona'},
+};
+
+String _sqlColumnDef(SchemaColumn col, {required bool postgres}) {
+  const DdlPolicy().identifier(col.name);
+  final sqlType = switch (col.type) {
+    StorageType.text => 'TEXT',
+    StorageType.int64 => postgres ? 'BIGINT' : 'INTEGER',
+    StorageType.boolean => postgres ? 'BOOLEAN' : 'INTEGER',
+    StorageType.blob => postgres ? 'BYTEA' : 'BLOB',
+  };
+  final nullClause = col.nullable ? ' NULL' : ' NOT NULL';
+  final def = col.defaultValue;
+  final defaultClause = def == null
+      ? ''
+      : switch (col.type) {
+          StorageType.text =>
+            " DEFAULT '${(def as String).replaceAll("'", "''")}'",
+          StorageType.int64 => ' DEFAULT ${def as int}',
+          StorageType.boolean =>
+            postgres
+                ? ' DEFAULT ${(def as bool) ? 'TRUE' : 'FALSE'}'
+                : ' DEFAULT ${(def as bool) ? 1 : 0}',
+          StorageType.blob => '',
+        };
+  return '"${col.name}" $sqlType$nullClause$defaultClause';
+}
+
+Future<bool> _executorHasTable(
+  QueryExecutor executor,
+  String tableName, {
+  required bool postgres,
+}) async {
+  final rows = await executor.runSelect(
+    postgres
+        ? 'SELECT 1 FROM information_schema.tables '
+              r'WHERE table_schema = current_schema() AND table_name = $1'
+        : "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+    [tableName],
+  );
+  return rows.isNotEmpty;
+}
+
+Future<Set<String>> _executorTableColumns(
+  QueryExecutor executor,
+  String tableName, {
+  required bool postgres,
+}) async {
+  const DdlPolicy().identifier(tableName);
+  if (postgres) {
+    final rows = await executor.runSelect(
+      'SELECT column_name FROM information_schema.columns '
+      r'WHERE table_schema = current_schema() AND table_name = $1',
+      [tableName],
+    );
+    return {for (final r in rows) r['column_name']! as String};
+  }
+  final rows = await executor.runSelect('PRAGMA table_info("$tableName")', []);
+  return {for (final r in rows) r['name']! as String};
+}
+
+/// Ensures pre-existing (`BASE_SHA`) databases receive additive P0.2 schema
+/// tables/columns (`sys_runtime_lineage`, `sync_authority.writer_epoch`,
+/// `*_job.attempt_count`, `mode_migration_run.placement_epoch`,
+/// `authz_role.default_persona`) before `beforeOpen` validates/protects them.
+Future<void> _ensureP02AdditiveSchema(
+  StorageDatabase db,
+  QueryExecutor executor,
+  OpeningDetails details, {
+  required bool postgres,
+}) async {
+  if (details.versionBefore == null || !db.manageSchema) return;
+  final planned = details.hadUpgrade
+      ? db.plan.upgrades(details.versionBefore!, details.versionNow)
+      : const <SchemaChange>[];
+  final plannedTables = <String>{
+    for (final change in planned)
+      if (change is CreateTable) change.table.name,
+  };
+  final plannedColumns = <String>{
+    for (final change in planned)
+      if (change is AddColumn) '${change.table}.${change.column.name}',
+  };
+
+  if (db._catalog.containsKey('sys_runtime_lineage') &&
+      !plannedTables.contains('sys_runtime_lineage') &&
+      !await _executorHasTable(
+        executor,
+        'sys_runtime_lineage',
+        postgres: postgres,
+      )) {
+    final def = db._catalog['sys_runtime_lineage']!.definition;
+    const sqliteFkClause =
+        'CONSTRAINT "sys_runtime_lineage_fk_0" FOREIGN KEY ("org_id") '
+        'REFERENCES "core_organization" ("id")';
+    final colDefs = [
+      for (final col in def.columns) _sqlColumnDef(col, postgres: postgres),
+      'PRIMARY KEY ("id")',
+      'UNIQUE ("org_id", "id")',
+      if (!postgres) sqliteFkClause,
+    ].join(', ');
+    await executor.runCustom(
+      'CREATE TABLE IF NOT EXISTS "sys_runtime_lineage" ($colDefs)'
+      '${postgres ? '' : ' STRICT'}',
+      const [],
+    );
+    await executor.runCustom(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "sys_runtime_lineage_org_idx" '
+      'ON "sys_runtime_lineage" ("org_id")',
+      const [],
+    );
+  }
+
+  for (final entry in _p02AdditiveColumns.entries) {
+    final tableName = entry.key;
+    final schemaTable = db._catalog[tableName]?.definition;
+    if (schemaTable == null) continue;
+    if (!await _executorHasTable(executor, tableName, postgres: postgres)) {
+      continue;
+    }
+    final existingCols = await _executorTableColumns(
+      executor,
+      tableName,
+      postgres: postgres,
+    );
+    for (final col in schemaTable.columns) {
+      if (!entry.value.contains(col.name)) continue;
+      if (existingCols.contains(col.name)) continue;
+      if (plannedColumns.contains('$tableName.${col.name}')) continue;
+      await executor.runCustom(
+        'ALTER TABLE "$tableName" ADD COLUMN '
+        '${_sqlColumnDef(col, postgres: postgres)}',
+        const [],
+      );
+    }
+  }
+}
+
+final class _P02MigrationUser implements QueryExecutorUser {
+  _P02MigrationUser(
+    this._inner,
+    this._interceptor, {
+    required this.postgres,
+  });
+  final QueryExecutorUser _inner;
+  final QueryInterceptor _interceptor;
+  final bool postgres;
+
+  @override
+  int get schemaVersion => _inner.schemaVersion;
+
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {
+    final intercepted = executor.interceptWith(_interceptor);
+    await executor.ensureOpen(_inner);
+    if (_inner case final StorageDatabase storage) {
+      await _ensureP02AdditiveSchema(
+        storage,
+        intercepted,
+        details,
+        postgres: postgres,
+      );
+    }
+    await _inner.beforeOpen(intercepted, details);
+  }
+}
+
+final class _SqliteStrictInterceptor extends QueryInterceptor {
+  @override
+  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) =>
+      executor.ensureOpen(
+        user is _P02MigrationUser
+            ? user
+            : _P02MigrationUser(user, this, postgres: false),
+      );
+
+  @override
+  Future<void> runCustom(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => executor.runCustom(_appendSqliteStrict(statement), args);
+}
+
+final class _PgPrologueInterceptor extends QueryInterceptor {
+  int _serverMajorVersion = 16;
+  bool _versionDetected = false;
+
+  static final RegExp _cmdReceiptInsert = RegExp(
+    r'^\s*INSERT\s+INTO\s+"?cmd_receipt"?\b',
+    caseSensitive: false,
+  );
+
+  @override
+  Future<bool> ensureOpen(
+    QueryExecutor executor,
+    QueryExecutorUser user,
+  ) async {
+    final opened = await executor.ensureOpen(
+      user is _P02MigrationUser
+          ? user
+          : _P02MigrationUser(user, this, postgres: true),
+    );
+    if (opened && !_versionDetected && executor is! TransactionExecutor) {
+      try {
+        final rows = await executor.runSelect(
+          "SELECT (current_setting('server_version_num')::int / 10000) "
+          'AS major',
+          const [],
+        );
+        if (rows.isNotEmpty) {
+          final major = rows.first['major'];
+          if (major is int && major > 0) _serverMajorVersion = major;
+        }
+      } on Object {
+        // Keep conservative fallback when probing version is unavailable.
+      }
+      _versionDetected = true;
+    }
+    return opened;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (statement == r"SELECT set_config('axioma.org_id', $1, true)" &&
+        args.length == 1 &&
+        args.single is String) {
+      final orgId = args.single! as String;
+      final ambient = PgTransactionPrologue.currentContext;
+      final ctx = (ambient != null && ambient.orgId == orgId)
+          ? ambient
+          : PgTransactionContext(
+              tenantId: orgId,
+              orgId: orgId,
+              actorId: 'sys:host',
+              activePersona: 'system_worker',
+              isWrite: true,
+            );
+      await executor.runCustom(
+        PgTransactionPrologue.statementTimeoutSql(ctx.statementTimeout),
+        const [],
+      );
+      return executor.runSelect(
+        PgTransactionPrologue.batchSql,
+        PgTransactionPrologue.parameters(ctx),
+      );
+    }
+    if (statement == r"SELECT set_config('axioma.user_id', $1, true)" &&
+        args.length == 1 &&
+        args.single is String) {
+      return executor.runSelect(
+        r"SELECT set_config('axioma.actor_id', $1, true), "
+        r"set_config('axioma.user_id', $1, true)",
+        args,
+      );
+    }
+    return executor.runSelect(statement, args);
+  }
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (_cmdReceiptInsert.hasMatch(statement) &&
+        !RegExp(r'\bON\s+CONFLICT\b', caseSensitive: false)
+            .hasMatch(statement)) {
+      final trimmed = statement.trimRight();
+      final base = trimmed.endsWith(';')
+          ? trimmed.substring(0, trimmed.length - 1).trimRight()
+          : trimmed;
+      final clause = CmdReceiptUpsertSql.conflictClauseForMajorVersion(
+        _serverMajorVersion,
+      );
+      final rewritten = '$base $clause';
+      PgTransactionPrologue._lastCmdReceiptUpsertSql = rewritten;
+      final rows = await executor.runSelect(rewritten, args);
+      if (rows.isEmpty) {
+        throw StateError(
+          'T14 violation: cmd_receipt upsert returned 0 rows under FORCE RLS',
+        );
+      }
+      return 0;
+    }
+    return executor.runInsert(statement, args);
+  }
 }
 
 Future<_ExecutorLease> _file(
@@ -787,7 +1191,7 @@ Future<_ExecutorLease> _file(
       NativeDatabase(
         File(canonical),
         setup: setup ?? _DataDialect.configureSqlite,
-      ),
+      ).interceptWith(_SqliteStrictInterceptor()),
       () async {
         try {
           await held.unlock();

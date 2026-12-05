@@ -1,9 +1,11 @@
 import 'package:axioma_authz/src/policy/model.dart';
 import 'package:axioma_data/axioma_data.dart'
     show
+        SchemaModule,
         defaultAppRole,
         defaultGuardRole,
         directionScopePredicate,
+        isSandboxAllowedTable,
         renderPairedForceRlsHelpers,
         renderRls,
         sandboxWritePredicate,
@@ -53,6 +55,58 @@ const tables = [
   TableSpec('party_party', 'party.party'),
   TableSpec('fin_entry', 'fin.entry'),
 ];
+
+/// Derives [TableSpec] entries for every `tenant == true` table declared across
+/// [modules], automatically wiring direction scoping, symmetric sensitivity
+/// predicates, and sandbox write barriers (`CstSchemaModule`,
+/// `FinSchemaModule`, etc.).
+List<TableSpec> tableSpecsFromModules(Iterable<SchemaModule> modules) {
+  final byName = <String, TableSpec>{};
+  for (final module in modules) {
+    for (final table in module.tables) {
+      if (!table.tenant) continue;
+      final cols = {for (final col in table.columns) col.name};
+      final sep = table.name.indexOf('_');
+      final resourceType = sep <= 0
+          ? table.name
+          : '${table.name.substring(0, sep)}.${table.name.substring(sep + 1)}';
+      final directionColumn = cols.contains('direction_id')
+          ? 'direction_id'
+          : null;
+      final sensitiveColumn = cols.contains('is_sensitive_entry')
+          ? 'is_sensitive_entry'
+          : cols.contains('is_sensitive')
+          ? 'is_sensitive'
+          : null;
+      byName[table.name] = TableSpec(
+        table.name,
+        resourceType,
+        directionColumn: directionColumn,
+        sensitiveColumn: sensitiveColumn,
+        allowInSandbox: isSandboxAllowedTable(table.name),
+      );
+    }
+  }
+  final result = byName.values.toList()
+    ..sort((a, b) => a.name.compareTo(b.name));
+  return result;
+}
+
+/// Compiles paired `RESTRICTIVE + PERMISSIVE` RLS statements for every
+/// `tenant == true` table across [modules].
+List<String> compileRlsForModules(
+  String schema,
+  Iterable<SchemaModule> modules,
+  Map<String, Map<String, List<CompiledSource>>> subjects, {
+  String appRole = defaultAppRole,
+  String guardRole = defaultGuardRole,
+}) => compileRls(
+  schema,
+  subjects,
+  appRole: appRole,
+  guardRole: guardRole,
+  tenantTables: tableSpecsFromModules(modules),
+);
 
 /// Ability suffix to PostgreSQL command mapping.
 const commands = {
@@ -129,6 +183,11 @@ List<String> compileRls(
     statements.addAll([
       'DROP POLICY IF EXISTS bootstrap_scope_all ON $target',
       'DROP POLICY IF EXISTS tenant_scope ON $target',
+      'DROP POLICY IF EXISTS axg_tenant ON $target',
+      'DROP POLICY IF EXISTS axg_scope_select ON $target',
+      'DROP POLICY IF EXISTS axg_scope_insert ON $target',
+      'DROP POLICY IF EXISTS axg_scope_update ON $target',
+      'DROP POLICY IF EXISTS axg_scope_delete ON $target',
     ]);
     final dirPredicate = table.directionColumn == null
         ? null

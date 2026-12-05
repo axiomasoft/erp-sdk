@@ -118,7 +118,11 @@ List<CatalogAuditIssue> auditPairedRlsCatalog(
   Iterable<CatalogPolicyRow> rows, {
   String appRole = defaultAppRole,
   String guardRole = defaultGuardRole,
+  bool allowPublicAppRole = false,
 }) {
+  bool coversAppRole(List<String> roles) =>
+      roles.contains(appRole) ||
+      (allowPublicAppRole && roles.contains('public'));
   final byTable = <String, List<CatalogPolicyRow>>{};
   for (final row in rows) {
     byTable.putIfAbsent(row.tableName, () => []).add(row);
@@ -166,7 +170,7 @@ List<CatalogAuditIssue> auditPairedRlsCatalog(
     if (appTenant == null ||
         appTenant.permissive != false ||
         !_isCommand(appTenant.command, '*', 'ALL') ||
-        !appTenant.roles.contains(appRole)) {
+        !coversAppRole(appTenant.roles)) {
       issues.add(
         CatalogAuditIssue(
           tableName: table,
@@ -187,7 +191,7 @@ List<CatalogAuditIssue> auditPairedRlsCatalog(
       if (policy == null ||
           policy.permissive != true ||
           !_isCommand(policy.command, pgChar, sqlName) ||
-          !policy.roles.contains(appRole)) {
+          !coversAppRole(policy.roles)) {
         issues.add(
           CatalogAuditIssue(
             tableName: table,
@@ -251,6 +255,7 @@ Future<List<CatalogAuditIssue>> verifyPairedRlsCatalog(
   String appRole = defaultAppRole,
   String guardRole = defaultGuardRole,
   Set<String>? tenantTables,
+  bool allowPublicAppRole = false,
 }) async {
   final rawRows = await db.execute(
     Sql.named('''
@@ -288,5 +293,6 @@ ORDER BY c.relname,p.polname
     mapped,
     appRole: appRole,
     guardRole: guardRole,
+    allowPublicAppRole: allowPublicAppRole,
   );
 }

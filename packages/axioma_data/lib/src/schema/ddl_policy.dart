@@ -7,6 +7,13 @@ final class DdlPolicy {
   /// Creates the fail-closed declarative DDL policy.
   const DdlPolicy();
 
+  static final Map<String, SchemaTable> _validatedTables = {};
+
+  /// Returns the most recently validated [SchemaTable] declaration for
+  /// [tableName], populated during [validateComposition].
+  static SchemaTable? validatedTable(String tableName) =>
+      _validatedTables[tableName];
+
   /// Rejects unsafe SQL identifiers before any interpolation.
   void identifier(String value) {
     if (value.length > 63 || !RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(value)) {
@@ -217,11 +224,16 @@ final class DdlPolicy {
         : 'CHECK (valid_from < 9223372036854775807 '
               'AND (valid_to IS NULL OR valid_to < 9223372036854775807))';
     const sqliteValidFromCheck =
-        "CHECK (length(valid_from) = 10 AND date(valid_from, '+0 days') "
-        'IS valid_from)';
+        'CHECK (length(valid_from) = 10 '
+        "AND valid_from >= '1900-01-01' "
+        "AND valid_from <= '2999-12-31' "
+        "AND date(valid_from, '+0 days') IS valid_from)";
     const sqliteValidToCheck =
         'CHECK (valid_to IS NULL OR '
-        "(length(valid_to) = 10 AND date(valid_to, '+0 days') IS valid_to))";
+        '(length(valid_to) = 10 '
+        "AND valid_to >= '1900-01-01' "
+        "AND valid_to <= '2999-12-31' "
+        "AND date(valid_to, '+0 days') IS valid_to))";
     return [
       fkConstraint,
       'CHECK (valid_to IS NULL OR valid_from < valid_to)',
@@ -465,6 +477,7 @@ final class DdlPolicy {
     for (final table in tables.values) {
       validateReferences(table, tables);
     }
+    _validatedTables.addAll(tables);
   }
 
   /// Applies the same tenant-reference rule to core and runtime plugin schemas.

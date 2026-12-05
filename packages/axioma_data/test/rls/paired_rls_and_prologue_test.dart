@@ -1,5 +1,6 @@
 // Data-owned RLS, dialect parity & crypto-prologue end-to-end tests.
 // ignore_for_file: axioma_lints/axioma_no_raw_sql
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +13,85 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:test/test.dart';
 
 import '../support/harness.dart' as h;
+
+final class _TestFinGuardModule extends SchemaModule {
+  @override
+  String get key => 'fin';
+  @override
+  List<String> get dependencies => const ['core', 'doc'];
+  @override
+  Set<String> get prefixes => const {'fin_'};
+
+  static final _org = SchemaReference(
+    table: 'core_organization',
+    columns: ['org_id'],
+    targetColumns: ['id'],
+  );
+
+  @override
+  List<SchemaTable> get tables => [
+    SchemaTable(
+      name: 'fin_journal_entry',
+      tenant: true,
+      financePolicy: FinanceTablePolicy.entry,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('created_at', StorageType.int64),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('sequence', StorageType.int64),
+        SchemaColumn('group_count', StorageType.int64),
+        SchemaColumn('classification_version', StorageType.int64),
+        SchemaColumn('functional_currency', StorageType.text),
+      ],
+      references: [_org],
+    ),
+    SchemaTable(
+      name: 'fin_journal_line',
+      tenant: true,
+      financePolicy: FinanceTablePolicy.line,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('created_at', StorageType.int64),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('entry_id', StorageType.text),
+        SchemaColumn('side', StorageType.text),
+        SchemaColumn('amount_minor', StorageType.int64),
+        SchemaColumn('base_amount_minor', StorageType.int64),
+        SchemaColumn('direction_id', StorageType.text, nullable: true),
+      ],
+      references: [
+        _org,
+        SchemaReference(
+          table: 'fin_journal_entry',
+          columns: ['org_id', 'entry_id'],
+          targetColumns: ['org_id', 'id'],
+        ),
+      ],
+    ),
+    SchemaTable(
+      name: 'fin_posting_group',
+      tenant: true,
+      financePolicy: FinanceTablePolicy.group,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('created_at', StorageType.int64),
+        SchemaColumn('org_id', StorageType.text),
+        SchemaColumn('entry_id', StorageType.text),
+        SchemaColumn('sequence', StorageType.int64),
+        SchemaColumn('effective_date', StorageType.text),
+        SchemaColumn('payload', StorageType.text),
+      ],
+      references: [
+        _org,
+        SchemaReference(
+          table: 'fin_journal_entry',
+          columns: ['org_id', 'entry_id'],
+          targetColumns: ['org_id', 'id'],
+        ),
+      ],
+    ),
+  ];
+}
 
 final class _TemporalJurisdictionModule extends SchemaModule {
   @override
@@ -154,12 +234,7 @@ void main() {
         username: 'axioma_test',
         password: 'axioma_local_test',
       );
-      expect(
-        disposable,
-        isNotNull,
-        reason: 'Local Postgres fixture on 127.0.0.1:55452 must be available',
-      );
-      final conn = disposable!.connection;
+      final conn = disposable.connection;
       final admin = await pg.Connection.open(
         pg.Endpoint(
           host: conn.host,
@@ -457,18 +532,26 @@ void main() {
           modules: modules,
         );
         await sqliteDb.close();
+        final sqliteCatalog = inspectSqliteCatalog(sqlitePath);
+        final sqliteDdl = (sqliteCatalog['tables']! as List)
+            .cast<Map<String, Object?>>()
+            .firstWhere((t) => t['name'] == 'ref_jurisdiction')['sql']!
+            as String;
+        expect(
+          RegExp(r'\bSTRICT\s*$', caseSensitive: false).hasMatch(sqliteDdl),
+          isTrue,
+          reason: 'SQLite tables must be created with STRICT',
+        );
         verifySqliteTemporalSemantics(sqlitePath);
 
-        if (disposablePg != null) {
-          final pgDb = await AxiomaDatabase.compose(
-            connection: disposablePg.connection,
-            modules: modules,
-          );
-          await pgDb.close();
-          await verifyPostgresTemporalSemantics(disposablePg.connection);
-        }
+        final pgDb = await AxiomaDatabase.compose(
+          connection: disposablePg.connection,
+          modules: modules,
+        );
+        await pgDb.close();
+        await verifyPostgresTemporalSemantics(disposablePg.connection);
       } finally {
-        await disposablePg?.dispose();
+        await disposablePg.dispose();
         if (dir.existsSync()) await dir.delete(recursive: true);
       }
     },
@@ -478,8 +561,12 @@ void main() {
     final key = 'a' * 64;
     final prologue = SqliteMcCipherPrologue(hexKey: key);
 
-    // Invalid key rejected immediately.
+    // Invalid key or non-chacha20 cipher rejected immediately.
     expect(() => SqliteMcCipherPrologue(hexKey: 'short'), throwsArgumentError);
+    expect(
+      () => SqliteMcCipherPrologue(hexKey: key, cipher: 'aes256cbc'),
+      throwsArgumentError,
+    );
 
     // Vanilla SQLite lacks pragma_cipher -> fails closed with InfraFailure.
     final vanilla = sqlite.sqlite3.openInMemory();
@@ -597,4 +684,293 @@ void main() {
     expect(executed, contains('PRAGMA defer_foreign_keys = OFF'));
     expect(executed, contains('PRAGMA busy_timeout = 5000'));
   });
+
+  test(
+    '5. AxiomaDatabase.compose installs paired FORCE RLS on all tenant tables, '
+    '8-GUC + shared org lock on repo/writer txs, timeout before lock wait, '
+    'and axioma_ledger_guard SECURITY DEFINER financial triggers',
+    () async {
+      final cstSpecs = authz.tableSpecsFromModules([
+        const CstSchemaModule(),
+        _TestFinGuardModule(),
+      ]);
+      expect(
+        cstSpecs.map((s) => s.name).toSet(),
+        containsAll([
+          'cst_entity_defs',
+          'cst_records',
+          'cst_lines',
+          'cst_reg_movements',
+          'cst_ref_edges',
+          'studio_packages',
+          'studio_revisions',
+          'studio_index_jobs',
+          'fin_journal_entry',
+          'fin_journal_line',
+          'fin_posting_group',
+        ]),
+      );
+      expect(
+        cstSpecs
+            .firstWhere((s) => s.name == 'fin_journal_line')
+            .directionColumn,
+        'direction_id',
+      );
+
+      final fixture = await h.Fixture.postgres();
+      try {
+        final composedModules = h.modules(
+          extra: [const CstSchemaModule(), _TestFinGuardModule()],
+        );
+        final db = await fixture.open(schema: composedModules);
+        final conn = fixture.connection as PostgresConnection;
+        final admin = await pg.Connection.open(
+          pg.Endpoint(
+            host: conn.host,
+            port: conn.port,
+            database: conn.database,
+            username: conn.username,
+            password: conn.password,
+          ),
+          settings: const pg.ConnectionSettings(sslMode: pg.SslMode.disable),
+        );
+        final runtime = await pg.Connection.open(
+          pg.Endpoint(
+            host: conn.host,
+            port: conn.port,
+            database: conn.database,
+            username: conn.username,
+            password: conn.password,
+          ),
+          settings: const pg.ConnectionSettings(sslMode: pg.SslMode.disable),
+        );
+        final locker = await pg.Connection.open(
+          pg.Endpoint(
+            host: conn.host,
+            port: conn.port,
+            database: conn.database,
+            username: conn.username,
+            password: conn.password,
+          ),
+          settings: const pg.ConnectionSettings(sslMode: pg.SslMode.disable),
+        );
+        try {
+          // Blocker 1: every tenant table in AxiomaDatabase.compose has paired
+          // FORCE RLS (axg_tenant + axg_scope_* + axg_guard_tenant +
+          // axg_guard_scope) and zero bootstrap_scope_all / tenant_scope.
+          final allTenantTables = {
+            for (final m in composedModules)
+              for (final t in m.tables)
+                if (t.tenant) t.name,
+          };
+          final auditIssues = await verifyPairedRlsCatalog(
+            admin,
+            'public',
+            tenantTables: allTenantTables,
+            allowPublicAppRole: true,
+          );
+          expect(auditIssues, isEmpty, reason: auditIssues.join('; '));
+
+          await runtime.execute('SET ROLE "${conn.runtimeRole}"');
+          final org1 = h.orgA.value.toString();
+          final actor1 = h.id(50).toString();
+
+          // Sandbox write inside own org is blocked on production tables
+          // (doc_document, fin_journal_entry) and allowed on studio_packages.
+          final sandboxCtx = PgTransactionContext(
+            tenantId: org1,
+            orgId: org1,
+            actorId: actor1,
+            activePersona: 'studio_role',
+            sandbox: true,
+            isWrite: true,
+          );
+          await expectLater(
+            PgTransactionPrologue.runTx(
+              runtime,
+              sandboxCtx,
+              (tx) => tx.execute(
+                'INSERT INTO public.fin_journal_entry '
+                '(id, created_at, org_id, sequence, group_count, '
+                'classification_version, functional_currency) VALUES '
+                "('${h.id(51)}', 100, '$org1', 1, 1, 1, 'RUB')",
+              ),
+            ),
+            throwsA(
+              isA<pg.ServerException>().having((e) => e.code, 'code', '42501'),
+            ),
+          );
+          await PgTransactionPrologue.runTx(
+            runtime,
+            sandboxCtx,
+            (tx) => tx.execute(
+              'INSERT INTO public.studio_packages '
+              '(id, org_id, package_key, title, status, created_at, '
+              'updated_at) VALUES '
+              "('${h.id(52)}', '$org1', 'pkg_sbx', 'Sandbox', 'draft', "
+              '100, 100)',
+            ),
+          );
+
+          // Major 1: financial trigger functions are SECURITY DEFINER owned by
+          // axioma_ledger_guard, so balanced cross-direction entries commit
+          // even when caller only sees one direction!
+          final procRows = await admin.execute(
+            'SELECT proname, prosecdef, pg_get_userbyid(proowner)::text '
+            'FROM pg_proc '
+            "WHERE proname IN ('axioma_fin_append_guard', "
+            "'axioma_fin_balance') "
+            'ORDER BY proname',
+          );
+          expect(procRows, hasLength(2));
+          for (final r in procRows) {
+            expect(r[1], isTrue, reason: '${r[0]} must be SECURITY DEFINER');
+            expect(r[2], defaultGuardRole);
+          }
+
+          final entryId = h.id(60).toString();
+          final line1Id = h.id(61).toString();
+          final line2Id = h.id(62).toString();
+          await PgTransactionPrologue.runTx(
+            runtime,
+            PgTransactionContext(
+              tenantId: org1,
+              orgId: org1,
+              actorId: actor1,
+              activePersona: 'accountant',
+              isWrite: true,
+            ),
+            (tx) async {
+              await tx.execute(
+                'INSERT INTO public.fin_journal_entry '
+                '(id, created_at, org_id, sequence, group_count, '
+                'classification_version, functional_currency) VALUES '
+                "('$entryId', 100, '$org1', 10, 1, 1, 'RUB')",
+              );
+              await tx.execute(
+                'INSERT INTO public.fin_journal_line '
+                '(id, created_at, org_id, entry_id, side, amount_minor, '
+                'base_amount_minor, direction_id) VALUES '
+                "('$line1Id', 100, '$org1', '$entryId', 'debit', 1000, 1000, "
+                "'dir-a'), "
+                "('$line2Id', 100, '$org1', '$entryId', 'credit', 1000, 1000, "
+                "'dir-b')",
+              );
+              // Restrict caller's visible directions to dir-a ONLY before
+              // COMMIT fires deferred `fin_balance`. Caller sees 1 leg, while
+              // `axioma_fin_balance` (owned by axioma_ledger_guard) sees BOTH!
+              await tx.execute(
+                "SELECT set_config('axioma.visible_direction_ids', 'dir-a', "
+                'true)',
+              );
+              final callerVisible = await tx.execute(
+                'SELECT id FROM public.fin_journal_line '
+                "WHERE entry_id = '$entryId'",
+              );
+              expect(callerVisible, hasLength(1));
+            },
+          );
+
+          // Blocker 2: PgTransactionPrologue sets statement_timeout BEFORE
+          // waiting on pg_advisory_xact_lock_shared, AND standard
+          // OrgDataAccess write transactions acquire the shared org:<id> lock
+          // and bind all 8 GUCs including axioma.actor_id.
+          final lockHeld = Completer<void>();
+          final releaseLock = Completer<void>();
+          final holder = locker.runTx((tx) async {
+            await tx.execute(
+              pg.Sql.named(
+                "SELECT pg_advisory_xact_lock(hashtextextended('org:' || @org, "
+                '0))',
+              ),
+              parameters: {'org': org1},
+            );
+            lockHeld.complete();
+            await releaseLock.future;
+          });
+          await lockHeld.future;
+          try {
+            await expectLater(
+              PgTransactionPrologue.runTx(
+                runtime,
+                PgTransactionContext(
+                  tenantId: org1,
+                  orgId: org1,
+                  actorId: actor1,
+                  activePersona: 'writer',
+                  isWrite: true,
+                  statementTimeout: const Duration(milliseconds: 120),
+                ),
+                (tx) => tx.execute('SELECT 1'),
+              ),
+              throwsA(
+                isA<pg.ServerException>().having(
+                  (e) => e.code,
+                  'code',
+                  '57014',
+                ),
+              ),
+            );
+          } finally {
+            releaseLock.complete();
+            await holder;
+          }
+
+          // Standard SDK OrgDataAccess.transaction holds shared org:<id> lock
+          // so exclusive migration lock cannot acquire until writer finishes.
+          final host = db.forOrganization(h.orgA);
+          await host.transaction(() async {
+            final tryExclusive = await locker.execute(
+              pg.Sql.named(
+                'SELECT pg_try_advisory_xact_lock('
+                " hashtextextended('org:' || @org, 0))",
+              ),
+              parameters: {'org': org1},
+            );
+            expect(
+              tryExclusive.single.first,
+              isFalse,
+              reason: 'Exclusive org lock must wait for active SDK writer',
+            );
+          });
+
+          // AuthorizedDataAccess transaction binds axioma.actor_id via 8-GUC
+          // prologue (not only axioma.user_id).
+          final pdp = authz.Pdp(
+            [const authz.Ability('doc.document.read', 'doc.document')],
+            clock: () => 100,
+            newRef: () => h.id(70).toString(),
+          );
+          final subject = Subject(actor1, org1, const ['reader']);
+          pdp
+            ..putRole(authz.Role('reader', {'doc.document.read': []}))
+            ..putSubject(subject);
+          final authorized = host.authorized(
+            RepositoryReadAuthorization(
+              authz: pdp,
+              subject: subject,
+              context: AuthzContext(
+                attrs: const {'active_persona': 'auditor_role'},
+              ),
+              auditRead: (_) async {},
+            ),
+          );
+          await authorized.transaction(() async {
+            // Read inside authorized transaction completes with actor_id bound.
+            final docs = await authorized.documents.list(
+              Pagination(limit: 5),
+            );
+            expect(docs.isOk, isTrue);
+          });
+        } finally {
+          await locker.close();
+          await runtime.close();
+          await admin.close();
+        }
+      } finally {
+        await fixture.close();
+      }
+    },
+    tags: const ['pg'],
+  );
 }

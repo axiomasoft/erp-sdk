@@ -29,6 +29,15 @@ String sensitiveScopePredicate(String sensitiveColumn) {
 String sandboxWritePredicate({required bool allowInSandbox}) =>
     allowInSandbox ? 'TRUE' : 'NOT (SELECT axioma.is_sandbox())';
 
+/// Returns whether [table] permits writes during sandbox sessions
+/// (`axioma.sandbox = 'true'`). Production business tables return `false`.
+bool isSandboxAllowedTable(String table) =>
+    table.startsWith('studio_') ||
+    table == 'cst_records' ||
+    table == 'cst_lines' ||
+    table == 'cst_reg_movements' ||
+    table == 'cst_ref_edges';
+
 /// The only renderer for tenant and resource policies, including bootstrap.
 /// Predicates are compiler output, never request text.
 List<String> renderRls({
@@ -51,6 +60,80 @@ List<String> renderRls({
   rlsIdentifier(tenantName);
   rlsIdentifier(scopePrefix);
   final orgCol = rlsIdentifier(orgColumn);
+
+  // Pure tenant tables composed via AxiomaDatabase.compose receive full paired
+  // RESTRICTIVE + PERMISSIVE FORCE RLS (`axg_tenant`, `axg_scope_*` with
+  // sandbox write barrier, plus `axioma_ledger_guard` pair) instead of an
+  // unrestricted `bootstrap_scope_all USING (TRUE)`.
+  final isPureBootstrapTenant =
+      scopePrefix == 'bootstrap_scope_' &&
+      tenantName == 'tenant_scope' &&
+      tenantCheck == null &&
+      role == null;
+  if (isPureBootstrapTenant) {
+    if (scopes.isEmpty) {
+      return [
+        'ALTER TABLE $target ENABLE ROW LEVEL SECURITY',
+        'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
+      ];
+    }
+    final resolvedGuard = guardRole ?? defaultGuardRole;
+    final guard = rlsIdentifier(resolvedGuard);
+    final sandboxOk = sandboxWritePredicate(
+      allowInSandbox: isSandboxAllowedTable(table),
+    );
+    final dirPred = table == 'fin_journal_line'
+        ? directionScopePredicate('direction_id')
+        : null;
+    final selectUsing = dirPred ?? 'TRUE';
+    final writePred = dirPred == null ? sandboxOk : '$sandboxOk AND $dirPred';
+    final guardOrgExpr = '$orgCol = (SELECT axioma.current_org_id())';
+    final appTenantSql =
+        'CREATE POLICY axg_tenant ON $target AS RESTRICTIVE FOR ALL TO PUBLIC '
+        'USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
+    final appSelectSql =
+        'CREATE POLICY axg_scope_select ON $target AS PERMISSIVE FOR SELECT '
+        'TO PUBLIC USING ($selectUsing)';
+    final appInsertSql =
+        'CREATE POLICY axg_scope_insert ON $target AS PERMISSIVE FOR INSERT '
+        'TO PUBLIC WITH CHECK ($writePred)';
+    final appUpdateSql =
+        'CREATE POLICY axg_scope_update ON $target AS PERMISSIVE FOR UPDATE '
+        'TO PUBLIC USING ($writePred) '
+        'WITH CHECK ($guardOrgExpr AND $writePred)';
+    final appDeleteSql =
+        'CREATE POLICY axg_scope_delete ON $target AS PERMISSIVE FOR DELETE '
+        'TO PUBLIC USING ($writePred)';
+    final guardTenantSql =
+        'CREATE POLICY axg_guard_tenant ON $target AS RESTRICTIVE FOR ALL '
+        'TO $guard USING ($guardOrgExpr) WITH CHECK ($guardOrgExpr)';
+    final guardScopeSql =
+        'CREATE POLICY axg_guard_scope ON $target AS PERMISSIVE FOR ALL '
+        'TO $guard USING ((SELECT axioma.current_org_id()) IS NOT NULL) '
+        'WITH CHECK ($guardOrgExpr)';
+    return [
+      ...renderPairedForceRlsHelpers(guardRole: resolvedGuard),
+      'GRANT USAGE ON SCHEMA public TO $guard',
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE $target TO $guard',
+      'ALTER TABLE $target ENABLE ROW LEVEL SECURITY',
+      'ALTER TABLE $target FORCE ROW LEVEL SECURITY',
+      'DROP POLICY IF EXISTS axg_tenant ON $target',
+      'DROP POLICY IF EXISTS axg_scope_select ON $target',
+      'DROP POLICY IF EXISTS axg_scope_insert ON $target',
+      'DROP POLICY IF EXISTS axg_scope_update ON $target',
+      'DROP POLICY IF EXISTS axg_scope_delete ON $target',
+      'DROP POLICY IF EXISTS axg_guard_tenant ON $target',
+      'DROP POLICY IF EXISTS axg_guard_scope ON $target',
+      appTenantSql,
+      appSelectSql,
+      appInsertSql,
+      appUpdateSql,
+      appDeleteSql,
+      guardTenantSql,
+      guardScopeSql,
+    ];
+  }
+
   if (scopePrefix != 'bootstrap_scope_' && scopes.isEmpty) {
     throw ArgumentError(
       'Premortem K4: RESTRICTIVE policy requires paired PERMISSIVE scopes',
@@ -374,6 +457,7 @@ END;
     'CREATE SCHEMA IF NOT EXISTS axioma',
     _roleCreateSql(app),
     _roleCreateSql(guard),
+    'GRANT USAGE ON SCHEMA axioma TO PUBLIC',
     'GRANT USAGE ON SCHEMA axioma TO $app, $guard',
     _gucTextFn('current_tenant_id', 'axioma.tenant_id'),
     _gucTextFn('current_org_id', 'axioma.org_id'),

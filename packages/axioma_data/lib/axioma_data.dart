@@ -92,6 +92,7 @@ export 'src/rls/policy_sql.dart'
         defaultAppRole,
         defaultGuardRole,
         directionScopePredicate,
+        isSandboxAllowedTable,
         renderPairedForceRlsHelpers,
         renderPairedTableRls,
         renderRls,

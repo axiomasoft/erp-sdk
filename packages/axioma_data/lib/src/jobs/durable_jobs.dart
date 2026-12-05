@@ -411,12 +411,48 @@ final class DurableJobStorage {
 
 /// Durable fencing registry. Partitions never elect a replacement authority.
 final class RuntimeAuthoritySchemaModule extends SchemaModule {
+  /// Declares `sync_authority` and `sys_runtime_lineage`, with an optional
+  /// [upgradeAt] migration step for pre-existing (`BASE_SHA`) databases.
+  RuntimeAuthoritySchemaModule({this.upgradeAt});
+
+  /// Optional host schema version upgrading a pre-P0.2 database with
+  /// `sys_runtime_lineage` and `sync_authority` epoch columns.
+  final int? upgradeAt;
+
   @override
   String get key => 'runtime_authority';
   @override
   List<String> get dependencies => ['core'];
   @override
   Set<String> get prefixes => {'sync_', 'sys_runtime_'};
+  @override
+  List<SchemaMigration> get migrations => upgradeAt == null
+      ? const []
+      : [
+          SchemaMigration(
+            schemaVersion: upgradeAt!,
+            moduleVersion: 2,
+            changes: [
+              CreateTable(tables.last),
+              const AddColumn(
+                'sync_authority',
+                SchemaColumn(
+                  'writer_epoch',
+                  StorageType.int64,
+                  defaultValue: 1,
+                ),
+              ),
+              const AddColumn(
+                'sync_authority',
+                SchemaColumn(
+                  'high_water_effect_seq',
+                  StorageType.int64,
+                  defaultValue: 0,
+                ),
+              ),
+            ],
+          ),
+        ];
   @override
   List<SchemaTable> get tables => [
     SchemaTable(
@@ -486,13 +522,23 @@ final class RuntimeAuthoritySchemaModule extends SchemaModule {
 
 /// Private-constructor fencing capability issued by the trusted storage host.
 final class RuntimeAuthority {
-  RuntimeAuthority._(this._storage, this.resource, this.nodeId, this._token);
+  RuntimeAuthority._(
+    this._storage,
+    this.resource,
+    this.nodeId,
+    this._token,
+    this._anchorPort,
+    Clock? clock,
+  ) : _clock = clock ?? const SystemClock();
   final WorkPersistence _storage;
   final String _token;
+  ExternalAuthorityAnchorPort? _anchorPort;
+  Clock _clock;
   final _tails = <String, Future<void>>{};
   var _active = 0;
   var _releasing = false;
   var _fencedReadOnly = false;
+  var _anchorVerified = false;
 
   /// Fixed tenant.
   String get orgId => _storage.orgId;
@@ -506,9 +552,34 @@ final class RuntimeAuthority {
   /// Whether external anchor verification has fenced this instance read-only.
   bool get isFencedReadOnly => _fencedReadOnly;
 
+  /// Attaches an out-of-band [ExternalAuthorityAnchorPort] that [verify] and
+  /// [runExclusive] consult automatically before permitting any effect.
+  void attachAnchor(ExternalAuthorityAnchorPort anchorPort, {Clock? clock}) {
+    _anchorPort = anchorPort;
+    if (clock != null) _clock = clock;
+    _anchorVerified = false;
+  }
+
+  /// Opens a tenant writer transaction on this authority's storage boundary.
+  Future<T> transaction<T>(Future<T> Function() body) =>
+      _storage.transaction(body);
+
   /// Acquires deadlock-free transaction locks on deduplicated, sorted [keys].
+  ///
+  /// Must be called inside an active [transaction] or [runWithOrderedKeys]
+  /// so transaction-scoped advisory locks remain held across protected work.
   Future<void> lockOrderedKeys(Iterable<String> keys) =>
-      _storage.transaction(() => _storage.lockOrderedKeys(keys));
+      _storage.lockOrderedKeys(keys);
+
+  /// Runs [body] inside a single transaction while holding canonical,
+  /// deadlock-free locks on deduplicated, sorted [keys] (T08).
+  Future<T> runWithOrderedKeys<T>(
+    Iterable<String> keys,
+    Future<T> Function() body,
+  ) => _storage.transaction(() async {
+    await _storage.lockOrderedKeys(keys);
+    return body();
+  });
 
   /// Records or updates the local database lineage row (`sys_runtime_lineage`).
   Future<void> recordLineage({
@@ -579,9 +650,13 @@ final class RuntimeAuthority {
       final dbEpoch = lineage['db_writer_epoch']! as int;
       final lastSeq = lineage['last_external_effect_seq']! as int;
       final alreadyFenced = lineage['fenced_read_only']! as bool;
+      final lineageMismatch =
+          anchor.activeLineageId != null &&
+          lineage['lineage_id'] != anchor.activeLineageId;
       final stale =
           dbEpoch < anchor.expectedWriterEpoch ||
-          lastSeq < anchor.highWaterEffectSeq;
+          lastSeq < anchor.highWaterEffectSeq ||
+          lineageMismatch;
       if (stale || alreadyFenced) {
         if (!alreadyFenced) {
           await _storage.update(
@@ -594,6 +669,7 @@ final class RuntimeAuthority {
           );
         }
         _fencedReadOnly = true;
+        _anchorVerified = false;
         return false;
       }
       final authRows = await _storage.rows(
@@ -605,9 +681,11 @@ final class RuntimeAuthority {
           authRows.single['token'] != _token ||
           authRows.single['node_id'] != nodeId) {
         _fencedReadOnly = true;
+        _anchorVerified = false;
         return false;
       }
       _fencedReadOnly = false;
+      _anchorVerified = true;
       return true;
     });
   }
@@ -636,28 +714,49 @@ final class RuntimeAuthority {
     }
   }
 
-  /// Checks persistent fencing before each mutation/device boundary.
-  Future<void> verify() => _storage.transaction(() async {
+  /// Checks persistent fencing (and external anchor epoch whenever an anchor
+  /// port is bound or a `sys_runtime_lineage` row exists) before each
+  /// mutation/device boundary (`INV-AUTH-FENCE-BEFORE-EFFECT`).
+  Future<void> verify() async {
     if (_fencedReadOnly) {
       throw StateError('Authority fenced read-only');
     }
-    final lineageRows = await _storage.rows('sys_runtime_lineage');
-    if (lineageRows.isNotEmpty &&
-        lineageRows.single['fenced_read_only'] == true) {
-      _fencedReadOnly = true;
-      throw StateError('Authority fenced read-only');
+    final anchorPort = _anchorPort;
+    if (anchorPort != null) {
+      final ok = await verifyWithAnchor(anchorPort, now: _clock.nowUtc());
+      if (!ok) {
+        throw StateError('Authority fenced read-only by external anchor');
+      }
+      return;
     }
-    final rows = await _storage.rows(
-      'sync_authority',
-      field: 'resource',
-      value: resource,
-    );
-    if (rows.length != 1 ||
-        rows.single['token'] != _token ||
-        rows.single['node_id'] != nodeId) {
-      throw StateError('Authority fenced');
-    }
-  });
+    await _storage.transaction(() async {
+      if (_fencedReadOnly) {
+        throw StateError('Authority fenced read-only');
+      }
+      final lineageRows = await _storage.rows('sys_runtime_lineage');
+      if (lineageRows.isNotEmpty) {
+        if (lineageRows.single['fenced_read_only'] == true) {
+          _fencedReadOnly = true;
+          throw StateError('Authority fenced read-only');
+        }
+        if (!_anchorVerified) {
+          throw StateError(
+            'Authority requires external anchor verification before effects',
+          );
+        }
+      }
+      final rows = await _storage.rows(
+        'sync_authority',
+        field: 'resource',
+        value: resource,
+      );
+      if (rows.length != 1 ||
+          rows.single['token'] != _token ||
+          rows.single['node_id'] != nodeId) {
+        throw StateError('Authority fenced');
+      }
+    });
+  }
 
   /// Explicit host shutdown; no automatic timeout/heartbeat takeover exists.
   Future<void> release() async {
@@ -666,7 +765,16 @@ final class RuntimeAuthority {
     }
     _releasing = true;
     await _storage.transaction(() async {
-      await verify();
+      final rows = await _storage.rows(
+        'sync_authority',
+        field: 'resource',
+        value: resource,
+      );
+      if (rows.length != 1 ||
+          rows.single['token'] != _token ||
+          rows.single['node_id'] != nodeId) {
+        throw StateError('Authority fenced');
+      }
       await _storage.releaseAuthority(resource, _token);
     });
   }
@@ -677,8 +785,10 @@ Future<RuntimeAuthority> createRuntimeAuthority(
   WorkPersistence storage,
   String resource,
   String node,
-  UlidGenerator ids,
-) {
+  UlidGenerator ids, {
+  ExternalAuthorityAnchorPort? anchorPort,
+  Clock? clock,
+}) {
   Ulid.parse(node);
   if (!RegExp(r'^[a-z][a-z0-9_.:-]{0,127}$').hasMatch(resource)) {
     throw ArgumentError('Invalid authority resource');
@@ -704,6 +814,13 @@ Future<RuntimeAuthority> createRuntimeAuthority(
         'high_water_effect_seq': 0,
       },
     );
-    return RuntimeAuthority._(storage, resource, node, token);
+    return RuntimeAuthority._(
+      storage,
+      resource,
+      node,
+      token,
+      anchorPort,
+      clock,
+    );
   });
 }

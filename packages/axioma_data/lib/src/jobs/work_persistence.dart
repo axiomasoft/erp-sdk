@@ -4,6 +4,9 @@ abstract interface class WorkPersistence {
   /// Immutable organization; every query and mutation includes it.
   String get orgId;
 
+  /// Whether the caller is currently inside an active storage transaction.
+  bool get inTransaction;
+
   /// Reserves the writer before reads, including nested CAS/journal operations.
   Future<T> transaction<T>(Future<T> Function() body);
 

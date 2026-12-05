@@ -6,6 +6,13 @@ final class _DriftWorkPersistence implements WorkPersistence {
   StorageDatabase get _db => _access._database._db;
   @override
   String get orgId => _access.orgId.value.toString();
+  @override
+  bool get inTransaction => !identical(
+    // Drift's transaction identity is the resolved engine.
+    // ignore: invalid_use_of_internal_member
+    _db.resolvedEngine,
+    _db,
+  );
   _SchemaTable _table(String name) {
     if (!const {
       'fiscal_job',
@@ -29,6 +36,12 @@ final class _DriftWorkPersistence implements WorkPersistence {
 
   @override
   Future<void> lockOrderedKeys(Iterable<String> keys) async {
+    if (!inTransaction) {
+      throw StateError(
+        'lockOrderedKeys requires an active transaction so advisory locks '
+        'remain held across the protected operation',
+      );
+    }
     final ordered = canonicalizeOrderedLockKeys(keys);
     if (ordered.isEmpty) return;
     if (_db.executor.dialect == SqlDialect.postgres) {

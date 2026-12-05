@@ -15,20 +15,38 @@ ModeMigration createModeMigration(
 /// Host-installed durable migration control. Business tables keep their owners.
 final class ModeMigrationSchemaModule extends SchemaModule {
   /// Declares the host-managed durable ETL control table.
-  const ModeMigrationSchemaModule({this.installAt});
+  const ModeMigrationSchemaModule({this.installAt, this.upgradeAt});
 
   /// Host forward-install position for a pre-migration-control database.
   final int? installAt;
+
+  /// Optional host upgrade position adding `placement_epoch` and
+  /// `pii_vault_bundle` to pre-existing `mode_migration_run` tables.
+  final int? upgradeAt;
   @override
-  List<SchemaMigration> get migrations => installAt == null
-      ? const []
-      : [
-          SchemaMigration(
-            schemaVersion: installAt!,
-            moduleVersion: 1,
-            changes: tables.map(CreateTable.new),
+  List<SchemaMigration> get migrations => [
+    if (installAt != null)
+      SchemaMigration(
+        schemaVersion: installAt!,
+        moduleVersion: 1,
+        changes: tables.map(CreateTable.new),
+      ),
+    if (upgradeAt != null)
+      SchemaMigration(
+        schemaVersion: upgradeAt!,
+        moduleVersion: 2,
+        changes: const [
+          AddColumn(
+            'mode_migration_run',
+            SchemaColumn('placement_epoch', StorageType.int64, nullable: true),
           ),
-        ];
+          AddColumn(
+            'mode_migration_run',
+            SchemaColumn('pii_vault_bundle', StorageType.text, nullable: true),
+          ),
+        ],
+      ),
+  ];
   @override
   String get key => 'mode';
   @override
@@ -59,6 +77,17 @@ final class ModeMigrationSchemaModule extends SchemaModule {
 /// PostgreSQL idempotent upsert SQL patterns for `cmd_receipt` under FORCE RLS
 /// (Trap T14: avoids silent empty result from `ON CONFLICT DO NOTHING`).
 abstract final class CmdReceiptUpsertSql {
+  /// PG 16–18 conflict clause returning the existing or inserted receipt row.
+  static const String pgOnConflictDoUpdateClause =
+      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
+      'DO UPDATE SET "receipt_version" = "cmd_receipt"."receipt_version" '
+      'RETURNING *';
+
+  /// PG 19 native conflict clause avoiding dead-tuple write amplification.
+  static const String pg19OnConflictDoSelectForUpdateClause =
+      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
+      'DO SELECT FOR UPDATE RETURNING *';
+
   /// PG 16–18 compatible idempotent upsert returning the existing or inserted
   /// receipt row in one round-trip.
   static const String pgOnConflictDoUpdateReturning =
@@ -66,9 +95,7 @@ abstract final class CmdReceiptUpsertSql {
       '("id", "org_id", "created_at", "command_key", "idempotency_key", '
       '"fingerprint", "receipt_version", "state", "result") '
       r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) '
-      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
-      'DO UPDATE SET "receipt_version" = "cmd_receipt"."receipt_version" '
-      'RETURNING *';
+      '$pgOnConflictDoUpdateClause';
 
   /// PostgreSQL 19 native `ON CONFLICT DO SELECT FOR UPDATE RETURNING *`
   /// pattern avoiding dead-tuple write amplification on replay hits (`T14`).
@@ -77,8 +104,13 @@ abstract final class CmdReceiptUpsertSql {
       '("id", "org_id", "created_at", "command_key", "idempotency_key", '
       '"fingerprint", "receipt_version", "state", "result") '
       r'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) '
-      'ON CONFLICT ("org_id", "command_key", "idempotency_key") '
-      'DO SELECT FOR UPDATE RETURNING *';
+      '$pg19OnConflictDoSelectForUpdateClause';
+
+  /// Selects the `ON CONFLICT ... RETURNING *` clause for [serverMajorVersion].
+  static String conflictClauseForMajorVersion(int serverMajorVersion) =>
+      serverMajorVersion >= 19
+      ? pg19OnConflictDoSelectForUpdateClause
+      : pgOnConflictDoUpdateClause;
 
   /// Selects the PG 19 native `DO SELECT FOR UPDATE RETURNING *` statement when
   /// [serverMajorVersion] >= 19, falling back to `DO UPDATE ... RETURNING *`.
@@ -473,6 +505,12 @@ final class ModeMigration {
       }
       if (run['state'] != 'staging') throw StateError('Target not staging');
       await _store.fences(enabled: false);
+      // Bind transaction-local tenant GUCs (`axioma.org_id`) so SECURITY
+      // DEFINER `axioma_ledger_guard` triggers (`fin_append`, `fin_balance`)
+      // see the migrated organization's rows under FORCE RLS.
+      await _database
+          .forOrganization(OrgId(Ulid.parse(snapshot.orgId)))
+          .transaction(() async {});
       // FK cycles, superseded-version forward references and financial children
       // must be checked only after the complete logical snapshot is present.
       await _store.copyConstraints(_tables, deferred: true);

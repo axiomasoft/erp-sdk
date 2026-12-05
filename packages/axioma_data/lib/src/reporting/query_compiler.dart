@@ -34,13 +34,16 @@ final class SensitiveSqlRewrite {
 /// (both debit and credit legs) strictly BEFORE `GROUP BY` / aggregation when
 /// `readSensitive == false` (`ADR-012`, `Premortem K4`).
 abstract final class MandatorySecurityRewriter {
-  /// Returns `false` if the caller lacks sensitive-read clearance.
+  /// Returns `true` ONLY when the caller explicitly carries sensitive-read
+  /// clearance (`read_sensitive == true` on context or subject and never
+  /// explicitly `false`). Absent attributes fail closed (`false`).
   static bool canReadSensitive(ActorContext actor) {
     if (actor.context.attrs['read_sensitive'] == false ||
         actor.subject.attrs['read_sensitive'] == false) {
       return false;
     }
-    return true;
+    return actor.context.attrs['read_sensitive'] == true ||
+        actor.subject.attrs['read_sensitive'] == true;
   }
 
   /// Resolves the model's registered sensitivity attribute path, if declared.
@@ -324,6 +327,22 @@ _QueryPlan _prepare(
     }
     dimensions[key] = dim;
   }
+  // Static QueryCostGuard: every filter column (using the exact resolved
+  // dimension version honoring `request.dimensionVersions`) must be covered by
+  // an index leading with `org_id` (`ERR_QUERY_MISSING_INDEX`).
+  for (final filter in request.filters) {
+    final dim = dimensions[_string(filter, 'dimension')]!;
+    final model = models[_string(dim, 'modelId')]!;
+    final relation = _string(model, 'relation');
+    final col = _string(dim, 'column');
+    final table = DdlPolicy.validatedTable(relation);
+    if (table != null &&
+        !const QueryCostGuard(
+          {},
+        ).isColumnCoveredByOrgLeadingIndex(table, col)) {
+      throw const _ReportDenied(QueryCostGuard.missingIndexCode);
+    }
+  }
   if (models[root]!['timeColumn'] == null ||
       models[root]!['knowledgeColumn'] == null) {
     throw const _ReportDenied('invalid.report_as_of_source');
@@ -391,18 +410,73 @@ _QueryPlan _prepare(
 
   // MandatorySecurityRewriter: when readSensitive == false, inject pre-GROUP BY
   // `NOT is_sensitive_entry` filter on any model carrying sensitivity flags.
+  // If a queried model (e.g. journal lines) lacks a direct sensitivity column
+  // itself, automatically join any reachable header model carrying a
+  // sensitivity attribute (e.g. `fin_journal_entry`) so both legs of every
+  // sensitive entry are excluded strictly before aggregation.
   final readSensitive = MandatorySecurityRewriter.canReadSensitive(actor);
   var maskedSensitiveRows = false;
   if (!readSensitive) {
-    for (final entry in models.entries) {
-      final scope = MandatorySecurityRewriter.buildSensitivityScope(
-        model: entry.value,
+    final activeModelIds = models.keys.toList();
+    for (final modelId in activeModelIds) {
+      final model = models[modelId]!;
+      final directScope = MandatorySecurityRewriter.buildSensitivityScope(
+        model: model,
         orgId: actor.subject.orgId,
         readSensitive: false,
       );
-      if (scope != null) {
-        scopesByModel[entry.key]!.add(scope);
+      if (directScope != null) {
+        scopesByModel[modelId]!.add(directScope);
         maskedSensitiveRows = true;
+        continue;
+      }
+      var guardedViaHeader = false;
+      for (final candidate in catalog.models.entries) {
+        if (candidate.key == modelId) continue;
+        final headerScope = MandatorySecurityRewriter.buildSensitivityScope(
+          model: candidate.value,
+          orgId: actor.subject.orgId,
+          readSensitive: false,
+        );
+        if (headerScope == null) continue;
+        final joinPaths = _paths(
+          catalog,
+          modelId,
+          candidate.key,
+          limits.maxJoinDepth,
+        );
+        if (joinPaths.length != 1) continue;
+        for (final join in joinPaths.single) {
+          final target = _string(join, 'targetModel');
+          joins.putIfAbsent(target, () => join);
+          models.putIfAbsent(target, () => catalog.models[target]!);
+          scopesByModel.putIfAbsent(target, () => <QueryScope>[]);
+        }
+        final headerScopes = scopesByModel[candidate.key]!;
+        if (!headerScopes.any(
+          (s) =>
+              CanonicalJson.canonicalize(s.predicate) ==
+              CanonicalJson.canonicalize(headerScope.predicate),
+        )) {
+          headerScopes.add(headerScope);
+        }
+        maskedSensitiveRows = true;
+        guardedViaHeader = true;
+      }
+      if (!guardedViaHeader) {
+        final relation = _string(model, 'relation');
+        final table = DdlPolicy.validatedTable(relation);
+        final hasPhysicalSensitivityCol =
+            table != null &&
+            table.columns.any(
+              (c) =>
+                  c.name == 'is_sensitive_entry' || c.name == 'is_sensitive',
+            );
+        if (hasPhysicalSensitivityCol ||
+            relation == 'fin_journal_line' ||
+            relation == 'fin_journal_entry') {
+          throw const _ReportDenied('deny.unmapped_sensitivity_guard');
+        }
       }
     }
   }

@@ -3,9 +3,13 @@ import 'package:axioma_data/axioma_data.dart';
 /// Authz-owned portable tables; migrations remain on the host schema lane.
 final class AuthzSchemaModule extends SchemaModule {
   /// Registers authz schema and trusted global bootstrap rows.
-  AuthzSchemaModule({Iterable<SchemaSeed> seeds = const []})
+  AuthzSchemaModule({Iterable<SchemaSeed> seeds = const [], this.upgradeAt})
     : _seeds = List.unmodifiable(seeds);
   final List<SchemaSeed> _seeds;
+
+  /// Optional host upgrade position adding `default_persona` to pre-existing
+  /// `authz_role` tables.
+  final int? upgradeAt;
   @override
   String get key => 'authz';
   @override
@@ -14,6 +18,25 @@ final class AuthzSchemaModule extends SchemaModule {
   Set<String> get prefixes => const {'authz_'};
   @override
   List<SchemaSeed> get seeds => _seeds;
+  @override
+  List<SchemaMigration> get migrations => upgradeAt == null
+      ? const []
+      : [
+          SchemaMigration(
+            schemaVersion: upgradeAt!,
+            moduleVersion: 2,
+            changes: const [
+              AddColumn(
+                'authz_role',
+                SchemaColumn(
+                  'default_persona',
+                  StorageType.text,
+                  nullable: true,
+                ),
+              ),
+            ],
+          ),
+        ];
   @override
   late final List<SchemaTable> tables = List.unmodifiable([
     SchemaTable(
