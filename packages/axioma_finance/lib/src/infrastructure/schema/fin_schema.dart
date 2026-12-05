@@ -110,6 +110,11 @@ final class FinSchemaModule extends SchemaModule {
   };
 
   static final _v2EntryIndexes = <SchemaIndex>[
+    SchemaIndex('fin_journal_entry_org_id_book_uq', [
+      'org_id',
+      'id',
+      'book_code',
+    ], unique: true),
     SchemaIndex(
       'fin_entry_full_storno_once_uq',
       ['org_id', 'book_code', 'reversal_of_id'],

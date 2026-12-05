@@ -410,8 +410,40 @@ void main() {
             throwsArgumentError,
           );
 
+          // Missing monthly accumulator (`turnover.month`) MUST fail closed
+          // with MissingAccumulatorError instead of silently substituting 0
+          // (which would re-apply the monthly floor on a second payout).
+          final febMissingMonth = TaxFacts(
+            orgId: 'org-1',
+            minorPerMajor: 100,
+            dates: const FactDates(docDate: BusinessDate(2026, 2, 28)),
+            payerKind: 'org',
+            jurisdictionId: jurisdictionId,
+            lines: [
+              const LineFacts(lineId: 'feb-2', amount: Money(5000000, 'RUB')),
+            ],
+            accumulators: const {
+              'turnover': AccumulatorFact(
+                metricKey: 'turnover',
+                valueMinor: 8000000,
+                sourceWatermark: 2,
+              ),
+            },
+          );
+          expect(
+            () => calculate(ruleset: ruleset, facts: febMissingMonth),
+            throwsA(
+              isA<MissingAccumulatorError>().having(
+                (e) => e.metricKey,
+                'metricKey',
+                'turnover.month',
+              ),
+            ),
+          );
+
           // January exhausted the 3M monthly floor (Jan base = 5M).
-          // February payout = 8M with YTD prior = 5M (and month prior = 0):
+          // February first payout = 8M with YTD prior = 5M and EXPLICIT
+          // month prior = 0:
           //   floorWithinCap  = 3M @ 30% = 900k (fresh Feb monthly floor!)
           //   excessWithinCap = 2M @ 15% = 300k (remaining annual cap = 5M)
           //   aboveCap        = 3M @ 10% = 300k
@@ -429,6 +461,11 @@ void main() {
               'turnover': AccumulatorFact(
                 metricKey: 'turnover',
                 valueMinor: 5000000,
+                sourceWatermark: 1,
+              ),
+              'turnover.month': AccumulatorFact(
+                metricKey: 'turnover.month',
+                valueMinor: 0,
                 sourceWatermark: 1,
               ),
             },

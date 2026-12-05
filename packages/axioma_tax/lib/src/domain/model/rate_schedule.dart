@@ -101,8 +101,9 @@ final class WindowedSliceSpec {
   final String majorWindow;
 
   /// Optional explicit accumulator key holding prior base accrued within the
-  /// current minor window (`MONTH`). When omitted, `calculate()` uses
-  /// `'<baseRef>.month'` if present in facts, otherwise `0` (start of month).
+  /// current minor window (`MONTH`). When omitted, `calculate()` requires
+  /// `'<baseRef>.month'` in facts (including explicit `0` at start of month)
+  /// and throws `MissingAccumulatorError` if absent.
   final String? minorBaseRef;
 
   /// Optional content parameter key supplying the minor-window floor base.

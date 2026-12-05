@@ -1232,6 +1232,18 @@ Future<void> _ensureSqliteStrictTables(
                 'THEN substr("occurred_on", 1, 7) '
                 'ELSE "posting_period" END',
               );
+            } else if (tableName == 'fin_journal_line' &&
+                col.name == 'line_no' &&
+                existingCols.contains('org_id') &&
+                existingCols.contains('entry_id')) {
+              selectCols.add(
+                'CASE WHEN EXISTS ( '
+                'SELECT 1 FROM "$tableName" AS __l0 '
+                'WHERE __l0."org_id" = "$tableName"."org_id" '
+                'AND __l0."entry_id" = "$tableName"."entry_id" '
+                'AND __l0."line_no" = 0 '
+                ') THEN "line_no" + 1 ELSE "line_no" END',
+              );
             } else {
               selectCols.add('"${col.name}"');
             }

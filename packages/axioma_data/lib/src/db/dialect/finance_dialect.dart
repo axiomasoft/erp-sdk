@@ -202,6 +202,49 @@ BEGIN
     );
   END LOOP;
 END $$''');
+        await db.customStatement(r'''
+DO $$
+DECLARE
+  v_has_trg boolean;
+  v_force_rls boolean;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.fin_journal_entry'::regclass
+      AND tgname = 'fin_immutable'
+      AND NOT tgisinternal
+  ) INTO v_has_trg;
+  SELECT relforcerowsecurity
+    INTO v_force_rls
+    FROM pg_class
+    WHERE oid = 'public.fin_journal_entry'::regclass;
+  IF v_has_trg THEN
+    ALTER TABLE public."fin_journal_entry" DISABLE TRIGGER fin_immutable;
+  END IF;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_entry" NO FORCE ROW LEVEL SECURITY;
+  END IF;
+  UPDATE public."fin_journal_entry"
+    SET "posting_period" = substr("occurred_on", 1, 7)
+    WHERE "posting_period" = '' AND length("occurred_on") >= 7;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_entry" FORCE ROW LEVEL SECURITY;
+  END IF;
+  IF v_has_trg THEN
+    ALTER TABLE public."fin_journal_entry" ENABLE TRIGGER fin_immutable;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_entry'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%posting_period%'
+      AND pg_get_constraintdef(oid) LIKE '%occurred_on%'
+  ) THEN
+    ALTER TABLE public."fin_journal_entry"
+      ADD CONSTRAINT "fin_journal_entry_posting_period_chk"
+      CHECK (posting_period = substr(occurred_on, 1, 7));
+  END IF;
+END $$''');
         await db.customStatement(
           'CREATE UNIQUE INDEX IF NOT EXISTS '
           '"fin_journal_entry_org_id_book_uq" '

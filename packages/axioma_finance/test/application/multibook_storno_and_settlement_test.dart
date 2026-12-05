@@ -1761,53 +1761,189 @@ void main() {
     });
   }
 
-  test(
-    'FinSchemaModule upgrades BASE_SHA v1 SQLite database to P0.3 schema '
-    '(Blocker #1)',
-    () async {
-      final baseFin = FinSchemaModule(installAt: 1, upgradeAt: 2);
-      final v1FinTables = [
-        for (final c in baseFin.migrations.first.changes)
-          if (c is CreateTable) c.table,
-      ];
-      final baseTax = TaxSchemaModule(installAt: 1, windowedSliceUpgradeAt: 2);
-      final v1TaxTables = [
-        for (final c in baseTax.migrations.first.changes)
-          if (c is CreateTable) c.table,
-      ];
-
-      final raw = await data.Fixture.sqlite();
-      try {
-        final base = data.modules();
-        final refSeeds = base.first.seeds.where(
-          (s) => s.table != 'ref_jurisdiction',
+  for (final pg in [false, true]) {
+    test(
+      'FinSchemaModule upgrades populated BASE_SHA v1 ${pg ? 'PG' : 'SQLite'} '
+      'database to P0.3 schema with posting_period backfill, historical seals, '
+      'and FK integrity (R2 Blocker #1 & Major #2)',
+      () async {
+        final baseFin = FinSchemaModule(installAt: 1, upgradeAt: 2);
+        final v1FinTables = [
+          for (final c in baseFin.migrations.first.changes)
+            if (c is CreateTable) c.table,
+        ];
+        final baseTax = TaxSchemaModule(
+          installAt: 1,
+          windowedSliceUpgradeAt: 2,
         );
-        final v1Db = await raw.open(
-          schema: [
-            RefTaxSchemaModule(seeds: [...refSeeds]),
-            CoreSchemaModule(),
-            DocSchemaModule(),
-            SysSchemaModule(),
-            _RegContentStub(),
-            _FixedModule(
-              key: 'tax',
-              dependencies: const ['core', 'doc', 'ref'],
-              prefixes: const {'tax_'},
-              tables: v1TaxTables,
-            ),
-            _FixedModule(
-              key: 'fin',
-              dependencies: const ['core', 'ref', 'doc', 'regc', 'tax', 'sys'],
-              prefixes: const {'fin_'},
-              tables: v1FinTables,
-            ),
-          ],
-        );
-        await v1Db.close();
+        final v1TaxTables = [
+          for (final c in baseTax.migrations.first.changes)
+            if (c is CreateTable) c.table,
+        ];
 
-        final v2Db = await raw.open(
-          version: 2,
-          schema: [
+        final raw = await (pg
+            ? data.Fixture.postgres()
+            : data.Fixture.sqlite());
+        try {
+          final base = data.modules();
+          final refSeeds = base.first.seeds.where(
+            (s) => s.table != 'ref_jurisdiction',
+          );
+          final v1Db = await raw.open(
+            schema: [
+              RefTaxSchemaModule(seeds: [...refSeeds]),
+              CoreSchemaModule(),
+              DocSchemaModule(),
+              SysSchemaModule(),
+              _RegContentStub(),
+              _FixedModule(
+                key: 'tax',
+                dependencies: const ['core', 'doc', 'ref'],
+                prefixes: const {'tax_'},
+                tables: v1TaxTables,
+              ),
+              _FixedModule(
+                key: 'fin',
+                dependencies: const [
+                  'core',
+                  'ref',
+                  'doc',
+                  'regc',
+                  'tax',
+                  'sys',
+                ],
+                prefixes: const {'fin_'},
+                tables: v1FinTables,
+              ),
+            ],
+          );
+
+          // Seed a real historical BASE_SHA v1 entry before upgrading to v2.
+          final jurId = data.id(901).toString();
+          await raw.raw(
+            'INSERT INTO "ref_jurisdiction" '
+            '(id, created_at, parent_id, kind, code, path, name_i18n, '
+            'valid_from, valid_to, recorded_at, superseded_by_id) '
+            "VALUES ('$jurId', 0, NULL, 'country', 'RU', 'RU', "
+            '\'{"ru":"Россия"}\', \'2020-01-01\', NULL, 0, NULL)',
+            null,
+          );
+          final orgId = data.orgA.value.toString();
+          await raw.raw(
+            'INSERT INTO "core_organization" '
+            '(id, created_at, name, country_jurisdiction_id, '
+            'functional_currency, self_party_id, settings, '
+            'period_locked_until, deleted_at) '
+            "VALUES ('$orgId', 0, 'Org', '$jurId', 'RUB', NULL, '{}', "
+            'NULL, NULL)',
+            null,
+          );
+          final accDr = data.id(910).toString();
+          final accCr = data.id(911).toString();
+          final avDr = data.id(912).toString();
+          final avCr = data.id(913).toString();
+          final histEntryId = data.id(920).toString();
+          final histLineDr = data.id(921).toString();
+          final histLineCr = data.id(922).toString();
+          final v1Fin = v1Db.forOrganization(data.orgA).finance;
+          await v1Fin.createAccount({
+            'id': accDr,
+            'created_at': 1000,
+            'code': '50',
+            'kind': 'asset',
+            'currency': 'RUB',
+            'opened_on': '2025-01-01',
+            'closed_on': null,
+          });
+          await v1Fin.createAccount({
+            'id': accCr,
+            'created_at': 1000,
+            'code': '51',
+            'kind': 'asset',
+            'currency': 'RUB',
+            'opened_on': '2025-01-01',
+            'closed_on': null,
+          });
+          await raw.raw(
+            'INSERT INTO "fin_account_version" '
+            '(id, valid_from, valid_to, recorded_at, superseded_by_id, '
+            'created_at, org_id, account_id, name_i18n, parent_path) '
+            "VALUES ('$avDr', '2025-01-01', NULL, 1000, NULL, 1000, "
+            "'$orgId', '$accDr', '{}', '50'), "
+            "('$avCr', '2025-01-01', NULL, 1000, NULL, 1000, "
+            "'$orgId', '$accCr', '{}', '51')",
+            data.orgA,
+          );
+          await v1Fin.append(
+            header: {
+              'id': histEntryId,
+              'created_at': 2000,
+              'document_id': null,
+              'occurred_on': '2026-01-15',
+              'posted_at': 2000,
+              'description': 'historical v1 entry',
+              'reversal_of_id': null,
+              'origin': 'manual',
+              'posted_by': 'u1',
+              'idempotency_key': 'hist-v1-1',
+              'sequence': 1,
+              'group_count': 1,
+              'request_hash': 'hash-v1',
+              'functional_currency': 'RUB',
+              'classification_version': 1,
+              'exact_emissions': '{}',
+            },
+            lines: [
+              {
+                'id': histLineDr,
+                'created_at': 2000,
+                'entry_id': histEntryId,
+                'line_no': 0,
+                'side': 'debit',
+                'account_version_id': avDr,
+                'amount_minor': 10000,
+                'currency': 'RUB',
+                'base_amount_minor': 10000,
+                'exchange_rate_id': null,
+                'article_id': null,
+                'direction_id': null,
+                'party_id': null,
+                'tax_calculation_id': null,
+                'ext': '{}',
+              },
+              {
+                'id': histLineCr,
+                'created_at': 2000,
+                'entry_id': histEntryId,
+                'line_no': 1,
+                'side': 'credit',
+                'account_version_id': avCr,
+                'amount_minor': 10000,
+                'currency': 'RUB',
+                'base_amount_minor': 10000,
+                'exchange_rate_id': null,
+                'article_id': null,
+                'direction_id': null,
+                'party_id': null,
+                'tax_calculation_id': null,
+                'ext': '{}',
+              },
+            ],
+            groups: [
+              {
+                'id': data.id(923).toString(),
+                'created_at': 2000,
+                'entry_id': histEntryId,
+                'sequence': 1,
+                'effective_date': '2026-01-15',
+                'payload':
+                    '{"orgId":"$orgId","effectiveDate":"2026-01-15"}',
+              },
+            ],
+          );
+          await v1Db.close();
+
+          final v2Schema = [
             RefTaxSchemaModule(seeds: [...refSeeds]),
             CoreSchemaModule(),
             DocSchemaModule(),
@@ -1815,34 +1951,185 @@ void main() {
             _RegContentStub(),
             TaxSchemaModule(windowedSliceUpgradeAt: 2),
             FinSchemaModule(upgradeAt: 2),
-          ],
-        );
-        final entryCols = await raw.raw(
-          'PRAGMA table_info("fin_journal_entry")',
-          null,
-        );
-        expect(
-          entryCols.map((r) => r['name']),
-          containsAll(['book_code', 'posting_period', 'storno_scope']),
-        );
-        final balCols = await raw.raw(
-          'PRAGMA table_info("fin_balance_projection")',
-          null,
-        );
-        expect(balCols.map((r) => r['name']), contains('book_code'));
-        final newTables = await raw.raw(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
-          "('fin_storno_ceiling', 'fin_entry_seal', 'fin_open_item', "
-          "'fin_settlement_batch', 'fin_settlement_leg', 'tax_period_lock')",
-          null,
-        );
-        expect(newTables, hasLength(6));
-        await v2Db.close();
-      } finally {
-        await raw.close();
-      }
-    },
-  );
+          ];
+          final v2Db = await raw.open(version: 2, schema: v2Schema);
+
+          // 1. Historical entry has backfilled posting_period = '2026-01'.
+          final histRows = await raw.raw(
+            'SELECT posting_period, book_code FROM "fin_journal_entry" '
+            "WHERE id = '$histEntryId'",
+            data.orgA,
+          );
+          expect(histRows, hasLength(1));
+          expect(histRows.single['posting_period'], '2026-01');
+          expect(histRows.single['book_code'], 'RSBU');
+
+          // 2. Historical entry is sealed in fin_entry_seal.
+          final sealRows = await raw.raw(
+            'SELECT entry_id, book_code FROM "fin_entry_seal" '
+            "WHERE entry_id = '$histEntryId'",
+            data.orgA,
+          );
+          expect(sealRows, hasLength(1));
+          expect(sealRows.single['entry_id'], histEntryId);
+          expect(sealRows.single['book_code'], 'RSBU');
+
+          // 3. Appending an extra debit line to the historical BASE_SHA entry
+          //    MUST fail (I1 protection via fin_entry_seal on SQLite and
+          //    fin_append on PostgreSQL).
+          final rogueLineId = data.id(929).toString();
+          await expectLater(
+            () => raw.raw(
+              'INSERT INTO "fin_journal_line" '
+              '(id, created_at, org_id, entry_id, book_code, line_no, side, '
+              'account_version_id, amount_minor, currency, base_amount_minor, '
+              'nu_amount_minor, qty_micro, is_red_storno, is_sensitive_entry, '
+              'ext) '
+              "VALUES ('$rogueLineId', 3000, '$orgId', '$histEntryId', "
+              "'RSBU', 3, 'debit', '$avDr', 5000, 'RUB', 5000, 0, 0, "
+              "${pg ? 'FALSE, FALSE' : '0, 0'}, '{}')",
+              data.orgA,
+            ),
+            throwsA(anything),
+          );
+
+          if (pg) {
+            // 4. PG FK verification: fin_journal_line MUST have FKs targeting
+            //    fin_dimension_set(org_id, id) and
+            //    fin_journal_entry(org_id, id, book_code), not just matching
+            //    by ordinal constraint name.
+            final fkRows = await raw.raw(
+              'SELECT t.relname AS target_table, '
+              'array_to_string(ARRAY( '
+              '  SELECT a.attname '
+              '  FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord) '
+              '  JOIN pg_attribute a '
+              '    ON a.attrelid = c.conrelid AND a.attnum = k.attnum '
+              '  ORDER BY k.ord '
+              "), ',') AS src_cols "
+              'FROM pg_constraint c '
+              'JOIN pg_class t ON t.oid = c.confrelid '
+              "WHERE c.conrelid = 'fin_journal_line'::regclass "
+              "AND c.contype = 'f'",
+              null,
+            );
+            final fkPairs = {
+              for (final r in fkRows)
+                '${r['target_table']}:${r['src_cols']}',
+            };
+            expect(
+              fkPairs,
+              containsAll([
+                'fin_dimension_set:org_id,dimension_set_id',
+                'fin_journal_entry:org_id,entry_id,book_code',
+                'fin_journal_line:org_id,storno_of_line_id',
+                'tax_calculation:org_id,tax_calculation_id',
+              ]),
+            );
+
+            // Attempting to post a new entry referencing a nonexistent
+            // dimension_set_id MUST be rejected by the FK constraint.
+            final badDimEntry = data.id(930).toString();
+            final badDimId = data.id(999).toString();
+            await expectLater(
+              () => v2Db.forOrganization(data.orgA).finance.append(
+                header: {
+                  'id': badDimEntry,
+                  'created_at': 4000,
+                  'document_id': null,
+                  'occurred_on': '2026-02-01',
+                  'posting_period': '2026-02',
+                  'book_code': 'RSBU',
+                  'posted_at': 4000,
+                  'description': 'bad dim fk',
+                  'reversal_of_id': null,
+                  'origin': 'manual',
+                  'posted_by': 'u1',
+                  'idempotency_key': 'bad-dim-fk',
+                  'sequence': 2,
+                  'group_count': 1,
+                  'request_hash': 'hash-bad-dim',
+                  'functional_currency': 'RUB',
+                  'classification_version': 1,
+                  'exact_emissions': '{}',
+                },
+                lines: [
+                  {
+                    'id': data.id(931).toString(),
+                    'created_at': 4000,
+                    'entry_id': badDimEntry,
+                    'book_code': 'RSBU',
+                    'line_no': 1,
+                    'side': 'debit',
+                    'account_version_id': avDr,
+                    'amount_minor': 100,
+                    'currency': 'RUB',
+                    'base_amount_minor': 100,
+                    'dimension_set_id': badDimId,
+                    'ext': '{}',
+                  },
+                  {
+                    'id': data.id(932).toString(),
+                    'created_at': 4000,
+                    'entry_id': badDimEntry,
+                    'book_code': 'RSBU',
+                    'line_no': 2,
+                    'side': 'credit',
+                    'account_version_id': avCr,
+                    'amount_minor': 100,
+                    'currency': 'RUB',
+                    'base_amount_minor': 100,
+                    'ext': '{}',
+                  },
+                ],
+                groups: [
+                  {
+                    'id': data.id(933).toString(),
+                    'created_at': 4000,
+                    'entry_id': badDimEntry,
+                    'sequence': 2,
+                    'effective_date': '2026-02-01',
+                    'payload':
+                        '{"orgId":"$orgId","effectiveDate":"2026-02-01"}',
+                  },
+                ],
+              ),
+              throwsA(anything),
+            );
+          } else {
+            final entryCols = await raw.raw(
+              'PRAGMA table_info("fin_journal_entry")',
+              null,
+            );
+            expect(
+              entryCols.map((r) => r['name']),
+              containsAll(['book_code', 'posting_period', 'storno_scope']),
+            );
+            final balCols = await raw.raw(
+              'PRAGMA table_info("fin_balance_projection")',
+              null,
+            );
+            expect(balCols.map((r) => r['name']), contains('book_code'));
+            final newTables = await raw.raw(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
+              "('fin_storno_ceiling', 'fin_entry_seal', 'fin_open_item', "
+              "'fin_settlement_batch', 'fin_settlement_leg', "
+              "'tax_period_lock')",
+              null,
+            );
+            expect(newTables, hasLength(6));
+          }
+
+          // Reopen upgraded v2 database cleanly to verify idempotency.
+          await v2Db.close();
+          final reopened = await raw.open(version: 2, schema: v2Schema);
+          await reopened.close();
+        } finally {
+          await raw.close();
+        }
+      },
+    );
+  }
 }
 
 final class _FixedModule extends SchemaModule {

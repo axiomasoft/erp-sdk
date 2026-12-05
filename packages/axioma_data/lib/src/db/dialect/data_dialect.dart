@@ -144,6 +144,88 @@ final class _DataDialect {
     return rows.isNotEmpty;
   }
 
+  Future<void> _backfillFinEntryPostingPeriod() async {
+    if (!await _columnExists('fin_journal_entry', 'occurred_on')) return;
+    if (db.executor.dialect == SqlDialect.postgres) {
+      await db.customStatement(r'''
+DO $$
+DECLARE
+  v_has_trg boolean;
+  v_force_rls boolean;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.fin_journal_entry'::regclass
+      AND tgname = 'fin_immutable'
+      AND NOT tgisinternal
+  ) INTO v_has_trg;
+  SELECT relforcerowsecurity
+    INTO v_force_rls
+    FROM pg_class
+    WHERE oid = 'public.fin_journal_entry'::regclass;
+  IF v_has_trg THEN
+    ALTER TABLE public."fin_journal_entry" DISABLE TRIGGER fin_immutable;
+  END IF;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_entry" NO FORCE ROW LEVEL SECURITY;
+  END IF;
+  UPDATE public."fin_journal_entry"
+    SET "posting_period" = substr("occurred_on", 1, 7)
+    WHERE "posting_period" = '' AND length("occurred_on") >= 7;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_entry" FORCE ROW LEVEL SECURITY;
+  END IF;
+  IF v_has_trg THEN
+    ALTER TABLE public."fin_journal_entry" ENABLE TRIGGER fin_immutable;
+  END IF;
+END $$''');
+    } else {
+      await db.customStatement(
+        'DROP TRIGGER IF EXISTS fin_journal_entry_immutable_update',
+      );
+      await db.customStatement(
+        'UPDATE "fin_journal_entry" '
+        'SET "posting_period" = substr("occurred_on", 1, 7) '
+        "WHERE \"posting_period\" = '' AND length(\"occurred_on\") >= 7",
+      );
+    }
+  }
+
+  Future<void> _backfillFinEntrySeals() async {
+    final hasBookCode = await _columnExists('fin_journal_entry', 'book_code');
+    final bookExpr = hasBookCode ? '"book_code"' : "'RSBU'";
+    if (db.executor.dialect == SqlDialect.postgres) {
+      await db.customStatement('''
+DO \$\$
+DECLARE
+  v_force_rls boolean;
+BEGIN
+  SELECT relforcerowsecurity
+    INTO v_force_rls
+    FROM pg_class
+    WHERE oid = 'public.fin_journal_entry'::regclass;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_entry" NO FORCE ROW LEVEL SECURITY;
+  END IF;
+  INSERT INTO public."fin_entry_seal"
+    ("id", "created_at", "org_id", "entry_id", "book_code", "sealed_at")
+  SELECT "id", "created_at", "org_id", "id", $bookExpr, "posted_at"
+  FROM public."fin_journal_entry"
+  ON CONFLICT ("org_id", "entry_id") DO NOTHING;
+  IF v_force_rls THEN
+    ALTER TABLE public."fin_journal_entry" FORCE ROW LEVEL SECURITY;
+  END IF;
+END \$\$''');
+    } else {
+      await db.customStatement(
+        'INSERT OR IGNORE INTO "fin_entry_seal" '
+        '("id", "created_at", "org_id", "entry_id", "book_code", "sealed_at") '
+        'SELECT "id", "created_at", "org_id", "id", $bookExpr, "posted_at" '
+        'FROM "fin_journal_entry"',
+      );
+    }
+  }
+
   Future<List<SchemaChange>> _missingExtIdentityChanges(
     MigrationPlan plan,
     List<SchemaChange> planned,
@@ -238,6 +320,10 @@ final class _DataDialect {
         for (final index in table.indexes) {
           await change(CreateIndex(table.name, index));
         }
+        if (table.name == 'fin_entry_seal' &&
+            await _tableExists('fin_journal_entry')) {
+          await _backfillFinEntrySeals();
+        }
         if (table.tenant && db.executor.dialect == SqlDialect.postgres) {
           await _tenantPolicy(table.name, schemaTable: table);
         }
@@ -246,7 +332,12 @@ final class _DataDialect {
 
         /// Creates the fail-closed declarative DDL policy.
         const DdlPolicy().identifier(table);
-        if (await _columnExists(table, column.name)) return;
+        if (await _columnExists(table, column.name)) {
+          if (table == 'fin_journal_entry' && column.name == 'posting_period') {
+            await _backfillFinEntryPostingPeriod();
+          }
+          return;
+        }
         final mapped = _SchemaTable(
           db,
 
@@ -257,6 +348,9 @@ final class _DataDialect {
           ),
         );
         await Migrator(db).addColumn(mapped, mapped.$columns.single);
+        if (table == 'fin_journal_entry' && column.name == 'posting_period') {
+          await _backfillFinEntryPostingPeriod();
+        }
       case CreateIndex(:final table, :final index):
         final whereClause = index.whereIsNull != null
             ? ' WHERE ${quote(index.whereIsNull!)} IS NULL'
@@ -291,21 +385,69 @@ final class _DataDialect {
       return;
     }
     await db.transaction(() async {
+      final hasFinEntryBook = tables.any(
+        (t) =>
+            t.actualTableName == 'fin_journal_entry' &&
+            t.columnsByName.containsKey('book_code'),
+      );
+      if (hasFinEntryBook) {
+        await db.customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS '
+          '"fin_journal_entry_org_id_book_uq" '
+          'ON public."fin_journal_entry" ("org_id", "id", "book_code")',
+        );
+      }
       for (final table in tables) {
+        final existingFks = await db
+            .customSelect(
+              'SELECT c.conname, t.relname AS target_table, '
+              'array_to_string(ARRAY( '
+              '  SELECT a.attname '
+              '  FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord) '
+              '  JOIN pg_attribute a '
+              '    ON a.attrelid = c.conrelid AND a.attnum = k.attnum '
+              '  ORDER BY k.ord '
+              "), ',') AS src_cols, "
+              'array_to_string(ARRAY( '
+              '  SELECT a.attname '
+              '  FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord) '
+              '  JOIN pg_attribute a '
+              '    ON a.attrelid = c.confrelid AND a.attnum = k.attnum '
+              '  ORDER BY k.ord '
+              "), ',') AS tgt_cols, "
+              'c.condeferrable, c.condeferred '
+              'FROM pg_constraint c '
+              'JOIN pg_class t ON t.oid = c.confrelid '
+              r'WHERE c.conrelid = $1::regclass AND c.contype = $2',
+              variables: [
+                Variable<String>(table.actualTableName),
+                const Variable<String>('f'),
+              ],
+            )
+            .get();
+        final usedNames = <String>{
+          for (final row in existingFks) row.read<String>('conname'),
+        };
         var refIndex = 0;
         for (final reference in table.definition.references) {
-          final constraint = '${table.actualTableName}_fk_${refIndex++}';
-          final exists = await db
-              .customSelect(
-                r'SELECT 1 FROM pg_constraint WHERE conname = $1 '
-                r'AND conrelid = $2::regclass',
-                variables: [
-                  Variable<String>(constraint),
-                  Variable<String>(table.actualTableName),
-                ],
-              )
-              .get();
-          if (exists.isEmpty) {
+          final expectedSrc = reference.columns.join(',');
+          final expectedTgt = reference.targetColumns.join(',');
+          final matched = existingFks.any(
+            (row) =>
+                row.read<String>('target_table') == reference.table &&
+                row.read<String>('src_cols') == expectedSrc &&
+                row.read<String>('tgt_cols') == expectedTgt &&
+                (!reference.deferrableInitiallyDeferred ||
+                    (row.read<bool>('condeferrable') &&
+                        row.read<bool>('condeferred'))),
+          );
+          var suffix = refIndex++;
+          if (!matched) {
+            while (usedNames.contains('${table.actualTableName}_fk_$suffix')) {
+              suffix++;
+            }
+            final constraint = '${table.actualTableName}_fk_$suffix';
+            usedNames.add(constraint);
             final deferClause = reference.deferrableInitiallyDeferred
                 ? ' DEFERRABLE INITIALLY DEFERRED'
                 : '';

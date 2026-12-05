@@ -293,20 +293,10 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
             Decimal.fromInt(accumulator(s.baseRef, rule.id, party).valueMinor) +
             (offsets[key] ?? Decimal.zero);
         if (s is WindowedSliceSchedule) {
-          final minorRef = s.spec.minorBaseRef;
-          final defaultMonthMetric = '${s.baseRef}.month';
-          final defaultMonthLookup = party == null
-              ? defaultMonthMetric
-              : '$defaultMonthMetric::$party';
-          final priorMonthAcc = minorRef != null
-              ? Decimal.fromInt(
-                  accumulator(minorRef, rule.id, party).valueMinor,
-                )
-              : facts.accumulators.containsKey(defaultMonthLookup)
-              ? Decimal.fromInt(
-                  accumulator(defaultMonthMetric, rule.id, party).valueMinor,
-                )
-              : Decimal.zero;
+          final monthMetric = s.spec.minorBaseRef ?? '${s.baseRef}.month';
+          final priorMonthAcc = Decimal.fromInt(
+            accumulator(monthMetric, rule.id, party).valueMinor,
+          );
           final monthBefore =
               priorMonthAcc + (monthOffsets[key] ?? Decimal.zero);
           final ytdStartOfMonth = y - monthBefore;

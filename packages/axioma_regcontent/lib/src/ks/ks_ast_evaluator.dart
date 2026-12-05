@@ -470,10 +470,9 @@ final class KsAstEvaluator {
           }
           groups[key]!.add(row);
         }
-        final sortedKeys = groups.keys.toList()..sort();
         var allPassed = true;
-        for (final groupKey in sortedKeys) {
-          final rows = groups[groupKey]!;
+        for (final entry in groups.entries) {
+          final rows = entry.value;
           final ok = _evalBool(
             assertion,
             context,
@@ -483,7 +482,7 @@ final class KsAstEvaluator {
           );
           if (!ok) {
             allPassed = false;
-            failedSubjects?.add(subjectLabels[groupKey]!);
+            failedSubjects?.add(subjectLabels[entry.key]!);
           }
         }
         return allPassed;

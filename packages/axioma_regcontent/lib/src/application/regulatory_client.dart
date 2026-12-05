@@ -1071,6 +1071,7 @@ final class _ApplyRejected implements Exception {
 final class _GoldenKsContext implements KsEvaluationContextPort {
   _GoldenKsContext({
     required this.cells,
+    required this.baseCells,
     required this.rowsByCollection,
     required this.baseRowsByCollection,
     required this.priznSvedByCollection,
@@ -1145,6 +1146,7 @@ final class _GoldenKsContext implements KsEvaluationContextPort {
 
     return _GoldenKsContext(
       cells: parseCells(json['cells']),
+      baseCells: parseCells(json['baseCells']),
       rowsByCollection: parseRows(json['rows']),
       baseRowsByCollection: parseRows(json['baseRows']),
       priznSvedByCollection: parseStringMap(json['priznSved']),
@@ -1199,6 +1201,7 @@ final class _GoldenKsContext implements KsEvaluationContextPort {
   }
 
   final Map<String, KsCellValue> cells;
+  final Map<String, KsCellValue> baseCells;
   final Map<String, List<KsRow>> rowsByCollection;
   final Map<String, List<KsRow>> baseRowsByCollection;
   final Map<String, String> priznSvedByCollection;
@@ -1215,8 +1218,12 @@ final class _GoldenKsContext implements KsEvaluationContextPort {
       priznSvedByCollection[sectionOrCollection];
 
   @override
-  KsCellValue readCell(String section, String line, {String? snapshotId}) =>
-      cells['$section:$line'] ?? KsCellValue.minor(0);
+  KsCellValue readCell(String section, String line, {String? snapshotId}) {
+    final map = snapshotId != null && snapshotId == baseSnapshotId
+        ? baseCells
+        : cells;
+    return map['$section:$line'] ?? KsCellValue.minor(0);
+  }
 
   @override
   Iterable<KsRow> iterRows(String collection, {String? snapshotId}) {

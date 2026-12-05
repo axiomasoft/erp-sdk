@@ -1193,6 +1193,78 @@ void main() {
               reason: '${goodKsRes.failureOrNull}',
             );
             expect(await activeRate(), 170000000);
+
+            // R2 Major #3: _GoldenKsContext.readCell MUST honor baseSnapshotId
+            // when priznSved == '0'. Base cell has 10 while current cell has 0,
+            // so `cell(S1:010) == 0` MUST fail golden verification even when
+            // `expectedPass: true` is claimed.
+            host.clock.now = host.clock.now.add(const Duration(seconds: 10));
+            final baseSnapKsPack = _buildAtcpV2Zip(
+              packId: 'ru.federal.base',
+              version: '2026.3.2',
+              jurisdictionId: host.jurisdiction,
+              ruleNumber: 10,
+              rateNano: 290000000,
+              supersedes: [data.id(209).toString()],
+              extraFiles: {
+                'ks_rules/basic_ks.json': utf8.encode(
+                  jsonEncode({
+                    'schema': 'axioma.regcontent.ks_rules.v2',
+                    'formKnd': '1151001',
+                    'rules': [
+                      {
+                        'ksId': 'KS-BASE-SNAP-001',
+                        'normRef': 'BASE-SNAP-1',
+                        'severity': 'critical_refusal',
+                        'when': {'op': 'const_bool', 'value': true},
+                        'assert': {
+                          'op': 'eq',
+                          'left': {
+                            'op': 'cell',
+                            'section': 'S1',
+                            'line': '010',
+                          },
+                          'right': {'op': 'const_minor', 'value': '0'},
+                        },
+                        'toleranceMinor': '0',
+                        'messageRu': 'Cell must equal 0 in effective snapshot',
+                      },
+                    ],
+                  }),
+                ),
+                'golden_tests/ks_base_snap.json': utf8.encode(
+                  jsonEncode({
+                    'cases': [
+                      {
+                        'id': 'ks-golden-base-snapshot-mismatch',
+                        'ksId': 'KS-BASE-SNAP-001',
+                        'expectedPass': true,
+                        'context': {
+                          'baseSnapshotId': 'snap-base-1',
+                          'priznSved': {'S1': '0'},
+                          'cells': {'S1:010': 0},
+                          'baseCells': {'S1:010': 10},
+                        },
+                      },
+                    ],
+                  }),
+                ),
+              },
+            );
+            final cBaseSnap = await signed.candidate(
+              baseSnapKsPack,
+              version: 12,
+            );
+            final verBaseSnap = (await client.verifyCandidate(
+              cBaseSnap,
+            )).getOrThrow();
+            final baseSnapRes = await client.applyWithOutcome(verBaseSnap);
+            expect(baseSnapRes.isErr, isTrue);
+            expect(
+              (baseSnapRes.failureOrNull! as ContentPackRejected).reasonCode,
+              'GoldenTestFailed',
+            );
+            expect(await activeRate(), 170000000);
           },
         );
       },
@@ -1248,6 +1320,63 @@ void main() {
         expect(findings, hasLength(2));
         expect(findings.every((f) => !f.passed), isTrue);
         expect(findings.map((f) => f.subjectKey).toSet(), hasLength(2));
+      },
+    );
+
+    test(
+      'for_each_group preserves insertion order without sorting (R2 Major #5)',
+      () {
+        final ctx = _MockKsContext(
+          cells: const {},
+          rowsByCollection: {
+            'ledger': [
+              KsRow(
+                subjectKey: 'r1',
+                fields: {
+                  'grp': const KsStringScalar('z_first'),
+                  'amt': KsMinorScalar(BigInt.from(1)),
+                },
+              ),
+              KsRow(
+                subjectKey: 'r2',
+                fields: {
+                  'grp': const KsStringScalar('a_second'),
+                  'amt': KsMinorScalar(BigInt.from(2)),
+                },
+              ),
+              KsRow(
+                subjectKey: 'r3',
+                fields: {
+                  'grp': const KsStringScalar('m_third'),
+                  'amt': KsMinorScalar(BigInt.from(3)),
+                },
+              ),
+            ],
+          },
+        );
+        final rule = KsRule.fromJson({
+          'ksId': 'KS-INSERTION-ORDER',
+          'normRef': 'N10',
+          'severity': 'critical_refusal',
+          'when': {'op': 'const_bool', 'value': true},
+          'assert': {
+            'op': 'for_each_group',
+            'collection': 'ledger',
+            'groupBy': ['grp'],
+            'assert': {
+              'op': 'eq',
+              'left': {'op': 'group_sum', 'field': 'amt'},
+              'right': {'op': 'const_minor', 'value': '0'},
+            },
+          },
+          'toleranceMinor': '0',
+          'messageRu': 'Group sum must be zero',
+        });
+        final findings = const KsAstEvaluator().evaluateRule(rule, ctx);
+        expect(
+          findings.map((f) => f.subjectKey).toList(),
+          ['z_first', 'a_second', 'm_third'],
+        );
       },
     );
 
