@@ -188,6 +188,7 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
       granules.add(facts.lines);
     }
     final offsets = <String, Decimal>{};
+    final monthOffsets = <String, Decimal>{};
     var rawTotal = Decimal.zero;
     final noteFields = rule.applicability
         .toJson()
@@ -291,6 +292,102 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
         final y =
             Decimal.fromInt(accumulator(s.baseRef, rule.id, party).valueMinor) +
             (offsets[key] ?? Decimal.zero);
+        if (s is WindowedSliceSchedule) {
+          final minorRef = s.spec.minorBaseRef;
+          final defaultMonthMetric = '${s.baseRef}.month';
+          final defaultMonthLookup = party == null
+              ? defaultMonthMetric
+              : '$defaultMonthMetric::$party';
+          final priorMonthAcc = minorRef != null
+              ? Decimal.fromInt(
+                  accumulator(minorRef, rule.id, party).valueMinor,
+                )
+              : facts.accumulators.containsKey(defaultMonthLookup)
+              ? Decimal.fromInt(
+                  accumulator(defaultMonthMetric, rule.id, party).valueMinor,
+                )
+              : Decimal.zero;
+          final monthBefore =
+              priorMonthAcc + (monthOffsets[key] ?? Decimal.zero);
+          final ytdStartOfMonth = y - monthBefore;
+          if (base < Decimal.zero ||
+              monthBefore < Decimal.zero ||
+              ytdStartOfMonth < Decimal.zero) {
+            throw ScheduleDomainError(
+              s.id,
+              'invalid windowed slice bases '
+              '(base=$base, monthPrior=$monthBefore, ytdPrior=$y)',
+            );
+          }
+          final ytdStartInt = _floor(ytdStartOfMonth);
+          final monthBeforeInt = _floor(monthBefore);
+          final monthAfterInt = _floor(monthBefore + base);
+          final beforeRes = evalWindowedSlice(
+            s,
+            monthlyBaseMinor: monthBeforeInt,
+            ytdPriorBaseMinor: ytdStartInt,
+          );
+          final afterRes = evalWindowedSlice(
+            s,
+            monthlyBaseMinor: monthAfterInt,
+            ytdPriorBaseMinor: ytdStartInt,
+          );
+          final delta = afterRes.exactTaxDecimal - beforeRes.exactTaxDecimal;
+          if (diagnostic) {
+            final floorDelta =
+                afterRes.floorWithinCapBaseMinor -
+                beforeRes.floorWithinCapBaseMinor;
+            final excessDelta =
+                afterRes.excessWithinCapBaseMinor -
+                beforeRes.excessWithinCapBaseMinor;
+            final aboveCapDelta =
+                afterRes.aboveCapBaseMinor - beforeRes.aboveCapBaseMinor;
+            var emitted = false;
+            if (floorDelta != 0) {
+              final b = Decimal.fromInt(floorDelta);
+              emit(
+                'schedule.windowed_slice.floor',
+                b,
+                b * rateFromNano(s.spec.belowFloorRateNano),
+                rate: s.spec.belowFloorRateNano,
+                note: '$baseNote$suffix',
+              );
+              emitted = true;
+            }
+            if (excessDelta != 0) {
+              final b = Decimal.fromInt(excessDelta);
+              emit(
+                'schedule.windowed_slice.excess',
+                b,
+                b * rateFromNano(s.spec.aboveFloorWithinCapRateNano),
+                rate: s.spec.aboveFloorWithinCapRateNano,
+                note: '$baseNote$suffix',
+              );
+              emitted = true;
+            }
+            if (aboveCapDelta != 0) {
+              final b = Decimal.fromInt(aboveCapDelta);
+              emit(
+                'schedule.windowed_slice.above_cap',
+                b,
+                b * rateFromNano(s.spec.aboveCapRateNano),
+                rate: s.spec.aboveCapRateNano,
+                note: '$baseNote$suffix',
+              );
+              emitted = true;
+            }
+            if (!emitted) {
+              emit(
+                'schedule.windowed_slice.floor',
+                Decimal.zero,
+                Decimal.zero,
+                rate: s.spec.belowFloorRateNano,
+                note: '$baseNote$suffix',
+              );
+            }
+          }
+          return delta;
+        }
         final after = y + base;
         final delta = evalSchedule(s, after) - evalSchedule(s, y);
         if (diagnostic) {
@@ -417,6 +514,9 @@ TaxResult calculate({required TaxRuleset ruleset, required TaxFacts facts}) {
             ? schedule.baseRef
             : '${schedule.baseRef}::$party';
         offsets.update(key, (v) => v + base, ifAbsent: () => base);
+        if (schedule is WindowedSliceSchedule) {
+          monthOffsets.update(key, (v) => v + base, ifAbsent: () => base);
+        }
       }
       rawTotal += current;
       if (rule.rounding.scope == RoundingScope.perLine) {

@@ -102,6 +102,29 @@ final class _DataDialect {
     }
   }
 
+  Future<bool> _columnExists(String tableName, String columnName) async {
+    const DdlPolicy().identifier(tableName);
+    const DdlPolicy().identifier(columnName);
+    if (db.executor.dialect == SqlDialect.postgres) {
+      final rows = await db
+          .customSelect(
+            'SELECT 1 FROM information_schema.columns '
+            'WHERE table_schema = current_schema() '
+            r'AND table_name = $1 AND column_name = $2',
+            variables: [
+              Variable<String>(tableName),
+              Variable<String>(columnName),
+            ],
+          )
+          .get();
+      return rows.isNotEmpty;
+    }
+    final rows = await db
+        .customSelect('PRAGMA table_info(${quote(tableName)})')
+        .get();
+    return rows.any((r) => r.data['name'] == columnName);
+  }
+
   Future<bool> _tableExists(String tableName) async {
     const DdlPolicy().identifier(tableName);
     final rows = db.executor.dialect == SqlDialect.postgres
@@ -223,6 +246,7 @@ final class _DataDialect {
 
         /// Creates the fail-closed declarative DDL policy.
         const DdlPolicy().identifier(table);
+        if (await _columnExists(table, column.name)) return;
         final mapped = _SchemaTable(
           db,
 
@@ -240,7 +264,7 @@ final class _DataDialect {
             ? ' WHERE ${index.whereClause}'
             : '';
         await db.customStatement(
-          'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX '
+          'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS '
           '${quote(index.name)} ON ${quote(table)} (${names(index.columns)})'
           '$whereClause',
         );

@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_tax/axioma_tax.dart';
+import 'package:axioma_utils/axioma_utils.dart';
 import 'package:decimal/decimal.dart';
 import 'package:test/test.dart';
 
+import '../../../axioma_data/test/support/harness.dart' as data;
 import '../../../axioma_data/test/tax_content/support.dart' show insertSeed;
 import '../support/storage.dart' as storage;
 
@@ -343,6 +345,202 @@ void main() {
           expect(currentAgain.rules.single.valueNano, 210000000);
         },
       );
+
+      test(
+        'calculate() applies fresh monthly floor and annual YTD cap on '
+        'WindowedSliceSchedule (Major #8)',
+        () async {
+          await f.insert('ref_index_coefficient', {
+            'param_key': 'synth_calc_floor',
+            'year': 2026,
+            'value_minor': 2000000,
+            'value_nano': null,
+            'legal_source_id': 'law',
+            'valid_from': '2026-01-01',
+            'valid_to': '2027-01-01',
+          });
+          await f.insert('ref_index_coefficient', {
+            'param_key': 'synth_calc_cap',
+            'year': 2026,
+            'value_minor': 10000000,
+            'value_nano': null,
+            'legal_source_id': 'law',
+            'valid_from': '2026-01-01',
+            'valid_to': '2027-01-01',
+          });
+          const schedId = 'ws_calc_sched';
+          await insertSeed(
+            f.storage,
+            SchemaSeed('tax_rate_schedule', {
+              'id': schedId,
+              'created_at': 0,
+              'application': 'windowed_slice',
+              'base_ref': 'turnover',
+              'window_slice_spec_json': jsonEncode({
+                'minor_window': 'MONTH',
+                'major_window': 'YEAR',
+                'min_monthly_floor_param_ref': 'synth_calc_floor',
+                'floor_multiplier_num': 3,
+                'floor_multiplier_den': 2,
+                'annual_cap_param_ref': 'synth_calc_cap',
+                'below_floor_rate_nano': 300000000,
+                'above_floor_within_cap_rate_nano': 150000000,
+                'above_cap_rate_nano': 100000000,
+              }),
+            }),
+          );
+          await f.taxRule(
+            jurisdictionId,
+            key: 'ws_calc_rule',
+            schedule: schedId,
+          );
+
+          final ruleset = await f.resolve(
+            f.resolver(),
+            jurisdictionId,
+            on: const FactDates(docDate: BusinessDate(2026, 2, 28)),
+          );
+          final ws = ruleset.rules
+              .singleWhere((r) => r.ruleKey == 'ws_calc_rule')
+              .schedule! as WindowedSliceSchedule;
+
+          // 1-arg evalSchedule without ytdPriorBase fails closed.
+          expect(
+            () => evalSchedule(ws, Decimal.fromInt(8000000)),
+            throwsArgumentError,
+          );
+
+          // January exhausted the 3M monthly floor (Jan base = 5M).
+          // February payout = 8M with YTD prior = 5M (and month prior = 0):
+          //   floorWithinCap  = 3M @ 30% = 900k (fresh Feb monthly floor!)
+          //   excessWithinCap = 2M @ 15% = 300k (remaining annual cap = 5M)
+          //   aboveCap        = 3M @ 10% = 300k
+          //   total           = 1_500_000
+          final febFacts = TaxFacts(
+            orgId: 'org-1',
+            minorPerMajor: 100,
+            dates: const FactDates(docDate: BusinessDate(2026, 2, 28)),
+            payerKind: 'org',
+            jurisdictionId: jurisdictionId,
+            lines: [
+              const LineFacts(lineId: 'feb-1', amount: Money(8000000, 'RUB')),
+            ],
+            accumulators: const {
+              'turnover': AccumulatorFact(
+                metricKey: 'turnover',
+                valueMinor: 5000000,
+                sourceWatermark: 1,
+              ),
+            },
+          );
+          final febResult = calculate(ruleset: ruleset, facts: febFacts);
+          expect(febResult.amountsPerTax['test']!.amountMinor, 1500000);
+
+          // Mid-month split in February: prior month base = 3M (total YTD =
+          // 8M), second Feb payout = 5M -> 2M @ 15% + 3M @ 10% = 600_000.
+          final febSecondFacts = TaxFacts(
+            orgId: 'org-1',
+            minorPerMajor: 100,
+            dates: const FactDates(docDate: BusinessDate(2026, 2, 28)),
+            payerKind: 'org',
+            jurisdictionId: jurisdictionId,
+            lines: [
+              const LineFacts(lineId: 'feb-2', amount: Money(5000000, 'RUB')),
+            ],
+            accumulators: const {
+              'turnover': AccumulatorFact(
+                metricKey: 'turnover',
+                valueMinor: 8000000,
+                sourceWatermark: 2,
+              ),
+              'turnover.month': AccumulatorFact(
+                metricKey: 'turnover.month',
+                valueMinor: 3000000,
+                sourceWatermark: 2,
+              ),
+            },
+          );
+          final febSecond = calculate(ruleset: ruleset, facts: febSecondFacts);
+          expect(febSecond.amountsPerTax['test']!.amountMinor, 600000);
+        },
+      );
     });
   }
+
+  test(
+    'TaxSchemaModule upgrades BASE_SHA v1 database to add '
+    'window_slice_spec_json and tax_period_lock (Blocker #1)',
+    () async {
+      final baseMod = TaxSchemaModule(installAt: 1, windowedSliceUpgradeAt: 2);
+      final v1Tables = [
+        for (final c in baseMod.migrations.first.changes)
+          if (c is CreateTable) c.table,
+      ];
+      final v1Tax = _FixedTaxModule(v1Tables);
+
+      final fixture = await storage.TaxFixture.open(
+        postgres: false,
+      );
+      await fixture.close();
+
+      // Open a fresh SQLite DB with BASE_SHA v1 tax tables at version=1, then
+      // reopen at version=2 with TaxSchemaModule(windowedSliceUpgradeAt: 2).
+      final raw = await data.Fixture.sqlite();
+      try {
+        final v1Db = await raw.open(
+          schema: [
+            RefTaxSchemaModule(),
+            CoreSchemaModule(),
+            DocSchemaModule(),
+            SysSchemaModule(),
+            storage.RegContentHost(),
+            v1Tax,
+          ],
+        );
+        await v1Db.close();
+
+        final v2Db = await raw.open(
+          version: 2,
+          schema: [
+            RefTaxSchemaModule(),
+            CoreSchemaModule(),
+            DocSchemaModule(),
+            SysSchemaModule(),
+            storage.RegContentHost(),
+            TaxSchemaModule(windowedSliceUpgradeAt: 2),
+          ],
+        );
+        final schedCols = await raw.raw(
+          'PRAGMA table_info("tax_rate_schedule")',
+          null,
+        );
+        expect(
+          schedCols.map((r) => r['name']),
+          contains('window_slice_spec_json'),
+        );
+        final lockTable = await raw.raw(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='tax_period_lock'",
+          null,
+        );
+        expect(lockTable, hasLength(1));
+        await v2Db.close();
+      } finally {
+        await raw.close();
+      }
+    },
+  );
+}
+
+final class _FixedTaxModule extends SchemaModule {
+  _FixedTaxModule(this._tables);
+  final List<SchemaTable> _tables;
+  @override
+  String get key => 'tax';
+  @override
+  List<String> get dependencies => const ['core', 'doc', 'ref'];
+  @override
+  Set<String> get prefixes => const {'tax_'};
+  @override
+  List<SchemaTable> get tables => _tables;
 }

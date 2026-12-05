@@ -123,18 +123,43 @@ WindowedSliceResult evalWindowedSlice(
 }
 
 /// Exact cumulative F(base); operation emissions are F(y+a) - F(y).
-Decimal evalSchedule(RateSchedule schedule, Decimal base) {
+///
+/// For 2D [WindowedSliceSchedule], callers must supply [ytdPriorBase] (or call
+/// [evalWindowedSlice] directly); omitting [ytdPriorBase] fails closed so the
+/// engine never silently fabricates `ytdPriorBaseMinor: 0`.
+Decimal evalSchedule(
+  RateSchedule schedule,
+  Decimal base, {
+  Decimal? ytdPriorBase,
+}) {
   validateSchedule(schedule);
   if (base < Decimal.zero) throw ScheduleDomainError(schedule.id, base);
   if (schedule is WindowedSliceSchedule) {
+    if (ytdPriorBase == null) {
+      throw ArgumentError(
+        'WindowedSliceSchedule ${schedule.id} requires explicit ytdPriorBase; '
+        'use evalWindowedSlice()',
+      );
+    }
+    if (ytdPriorBase < Decimal.zero) {
+      throw ScheduleDomainError(schedule.id, ytdPriorBase);
+    }
     final rational = base.toRational();
     final baseInt = checkedToInt(
       divRounded(rational.numerator, rational.denominator, RoundingMode.floor),
     );
+    final ytdRational = ytdPriorBase.toRational();
+    final ytdInt = checkedToInt(
+      divRounded(
+        ytdRational.numerator,
+        ytdRational.denominator,
+        RoundingMode.floor,
+      ),
+    );
     return evalWindowedSlice(
       schedule,
       monthlyBaseMinor: baseInt,
-      ytdPriorBaseMinor: 0,
+      ytdPriorBaseMinor: ytdInt,
     ).exactTaxDecimal;
   }
   if (schedule is SwitchSchedule) {

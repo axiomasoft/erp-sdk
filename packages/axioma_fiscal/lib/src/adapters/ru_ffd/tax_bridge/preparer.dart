@@ -134,15 +134,22 @@ final class RuFfdMapping {
   /// Closed allowed settlement methods.
   final Set<int> methods;
 
-  /// Resolves FFD 1.2 tag `1199` code from either an explicit fractional
-  /// calculated rate key (`'5/105'`, `'7/107'`, `'22/122'`) or a resolved
-  /// integer [rateNano]. Returns `null` if unknown (fail-closed).
+  /// Resolves FFD 1.2 tag `1199` code strictly from the authoritative
+  /// [rateNano] proven by `calculate()`.
+  ///
+  /// When an explicit [calculatedRateKey] (`'5/105'`, `'7/107'`, `'22/122'`) is
+  /// supplied on the item, it MUST agree with the tag code resolved from
+  /// [rateNano] (and is rejected on exempt / `null`-rate items). Returns `null`
+  /// on any mismatch or unknown rate (fail-closed).
   int? resolveTag1199({int? rateNano, String? calculatedRateKey}) {
-    if (calculatedRateKey != null) {
-      return calculatedRateCodes[calculatedRateKey];
+    final fromRate = rateNano == null ? noTaxCode : rateCodes[rateNano];
+    if (calculatedRateKey == null) return fromRate;
+    if (rateNano == null) return null;
+    final fromKey = calculatedRateCodes[calculatedRateKey];
+    if (fromRate == null || fromKey == null || fromRate != fromKey) {
+      return null;
     }
-    if (rateNano == null) return noTaxCode;
-    return rateCodes[rateNano];
+    return fromRate;
   }
 }
 
@@ -226,8 +233,11 @@ final class RuFfdPreparer extends FiscalPreparer {
         throw StateError('Unproven fiscal tax/exemption result');
       }
       final rate = exempt ? null : rates.singleOrNull;
-      final calculatedRateKey =
-          item.caseFields['tax.calculated_rate'] as String?;
+      final rawCalculatedRateKey = item.caseFields['tax.calculated_rate'];
+      if (rawCalculatedRateKey != null && rawCalculatedRateKey is! String) {
+        throw StateError('Unsupported FFD unit/case field');
+      }
+      final calculatedRateKey = rawCalculatedRateKey as String?;
       final resolvedTaxCode = mapping.resolveTag1199(
         rateNano: rate,
         calculatedRateKey: calculatedRateKey,

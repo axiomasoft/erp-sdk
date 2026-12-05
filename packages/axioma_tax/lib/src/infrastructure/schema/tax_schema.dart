@@ -7,11 +7,21 @@ final class TaxSchemaModule extends SchemaModule {
     Iterable<SchemaSeed> seeds = const [],
     this.installAt,
     this.rawStateUpgradeAt,
+    this.windowedSliceUpgradeAt,
   }) : _seeds = List.unmodifiable(seeds) {
     if (rawStateUpgradeAt != null &&
         (rawStateUpgradeAt! < 1 ||
             (installAt != null && rawStateUpgradeAt! <= installAt!))) {
       throw ArgumentError('Raw state upgrade must follow tax installation');
+    }
+    if (windowedSliceUpgradeAt != null &&
+        (windowedSliceUpgradeAt! < 1 ||
+            (installAt != null && windowedSliceUpgradeAt! <= installAt!) ||
+            (rawStateUpgradeAt != null &&
+                windowedSliceUpgradeAt! <= rawStateUpgradeAt!))) {
+      throw ArgumentError(
+        'Windowed slice upgrade must follow prior tax migrations',
+      );
     }
   }
   final List<SchemaSeed> _seeds;
@@ -23,10 +33,51 @@ final class TaxSchemaModule extends SchemaModule {
   /// installation. Legacy raw rows must be rebuilt, never converted from int.
   final int? rawStateUpgradeAt;
 
+  /// Host schema revision adding `tax_rate_schedule.window_slice_spec_json` and
+  /// `tax_period_lock` to an existing (`BASE_SHA`) tax installation.
+  final int? windowedSliceUpgradeAt;
+
   static const _rawColumn = SchemaColumn(
     'raw_decimal',
     StorageType.text,
     nullable: true,
+  );
+  static const _windowSliceSpecColumn = SchemaColumn(
+    'window_slice_spec_json',
+    StorageType.text,
+    nullable: true,
+  );
+  static final _taxPeriodLockTable = SchemaTable(
+    name: 'tax_period_lock',
+    columns: const [
+      SchemaColumn('id', StorageType.text),
+      SchemaColumn('created_at', StorageType.int64),
+      SchemaColumn('org_id', StorageType.text),
+      SchemaColumn('tax_regime', StorageType.text),
+      SchemaColumn('period_id', StorageType.text),
+      SchemaColumn('lock_status', StorageType.text, defaultValue: 'OPEN'),
+      SchemaColumn('base_snapshot_id', StorageType.text, nullable: true),
+      SchemaColumn('lock_epoch', StorageType.int64, defaultValue: 1),
+      SchemaColumn('updated_by', StorageType.text),
+      SchemaColumn('updated_at', StorageType.int64),
+    ],
+    primaryKey: ['id'],
+    temporalKey: [],
+    tenant: true,
+    references: [
+      SchemaReference(
+        table: 'core_organization',
+        columns: ['org_id'],
+        targetColumns: ['id'],
+      ),
+    ],
+    indexes: [
+      SchemaIndex('tax_period_lock_uq', [
+        'org_id',
+        'tax_regime',
+        'period_id',
+      ], unique: true),
+    ],
   );
   @override
   String get key => 'tax';
@@ -42,28 +93,55 @@ final class TaxSchemaModule extends SchemaModule {
       SchemaMigration(
         schemaVersion: installAt!,
         moduleVersion: 1,
-        changes: tables.map(
-          (table) => CreateTable(
-            rawStateUpgradeAt != null && table.name == 'tax_payer_state'
-                ? SchemaTable(
-                    name: table.name,
-                    columns: table.columns.where(
-                      (c) => c.name != 'raw_decimal',
-                    ),
-                    primaryKey: table.primaryKey,
-                    tenant: table.tenant,
-                    references: table.references,
-                    indexes: table.indexes,
-                  )
-                : table,
-          ),
-        ),
+        changes: tables
+            .where(
+              (table) =>
+                  windowedSliceUpgradeAt == null ||
+                  table.name != 'tax_period_lock',
+            )
+            .map(
+              (table) => CreateTable(
+                rawStateUpgradeAt != null && table.name == 'tax_payer_state'
+                    ? SchemaTable(
+                        name: table.name,
+                        columns: table.columns.where(
+                          (c) => c.name != 'raw_decimal',
+                        ),
+                        primaryKey: table.primaryKey,
+                        tenant: table.tenant,
+                        references: table.references,
+                        indexes: table.indexes,
+                      )
+                    : windowedSliceUpgradeAt != null &&
+                          table.name == 'tax_rate_schedule'
+                    ? SchemaTable(
+                        name: table.name,
+                        columns: table.columns.where(
+                          (c) => c.name != 'window_slice_spec_json',
+                        ),
+                        primaryKey: table.primaryKey,
+                        tenant: table.tenant,
+                        references: table.references,
+                        indexes: table.indexes,
+                      )
+                    : table,
+              ),
+            ),
       ),
     if (rawStateUpgradeAt != null)
       SchemaMigration(
         schemaVersion: rawStateUpgradeAt!,
         moduleVersion: 2,
         changes: [const AddColumn('tax_payer_state', _rawColumn)],
+      ),
+    if (windowedSliceUpgradeAt != null)
+      SchemaMigration(
+        schemaVersion: windowedSliceUpgradeAt!,
+        moduleVersion: 3,
+        changes: [
+          const AddColumn('tax_rate_schedule', _windowSliceSpecColumn),
+          CreateTable(_taxPeriodLockTable),
+        ],
       ),
   ];
   @override
@@ -116,11 +194,7 @@ final class TaxSchemaModule extends SchemaModule {
         const SchemaColumn('created_at', StorageType.int64),
         const SchemaColumn('application', StorageType.text),
         const SchemaColumn('base_ref', StorageType.text),
-        const SchemaColumn(
-          'window_slice_spec_json',
-          StorageType.text,
-          nullable: true,
-        ),
+        _windowSliceSpecColumn,
       ],
       primaryKey: ['id'],
       temporalKey: [],
@@ -412,37 +486,6 @@ final class TaxSchemaModule extends SchemaModule {
         ], unique: true),
       ],
     ),
-    SchemaTable(
-      name: 'tax_period_lock',
-      columns: const [
-        SchemaColumn('id', StorageType.text),
-        SchemaColumn('created_at', StorageType.int64),
-        SchemaColumn('org_id', StorageType.text),
-        SchemaColumn('tax_regime', StorageType.text),
-        SchemaColumn('period_id', StorageType.text),
-        SchemaColumn('lock_status', StorageType.text, defaultValue: 'OPEN'),
-        SchemaColumn('base_snapshot_id', StorageType.text, nullable: true),
-        SchemaColumn('lock_epoch', StorageType.int64, defaultValue: 1),
-        SchemaColumn('updated_by', StorageType.text),
-        SchemaColumn('updated_at', StorageType.int64),
-      ],
-      primaryKey: ['id'],
-      temporalKey: [],
-      tenant: true,
-      references: [
-        SchemaReference(
-          table: 'core_organization',
-          columns: ['org_id'],
-          targetColumns: ['id'],
-        ),
-      ],
-      indexes: [
-        SchemaIndex('tax_period_lock_uq', [
-          'org_id',
-          'tax_regime',
-          'period_id',
-        ], unique: true),
-      ],
-    ),
+    _taxPeriodLockTable,
   ]);
 }

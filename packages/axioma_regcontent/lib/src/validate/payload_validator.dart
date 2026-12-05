@@ -458,6 +458,30 @@ final class PayloadValidator {
         if (c['expectedPass'] is! bool) {
           throw const FormatException('Golden expectedPass must be bool');
         }
+        final ctx = c['context'];
+        if (ctx is! Map) {
+          throw const FormatException(
+            'Golden KS case requires context object for KsAstEvaluator',
+          );
+        }
+        if (c.containsKey('ksId') &&
+            (c['ksId'] is! String || (c['ksId']! as String).isEmpty)) {
+          throw const FormatException('Golden ksId must be non-empty string');
+        }
+        if (c.containsKey('formKnd') &&
+            (c['formKnd'] is! String || (c['formKnd']! as String).isEmpty)) {
+          throw const FormatException(
+            'Golden formKnd must be non-empty string',
+          );
+        }
+        if (c.containsKey('expectedFailedKsIds')) {
+          final failedIds = c['expectedFailedKsIds'];
+          if (failedIds is! List || failedIds.any((e) => e is! String)) {
+            throw const FormatException(
+              'Golden expectedFailedKsIds must be string list',
+            );
+          }
+        }
       } else {
         throw const FormatException('Golden v2 case missing facts/expectedPass');
       }

@@ -2,6 +2,7 @@
 library;
 
 import 'package:axioma_contracts/axioma_contracts.dart';
+import 'package:axioma_data/axioma_data.dart';
 import 'package:axioma_finance/axioma_ledger.dart' as ledger_barrel;
 import 'package:kiri_check/kiri_check.dart';
 import 'package:test/test.dart';
@@ -1341,6 +1342,539 @@ void main() {
           expect(ukdRes.vatSheetKind, VatSheetKind.main);
         },
       );
+
+      test(
+        'Round 1 regressions: 4-col full storno, BalanceProjection book_code, '
+        'N:M corrPairs, settlement role/kind & single unallocation',
+        () async {
+          final party = await _seedParty(f, 'Reg Party', postgres: pg);
+          const date = BusinessDate(2026, 5, 10);
+
+          final acc1 = accA;
+          final acc2 = accB;
+          final acc3 = await f.account('51.01');
+          final acc4 = await f.account('60.01');
+
+          // Major #3: explicit full storno leaving unreversed NU or qty fails.
+          final nuEntry = (await ledger.post(
+            PostRequest(
+              occurredOn: date,
+              description: 'bu-nu-qty',
+              origin: 'manual',
+              idempotencyKey: 'r1-nu-entry',
+              legs: [
+                PostLeg(
+                  accountId: acc1,
+                  side: PostingSide.debit,
+                  amount: const Money(100, 'RUB'),
+                  nuAmountMinor: 80,
+                  qtyMicro: 50,
+                ),
+                PostLeg(
+                  accountId: acc2,
+                  side: PostingSide.credit,
+                  amount: const Money(100, 'RUB'),
+                  nuAmountMinor: 80,
+                  qtyMicro: 50,
+                ),
+              ],
+            ),
+          )).getOrThrow();
+          final incompleteNuFull = await ledger.reverse(
+            ReverseRequest(
+              originalId: nuEntry.id,
+              occurredOn: date,
+              idempotencyKey: 'r1-incomplete-nu-full',
+              description: 'bu-only-full',
+              stornoMode: StornoMode.redNegative,
+              partialLines: [
+                StornoLineAdjustment(
+                  origLineId: nuEntry.lines[0].id,
+                  amountMinor: -100,
+                  baseAmountMinor: -100,
+                  qtyMicro: -50,
+                ),
+                StornoLineAdjustment(
+                  origLineId: nuEntry.lines[1].id,
+                  amountMinor: -100,
+                  baseAmountMinor: -100,
+                  qtyMicro: -50,
+                ),
+              ],
+            ),
+          );
+          expect(incompleteNuFull.isErr, isTrue);
+          expect(
+            incompleteNuFull.failureOrNull!.message,
+            contains('ERR_FULL_STORNO_INCOMPLETE'),
+          );
+
+          // Full storno covering all 4 columns (amount, base, NU, qty) passes.
+          final completeFull = await ledger.reverse(
+            ReverseRequest(
+              originalId: nuEntry.id,
+              occurredOn: date,
+              idempotencyKey: 'r1-complete-nu-full',
+              description: 'all-4-full',
+              stornoMode: StornoMode.redNegative,
+              partialLines: [
+                StornoLineAdjustment(
+                  origLineId: nuEntry.lines[0].id,
+                  amountMinor: -100,
+                  baseAmountMinor: -100,
+                  nuAmountMinor: -80,
+                  qtyMicro: -50,
+                ),
+                StornoLineAdjustment(
+                  origLineId: nuEntry.lines[1].id,
+                  amountMinor: -100,
+                  baseAmountMinor: -100,
+                  nuAmountMinor: -80,
+                  qtyMicro: -50,
+                ),
+              ],
+            ),
+          );
+          expect(completeFull.isOk, isTrue);
+
+          // Major #4: BalanceProjection separates RSBU and MGMT balances.
+          await ledger.post(
+            PostRequest(
+              occurredOn: date,
+              description: 'rsbu-100',
+              origin: 'manual',
+              idempotencyKey: 'r1-bal-rsbu',
+              legs: [
+                PostLeg(
+                  accountId: acc3,
+                  side: PostingSide.debit,
+                  amount: const Money(100, 'RUB'),
+                ),
+                PostLeg(
+                  accountId: acc4,
+                  side: PostingSide.credit,
+                  amount: const Money(100, 'RUB'),
+                ),
+              ],
+            ),
+          );
+          await ledger.post(
+            PostRequest(
+              occurredOn: date,
+              description: 'mgmt-40',
+              origin: 'manual',
+              idempotencyKey: 'r1-bal-mgmt',
+              bookCode: 'MGMT',
+              legs: [
+                PostLeg(
+                  accountId: acc3,
+                  side: PostingSide.debit,
+                  amount: const Money(40, 'RUB'),
+                ),
+                PostLeg(
+                  accountId: acc4,
+                  side: PostingSide.credit,
+                  amount: const Money(40, 'RUB'),
+                ),
+              ],
+            ),
+          );
+          await f.balance.rebuild();
+          final balRows = await f.balance.read();
+          final acc3Version = (await f.storage.accountVersion(
+            acc3.toString(),
+            date.toString(),
+          ))!['id']! as String;
+          final acc3Balances = balRows
+              .where((r) => r['account_version_id'] == acc3Version)
+              .toList();
+          expect(acc3Balances, hasLength(2));
+          final byBook = {
+            for (final r in acc3Balances)
+              r['book_code']! as String: r['base_balance_minor']! as int,
+          };
+          expect(byBook, {'RSBU': 100, 'MGMT': 40});
+
+          // Major #5: N:M entry without corrPairs is rejected; explicit pair
+          // leaving lines uncovered is rejected; full per-line pairs succeed.
+          final nmLegs = [
+            PostLeg(
+              accountId: acc1,
+              side: PostingSide.debit,
+              amount: const Money(50, 'RUB'),
+            ),
+            PostLeg(
+              accountId: acc3,
+              side: PostingSide.debit,
+              amount: const Money(50, 'RUB'),
+            ),
+            PostLeg(
+              accountId: acc2,
+              side: PostingSide.credit,
+              amount: const Money(50, 'RUB'),
+            ),
+            PostLeg(
+              accountId: acc4,
+              side: PostingSide.credit,
+              amount: const Money(50, 'RUB'),
+            ),
+          ];
+          final nmOmitted = await ledger.post(
+            PostRequest(
+              occurredOn: date,
+              description: 'nm-no-pairs',
+              origin: 'manual',
+              idempotencyKey: 'r1-nm-omitted',
+              legs: nmLegs,
+            ),
+          );
+          expect(nmOmitted.isErr, isTrue);
+          expect(
+            nmOmitted.failureOrNull!.message,
+            contains('ERR_CORR_PAIR_REQUIRED_FOR_NM'),
+          );
+
+          final nmUncovered = await ledger.post(
+            PostRequest(
+              occurredOn: date,
+              description: 'nm-uncovered-pair',
+              origin: 'manual',
+              idempotencyKey: 'r1-nm-uncovered',
+              legs: nmLegs,
+              corrPairs: const [
+                CorrPairInput(
+                  debitLineIndex: 0,
+                  creditLineIndex: 2,
+                  baseAmountMinor: 100,
+                ),
+              ],
+            ),
+          );
+          expect(nmUncovered.isErr, isTrue);
+          expect(
+            nmUncovered.failureOrNull!.message,
+            contains('ERR_CORR_PAIR_LINE_MISMATCH'),
+          );
+
+          final nmValid = (await ledger.post(
+            PostRequest(
+              occurredOn: date,
+              description: 'nm-explicit-ok',
+              origin: 'manual',
+              idempotencyKey: 'r1-nm-valid',
+              legs: nmLegs,
+              corrPairs: const [
+                CorrPairInput(
+                  debitLineIndex: 0,
+                  creditLineIndex: 2,
+                  baseAmountMinor: 50,
+                ),
+                CorrPairInput(
+                  debitLineIndex: 1,
+                  creditLineIndex: 3,
+                  baseAmountMinor: 50,
+                ),
+              ],
+            ),
+          )).getOrThrow();
+          final nmAutoStorno = await ledger.reverse(
+            ReverseRequest(
+              originalId: nmValid.id,
+              occurredOn: date,
+              idempotencyKey: 'r1-nm-storno',
+              description: 'nm-auto-storno',
+              stornoMode: StornoMode.redNegative,
+            ),
+          );
+          expect(nmAutoStorno.isOk, isTrue);
+
+          // Major #6 & #7: Settlement role/kind verification + single
+          // unallocation per batch.
+          final inv = (await settlement.openItem(
+            OpenItemRequest(
+              itemKind: OpenItemKind.arInvoice,
+              entryId: nmValid.id.toString(),
+              lineId: nmValid.lines[0].id,
+              accountVersionId: nmValid.lines[0].accountVersionId.toString(),
+              partyId: party,
+              contractId: 'C-R1',
+              currency: 'RUB',
+              economicDate: date,
+              origAmountMinor: 100,
+              origBuBaseMinor: 100,
+              origNuBaseMinor: 100,
+              origVatMinor: 0,
+            ),
+          )).getOrThrow();
+          final adv = (await settlement.openItem(
+            OpenItemRequest(
+              itemKind: OpenItemKind.arAdvance,
+              entryId: nmValid.id.toString(),
+              lineId: nmValid.lines[2].id,
+              accountVersionId: nmValid.lines[2].accountVersionId.toString(),
+              partyId: party,
+              contractId: 'C-R1',
+              currency: 'RUB',
+              economicDate: date,
+              origAmountMinor: 100,
+              origBuBaseMinor: 100,
+              origNuBaseMinor: 100,
+              origVatMinor: 0,
+            ),
+          )).getOrThrow();
+
+          // Self-netting one AR_INVOICE with opposite roles MUST fail.
+          final selfNet = await settlement.settle(
+            SettlementBatchRequest(
+              batchKind: SettlementBatchKind.clearing,
+              settlementMode: SettlementMode.clearingEntry,
+              effectiveDate: date,
+              idempotencyKey: 'r1-self-net',
+              legs: [
+                SettlementLegInput(
+                  openItemId: inv['id']! as String,
+                  legRole: SettlementLegRole.debitObligation,
+                  clearAmountMinor: 50,
+                ),
+                SettlementLegInput(
+                  openItemId: inv['id']! as String,
+                  legRole: SettlementLegRole.creditSettlement,
+                  clearAmountMinor: 50,
+                ),
+              ],
+            ),
+          );
+          expect(selfNet.isErr, isTrue);
+
+          // Wrong role for item_kind (AR_INVOICE as creditSettlement) MUST
+          // fail.
+          final inv2 = (await settlement.openItem(
+            OpenItemRequest(
+              itemKind: OpenItemKind.arInvoice,
+              entryId: nmValid.id.toString(),
+              lineId: nmValid.lines[1].id,
+              accountVersionId: nmValid.lines[1].accountVersionId.toString(),
+              partyId: party,
+              contractId: 'C-R1',
+              currency: 'RUB',
+              economicDate: date,
+              origAmountMinor: 100,
+              origBuBaseMinor: 100,
+              origNuBaseMinor: 100,
+              origVatMinor: 0,
+            ),
+          )).getOrThrow();
+          final wrongRole = await settlement.settle(
+            SettlementBatchRequest(
+              batchKind: SettlementBatchKind.clearing,
+              settlementMode: SettlementMode.clearingEntry,
+              effectiveDate: date,
+              idempotencyKey: 'r1-wrong-role',
+              legs: [
+                SettlementLegInput(
+                  openItemId: inv['id']! as String,
+                  legRole: SettlementLegRole.debitObligation,
+                  clearAmountMinor: 50,
+                ),
+                SettlementLegInput(
+                  openItemId: inv2['id']! as String,
+                  legRole: SettlementLegRole.creditSettlement,
+                  clearAmountMinor: 50,
+                ),
+              ],
+            ),
+          );
+          expect(wrongRole.isErr, isTrue);
+          expect(
+            wrongRole.failureOrNull!.message,
+            contains('ERR_SETTLEMENT_ROLE_KIND_MISMATCH'),
+          );
+
+          // Major #7: 100 -> clear 30 (b1) -> unallocate b1 -> clear 30 (b2)
+          // -> attempt second unallocate of b1 with new key MUST fail, leaving
+          // open balance at 70.
+          final b1 = (await settlement.settle(
+            SettlementBatchRequest(
+              batchKind: SettlementBatchKind.clearing,
+              settlementMode: SettlementMode.clearingEntry,
+              effectiveDate: date,
+              idempotencyKey: 'r1-b1',
+              legs: [
+                SettlementLegInput(
+                  openItemId: inv['id']! as String,
+                  legRole: SettlementLegRole.debitObligation,
+                  clearAmountMinor: 30,
+                ),
+                SettlementLegInput(
+                  openItemId: adv['id']! as String,
+                  legRole: SettlementLegRole.creditSettlement,
+                  clearAmountMinor: 30,
+                ),
+              ],
+            ),
+          )).getOrThrow();
+          final u1 = await settlement.unallocate(
+            batchId: b1.batch['id']! as String,
+            effectiveDate: date,
+            idempotencyKey: 'r1-u1',
+            reason: 'first unalloc',
+          );
+          expect(u1.isOk, isTrue);
+
+          final b2 = await settlement.settle(
+            SettlementBatchRequest(
+              batchKind: SettlementBatchKind.clearing,
+              settlementMode: SettlementMode.clearingEntry,
+              effectiveDate: date,
+              idempotencyKey: 'r1-b2',
+              legs: [
+                SettlementLegInput(
+                  openItemId: inv['id']! as String,
+                  legRole: SettlementLegRole.debitObligation,
+                  clearAmountMinor: 30,
+                ),
+                SettlementLegInput(
+                  openItemId: adv['id']! as String,
+                  legRole: SettlementLegRole.creditSettlement,
+                  clearAmountMinor: 30,
+                ),
+              ],
+            ),
+          );
+          expect(b2.isOk, isTrue);
+
+          final u1Again = await settlement.unallocate(
+            batchId: b1.batch['id']! as String,
+            effectiveDate: date,
+            idempotencyKey: 'r1-u1-second-key',
+            reason: 'duplicate unalloc attempt',
+          );
+          expect(u1Again.isErr, isTrue);
+          expect(
+            u1Again.failureOrNull!.message,
+            contains('ERR_SETTLEMENT_ALREADY_UNALLOCATED'),
+          );
+          final invAfter = (await f.storage.openItem(inv['id']! as String))!;
+          expect(invAfter['open_amount_minor'], 70);
+        },
+      );
     });
   }
+
+  test(
+    'FinSchemaModule upgrades BASE_SHA v1 SQLite database to P0.3 schema '
+    '(Blocker #1)',
+    () async {
+      final baseFin = FinSchemaModule(installAt: 1, upgradeAt: 2);
+      final v1FinTables = [
+        for (final c in baseFin.migrations.first.changes)
+          if (c is CreateTable) c.table,
+      ];
+      final baseTax = TaxSchemaModule(installAt: 1, windowedSliceUpgradeAt: 2);
+      final v1TaxTables = [
+        for (final c in baseTax.migrations.first.changes)
+          if (c is CreateTable) c.table,
+      ];
+
+      final raw = await data.Fixture.sqlite();
+      try {
+        final base = data.modules();
+        final refSeeds = base.first.seeds.where(
+          (s) => s.table != 'ref_jurisdiction',
+        );
+        final v1Db = await raw.open(
+          schema: [
+            RefTaxSchemaModule(seeds: [...refSeeds]),
+            CoreSchemaModule(),
+            DocSchemaModule(),
+            SysSchemaModule(),
+            _RegContentStub(),
+            _FixedModule(
+              key: 'tax',
+              dependencies: const ['core', 'doc', 'ref'],
+              prefixes: const {'tax_'},
+              tables: v1TaxTables,
+            ),
+            _FixedModule(
+              key: 'fin',
+              dependencies: const ['core', 'ref', 'doc', 'regc', 'tax', 'sys'],
+              prefixes: const {'fin_'},
+              tables: v1FinTables,
+            ),
+          ],
+        );
+        await v1Db.close();
+
+        final v2Db = await raw.open(
+          version: 2,
+          schema: [
+            RefTaxSchemaModule(seeds: [...refSeeds]),
+            CoreSchemaModule(),
+            DocSchemaModule(),
+            SysSchemaModule(),
+            _RegContentStub(),
+            TaxSchemaModule(windowedSliceUpgradeAt: 2),
+            FinSchemaModule(upgradeAt: 2),
+          ],
+        );
+        final entryCols = await raw.raw(
+          'PRAGMA table_info("fin_journal_entry")',
+          null,
+        );
+        expect(
+          entryCols.map((r) => r['name']),
+          containsAll(['book_code', 'posting_period', 'storno_scope']),
+        );
+        final balCols = await raw.raw(
+          'PRAGMA table_info("fin_balance_projection")',
+          null,
+        );
+        expect(balCols.map((r) => r['name']), contains('book_code'));
+        final newTables = await raw.raw(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
+          "('fin_storno_ceiling', 'fin_entry_seal', 'fin_open_item', "
+          "'fin_settlement_batch', 'fin_settlement_leg', 'tax_period_lock')",
+          null,
+        );
+        expect(newTables, hasLength(6));
+        await v2Db.close();
+      } finally {
+        await raw.close();
+      }
+    },
+  );
+}
+
+final class _FixedModule extends SchemaModule {
+  _FixedModule({
+    required this.key,
+    required this.dependencies,
+    required this.prefixes,
+    required this.tables,
+  });
+  @override
+  final String key;
+  @override
+  final List<String> dependencies;
+  @override
+  final Set<String> prefixes;
+  @override
+  final List<SchemaTable> tables;
+}
+
+final class _RegContentStub extends SchemaModule {
+  @override
+  String get key => 'regc';
+  @override
+  Set<String> get prefixes => const {'regc_'};
+  @override
+  List<SchemaTable> get tables => [
+    SchemaTable(
+      name: 'regc_package',
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('created_at', StorageType.int64),
+      ],
+    ),
+  ];
 }

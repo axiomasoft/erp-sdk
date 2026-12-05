@@ -176,12 +176,37 @@ final class _FinanceDialect {
 
     // Compatible read views (`fin_posting_line` & `fin_settlement_allocation`).
     if (hasExtended) {
+      await db.customStatement('DROP INDEX IF EXISTS "fin_entry_reversal"');
       if (db.executor.dialect == SqlDialect.sqlite) {
         await db.customStatement(
           'CREATE VIEW IF NOT EXISTS "fin_posting_line" '
           'AS SELECT * FROM "fin_journal_line"',
         );
       } else {
+        await db.customStatement(r'''
+DO $$
+DECLARE
+  v_con text;
+BEGIN
+  FOR v_con IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'public.fin_journal_line'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%amount_minor > 0%'
+      AND pg_get_constraintdef(oid) LIKE '%base_amount_minor > 0%'
+      AND pg_get_constraintdef(oid) NOT LIKE '%is_red_storno%'
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE public.fin_journal_line DROP CONSTRAINT %I',
+      v_con
+    );
+  END LOOP;
+END $$''');
+        await db.customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS '
+          '"fin_journal_entry_org_id_book_uq" '
+          'ON public."fin_journal_entry" ("org_id", "id", "book_code")',
+        );
         await db.customStatement(
           'CREATE OR REPLACE VIEW "fin_posting_line" '
           'WITH (security_invoker = true) '
@@ -362,24 +387,44 @@ BEGIN
     RAISE EXCEPTION 'Unbalanced financial entry overflow %', v_entry_id USING ERRCODE = '23514';
   END IF;
   IF v_entry.entry_kind = 'storno' AND v_entry.storno_scope = 'full' THEN
-    SELECT COALESCE(SUM(ABS(o.base_amount_minor::numeric)), 0) INTO v_orig_abs
+    IF EXISTS (
+      SELECT 1
       FROM public.fin_journal_line o
-      WHERE o.org_id = v_org_id AND o.entry_id = v_entry.reversal_of_id;
-    SELECT COALESCE(SUM(c.cum_base_minor::numeric), 0) INTO v_storno_abs
-      FROM public.fin_storno_ceiling c
-      JOIN public.fin_journal_line o
-        ON o.org_id = c.org_id AND o.id = c.orig_line_id
-      WHERE c.org_id = v_org_id AND o.entry_id = v_entry.reversal_of_id;
-    IF v_storno_abs <> v_orig_abs THEN
-      RAISE EXCEPTION 'ERR_FULL_STORNO_INCOMPLETE: storno % sum % <> orig %', v_entry_id, v_storno_abs, v_orig_abs USING ERRCODE = '23514';
+      LEFT JOIN public.fin_storno_ceiling c
+        ON c.org_id = o.org_id AND c.orig_line_id = o.id
+      WHERE o.org_id = v_org_id AND o.entry_id = v_entry.reversal_of_id
+        AND (
+          COALESCE(c.cum_amount_minor, 0) <> ABS(o.amount_minor)
+          OR COALESCE(c.cum_base_minor, 0) <> ABS(o.base_amount_minor)
+          OR COALESCE(c.cum_nu_minor, 0) <> ABS(o.nu_amount_minor)
+          OR COALESCE(c.cum_qty_micro, 0) <> ABS(o.qty_micro)
+        )
+    ) THEN
+      RAISE EXCEPTION 'ERR_FULL_STORNO_INCOMPLETE: storno % leaves remaining amount/base/nu/qty on original %', v_entry_id, v_entry.reversal_of_id USING ERRCODE = '23514';
     END IF;
   END IF;
   SELECT COUNT(*), COALESCE(SUM(p.base_amount_minor::numeric), 0)
     INTO v_pair_count, v_pair_sum
     FROM public.fin_journal_corr_pair p
     WHERE p.org_id = v_org_id AND p.entry_id = v_entry_id;
-  IF v_pair_count > 0 AND v_pair_sum <> (v_bal_dr + v_off_dr) THEN
-    RAISE EXCEPTION 'ERR_CORR_PAIR_SUM_MISMATCH: entry % pair % <> debit %', v_entry_id, v_pair_sum, (v_bal_dr + v_off_dr) USING ERRCODE = '23514';
+  IF v_pair_count > 0 THEN
+    IF v_pair_sum <> (v_bal_dr + v_off_dr) THEN
+      RAISE EXCEPTION 'ERR_CORR_PAIR_SUM_MISMATCH: entry % pair % <> debit %', v_entry_id, v_pair_sum, (v_bal_dr + v_off_dr) USING ERRCODE = '23514';
+    END IF;
+    IF EXISTS (
+      SELECT 1
+      FROM public.fin_journal_line l
+      WHERE l.org_id = v_org_id AND l.entry_id = v_entry_id
+        AND l.base_amount_minor::numeric <> COALESCE((
+          SELECT SUM(p.base_amount_minor::numeric)
+          FROM public.fin_journal_corr_pair p
+          WHERE p.org_id = l.org_id AND p.entry_id = l.entry_id
+            AND ((l.side = 'debit' AND p.debit_line_id = l.id)
+              OR (l.side = 'credit' AND p.credit_line_id = l.id))
+        ), 0)
+    ) THEN
+      RAISE EXCEPTION 'ERR_CORR_PAIR_SUM_MISMATCH: entry % has line not fully covered by corr_pairs', v_entry_id USING ERRCODE = '23514';
+    END IF;
   END IF;
   RETURN NULL;
 END $$''');
@@ -515,8 +560,16 @@ END $$''');
   }
 
   Future<void> _installSqliteExtendedTriggers() async {
+    for (final trg in const [
+      'trg_sqlite_fin_line_no_post_after_seal',
+      'trg_sqlite_fin_line_version_range',
+      'trg_sqlite_fin_journal_line_storno_ceiling_i3',
+      'trg_sqlite_fin_entry_seal_i1',
+    ]) {
+      await db.customStatement('DROP TRIGGER IF EXISTS "$trg"');
+    }
     await db.customStatement('''
-CREATE TRIGGER IF NOT EXISTS trg_sqlite_fin_line_no_post_after_seal
+CREATE TRIGGER trg_sqlite_fin_line_no_post_after_seal
 BEFORE INSERT ON "fin_journal_line"
 FOR EACH ROW
 WHEN EXISTS (
@@ -682,29 +735,42 @@ BEGIN
 
   SELECT CASE WHEN EXISTS (
     SELECT 1 FROM "fin_journal_entry" e
+    JOIN "fin_journal_line" o
+      ON o.org_id = e.org_id AND o.entry_id = e.reversal_of_id
+    LEFT JOIN "fin_storno_ceiling" c
+      ON c.org_id = o.org_id AND c.orig_line_id = o.id
     WHERE e.org_id = NEW.org_id AND e.id = NEW.entry_id
       AND e.entry_kind = 'storno' AND e.storno_scope = 'full'
-      AND COALESCE((
-        SELECT SUM(c.cum_base_minor) FROM "fin_storno_ceiling" c
-        JOIN "fin_journal_line" o
-          ON o.org_id = c.org_id AND o.id = c.orig_line_id
-        WHERE c.org_id = NEW.org_id AND o.entry_id = e.reversal_of_id
-      ), 0) <> COALESCE((
-        SELECT SUM(ABS(o.base_amount_minor)) FROM "fin_journal_line" o
-        WHERE o.org_id = NEW.org_id AND o.entry_id = e.reversal_of_id
-      ), 0)
+      AND (
+        COALESCE(c.cum_amount_minor, 0) <> ABS(o.amount_minor)
+        OR COALESCE(c.cum_base_minor, 0) <> ABS(o.base_amount_minor)
+        OR COALESCE(c.cum_nu_minor, 0) <> ABS(o.nu_amount_minor)
+        OR COALESCE(c.cum_qty_micro, 0) <> ABS(o.qty_micro)
+      )
   ) THEN RAISE(ABORT, 'ERR_FULL_STORNO_INCOMPLETE') END;
 
   SELECT CASE WHEN (
     SELECT COUNT(*) FROM "fin_journal_corr_pair" p
     WHERE p.org_id = NEW.org_id AND p.entry_id = NEW.entry_id
-  ) > 0 AND COALESCE((
-    SELECT SUM(p.base_amount_minor) FROM "fin_journal_corr_pair" p
-    WHERE p.org_id = NEW.org_id AND p.entry_id = NEW.entry_id
-  ), 0) <> COALESCE((
-    SELECT SUM(l.base_amount_minor) FROM "fin_journal_line" l
-    WHERE l.org_id = NEW.org_id AND l.entry_id = NEW.entry_id AND l.side = 'debit'
-  ), 0) THEN RAISE(ABORT, 'ERR_CORR_PAIR_SUM_MISMATCH') END;
+  ) > 0 AND (
+    COALESCE((
+      SELECT SUM(p.base_amount_minor) FROM "fin_journal_corr_pair" p
+      WHERE p.org_id = NEW.org_id AND p.entry_id = NEW.entry_id
+    ), 0) <> COALESCE((
+      SELECT SUM(l.base_amount_minor) FROM "fin_journal_line" l
+      WHERE l.org_id = NEW.org_id AND l.entry_id = NEW.entry_id AND l.side = 'debit'
+    ), 0)
+    OR EXISTS (
+      SELECT 1 FROM "fin_journal_line" l
+      WHERE l.org_id = NEW.org_id AND l.entry_id = NEW.entry_id
+        AND l.base_amount_minor <> COALESCE((
+          SELECT SUM(p.base_amount_minor) FROM "fin_journal_corr_pair" p
+          WHERE p.org_id = l.org_id AND p.entry_id = l.entry_id
+            AND ((l.side = 'debit' AND p.debit_line_id = l.id)
+              OR (l.side = 'credit' AND p.credit_line_id = l.id))
+        ), 0)
+    )
+  ) THEN RAISE(ABORT, 'ERR_CORR_PAIR_SUM_MISMATCH') END;
 END''');
   }
 

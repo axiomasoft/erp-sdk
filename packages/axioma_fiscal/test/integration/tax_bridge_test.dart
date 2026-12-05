@@ -299,7 +299,7 @@ void main() {
           // Negative case: unmapped rate (e.g. 13%) fails closed without
           // fallback.
           f.clock.now = DateTime.utc(2026, 2, tick++);
-          await f.taxRule(
+          final rule13 = await f.taxRule(
             jurisdiction,
             value: 130000000,
             supersedes: [prevRuleId!],
@@ -323,6 +323,97 @@ void main() {
           );
           await expectLater(
             badPrep.prepare(receipt(amounts: [1130])),
+            throwsStateError,
+          );
+
+          // Major #11 regression: item caseField `tax.calculated_rate` must
+          // never override the authoritative tax rate proven by `calculate()`.
+          // 5% proven rate paired with `22/122` must fail closed.
+          f.clock.now = DateTime.utc(2026, 2, tick++);
+          final rule5Pct = await f.taxRule(
+            jurisdiction,
+            value: 50000000,
+            supersedes: [rule13.id],
+          );
+          final mismatchPrep = RuFfdPreparer(
+            resolver: f.resolver(),
+            calculations: calculations,
+            taxCode: 'test',
+            mapping: ffd12Mapping,
+            collectFacts: (receipt, item, index) async => TaxFacts(
+              orgId: receipt.orgId,
+              dates: FactDates(docDate: receipt.businessDate),
+              payerKind: 'person',
+              jurisdictionId: jurisdiction,
+              regimeCode: 'A',
+              minorPerMajor: 100,
+              lines: [
+                LineFacts(lineId: '$index', amount: const Money(1000, 'RUB')),
+              ],
+            ),
+          );
+          final mismatchedReceipt = NormalizedReceipt(
+            orgId: data.orgA.value.toString(),
+            kind: ReceiptKind.income,
+            businessDate: const BusinessDate(2026, 2, 15),
+            items: [
+              ChargeItem(
+                title: 'spoofed-22-122',
+                unitPrice: const Money(1050, 'RUB'),
+                qty: const Quantity(1000000000, 'piece'),
+                caseFields: const {'tax.calculated_rate': '22/122'},
+              ),
+            ],
+            payments: [
+              const PayItem(PayKind.electronic, Money(1050, 'RUB')),
+            ],
+          );
+          await expectLater(
+            mismatchPrep.prepare(mismatchedReceipt),
+            throwsStateError,
+          );
+
+          // Exempt item paired with `tax.calculated_rate: '5/105'` must also
+          // fail closed.
+          f.clock.now = DateTime.utc(2026, 2, tick++);
+          await f.insert('tax_rule', {
+            'rule_key': 'rate',
+            'tax_code': 'test',
+            'regime_code': null,
+            'rule_kind': 'exemption',
+            'jurisdiction_id': jurisdiction,
+            'applicability': '{}',
+            'date_basis': 'accrual',
+            'value_nano': null,
+            'schedule_id': null,
+            'formula': null,
+            'rounding':
+                '{"unit":"minor","mode":"half_even","scope":"per_document"}',
+            'priority': 0,
+            'legal_source_id': 'law',
+            'freeze_until': null,
+            'content_package_id': null,
+            'valid_from': '2025-01-01',
+            'valid_to': null,
+          }, supersedes: [rule5Pct.id]);
+          final exemptSpoof = NormalizedReceipt(
+            orgId: data.orgA.value.toString(),
+            kind: ReceiptKind.income,
+            businessDate: const BusinessDate(2026, 2, 15),
+            items: [
+              ChargeItem(
+                title: 'spoofed-exempt',
+                unitPrice: const Money(1000, 'RUB'),
+                qty: const Quantity(1000000000, 'piece'),
+                caseFields: const {'tax.calculated_rate': '5/105'},
+              ),
+            ],
+            payments: [
+              const PayItem(PayKind.electronic, Money(1000, 'RUB')),
+            ],
+          );
+          await expectLater(
+            mismatchPrep.prepare(exemptSpoof),
             throwsStateError,
           );
         },

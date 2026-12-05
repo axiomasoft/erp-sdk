@@ -67,6 +67,7 @@ final class WindowedSliceSpec {
     required this.aboveCapRateNano,
     this.minorWindow = 'MONTH',
     this.majorWindow = 'YEAR',
+    this.minorBaseRef,
     this.minMonthlyFloorParamRef,
     this.minMonthlyFloorMinor,
     this.floorMultiplierNum = 1,
@@ -80,6 +81,7 @@ final class WindowedSliceSpec {
       WindowedSliceSpec(
         minorWindow: json['minor_window'] as String? ?? 'MONTH',
         majorWindow: json['major_window'] as String? ?? 'YEAR',
+        minorBaseRef: json['minor_base_ref'] as String?,
         minMonthlyFloorParamRef: json['min_monthly_floor_param_ref'] as String?,
         minMonthlyFloorMinor: json['min_monthly_floor_minor'] as int?,
         floorMultiplierNum: json['floor_multiplier_num'] as int? ?? 1,
@@ -97,6 +99,11 @@ final class WindowedSliceSpec {
 
   /// Major cumulative window grain (e.g. `'YEAR'`).
   final String majorWindow;
+
+  /// Optional explicit accumulator key holding prior base accrued within the
+  /// current minor window (`MONTH`). When omitted, `calculate()` uses
+  /// `'<baseRef>.month'` if present in facts, otherwise `0` (start of month).
+  final String? minorBaseRef;
 
   /// Optional content parameter key supplying the minor-window floor base.
   final String? minMonthlyFloorParamRef;
@@ -134,6 +141,7 @@ final class WindowedSliceSpec {
   }) => WindowedSliceSpec(
     minorWindow: minorWindow,
     majorWindow: majorWindow,
+    minorBaseRef: minorBaseRef,
     minMonthlyFloorParamRef: minMonthlyFloorParamRef,
     minMonthlyFloorMinor: minMonthlyFloorMinor ?? this.minMonthlyFloorMinor,
     floorMultiplierNum: floorMultiplierNum,
@@ -149,6 +157,7 @@ final class WindowedSliceSpec {
   Map<String, Object?> toJson() => {
     'minor_window': minorWindow,
     'major_window': majorWindow,
+    if (minorBaseRef != null) 'minor_base_ref': minorBaseRef,
     'min_monthly_floor_param_ref': minMonthlyFloorParamRef,
     'min_monthly_floor_minor': minMonthlyFloorMinor,
     'floor_multiplier_num': floorMultiplierNum,

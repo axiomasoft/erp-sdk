@@ -432,6 +432,16 @@ final class FinanceStorage implements ProjectionSource {
         value: id,
       )).singleOrNull;
 
+  /// Looks up an UNALLOCATION batch reversing [reversedBatchId], if any.
+  Future<Map<String, Object?>?> settlementBatchByReversedId(
+    String reversedBatchId,
+  ) async =>
+      (await _rows(
+        'fin_settlement_batch',
+        field: 'reversed_batch_id',
+        value: reversedBatchId,
+      )).singleOrNull;
+
   /// Reads all legs belonging to [batchId].
   Future<List<Map<String, Object?>>> settlementLegs(String batchId) =>
       _rows('fin_settlement_leg', field: 'batch_id', value: batchId);

@@ -246,11 +246,13 @@ final class KsRule {
 sealed class KsBoolExpr {
   const KsBoolExpr();
 
-  /// Parses a boolean expression node enforcing `depth <= maxDepth`.
+  /// Parses a boolean expression node enforcing `depth <= maxDepth` and
+  /// non-nested collection iteration (`O(N)` contract).
   factory KsBoolExpr.fromJson(
     Map<String, Object?> json, {
     required int depth,
     int maxDepth = kMaxKsAstDepth,
+    bool insideIteration = false,
   }) {
     if (depth > maxDepth) {
       throw FormatException(
@@ -293,6 +295,7 @@ sealed class KsBoolExpr {
                 _asMap(arg),
                 depth: depth + 1,
                 maxDepth: maxDepth,
+                insideIteration: insideIteration,
               ),
           ],
         );
@@ -303,6 +306,7 @@ sealed class KsBoolExpr {
             _asMap(json['arg']),
             depth: depth + 1,
             maxDepth: maxDepth,
+            insideIteration: insideIteration,
           ),
         );
       case 'in_set':
@@ -356,6 +360,12 @@ sealed class KsBoolExpr {
           states: states,
         );
       case 'for_each_row':
+        if (insideIteration) {
+          throw const FormatException(
+            'Nested collection iteration (for_each_row) is forbidden to '
+            'preserve O(N) evaluation',
+          );
+        }
         _checkKeys(
           json,
           const {'op', 'collection', 'where', 'assert'},
@@ -370,14 +380,22 @@ sealed class KsBoolExpr {
                   _asMap(rawWhere),
                   depth: depth + 1,
                   maxDepth: maxDepth,
+                  insideIteration: true,
                 ),
           assertion: KsBoolExpr.fromJson(
             _asMap(json['assert']),
             depth: depth + 1,
             maxDepth: maxDepth,
+            insideIteration: true,
           ),
         );
       case 'for_each_group':
+        if (insideIteration) {
+          throw const FormatException(
+            'Nested collection iteration (for_each_group) is forbidden to '
+            'preserve O(N) evaluation',
+          );
+        }
         _checkKeys(json, const {'op', 'collection', 'groupBy', 'assert'});
         final rawGroupBy = json['groupBy'];
         if (rawGroupBy is! List ||
@@ -399,6 +417,7 @@ sealed class KsBoolExpr {
             _asMap(json['assert']),
             depth: depth + 1,
             maxDepth: maxDepth,
+            insideIteration: true,
           ),
         );
       default:

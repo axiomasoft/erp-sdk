@@ -262,7 +262,8 @@ final class KsAstEvaluator {
         'Rule ${rule.ksId} AST depth ${rule.maxDepth} exceeds $maxDepth',
       );
     }
-    final whenOk = _evalBool(rule.when, context);
+    final sumRowsCache = <String, BigInt>{};
+    final whenOk = _evalBool(rule.when, context, sumRowsCache: sumRowsCache);
     if (!whenOk) {
       return [
         KsFinding(
@@ -281,6 +282,7 @@ final class KsAstEvaluator {
       rule.assertion,
       context,
       failedSubjects: failedSubjects,
+      sumRowsCache: sumRowsCache,
     );
     if (ok) {
       return [
@@ -333,6 +335,7 @@ final class KsAstEvaluator {
     KsRow? currentRow,
     List<KsRow>? currentGroup,
     List<String>? failedSubjects,
+    Map<String, BigInt>? sumRowsCache,
   }) => switch (expr) {
     KsConstBool(:final value) => value,
     KsCompareExpr(:final op, :final left, :final right) => _compare(
@@ -342,12 +345,14 @@ final class KsAstEvaluator {
         context,
         currentRow: currentRow,
         currentGroup: currentGroup,
+        sumRowsCache: sumRowsCache,
       ),
       _evalValue(
         right,
         context,
         currentRow: currentRow,
         currentGroup: currentGroup,
+        sumRowsCache: sumRowsCache,
       ),
     ),
     KsLogicalExpr(:final op, :final args) =>
@@ -359,6 +364,7 @@ final class KsAstEvaluator {
                 currentRow: currentRow,
                 currentGroup: currentGroup,
                 failedSubjects: failedSubjects,
+                sumRowsCache: sumRowsCache,
               ),
             )
           : args.any(
@@ -367,6 +373,7 @@ final class KsAstEvaluator {
                 context,
                 currentRow: currentRow,
                 currentGroup: currentGroup,
+                sumRowsCache: sumRowsCache,
               ),
             ),
     KsNotExpr(:final arg) => !_evalBool(
@@ -374,6 +381,7 @@ final class KsAstEvaluator {
       context,
       currentRow: currentRow,
       currentGroup: currentGroup,
+      sumRowsCache: sumRowsCache,
     ),
     KsInSetExpr(:final expr, :final values) => () {
       final v = _evalValue(
@@ -381,6 +389,7 @@ final class KsAstEvaluator {
         context,
         currentRow: currentRow,
         currentGroup: currentGroup,
+        sumRowsCache: sumRowsCache,
       );
       final s = _expectString(v);
       return values.contains(s);
@@ -392,6 +401,7 @@ final class KsAstEvaluator {
           context,
           currentRow: currentRow,
           currentGroup: currentGroup,
+          sumRowsCache: sumRowsCache,
         ),
       );
       return context.checkDocflowExists(
@@ -401,13 +411,30 @@ final class KsAstEvaluator {
       );
     }(),
     KsForEachRowExpr(:final collection, :final where, :final assertion) => () {
+      if (currentRow != null || currentGroup != null) {
+        throw StateError(
+          'Nested collection iteration (for_each_row) is forbidden to '
+          'preserve O(N) evaluation',
+        );
+      }
       final snapshotId = _effectiveSnapshot(context, collection);
       var allPassed = true;
       for (final row in context.iterRows(collection, snapshotId: snapshotId)) {
-        if (where != null && !_evalBool(where, context, currentRow: row)) {
+        if (where != null &&
+            !_evalBool(
+              where,
+              context,
+              currentRow: row,
+              sumRowsCache: sumRowsCache,
+            )) {
           continue;
         }
-        final rowOk = _evalBool(assertion, context, currentRow: row);
+        final rowOk = _evalBool(
+          assertion,
+          context,
+          currentRow: row,
+          sumRowsCache: sumRowsCache,
+        );
         if (!rowOk) {
           allPassed = false;
           failedSubjects?.add(row.subjectKey);
@@ -417,17 +444,31 @@ final class KsAstEvaluator {
     }(),
     KsForEachGroupExpr(:final collection, :final groupBy, :final assertion) =>
       () {
+        if (currentRow != null || currentGroup != null) {
+          throw StateError(
+            'Nested collection iteration (for_each_group) is forbidden to '
+            'preserve O(N) evaluation',
+          );
+        }
         final snapshotId = _effectiveSnapshot(context, collection);
         final groups = <String, List<KsRow>>{};
+        final subjectLabels = <String, String>{};
         for (final row in context.iterRows(
           collection,
           snapshotId: snapshotId,
         )) {
-          final keyParts = <String>[
-            for (final field in groupBy) _scalarKey(row.fields[field]),
-          ];
-          final key = keyParts.join('|');
-          groups.putIfAbsent(key, () => []).add(row);
+          final key = CanonicalJson.canonicalize([
+            for (final field in groupBy) _scalarKeyEntry(row.fields[field]),
+          ]);
+          if (!groups.containsKey(key)) {
+            groups[key] = [];
+            subjectLabels[key] = groupBy.length == 1
+                ? _scalarKey(row.fields[groupBy.single])
+                : CanonicalJson.canonicalize([
+                    for (final field in groupBy) _scalarKey(row.fields[field]),
+                  ]);
+          }
+          groups[key]!.add(row);
         }
         final sortedKeys = groups.keys.toList()..sort();
         var allPassed = true;
@@ -438,10 +479,11 @@ final class KsAstEvaluator {
             context,
             currentRow: rows.first,
             currentGroup: rows,
+            sumRowsCache: sumRowsCache,
           );
           if (!ok) {
             allPassed = false;
-            failedSubjects?.add(groupKey);
+            failedSubjects?.add(subjectLabels[groupKey]!);
           }
         }
         return allPassed;
@@ -453,6 +495,7 @@ final class KsAstEvaluator {
     KsEvaluationContextPort context, {
     KsRow? currentRow,
     List<KsRow>? currentGroup,
+    Map<String, BigInt>? sumRowsCache,
   }) => switch (expr) {
     KsConstMinor(:final value) => KsMinorScalar(value),
     KsConstStr(:final value) => KsStringScalar(value),
@@ -463,6 +506,7 @@ final class KsAstEvaluator {
           context,
           currentRow: currentRow,
           currentGroup: currentGroup,
+          sumRowsCache: sumRowsCache,
         ),
       );
       final r = _expectMinor(
@@ -471,6 +515,7 @@ final class KsAstEvaluator {
           context,
           currentRow: currentRow,
           currentGroup: currentGroup,
+          sumRowsCache: sumRowsCache,
         ),
       );
       return KsMinorScalar(op == 'add' ? l + r : l - r);
@@ -482,6 +527,7 @@ final class KsAstEvaluator {
           context,
           currentRow: currentRow,
           currentGroup: currentGroup,
+          sumRowsCache: sumRowsCache,
         ),
       );
       final mode = switch (rounding) {
@@ -501,6 +547,7 @@ final class KsAstEvaluator {
           context,
           currentRow: currentRow,
           currentGroup: currentGroup,
+          sumRowsCache: sumRowsCache,
         ),
       ).abs(),
     ),
@@ -540,15 +587,38 @@ final class KsAstEvaluator {
       :final whereKvoIn,
       :final whereRateCodeIn,
     ) =>
-      KsMinorScalar(
-        context.sumRows(
-          collection,
-          field,
-          whereKvoIn: whereKvoIn,
-          whereRateCodeIn: whereRateCodeIn,
-          snapshotId: _effectiveSnapshot(context, collection),
-        ),
-      ),
+      () {
+        final snapshotId = _effectiveSnapshot(context, collection);
+        if (sumRowsCache != null) {
+          final cacheKey = CanonicalJson.canonicalize([
+            collection,
+            field,
+            whereKvoIn,
+            whereRateCodeIn,
+            snapshotId,
+          ]);
+          final cached = sumRowsCache[cacheKey];
+          if (cached != null) return KsMinorScalar(cached);
+          final computed = context.sumRows(
+            collection,
+            field,
+            whereKvoIn: whereKvoIn,
+            whereRateCodeIn: whereRateCodeIn,
+            snapshotId: snapshotId,
+          );
+          sumRowsCache[cacheKey] = computed;
+          return KsMinorScalar(computed);
+        }
+        return KsMinorScalar(
+          context.sumRows(
+            collection,
+            field,
+            whereKvoIn: whereKvoIn,
+            whereRateCodeIn: whereRateCodeIn,
+            snapshotId: snapshotId,
+          ),
+        );
+      }(),
     KsPrevPeriodExpr(:final offsetQuarters, :final section, :final line) =>
       context
           .readShiftedPeriodCell(
@@ -581,6 +651,7 @@ final class KsAstEvaluator {
             context,
             currentRow: currentRow,
             currentGroup: currentGroup,
+            sumRowsCache: sumRowsCache,
           ),
         ),
       ),
@@ -600,6 +671,7 @@ final class KsAstEvaluator {
                 context,
                 currentRow: currentRow,
                 currentGroup: currentGroup,
+                sumRowsCache: sumRowsCache,
               ),
             ),
             section: section,
@@ -615,6 +687,7 @@ final class KsAstEvaluator {
             context,
             currentRow: currentRow,
             currentGroup: currentGroup,
+            sumRowsCache: sumRowsCache,
           ),
         ),
         attr,
@@ -665,5 +738,11 @@ final class KsAstEvaluator {
     null => '',
     KsStringScalar(:final value) => value,
     KsMinorScalar(:final minor) => minor.toString(),
+  };
+
+  Object? _scalarKeyEntry(KsScalar? scalar) => switch (scalar) {
+    null => null,
+    KsStringScalar(:final value) => ['s', value],
+    KsMinorScalar(:final minor) => ['m', minor.toString()],
   };
 }

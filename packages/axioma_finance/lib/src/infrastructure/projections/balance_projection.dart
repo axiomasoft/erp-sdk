@@ -73,6 +73,10 @@ final class BalanceProjection {
       checkedToInt(debit);
       checkedToInt(credit);
       for (final line in entry.lines) {
+        final bookCode =
+            (line['book_code'] as String?) ??
+            (entry.header['book_code'] as String?) ??
+            'RSBU';
         final analytics = CanonicalJson.canonicalize({
           'article_id': line['article_id'],
           'direction_id': line['direction_id'],
@@ -80,6 +84,7 @@ final class BalanceProjection {
           'ext': line['ext'],
         });
         final key = CanonicalJson.canonicalize([
+          bookCode,
           line['account_version_id'],
           line['currency'],
           analytics,
@@ -89,6 +94,7 @@ final class BalanceProjection {
           () => {
             'id': ids.next().toString(),
             'created_at': clock.nowUtc().microsecondsSinceEpoch,
+            'book_code': bookCode,
             'account_version_id': line['account_version_id'],
             'currency': line['currency'],
             'analytics': analytics,

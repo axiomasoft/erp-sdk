@@ -504,13 +504,15 @@ final class ReverseRequest {
     this.stornoMode = StornoMode.counterEntry,
     this.stornoScope = StornoScope.full,
     Iterable<StornoLineAdjustment>? partialLines,
+    Iterable<CorrPairInput>? corrPairs,
     this.closeRunId,
     this.taxPeriodNu,
     this.vatPeriod,
     this.vatSheetKind,
   }) : partialLines = partialLines == null
            ? null
-           : List.unmodifiable(partialLines);
+           : List.unmodifiable(partialLines),
+       corrPairs = corrPairs == null ? null : List.unmodifiable(corrPairs);
 
   /// Original own entry.
   final EntryId originalId;
@@ -537,6 +539,10 @@ final class ReverseRequest {
   /// Optional per-line storno adjustments (required for `StornoScope.partial`).
   final List<StornoLineAdjustment>? partialLines;
 
+  /// Optional explicit debit-credit correspondence pairs for N:M storno
+  /// entries.
+  final List<CorrPairInput>? corrPairs;
+
   /// Optional period-close run identifier.
   final String? closeRunId;
 
@@ -561,6 +567,8 @@ final class ReverseRequest {
     if (stornoScope != StornoScope.full) 'stornoScope': stornoScope.name,
     if (partialLines != null)
       'partialLines': partialLines!.map((l) => l.toJson()).toList(),
+    if (corrPairs != null)
+      'corrPairs': corrPairs!.map((p) => p.toJson()).toList(),
     if (closeRunId != null) 'closeRunId': closeRunId,
     if (taxPeriodNu != null) 'taxPeriodNu': taxPeriodNu,
     if (vatPeriod != null) 'vatPeriod': vatPeriod,

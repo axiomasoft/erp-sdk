@@ -7,6 +7,8 @@ import 'package:axioma_regcontent/src/format/bounded_zip.dart';
 import 'package:axioma_regcontent/src/format/content_pack.dart';
 import 'package:axioma_regcontent/src/format/manifest.dart';
 import 'package:axioma_regcontent/src/format/rule_change.dart';
+import 'package:axioma_regcontent/src/ks/ks_ast_evaluator.dart';
+import 'package:axioma_regcontent/src/ks/ks_rule_ast.dart';
 import 'package:axioma_regcontent/src/validate/strict_json.dart';
 import 'package:axioma_regcontent/src/verify/tuf.dart';
 import 'package:axioma_tax/axioma_tax.dart';
@@ -788,6 +790,53 @@ final class RegulatoryClient implements ContentPackService {
     }
 
     if (p.pack.manifest.isV2) {
+      final packKsRules = <({String formKnd, KsRule rule})>[];
+      final ksPaths =
+          p.pack.entries.keys
+              .where((k) => k.startsWith('ks_rules/') && k.endsWith('.json'))
+              .toList()
+            ..sort();
+      for (final ksPath in ksPaths) {
+        final decoded =
+            strictJson(
+                  utf8.decode(p.pack.entries[ksPath]!.bytes),
+                  parser.limits.jsonDepth,
+                )!
+                as Map<String, Object?>;
+        final ruleSet = KsRuleSet.fromJson(decoded);
+        for (final rule in ruleSet.rules) {
+          packKsRules.add((formKnd: ruleSet.formKnd, rule: rule));
+        }
+      }
+      final formPaths =
+          p.pack.entries.keys
+              .where(
+                (k) => RegExp(
+                  r'^forms/(fns|sfr|rosstat|cbr)/[A-Za-z0-9_.-]+/mapping\.json$',
+                ).hasMatch(k),
+              )
+              .toList()
+            ..sort();
+      for (final formPath in formPaths) {
+        final decoded =
+            strictJson(
+                  utf8.decode(p.pack.entries[formPath]!.bytes),
+                  parser.limits.jsonDepth,
+                )!
+                as Map<String, Object?>;
+        final formKnd = decoded['formKnd']! as String;
+        final rawKs = decoded['ksRules'];
+        if (rawKs is List) {
+          for (final rawRule in rawKs) {
+            packKsRules.add((
+              formKnd: formKnd,
+              rule: KsRule.fromJson((rawRule as Map).cast<String, Object?>()),
+            ));
+          }
+        }
+      }
+      const ksEvaluator = KsAstEvaluator();
+
       final goldenPaths =
           p.pack.entries.keys
               .where((k) => k.startsWith('golden_tests/') && k.endsWith('.json'))
@@ -807,12 +856,71 @@ final class RegulatoryClient implements ContentPackService {
             await runTaxGoldenCase(row);
           } else {
             count++;
-            if (row['expectedPass'] != true) {
+            final expectedPass = row['expectedPass'];
+            final rawContext = row['context'];
+            if (expectedPass is! bool || rawContext is! Map) {
               throw _ApplyRejected(
                 'GoldenTestFailed',
-                'Golden v2 case ${row['id']} failed',
+                'Golden v2 KS case ${row['id']} requires bool expectedPass and '
+                    'context object',
                 p.pack.manifest.packageId,
               );
+            }
+            final ksId = row['ksId'] as String?;
+            final formKnd = row['formKnd'] as String?;
+            final targetRules = <KsRule>[
+              for (final entry in packKsRules)
+                if ((ksId == null || entry.rule.ksId == ksId) &&
+                    (formKnd == null || entry.formKnd == formKnd))
+                  entry.rule,
+            ];
+            if (targetRules.isEmpty) {
+              throw _ApplyRejected(
+                'GoldenTestFailed',
+                'Golden v2 KS case ${row['id']} matched no KS rules in pack '
+                    '(ksId=$ksId, formKnd=$formKnd)',
+                p.pack.manifest.packageId,
+              );
+            }
+            final ksContext = _GoldenKsContext.fromJson(
+              rawContext.cast<String, Object?>(),
+            );
+            final findings = ksEvaluator.evaluateRules(targetRules, ksContext);
+            final actualPass = findings.every((f) => f.passed);
+            if (actualPass != expectedPass) {
+              final failedIds = findings
+                  .where((f) => !f.passed)
+                  .map((f) => f.ksId)
+                  .toSet()
+                  .toList()
+                ..sort();
+              throw _ApplyRejected(
+                'GoldenTestFailed',
+                'Golden v2 KS mismatch on case ${row['id']}: '
+                    'actualPass=$actualPass != expectedPass=$expectedPass '
+                    '(failed=$failedIds)',
+                p.pack.manifest.packageId,
+              );
+            }
+            final expectedFailed = row['expectedFailedKsIds'];
+            if (expectedFailed is List) {
+              final expectedSet = expectedFailed.cast<String>().toList()
+                ..sort();
+              final actualFailed = findings
+                  .where((f) => !f.passed)
+                  .map((f) => f.ksId)
+                  .toSet()
+                  .toList()
+                ..sort();
+              if (CanonicalJson.canonicalize(actualFailed) !=
+                  CanonicalJson.canonicalize(expectedSet)) {
+                throw _ApplyRejected(
+                  'GoldenTestFailed',
+                  'Golden v2 KS failed-rule mismatch on case ${row['id']}: '
+                      'actual=$actualFailed != expected=$expectedSet',
+                  p.pack.manifest.packageId,
+                );
+              }
             }
           }
         }
@@ -958,4 +1066,227 @@ final class _ApplyRejected implements Exception {
   final String packId;
   @override
   String toString() => '$reasonCode: $message';
+}
+
+final class _GoldenKsContext implements KsEvaluationContextPort {
+  _GoldenKsContext({
+    required this.cells,
+    required this.rowsByCollection,
+    required this.baseRowsByCollection,
+    required this.priznSvedByCollection,
+    required this.baseSnapshotId,
+    required this.peerCells,
+    required this.shiftedCells,
+    required this.docflows,
+    required this.catalog,
+    required this.periodMaps,
+  });
+
+  factory _GoldenKsContext.fromJson(Map<String, Object?> json) {
+    Map<String, KsCellValue> parseCells(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Golden KS cells map');
+      return {
+        for (final e in raw.entries)
+          e.key as String: _parseCellValue(e.value),
+      };
+    }
+
+    Map<String, List<KsRow>> parseRows(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Golden KS rows map');
+      final out = <String, List<KsRow>>{};
+      for (final e in raw.entries) {
+        final list = e.value;
+        if (list is! List) throw const FormatException('Golden KS rows list');
+        final parsed = <KsRow>[];
+        for (var i = 0; i < list.length; i++) {
+          final item = (list[i] as Map).cast<String, Object?>();
+          final rawFields =
+              (item['fields'] as Map?)?.cast<String, Object?>() ?? const {};
+          parsed.add(
+            KsRow(
+              subjectKey: item['subjectKey'] as String? ?? '${e.key}#$i',
+              fields: {
+                for (final f in rawFields.entries)
+                  f.key: _parseScalar(f.value),
+              },
+              kvoCode: item['kvoCode'] as String?,
+              rateCode: item['rateCode'] as String?,
+            ),
+          );
+        }
+        out[e.key as String] = parsed;
+      }
+      return out;
+    }
+
+    Map<String, String> parseStringMap(Object? raw) {
+      if (raw == null) return const {};
+      if (raw is! Map) throw const FormatException('Golden KS string map');
+      return {
+        for (final e in raw.entries) e.key as String: e.value! as String,
+      };
+    }
+
+    final rawCatalog = json['catalog'];
+    final catalog = <String, KsScalar>{};
+    if (rawCatalog is Map) {
+      for (final e in rawCatalog.entries) {
+        catalog[e.key as String] = _parseScalar(e.value);
+      }
+    }
+
+    final rawDocflows = json['docflows'];
+    final docflows = <String>{
+      if (rawDocflows is List)
+        for (final d in rawDocflows) d! as String,
+    };
+
+    return _GoldenKsContext(
+      cells: parseCells(json['cells']),
+      rowsByCollection: parseRows(json['rows']),
+      baseRowsByCollection: parseRows(json['baseRows']),
+      priznSvedByCollection: parseStringMap(json['priznSved']),
+      baseSnapshotId: json['baseSnapshotId'] as String?,
+      peerCells: parseCells(json['peerCells']),
+      shiftedCells: parseCells(json['shiftedCells']),
+      docflows: docflows,
+      catalog: catalog,
+      periodMaps: parseStringMap(json['periodMaps']),
+    );
+  }
+
+  static KsScalar _parseScalar(Object? raw) {
+    if (raw is int) return KsMinorScalar(BigInt.from(raw));
+    if (raw is String) return KsStringScalar(raw);
+    if (raw is Map) {
+      final m = raw.cast<String, Object?>();
+      if (m.containsKey('minor')) {
+        final v = m['minor'];
+        return KsMinorScalar(
+          v is int ? BigInt.from(v) : BigInt.parse(v! as String),
+        );
+      }
+      if (m.containsKey('string')) {
+        return KsStringScalar(m['string']! as String);
+      }
+    }
+    throw FormatException('Unsupported Golden KS scalar: $raw');
+  }
+
+  static KsCellValue _parseCellValue(Object? raw) {
+    if (raw is int) return KsCellValue.minor(raw);
+    if (raw is String) return KsCellValue.string(raw);
+    if (raw is Map) {
+      final m = raw.cast<String, Object?>();
+      final scaleStr = m['unitScale'] as String?;
+      final scale = scaleStr == null
+          ? KsUnitScale.kopecksDec2
+          : KsUnitScale.parse(scaleStr);
+      final value = m.containsKey('minor')
+          ? KsMinorScalar(
+              m['minor'] is int
+                  ? BigInt.from(m['minor']! as int)
+                  : BigInt.parse(m['minor']! as String),
+            )
+          : m.containsKey('string')
+          ? KsStringScalar(m['string']! as String)
+          : _parseScalar(m['value']);
+      return KsCellValue(scalar: value, unitScale: scale);
+    }
+    throw FormatException('Unsupported Golden KS cell: $raw');
+  }
+
+  final Map<String, KsCellValue> cells;
+  final Map<String, List<KsRow>> rowsByCollection;
+  final Map<String, List<KsRow>> baseRowsByCollection;
+  final Map<String, String> priznSvedByCollection;
+  @override
+  final String? baseSnapshotId;
+  final Map<String, KsCellValue> peerCells;
+  final Map<String, KsCellValue> shiftedCells;
+  final Set<String> docflows;
+  final Map<String, KsScalar> catalog;
+  final Map<String, String> periodMaps;
+
+  @override
+  String? sectionPriznSved(String sectionOrCollection) =>
+      priznSvedByCollection[sectionOrCollection];
+
+  @override
+  KsCellValue readCell(String section, String line, {String? snapshotId}) =>
+      cells['$section:$line'] ?? KsCellValue.minor(0);
+
+  @override
+  Iterable<KsRow> iterRows(String collection, {String? snapshotId}) {
+    final map = snapshotId != null && snapshotId == baseSnapshotId
+        ? baseRowsByCollection
+        : rowsByCollection;
+    return map[collection] ?? const [];
+  }
+
+  @override
+  BigInt sumRows(
+    String collection,
+    String field, {
+    List<String>? whereKvoIn,
+    List<String>? whereRateCodeIn,
+    String? snapshotId,
+  }) {
+    var total = BigInt.zero;
+    for (final row in iterRows(collection, snapshotId: snapshotId)) {
+      if (whereKvoIn != null) {
+        final kvo = row.kvoCode ??
+            (row.fields['kvo'] is KsStringScalar
+                ? (row.fields['kvo']! as KsStringScalar).value
+                : null);
+        if (kvo == null || !whereKvoIn.contains(kvo)) continue;
+      }
+      if (whereRateCodeIn != null) {
+        final rc = row.rateCode ??
+            (row.fields['rate_code'] is KsStringScalar
+                ? (row.fields['rate_code']! as KsStringScalar).value
+                : null);
+        if (rc == null || !whereRateCodeIn.contains(rc)) continue;
+      }
+      final val = row.fields[field];
+      if (val is KsMinorScalar) total += val.minor;
+    }
+    return total;
+  }
+
+  @override
+  KsCellValue readShiftedPeriodCell({
+    required KsPeriodGrain grain,
+    required int offset,
+    required String section,
+    required String line,
+  }) =>
+      shiftedCells['${grain.wireName}:$offset:$section:$line'] ??
+      KsCellValue.minor(0);
+
+  @override
+  String mapPeriodKey(String mapping, String input) =>
+      periodMaps['$mapping:$input'] ?? input;
+
+  @override
+  KsCellValue readPeerCell({
+    required String knd,
+    required String periodKey,
+    required String section,
+    required String line,
+  }) =>
+      peerCells['$knd:$periodKey:$section:$line'] ?? KsCellValue.minor(0);
+
+  @override
+  bool checkDocflowExists({
+    required String knd,
+    required String periodKey,
+    required List<String> states,
+  }) => states.any((s) => docflows.contains('$knd:$periodKey:$s'));
+
+  @override
+  KsScalar lookupCatalogAttr(String catalog, String key, String attr) =>
+      this.catalog['$catalog:$key:$attr'] ?? const KsStringScalar('');
 }

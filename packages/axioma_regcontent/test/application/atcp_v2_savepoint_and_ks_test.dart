@@ -1032,9 +1032,306 @@ void main() {
             );
             expect(goodOvRes.getOrThrow(), ApplyOutcome.applied);
             expect(await activeRate(), 150000000);
+
+            // Blocker #2 regression: v2 golden vector without `facts` MUST
+            // evaluate actual KS rules via KsAstEvaluator and rollback
+            // SAVEPOINT on mismatch; bare expectedPass without context is
+            // rejected at parse time.
+            final bareGoldenPack = _buildAtcpV2Zip(
+              packId: 'ru.federal.ks.bare',
+              version: '2026.1.0',
+              jurisdictionId: host.jurisdiction,
+              ruleNumber: 7,
+              extraFiles: {
+                'golden_tests/ks_bare.json': utf8.encode(
+                  jsonEncode({
+                    'cases': [
+                      {'id': 'bare-1', 'expectedPass': true},
+                    ],
+                  }),
+                ),
+              },
+            );
+            final cBare = await signed.candidate(bareGoldenPack, version: 9);
+            final verBare = await client.verifyCandidate(cBare);
+            expect(verBare.isErr, isTrue);
+
+            // Buggy KS rule (expects S1:010 == 999 while context provides 100)
+            // paired with `expectedPass: true` MUST fail golden verification
+            // and rollback SAVEPOINT without activating the pack.
+            host.clock.now = host.clock.now.add(const Duration(seconds: 10));
+            final buggyKsPack = _buildAtcpV2Zip(
+              packId: 'ru.federal.base',
+              version: '2026.3.0',
+              jurisdictionId: host.jurisdiction,
+              ruleNumber: 8,
+              rateNano: 250000000,
+              supersedes: [data.id(206).toString()],
+              extraFiles: {
+                'ks_rules/basic_ks.json': utf8.encode(
+                  jsonEncode({
+                    'schema': 'axioma.regcontent.ks_rules.v2',
+                    'formKnd': '1151001',
+                    'rules': [
+                      {
+                        'ksId': 'KS-BUGGY-001',
+                        'normRef': 'BUG-1',
+                        'severity': 'critical_refusal',
+                        'when': {'op': 'const_bool', 'value': true},
+                        'assert': {
+                          'op': 'eq',
+                          'left': {
+                            'op': 'cell',
+                            'section': 'S1',
+                            'line': '010',
+                          },
+                          'right': {'op': 'const_minor', 'value': '999'},
+                        },
+                        'toleranceMinor': '0',
+                        'messageRu': 'Buggy KS rule',
+                      },
+                    ],
+                  }),
+                ),
+                'golden_tests/ks_only.json': utf8.encode(
+                  jsonEncode({
+                    'cases': [
+                      {
+                        'id': 'ks-golden-buggy',
+                        'ksId': 'KS-BUGGY-001',
+                        'expectedPass': true,
+                        'context': {
+                          'cells': {'S1:010': 100},
+                        },
+                      },
+                    ],
+                  }),
+                ),
+              },
+            );
+            final cBuggyKs = await signed.candidate(buggyKsPack, version: 10);
+            final verBuggyKs = (await client.verifyCandidate(
+              cBuggyKs,
+            )).getOrThrow();
+            final buggyKsRes = await client.applyWithOutcome(verBuggyKs);
+            expect(buggyKsRes.isErr, isTrue);
+            expect(
+              (buggyKsRes.failureOrNull! as ContentPackRejected).reasonCode,
+              'GoldenTestFailed',
+            );
+            // Prior active rate (150000000) MUST remain intact after rollback.
+            expect(await activeRate(), 150000000);
+
+            // Matching positive + negative KS golden vectors activate cleanly.
+            host.clock.now = host.clock.now.add(const Duration(seconds: 10));
+            final goodKsPack = _buildAtcpV2Zip(
+              packId: 'ru.federal.base',
+              version: '2026.3.1',
+              jurisdictionId: host.jurisdiction,
+              ruleNumber: 9,
+              rateNano: 170000000,
+              supersedes: [data.id(206).toString()],
+              extraFiles: {
+                'ks_rules/basic_ks.json': utf8.encode(
+                  jsonEncode({
+                    'schema': 'axioma.regcontent.ks_rules.v2',
+                    'formKnd': '1151001',
+                    'rules': [
+                      {
+                        'ksId': 'KS-GOOD-001',
+                        'normRef': 'GOOD-1',
+                        'severity': 'critical_refusal',
+                        'when': {'op': 'const_bool', 'value': true},
+                        'assert': {
+                          'op': 'eq',
+                          'left': {
+                            'op': 'cell',
+                            'section': 'S1',
+                            'line': '010',
+                          },
+                          'right': {'op': 'const_minor', 'value': '100'},
+                        },
+                        'toleranceMinor': '0',
+                        'messageRu': 'Good KS rule',
+                      },
+                    ],
+                  }),
+                ),
+                'golden_tests/ks_vectors.json': utf8.encode(
+                  jsonEncode({
+                    'cases': [
+                      {
+                        'id': 'ks-golden-pass',
+                        'ksId': 'KS-GOOD-001',
+                        'expectedPass': true,
+                        'context': {
+                          'cells': {'S1:010': 100},
+                        },
+                      },
+                      {
+                        'id': 'ks-golden-fail-expected',
+                        'ksId': 'KS-GOOD-001',
+                        'expectedPass': false,
+                        'expectedFailedKsIds': ['KS-GOOD-001'],
+                        'context': {
+                          'cells': {'S1:010': 42},
+                        },
+                      },
+                    ],
+                  }),
+                ),
+              },
+            );
+            final cGoodKs = await signed.candidate(goodKsPack, version: 11);
+            final verGoodKs = (await client.verifyCandidate(
+              cGoodKs,
+            )).getOrThrow();
+            final goodKsRes = await client.applyWithOutcome(verGoodKs);
+            expect(
+              goodKsRes.isOk,
+              isTrue,
+              reason: '${goodKsRes.failureOrNull}',
+            );
+            expect(await activeRate(), 170000000);
           },
         );
       },
     );
   }
+
+  group('KS AST O(N) & injective grouping regressions (Majors #9 & #10)', () {
+    test(
+      'for_each_group keeps ("a|b","c") and ("a","b|c") distinct (Major #9)',
+      () {
+        final ctx = _MockKsContext(
+          cells: const {},
+          rowsByCollection: {
+            'ledger': [
+              KsRow(
+                subjectKey: 'r1',
+                fields: {
+                  'k1': const KsStringScalar('a|b'),
+                  'k2': const KsStringScalar('c'),
+                  'amt': KsMinorScalar(BigInt.from(10)),
+                },
+              ),
+              KsRow(
+                subjectKey: 'r2',
+                fields: {
+                  'k1': const KsStringScalar('a'),
+                  'k2': const KsStringScalar('b|c'),
+                  'amt': KsMinorScalar(BigInt.from(-10)),
+                },
+              ),
+            ],
+          },
+        );
+        final rule = KsRule.fromJson({
+          'ksId': 'KS-PIPE-COLLISION',
+          'normRef': 'N9',
+          'severity': 'critical_refusal',
+          'when': {'op': 'const_bool', 'value': true},
+          'assert': {
+            'op': 'for_each_group',
+            'collection': 'ledger',
+            'groupBy': ['k1', 'k2'],
+            'assert': {
+              'op': 'eq',
+              'left': {'op': 'group_sum', 'field': 'amt'},
+              'right': {'op': 'const_minor', 'value': '0'},
+            },
+          },
+          'toleranceMinor': '0',
+          'messageRu': 'Group sum must be zero',
+        });
+        final findings = const KsAstEvaluator().evaluateRule(rule, ctx);
+        expect(findings, hasLength(2));
+        expect(findings.every((f) => !f.passed), isTrue);
+        expect(findings.map((f) => f.subjectKey).toSet(), hasLength(2));
+      },
+    );
+
+    test(
+      'rejects nested for_each_row / for_each_group in parser and evaluator '
+      '(Major #10)',
+      () {
+        final nestedRowJson = {
+          'ksId': 'KS-NESTED-ROW',
+          'normRef': 'N10',
+          'severity': 'critical_refusal',
+          'when': {'op': 'const_bool', 'value': true},
+          'assert': {
+            'op': 'for_each_row',
+            'collection': 's8',
+            'assert': {
+              'op': 'for_each_row',
+              'collection': 's8',
+              'assert': {'op': 'const_bool', 'value': true},
+            },
+          },
+          'toleranceMinor': '0',
+          'messageRu': 'Nested O(N^2) forbidden',
+        };
+        expect(() => KsRule.fromJson(nestedRowJson), throwsFormatException);
+
+        final nestedGroupInRowJson = {
+          'ksId': 'KS-NESTED-GRP',
+          'normRef': 'N10',
+          'severity': 'critical_refusal',
+          'when': {'op': 'const_bool', 'value': true},
+          'assert': {
+            'op': 'for_each_row',
+            'collection': 's8',
+            'assert': {
+              'op': 'and',
+              'args': [
+                {'op': 'const_bool', 'value': true},
+                {
+                  'op': 'for_each_group',
+                  'collection': 's9',
+                  'groupBy': ['grp'],
+                  'assert': {'op': 'const_bool', 'value': true},
+                },
+              ],
+            },
+          },
+          'toleranceMinor': '0',
+          'messageRu': 'Nested group forbidden',
+        };
+        expect(
+          () => KsRule.fromJson(nestedGroupInRowJson),
+          throwsFormatException,
+        );
+
+        // Even a hand-constructed nested AST is rejected at evaluation time.
+        final manualNested = KsRule(
+          ksId: 'KS-MANUAL-NESTED',
+          normRef: 'N10',
+          severity: KsSeverity.criticalRefusal,
+          when: const KsConstBool(true),
+          assertion: const KsForEachRowExpr(
+            collection: 's8',
+            assertion: KsForEachRowExpr(
+              collection: 's8',
+              assertion: KsConstBool(true),
+            ),
+          ),
+          toleranceMinor: BigInt.zero,
+          messageRu: 'Manual nested',
+        );
+        final ctx = _MockKsContext(
+          cells: const {},
+          rowsByCollection: {
+            's8': [
+              KsRow(subjectKey: 'r1', fields: const {}),
+            ],
+          },
+        );
+        expect(
+          () => const KsAstEvaluator().evaluateRule(manualNested, ctx),
+          throwsStateError,
+        );
+      },
+    );
+  });
 }

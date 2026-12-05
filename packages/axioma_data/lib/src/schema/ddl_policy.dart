@@ -459,14 +459,34 @@ final class DdlPolicy {
               validateTable(table, module.prefixes);
               validateReferences(table, tables);
             case AddColumn(:final column):
-              validateTable(
-                SchemaTable(
-                  name: target,
-                  columns: [column],
-                  primaryKey: [column.name],
-                ),
-                module.prefixes,
-              );
+              identifier(column.name);
+              if (column.isUlid && column.type != StorageType.text) {
+                throw StateError(
+                  'ULID constraint requires text column ${column.name}',
+                );
+              }
+              final value = column.defaultValue;
+              if (value != null &&
+                  !switch (column.type) {
+                    StorageType.text => value is String,
+                    StorageType.int64 => value is int,
+                    StorageType.boolean => value is bool,
+                    StorageType.blob => false,
+                  }) {
+                throw StateError('Invalid column default');
+              }
+              if (target == 'fin_journal_line' &&
+                  const {
+                    'pr_amount_minor',
+                    'vr_amount_minor',
+                    'summa_pr',
+                    'summa_vr',
+                  }.contains(column.name)) {
+                throw StateError(
+                  'Forbidden PBU18 physical difference column on '
+                  'fin_journal_line: ${column.name}',
+                );
+              }
             case CreateIndex(:final index):
               identifier(index.name);
               if (index.columns.isEmpty ||

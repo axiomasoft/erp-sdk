@@ -2,11 +2,174 @@ import 'package:axioma_data/axioma_data.dart';
 
 /// Financial catalog; incomplete host composition fails before opening storage.
 final class FinSchemaModule extends SchemaModule {
-  /// Assigns an optional forward-install position on the host's schema lane.
-  FinSchemaModule({this.installAt});
+  /// Assigns optional forward-install and P0.3 upgrade positions on the host's
+  /// schema lane.
+  FinSchemaModule({this.installAt, this.upgradeAt}) {
+    if (upgradeAt != null &&
+        (upgradeAt! < 1 || (installAt != null && upgradeAt! <= installAt!))) {
+      throw ArgumentError('Finance upgrade must follow installation');
+    }
+  }
 
-  /// Host-assigned version; absent for fresh databases.
+  /// Host-assigned installation version; absent for fresh databases.
   final int? installAt;
+
+  /// Host-assigned schema version upgrading a pre-existing (`BASE_SHA`)
+  /// finance schema to multibook, storno I3, settlement, and FX extensions.
+  final int? upgradeAt;
+
+  static const _v2AccountVersionColumns = <SchemaColumn>[
+    SchemaColumn('account_class', StorageType.text, defaultValue: 'balance'),
+    SchemaColumn(
+      'account_kind',
+      StorageType.text,
+      defaultValue: 'active_passive',
+    ),
+    SchemaColumn('is_postable', StorageType.boolean, defaultValue: true),
+    SchemaColumn(
+      'disallow_negative_balance',
+      StorageType.boolean,
+      defaultValue: false,
+    ),
+    SchemaColumn('is_tax_tracked_nu', StorageType.boolean, defaultValue: false),
+    SchemaColumn('fx_reval_mode', StorageType.text, defaultValue: 'none'),
+    SchemaColumn('pbu18_category', StorageType.text, nullable: true),
+    SchemaColumn('subkonto_schema', StorageType.text, defaultValue: '{}'),
+  ];
+
+  static const _v2JournalEntryColumns = <SchemaColumn>[
+    SchemaColumn('posting_period', StorageType.text, defaultValue: ''),
+    SchemaColumn('economic_date', StorageType.text, nullable: true),
+    SchemaColumn('doc_signed_on', StorageType.text, nullable: true),
+    SchemaColumn('tax_period_nu', StorageType.text, nullable: true),
+    SchemaColumn('vat_period', StorageType.text, nullable: true),
+    SchemaColumn('vat_sheet_kind', StorageType.text, nullable: true),
+    SchemaColumn('book_code', StorageType.text, defaultValue: 'RSBU'),
+    SchemaColumn('posting_group_id', StorageType.text, nullable: true),
+    SchemaColumn('entry_kind', StorageType.text, defaultValue: 'regular'),
+    SchemaColumn(
+      'recon_bridge_code',
+      StorageType.text,
+      defaultValue: 'IDENTICAL',
+    ),
+    SchemaColumn(
+      'storno_mode',
+      StorageType.text,
+      defaultValue: 'red_negative',
+    ),
+    SchemaColumn('storno_scope', StorageType.text, nullable: true),
+    SchemaColumn('close_run_id', StorageType.text, nullable: true),
+  ];
+
+  static const _v2JournalLineColumns = <SchemaColumn>[
+    SchemaColumn('book_code', StorageType.text, defaultValue: 'RSBU'),
+    SchemaColumn('nu_amount_minor', StorageType.int64, defaultValue: 0),
+    SchemaColumn('qty_micro', StorageType.int64, defaultValue: 0),
+    SchemaColumn('contract_id', StorageType.text, nullable: true),
+    SchemaColumn('dimension_set_id', StorageType.text, nullable: true),
+    SchemaColumn('open_item_id', StorageType.text, nullable: true),
+    SchemaColumn('is_red_storno', StorageType.boolean, defaultValue: false),
+    SchemaColumn('storno_of_line_id', StorageType.text, nullable: true),
+    SchemaColumn('recon_bridge_code', StorageType.text, nullable: true),
+    SchemaColumn('pbu18_origin', StorageType.text, nullable: true),
+    SchemaColumn('tax_diff_code', StorageType.text, nullable: true),
+    SchemaColumn(
+      'is_sensitive_entry',
+      StorageType.boolean,
+      defaultValue: false,
+    ),
+  ];
+
+  static const _v2BalanceProjectionBookColumn = SchemaColumn(
+    'book_code',
+    StorageType.text,
+    defaultValue: 'RSBU',
+  );
+
+  static const _v2FxRevalColumns = <SchemaColumn>[
+    SchemaColumn('book_code', StorageType.text, defaultValue: 'RSBU'),
+    SchemaColumn(
+      'reval_mode',
+      StorageType.text,
+      defaultValue: 'monetary_spot',
+    ),
+    SchemaColumn('total_bu_delta_minor', StorageType.int64, defaultValue: 0),
+    SchemaColumn('total_nu_delta_minor', StorageType.int64, defaultValue: 0),
+  ];
+
+  static const _v2NewTableNames = <String>{
+    'fin_period_lock',
+    'fin_dimension_set',
+    'fin_dimension_set_entry',
+    'fin_journal_corr_pair',
+    'fin_storno_ceiling',
+    'fin_entry_seal',
+    'fin_open_item',
+    'fin_settlement_batch',
+    'fin_settlement_leg',
+  };
+
+  static final _v2EntryIndexes = <SchemaIndex>[
+    SchemaIndex(
+      'fin_entry_full_storno_once_uq',
+      ['org_id', 'book_code', 'reversal_of_id'],
+      unique: true,
+      whereClause:
+          "entry_kind = 'storno' AND storno_scope = 'full' "
+          'AND reversal_of_id IS NOT NULL',
+    ),
+    SchemaIndex('fin_entry_posting_group_idx', ['org_id', 'posting_group_id']),
+  ];
+
+  SchemaTable _tableByName(String name) =>
+      tables.firstWhere((t) => t.name == name);
+
+  SchemaTable _v1InstallTable(SchemaTable table) {
+    final omitCols = switch (table.name) {
+      'fin_account_version' => {
+        for (final c in _v2AccountVersionColumns) c.name,
+      },
+      'fin_journal_entry' => {
+        for (final c in _v2JournalEntryColumns) c.name,
+      },
+      'fin_journal_line' => {
+        for (final c in _v2JournalLineColumns) c.name,
+      },
+      'fin_balance_projection' => {_v2BalanceProjectionBookColumn.name},
+      'fin_fx_revaluation' => {
+        for (final c in _v2FxRevalColumns) c.name,
+      },
+      _ => const <String>{},
+    };
+    if (omitCols.isEmpty) return table;
+    final omitIdx = table.name == 'fin_journal_entry'
+        ? {for (final i in _v2EntryIndexes) i.name}
+        : const <String>{};
+    final refs = table.name == 'fin_journal_line'
+        ? [
+            _org,
+            _tenant('fin_journal_entry', 'entry_id'),
+            _tenant('fin_account_version', 'account_version_id'),
+            _global('ref_currency', 'currency', 'code'),
+            _global('ref_exchange_rate', 'exchange_rate_id', 'id'),
+            _tenant('ref_article', 'article_id'),
+            _tenant('ref_direction', 'direction_id'),
+            _tenant('party_party', 'party_id'),
+            _tenant('tax_calculation', 'tax_calculation_id'),
+          ]
+        : table.references;
+    return SchemaTable(
+      name: table.name,
+      tenant: table.tenant,
+      financePolicy: table.financePolicy,
+      temporalKey: table.temporalKey,
+      primaryKey: table.primaryKey,
+      columns: table.columns.where((c) => !omitCols.contains(c.name)),
+      references: refs,
+      indexes: table.indexes.where((i) => !omitIdx.contains(i.name)),
+    );
+  }
+
   @override
   String get key => 'fin';
   @override
@@ -14,15 +177,48 @@ final class FinSchemaModule extends SchemaModule {
   @override
   Set<String> get prefixes => {'fin_'};
   @override
-  List<SchemaMigration> get migrations => installAt == null
-      ? []
-      : [
-          SchemaMigration(
-            schemaVersion: installAt!,
-            moduleVersion: 1,
-            changes: tables.map(CreateTable.new),
+  List<SchemaMigration> get migrations => [
+    if (installAt != null)
+      SchemaMigration(
+        schemaVersion: installAt!,
+        moduleVersion: 1,
+        changes: [
+          for (final table in tables)
+            if (upgradeAt == null || !_v2NewTableNames.contains(table.name))
+              CreateTable(upgradeAt == null ? table : _v1InstallTable(table)),
+        ],
+      ),
+    if (upgradeAt != null)
+      SchemaMigration(
+        schemaVersion: upgradeAt!,
+        moduleVersion: 2,
+        changes: [
+          for (final col in _v2AccountVersionColumns)
+            AddColumn('fin_account_version', col),
+          CreateTable(_tableByName('fin_period_lock')),
+          CreateTable(_tableByName('fin_dimension_set')),
+          CreateTable(_tableByName('fin_dimension_set_entry')),
+          for (final col in _v2JournalEntryColumns)
+            AddColumn('fin_journal_entry', col),
+          for (final idx in _v2EntryIndexes)
+            CreateIndex('fin_journal_entry', idx),
+          for (final col in _v2JournalLineColumns)
+            AddColumn('fin_journal_line', col),
+          CreateTable(_tableByName('fin_journal_corr_pair')),
+          CreateTable(_tableByName('fin_storno_ceiling')),
+          CreateTable(_tableByName('fin_entry_seal')),
+          CreateTable(_tableByName('fin_open_item')),
+          CreateTable(_tableByName('fin_settlement_batch')),
+          CreateTable(_tableByName('fin_settlement_leg')),
+          const AddColumn(
+            'fin_balance_projection',
+            _v2BalanceProjectionBookColumn,
           ),
-        ];
+          for (final col in _v2FxRevalColumns)
+            AddColumn('fin_fx_revaluation', col),
+        ],
+      ),
+  ];
   @override
   late final List<SchemaTable> tables = List.unmodifiable([
     _table(
@@ -165,7 +361,7 @@ final class FinSchemaModule extends SchemaModule {
         SchemaColumn('org_id', StorageType.text),
         SchemaColumn('document_id', StorageType.text, nullable: true),
         SchemaColumn('occurred_on', StorageType.text),
-        SchemaColumn('posting_period', StorageType.text),
+        SchemaColumn('posting_period', StorageType.text, defaultValue: ''),
         SchemaColumn('economic_date', StorageType.text, nullable: true),
         SchemaColumn('doc_signed_on', StorageType.text, nullable: true),
         SchemaColumn('tax_period_nu', StorageType.text, nullable: true),
@@ -442,6 +638,12 @@ final class FinSchemaModule extends SchemaModule {
           'org_id',
           'idempotency_key',
         ], unique: true),
+        SchemaIndex(
+          'fin_settlement_batch_rev_uq',
+          ['org_id', 'reversed_batch_id'],
+          unique: true,
+          whereClause: 'reversed_batch_id IS NOT NULL',
+        ),
       ],
     ),
     SchemaTable(
@@ -497,18 +699,24 @@ final class FinSchemaModule extends SchemaModule {
         ], unique: true),
       ],
     ),
-    _table(
-      'fin_balance_projection',
-      {
-        'account_version_id': 't',
-        'currency': 't',
-        'analytics': 't',
-        'as_of': 't',
-        'balance_minor': 'i',
-        'base_balance_minor': 'i',
-        'watermark': 'i',
-      },
-      refs: [
+    SchemaTable(
+      name: 'fin_balance_projection',
+      tenant: true,
+      columns: const [
+        SchemaColumn('id', StorageType.text),
+        SchemaColumn('created_at', StorageType.int64),
+        SchemaColumn('org_id', StorageType.text),
+        _v2BalanceProjectionBookColumn,
+        SchemaColumn('account_version_id', StorageType.text),
+        SchemaColumn('currency', StorageType.text),
+        SchemaColumn('analytics', StorageType.text),
+        SchemaColumn('as_of', StorageType.text),
+        SchemaColumn('balance_minor', StorageType.int64),
+        SchemaColumn('base_balance_minor', StorageType.int64),
+        SchemaColumn('watermark', StorageType.int64),
+      ],
+      references: [
+        _org,
         _tenant('fin_account_version', 'account_version_id'),
         _global('ref_currency', 'currency', 'code'),
       ],

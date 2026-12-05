@@ -649,18 +649,6 @@ final class Ledger {
       final legClasses = <String>[];
 
       if (request.partialLines != null) {
-        final totalOrigAbs = original.lines.fold<BigInt>(
-          BigInt.zero,
-          (s, r) => s + BigInt.from((r['base_amount_minor']! as int).abs()),
-        );
-        var cumTotalAfter = BigInt.zero;
-        final alreadyCounted = <String>{};
-        for (final orig in original.lines) {
-          final c = await storage.stornoCeiling(orig['id']! as String);
-          if (c != null) {
-            cumTotalAfter += BigInt.from(c['cum_base_minor']! as int);
-          }
-        }
         final batchLineTotals = <String, ({int a, int b, int n, int q})>{};
 
         for (final (i, adj) in request.partialLines!.indexed) {
@@ -813,8 +801,6 @@ final class Ledger {
             n: (prevBatch?.n ?? 0) + adj.nuAmountMinor.abs(),
             q: (prevBatch?.q ?? 0) + adj.qtyMicro.abs(),
           );
-          alreadyCounted.add(adj.origLineId);
-          cumTotalAfter += BigInt.from(adj.baseAmountMinor.abs());
 
           final av = await storage.accountVersionById(targetAv);
           legClasses.add(av?['account_class'] as String? ?? 'balance');
@@ -842,16 +828,35 @@ final class Ledger {
             'storno_of_line_id': adj.origLineId,
           });
         }
-        if (request.stornoScope == StornoScope.full &&
-            cumTotalAfter != totalOrigAbs) {
-          throw FinanceRefusal(
-            ValidationFailure(
-              code: 'ERR_FULL_STORNO_INCOMPLETE',
-              message:
-                  'ERR_FULL_STORNO_INCOMPLETE: full storno cumulative sum '
-                  '$cumTotalAfter != original $totalOrigAbs',
-            ),
-          );
+        if (request.stornoScope == StornoScope.full) {
+          for (final orig in original.lines) {
+            final origId = orig['id']! as String;
+            final prevCeiling = await storage.stornoCeiling(origId);
+            final batch = batchLineTotals[origId];
+            final finalAmt =
+                (prevCeiling?['cum_amount_minor'] as int? ?? 0) +
+                (batch?.a ?? 0);
+            final finalBase =
+                (prevCeiling?['cum_base_minor'] as int? ?? 0) +
+                (batch?.b ?? 0);
+            final finalNu =
+                (prevCeiling?['cum_nu_minor'] as int? ?? 0) + (batch?.n ?? 0);
+            final finalQty =
+                (prevCeiling?['cum_qty_micro'] as int? ?? 0) + (batch?.q ?? 0);
+            if (finalAmt != (orig['amount_minor']! as int).abs() ||
+                finalBase != (orig['base_amount_minor']! as int).abs() ||
+                finalNu != ((orig['nu_amount_minor'] as int?) ?? 0).abs() ||
+                finalQty != ((orig['qty_micro'] as int?) ?? 0).abs()) {
+              throw FinanceRefusal(
+                ValidationFailure(
+                  code: 'ERR_FULL_STORNO_INCOMPLETE',
+                  message:
+                      'ERR_FULL_STORNO_INCOMPLETE: full storno leaves '
+                      'remaining amount/base/nu/qty on original line $origId',
+                ),
+              );
+            }
+          }
         }
       } else {
         // Automatic full storno of all remaining unstornoed amounts.
@@ -906,12 +911,55 @@ final class Ledger {
       }
 
       final debitTurnover = _dualBalance(legs, legClasses);
+      var effectiveCorrPairs = request.corrPairs;
+      if (effectiveCorrPairs == null && request.partialLines == null) {
+        final origPairs = await storage.corrPairs(
+          request.originalId.toString(),
+        );
+        if (origPairs.isNotEmpty) {
+          final indexByOrigLine = <String, int>{
+            for (var i = 0; i < legs.length; i++)
+              if (legs[i]['storno_of_line_id'] case final String origId)
+                origId: i,
+          };
+          final allFullMirror = legs.every((leg) {
+            final orig = origLinesById[leg['storno_of_line_id']];
+            if (orig == null) return false;
+            return (leg['base_amount_minor']! as int).abs() ==
+                (orig['base_amount_minor']! as int).abs();
+          });
+          if (allFullMirror &&
+              origPairs.every(
+                (p) =>
+                    indexByOrigLine.containsKey(p['debit_line_id']) &&
+                    indexByOrigLine.containsKey(p['credit_line_id']),
+              )) {
+            effectiveCorrPairs = [
+              for (final p in origPairs)
+                CorrPairInput(
+                  debitLineIndex: isRed
+                      ? indexByOrigLine[p['debit_line_id']! as String]!
+                      : indexByOrigLine[p['credit_line_id']! as String]!,
+                  creditLineIndex: isRed
+                      ? indexByOrigLine[p['credit_line_id']! as String]!
+                      : indexByOrigLine[p['debit_line_id']! as String]!,
+                  baseAmountMinor: isRed
+                      ? -(p['base_amount_minor']! as int)
+                      : (p['base_amount_minor']! as int),
+                  isIntraSynthetic:
+                      (p['is_intra_synthetic'] == true) ||
+                      (p['is_intra_synthetic'] == 1),
+                ),
+            ];
+          }
+        }
+      }
       final corrPairs = _buildCorrPairs(
         entryId: id,
         at: at,
         legs: legs,
         legClasses: legClasses,
-        requested: null,
+        requested: effectiveCorrPairs,
         expectedDebitTurnover: debitTurnover,
       );
 
@@ -1169,6 +1217,8 @@ final class Ledger {
     final pairs = <Map<String, Object?>>[];
     if (requested != null) {
       var sum = BigInt.zero;
+      final debitAlloc = <int, BigInt>{};
+      final creditAlloc = <int, BigInt>{};
       for (final p in requested) {
         if (p.debitLineIndex < 0 ||
             p.debitLineIndex >= legs.length ||
@@ -1199,7 +1249,34 @@ final class Ledger {
             ),
           );
         }
-        sum += BigInt.from(p.baseAmountMinor);
+        final drBase = dr['base_amount_minor']! as int;
+        final crBase = cr['base_amount_minor']! as int;
+        if (p.baseAmountMinor == 0 ||
+            (drBase > 0 && p.baseAmountMinor < 0) ||
+            (drBase < 0 && p.baseAmountMinor > 0) ||
+            (crBase > 0 && p.baseAmountMinor < 0) ||
+            (crBase < 0 && p.baseAmountMinor > 0)) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_CORR_PAIR_SIGN_MISMATCH',
+              message:
+                  'Correspondence pair amount must be non-zero and match '
+                  'debit/credit leg sign',
+            ),
+          );
+        }
+        final amt = BigInt.from(p.baseAmountMinor);
+        sum += amt;
+        debitAlloc.update(
+          p.debitLineIndex,
+          (v) => v + amt,
+          ifAbsent: () => amt,
+        );
+        creditAlloc.update(
+          p.creditLineIndex,
+          (v) => v + amt,
+          ifAbsent: () => amt,
+        );
         pairs.add({
           'id': context.ids.next().toString(),
           'created_at': at,
@@ -1220,13 +1297,31 @@ final class Ledger {
           ),
         );
       }
+      for (var i = 0; i < legs.length; i++) {
+        final expected = BigInt.from(legs[i]['base_amount_minor']! as int);
+        final actual = legs[i]['side'] == 'debit'
+            ? (debitAlloc[i] ?? BigInt.zero)
+            : (creditAlloc[i] ?? BigInt.zero);
+        if (actual != expected) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_CORR_PAIR_LINE_MISMATCH',
+              message:
+                  'ERR_CORR_PAIR_LINE_MISMATCH: line $i (${legs[i]['side']}) '
+                  'allocated $actual != leg base $expected',
+            ),
+          );
+        }
+      }
       return pairs;
     }
 
-    // Deterministic pairing per account class (`balance` and `off_balance`).
+    // Auto-pairing is strictly limited to unambiguous 1:1, 1:M, or N:1 shapes
+    // per account class (`balance` and `off_balance`). Ambiguous N:M entries
+    // require explicit `corrPairs`.
     for (final cls in const ['balance', 'off_balance']) {
-      final debits = <(String id, BigInt rem)>[];
-      final credits = <(String id, BigInt rem)>[];
+      final debits = <(String id, BigInt amt)>[];
+      final credits = <(String id, BigInt amt)>[];
       for (var i = 0; i < legs.length; i++) {
         if (legClasses[i] != cls) continue;
         final row = legs[i];
@@ -1239,37 +1334,44 @@ final class Ledger {
         }
       }
       if (debits.isEmpty || credits.isEmpty) continue;
-      // Only auto-pair when all legs in the class share the same sign.
+      if (debits.length > 1 && credits.length > 1) {
+        throw FinanceRefusal(
+          ValidationFailure(
+            code: 'ERR_CORR_PAIR_REQUIRED_FOR_NM',
+            message:
+                'ERR_CORR_PAIR_REQUIRED_FOR_NM: explicit corrPairs required '
+                'for ${debits.length}x${credits.length} $cls entry',
+          ),
+        );
+      }
       final signPositive = debits.first.$2 > BigInt.zero;
       final uniformSign =
           debits.every((d) => (d.$2 > BigInt.zero) == signPositive) &&
           credits.every((c) => (c.$2 > BigInt.zero) == signPositive);
       if (!uniformSign) continue;
-      var di = 0;
-      var ci = 0;
-      var dRem = debits[0].$2.abs();
-      var cRem = credits[0].$2.abs();
-      while (di < debits.length && ci < credits.length) {
-        final take = dRem < cRem ? dRem : cRem;
-        final signedTake = signPositive ? take : -take;
-        pairs.add({
-          'id': context.ids.next().toString(),
-          'created_at': at,
-          'entry_id': entryId,
-          'debit_line_id': debits[di].$1,
-          'credit_line_id': credits[ci].$1,
-          'base_amount_minor': checkedToInt(signedTake),
-          'is_intra_synthetic': false,
-        });
-        dRem -= take;
-        cRem -= take;
-        if (dRem == BigInt.zero) {
-          di++;
-          if (di < debits.length) dRem = debits[di].$2.abs();
+      if (debits.length == 1) {
+        for (final credit in credits) {
+          pairs.add({
+            'id': context.ids.next().toString(),
+            'created_at': at,
+            'entry_id': entryId,
+            'debit_line_id': debits.single.$1,
+            'credit_line_id': credit.$1,
+            'base_amount_minor': checkedToInt(credit.$2),
+            'is_intra_synthetic': false,
+          });
         }
-        if (cRem == BigInt.zero) {
-          ci++;
-          if (ci < credits.length) cRem = credits[ci].$2.abs();
+      } else {
+        for (final debit in debits) {
+          pairs.add({
+            'id': context.ids.next().toString(),
+            'created_at': at,
+            'entry_id': entryId,
+            'debit_line_id': debit.$1,
+            'credit_line_id': credits.single.$1,
+            'base_amount_minor': checkedToInt(debit.$2),
+            'is_intra_synthetic': false,
+          });
         }
       }
     }

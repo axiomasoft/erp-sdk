@@ -1109,7 +1109,18 @@ Future<void> _ensureSqliteStrictTables(
     final needsTemporalConstraints =
         def.temporalKey.isNotEmpty &&
         !sql.contains('DEFERRABLE INITIALLY DEFERRED');
-    if (!hasStrict || needsTemporalConstraints) {
+    final needsFinanceLineUpgrade =
+        name == 'fin_journal_line' &&
+        def.columns.any((c) => c.name == 'is_red_storno') &&
+        sql.contains('CHECK (amount_minor > 0 AND base_amount_minor > 0)');
+    final needsFinanceEntryUpgrade =
+        name == 'fin_journal_entry' &&
+        def.columns.any((c) => c.name == 'book_code') &&
+        !sql.contains('UNIQUE ("org_id", "id", "book_code")');
+    if (!hasStrict ||
+        needsTemporalConstraints ||
+        needsFinanceLineUpgrade ||
+        needsFinanceEntryUpgrade) {
       tablesToRebuild.add(name);
     }
   }
@@ -1208,15 +1219,27 @@ Future<void> _ensureSqliteStrictTables(
             'CREATE TABLE "$tmpName" (${parts.join(', ')}) STRICT',
             const [],
           );
-          final copyCols = [
-            for (final col in schemaTable.columns)
-              if (existingCols.contains(col.name)) '"${col.name}"',
-          ];
+          final copyCols = <String>[];
+          final selectCols = <String>[];
+          for (final col in schemaTable.columns) {
+            if (!existingCols.contains(col.name)) continue;
+            copyCols.add('"${col.name}"');
+            if (tableName == 'fin_journal_entry' &&
+                col.name == 'posting_period' &&
+                existingCols.contains('occurred_on')) {
+              selectCols.add(
+                'CASE WHEN "posting_period" = \'\' '
+                'THEN substr("occurred_on", 1, 7) '
+                'ELSE "posting_period" END',
+              );
+            } else {
+              selectCols.add('"${col.name}"');
+            }
+          }
           if (copyCols.isNotEmpty) {
-            final colList = copyCols.join(', ');
             await executor.runCustom(
-              'INSERT INTO "$tmpName" ($colList) '
-              'SELECT $colList FROM "$tableName"',
+              'INSERT INTO "$tmpName" (${copyCols.join(', ')}) '
+              'SELECT ${selectCols.join(', ')} FROM "$tableName"',
               const [],
             );
           }
@@ -1225,13 +1248,23 @@ Future<void> _ensureSqliteStrictTables(
             'ALTER TABLE "$tmpName" RENAME TO "$tableName"',
             const [],
           );
+          final declaredIndexNames = {
+            for (final idx in schemaTable.indexes) idx.name,
+          };
           for (final idxSql in savedIndexes[tableName] ?? const <String>[]) {
+            if (tableName == 'fin_journal_entry' &&
+                !declaredIndexNames.contains('fin_entry_reversal') &&
+                idxSql.contains('fin_entry_reversal')) {
+              continue;
+            }
             await executor.runCustom(_makeIndexIdempotent(idxSql), const []);
           }
           for (final index in schemaTable.indexes) {
-            final whereClause = index.whereIsNull == null
-                ? ''
-                : ' WHERE "${index.whereIsNull!}" IS NULL';
+            final whereClause = index.whereIsNull != null
+                ? ' WHERE "${index.whereIsNull!}" IS NULL'
+                : index.whereClause != null
+                ? ' WHERE ${index.whereClause}'
+                : '';
             await executor.runCustom(
               'CREATE ${index.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS '
               '"${index.name}" ON "$tableName" '

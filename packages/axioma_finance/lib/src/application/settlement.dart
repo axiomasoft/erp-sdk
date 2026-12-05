@@ -439,10 +439,21 @@ final class SettlementAllocationEngine {
       var hasAgencyPrincipal = false;
       var debitTotal = BigInt.zero;
       var creditTotal = BigInt.zero;
+      final seenOpenItemIds = <String>{};
 
       for (final leg in request.legs) {
         if (leg.clearAmountMinor <= 0) {
           throw ArgumentError('Settlement leg clearAmountMinor must be > 0');
+        }
+        if (!seenOpenItemIds.add(leg.openItemId)) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_SETTLEMENT_DUPLICATE_OPEN_ITEM',
+              message:
+                  'ERR_SETTLEMENT_DUPLICATE_OPEN_ITEM: open item '
+                  '${leg.openItemId} cannot appear multiple times in one batch',
+            ),
+          );
         }
         final item = itemsById[leg.openItemId] ??
             await _storage.openItem(leg.openItemId);
@@ -455,6 +466,19 @@ final class SettlementAllocationEngine {
           );
         }
         itemsById[leg.openItemId] = item;
+        final itemKind = item['item_kind']! as String;
+        final expectedRole = _expectedRoleForItemKind(itemKind);
+        if (leg.legRole != expectedRole) {
+          throw FinanceRefusal(
+            ValidationFailure(
+              code: 'ERR_SETTLEMENT_ROLE_KIND_MISMATCH',
+              message:
+                  'ERR_SETTLEMENT_ROLE_KIND_MISMATCH: item ${leg.openItemId} '
+                  '($itemKind) requires role ${expectedRole.wireName}, got '
+                  '${leg.legRole.wireName}',
+            ),
+          );
+        }
         if (item['status'] != 'OPEN') {
           throw FinanceRefusal(
             ConflictFailure(
@@ -651,6 +675,18 @@ final class SettlementAllocationEngine {
         );
       }
       await _storage.lockOrderedKeys(lockKeys);
+      final alreadyReversed = await _storage.settlementBatchByReversedId(
+        batchId,
+      );
+      if (alreadyReversed != null) {
+        throw FinanceRefusal(
+          ConflictFailure(
+            message:
+                'ERR_SETTLEMENT_ALREADY_UNALLOCATED: batch $batchId was '
+                'already reversed by ${alreadyReversed['id']}',
+          ),
+        );
+      }
 
       final now = context.clock.nowUtc().microsecondsSinceEpoch;
       final newBatchId = context.ids.next().toString();
@@ -732,4 +768,22 @@ final class SettlementAllocationEngine {
   String _pairLockKey(String? partyId, String? contractId) =>
       'settle:${context.access.orgId.value}:${partyId ?? '_'}:'
       '${contractId ?? '_'}';
+
+  SettlementLegRole _expectedRoleForItemKind(String itemKind) =>
+      switch (itemKind) {
+        'AR_INVOICE' ||
+        'AP_ADVANCE' ||
+        'AP_DEBIT_MEMO' ||
+        'AP_OVERPAYMENT' => SettlementLegRole.debitObligation,
+        'AR_ADVANCE' ||
+        'AR_CREDIT_MEMO' ||
+        'AR_OVERPAYMENT' ||
+        'AP_BILL' => SettlementLegRole.creditSettlement,
+        _ => throw FinanceRefusal(
+          ValidationFailure(
+            code: 'ERR_SETTLEMENT_UNKNOWN_ITEM_KIND',
+            message: 'Unknown open item kind: $itemKind',
+          ),
+        ),
+      };
 }
