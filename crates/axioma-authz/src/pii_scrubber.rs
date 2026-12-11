@@ -165,6 +165,9 @@ impl PiiScrubber {
     }
 
     /// Reverses session tokens back to original literals iff `session_id` matches the owner.
+    ///
+    /// Replacement is a single left-to-right pass over the original text. Raw values are
+    /// copied verbatim, so a literal that happens to contain another token is not expanded.
     pub fn restore(&self, session_id: &SessionId, text: &str) -> Result<String, ProblemDetails> {
         if session_id != &self.dictionary.session_id {
             return Err(ProblemDetails::from_code(
@@ -172,11 +175,31 @@ impl PiiScrubber {
                 "cross-session PII token restore denied",
             ));
         }
-        let mut out = text.to_owned();
-        for (token, raw) in &self.dictionary.reverse_map {
-            if out.contains(token) {
-                out = out.replace(token, raw);
+        let mut tokens: Vec<&str> = self
+            .dictionary
+            .reverse_map
+            .keys()
+            .map(String::as_str)
+            .filter(|token| !token.is_empty())
+            .collect();
+        tokens.sort_by(|left, right| right.len().cmp(&left.len()).then_with(|| left.cmp(right)));
+
+        let mut out = String::with_capacity(text.len());
+        let mut index = 0usize;
+        while index < text.len() {
+            let rest = &text[index..];
+            if let Some(token) = tokens.iter().copied().find(|token| rest.starts_with(token)) {
+                if let Some(raw) = self.dictionary.reverse_map.get(token) {
+                    out.push_str(raw);
+                    index += token.len();
+                    continue;
+                }
             }
+            let Some(ch) = rest.chars().next() else {
+                break;
+            };
+            out.push(ch);
+            index += ch.len_utf8();
         }
         Ok(out)
     }
@@ -302,6 +325,44 @@ mod tests {
             "Employee Alice Mercer card 4111-1111-1111-1111 approved."
         );
         assert!(scrubber.restore(&s2, &out).is_err());
+        Ok(())
+    }
+
+    /// A literal whose text is itself a later token must restore as that literal.
+    /// Sequential `str::replace` over the reverse map re-expands the inserted raw value.
+    #[test]
+    fn restore_does_not_expand_tokens_embedded_in_replaced_plaintext() -> Result<(), ProblemDetails>
+    {
+        struct TwoNeedleDetector;
+        impl PiiPatternDetector for TwoNeedleDetector {
+            fn detect_spans(&self, text: &str) -> Vec<DetectedPiiSpan> {
+                let mut spans = Vec::new();
+                for (needle, tag) in [("[Z_1]", "M"), ("SECRET", "Z")] {
+                    let mut offset = 0usize;
+                    while let Some(pos) = text[offset..].find(needle) {
+                        let start = offset + pos;
+                        let end = start + needle.len();
+                        spans.push(DetectedPiiSpan {
+                            start,
+                            end,
+                            tag_name: tag,
+                        });
+                        offset = end;
+                    }
+                }
+                spans
+            }
+        }
+
+        let session = SessionId::generate();
+        let mut scrubber = PiiScrubber::new(session.clone(), &[])?;
+        let detector = TwoNeedleDetector;
+        let literal = scrubber.scrub_with_detector("[Z_1]", &detector);
+        assert_eq!(literal.text, "[M_1]");
+        let secret = scrubber.scrub_with_detector("SECRET", &detector);
+        assert_eq!(secret.text, "[Z_1]");
+        assert_eq!(scrubber.restore(&session, "[M_1]")?, "[Z_1]");
+        assert_eq!(scrubber.restore(&session, "[Z_1]")?, "SECRET");
         Ok(())
     }
 }
