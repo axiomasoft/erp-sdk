@@ -1,0 +1,37 @@
+[package]
+name = "axioma-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+axioma-core = { workspace = true }
+axioma-ports = { workspace = true }
+blake3 = { workspace = true }
+hex = { workspace = true }
+lopdf = { workspace = true }
+qrcode = { workspace = true }
+rust_decimal = { workspace = true }
+rust_xlsxwriter = { workspace = true, features = ["rust_decimal"] }
+rxing = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+typst = { workspace = true }
+typst-layout = { workspace = true }
+typst-pdf = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { workspace = true }
+
+[dev-dependencies]
+calamine = { workspace = true }
+flate2 = { workspace = true }
+
+[lints]
+workspace = true

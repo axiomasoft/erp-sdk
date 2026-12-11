@@ -1,0 +1,37 @@
+[package]
+name = "axioma-launcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+axioma-core = { workspace = true }
+axioma-ports = { workspace = true }
+axioma-store-sqlite = { workspace = true }
+ed25519-dalek = { workspace = true }
+futures-util = { workspace = true }
+hex = { workspace = true }
+jiff = { workspace = true }
+rustix = { workspace = true }
+rustls = { workspace = true }
+rustls-platform-verifier = { workspace = true }
+semver = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tough = { workspace = true }
+url = { workspace = true }
+zeroize = { workspace = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

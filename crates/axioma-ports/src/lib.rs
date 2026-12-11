@@ -70,8 +70,8 @@ pub use signing::{
 };
 pub use sql::{DualDbSqlTx, SqlCell, SqlParam, SqlRow, VERIFY_ORG_SQL};
 pub use sync_contract::{
-    SyncClass, SyncCursor, SyncDeltaEnvelope, SyncEnvelopePort, SyncPokeEvent, SyncPullBatch,
-    SyncPushAck, SyncPushBatch,
+    OfflineSyncOperation, SyncClass, SyncCursor, SyncDeltaEnvelope, SyncEnvelopePort,
+    SyncPokeEvent, SyncPullBatch, SyncPushAck, SyncPushBatch,
 };
 pub use tabular::{
     ParsedTabularSheet, SandboxQuota, TabularInputFormat, TabularParseLimits, TabularParserPort,

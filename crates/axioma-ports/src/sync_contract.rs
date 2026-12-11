@@ -23,6 +23,27 @@ pub enum SyncClass {
     ClassDLocalDerived,
 }
 
+/// Offline synchronization operations checked against `sync_cursor.mode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum OfflineSyncOperation {
+    /// Allowed in `STANDALONE` and `CLOUD_REPLICA`.
+    UpsertDraft,
+    /// Allowed in `STANDALONE` and `CLOUD_REPLICA`.
+    DeleteDraft,
+    /// Allowed in `STANDALONE` and `CLOUD_REPLICA`.
+    RequestPost,
+    /// Allowed in `STANDALONE` and `CLOUD_REPLICA`.
+    UpsertRefRequest,
+    /// Forbidden (`409`) in `CLOUD_REPLICA` (`Cloud-Offline`).
+    FiscalNumbering,
+    /// Forbidden (`409`) in `CLOUD_REPLICA` (`Cloud-Offline`).
+    PostDocument,
+    /// Forbidden (`409`) in `CLOUD_REPLICA` (`Cloud-Offline`).
+    ReverseEntry,
+    /// Forbidden (`409`) in `CLOUD_REPLICA` (`Cloud-Offline`).
+    ClosePeriod,
+}
+
 /// Per-tenant replication cursor anchored to genesis lineage and schema epoch.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

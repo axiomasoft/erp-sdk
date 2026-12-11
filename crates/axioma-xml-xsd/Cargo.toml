@@ -1,0 +1,43 @@
+[package]
+name = "axioma-xml-xsd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["libxml2-sandboxed"]
+libxml2-sandboxed = []
+ci-shadow-uppsala = ["dep:uppsala"]
+
+[build-dependencies]
+cc = "1"
+sha2 = { workspace = true }
+
+[dependencies]
+axioma-core = { workspace = true }
+axioma-ports = { workspace = true }
+calamine = { workspace = true }
+csv = { workspace = true }
+encoding_rs = { workspace = true }
+hex = { workspace = true }
+jiff = { workspace = true }
+quick-xml = { workspace = true }
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+blake3 = { workspace = true }
+thiserror = { workspace = true }
+uppsala = { workspace = true, optional = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+rust_xlsxwriter = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

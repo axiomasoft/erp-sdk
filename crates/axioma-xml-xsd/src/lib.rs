@@ -1,0 +1,255 @@
+//! Offline XML/XSD validation with a verified vendored or system `libxml2` build,
+//! deterministic CP1251 transcoder, anti-Zip-bomb guard, and bounded `calamine >= 0.39.0`
+//! spreadsheet parser (`#![deny(unsafe_code)]`, `unsafe` strictly confined to [`libxml2_ffi`]).
+
+#![deny(unsafe_code)]
+
+pub mod libxml2_ffi;
+pub mod spreadsheet_calamine;
+pub mod transcode;
+pub mod zip_bomb_guard;
+
+use std::collections::BTreeMap;
+use std::time::Instant;
+
+use axioma_core::ProblemDetails;
+use axioma_ports::{XsdValidationReport, XsdValidator};
+use thiserror::Error;
+
+/// FFI-aligned success status.
+pub const AXIOMA_RS_OK: i32 = 0;
+/// Invalid UTF-8 input.
+pub const AXIOMA_RS_ERR_INVALID_UTF8: i32 = 2;
+/// Invalid RFC 8785 JCS input.
+pub const AXIOMA_RS_ERR_INVALID_JCS_INPUT: i32 = 3;
+/// Zip-bomb, compression ratio, entry limit, symlink, or path-traversal violation (`status 30`).
+pub const AXIOMA_RS_ERR_ZIP_BOMB_OR_PATH_TRAVERSAL: i32 = 30;
+/// Malformed XML, forbidden `DOCTYPE`/`ENTITY`/UTF-16/NUL, or unsupported encoding (`status 31`).
+pub const AXIOMA_RS_ERR_XML_MALFORMED_OR_ENCODING: i32 = 31;
+/// Structural XSD schema violation (`status 32`).
+pub const AXIOMA_RS_ERR_XSD_SCHEMA_VIOLATION: i32 = 32;
+
+/// Canonical error type for `axioma-xml-xsd`.
+#[derive(Debug, Error)]
+pub enum XmlXsdError {
+    /// Zip-bomb byte ceiling, compression ratio, entry cap, symlink, macro, or path traversal detected.
+    #[error("zip-bomb or path traversal detected: {0}")]
+    ZipBombOrPathTraversal(String),
+
+    /// XML syntax error, XXE/DOCTYPE/ENTITY/UTF-16/NUL rejection, or encoding error.
+    #[error("malformed XML or encoding error: {0}")]
+    XmlMalformedOrEncoding(String),
+
+    /// Structural XSD schema violation.
+    #[error("XSD schema violation: {0}")]
+    XsdSchemaViolation(String),
+
+    /// Invalid caller options or JSON/JCS input.
+    #[error("invalid input: {0}")]
+    InvalidInput(String),
+}
+
+impl XmlXsdError {
+    /// Maps this error to its deterministic status code.
+    #[must_use]
+    pub const fn ffi_status_code(&self) -> i32 {
+        match self {
+            Self::ZipBombOrPathTraversal(_) => AXIOMA_RS_ERR_ZIP_BOMB_OR_PATH_TRAVERSAL,
+            Self::XmlMalformedOrEncoding(_) => AXIOMA_RS_ERR_XML_MALFORMED_OR_ENCODING,
+            Self::XsdSchemaViolation(_) => AXIOMA_RS_ERR_XSD_SCHEMA_VIOLATION,
+            Self::InvalidInput(_) => AXIOMA_RS_ERR_INVALID_JCS_INPUT,
+        }
+    }
+}
+
+/// Offline `libxml2` XSD validator implementing [`axioma_ports::XsdValidator`].
+#[derive(Debug, Default, Clone)]
+pub struct Libxml2XsdValidator {
+    schemas: BTreeMap<String, Vec<u8>>,
+}
+
+impl Libxml2XsdValidator {
+    /// Identifies the linked libxml2 build in validation reports.
+    pub const ENGINE: &'static str = if cfg!(axioma_vendored_libxml2) {
+        "libxml2-2.15.4-patched"
+    } else {
+        "libxml2-system"
+    };
+
+    /// Creates an empty schema registry.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Registers an offline XSD 1.0 schema byte buffer under `schema_id`.
+    pub fn register_schema(&mut self, schema_id: impl Into<String>, xsd_bytes: Vec<u8>) {
+        self.schemas.insert(schema_id.into(), xsd_bytes);
+    }
+
+    /// Validates `xml_bytes` against `xsd_bytes` directly using the linked libxml2 build.
+    pub fn validate_with_xsd_bytes(
+        xml_bytes: &[u8],
+        xsd_bytes: &[u8],
+        schema_id: &str,
+    ) -> Result<XsdValidationReport, ProblemDetails> {
+        let started = Instant::now();
+        let utf8_xml = maybe_transcode_cp1251(xml_bytes);
+        match libxml2_ffi::precheck_xml_safety(&utf8_xml) {
+            Ok(()) => {}
+            Err("xml_size_out_of_bounds") => {
+                return Err(ProblemDetails::from_code(
+                    "axioma.parser.payload_too_large",
+                    "XML payload is empty or exceeds 50 MiB limit",
+                ));
+            }
+            Err(_) => {
+                return Err(ProblemDetails::from_code(
+                    "axioma.parser.doctype_forbidden",
+                    "XML contains forbidden DOCTYPE/ENTITY declaration or UTF-16/NUL bytes",
+                ));
+            }
+        }
+
+        let utf8_xsd = maybe_transcode_cp1251(xsd_bytes);
+        let violations = libxml2_ffi::validate_xml_against_xsd_libxml2(&utf8_xml, &utf8_xsd)
+            .map_err(|err| {
+                if err == "doctype_or_entity_forbidden" {
+                    ProblemDetails::from_code(
+                        "axioma.parser.doctype_forbidden",
+                        "XML or XSD contains forbidden DOCTYPE/ENTITY or NUL bytes",
+                    )
+                } else if err == "xml_size_out_of_bounds" {
+                    ProblemDetails::from_code(
+                        "axioma.parser.payload_too_large",
+                        "XML/XSD exceeds 50 MiB size cap",
+                    )
+                } else {
+                    ProblemDetails::from_code(
+                        "axioma.parser.xsd_invalid",
+                        format!("libxml2 validation failed: {err}"),
+                    )
+                }
+            })?;
+
+        Ok(XsdValidationReport {
+            valid: violations.is_empty(),
+            schema_id: schema_id.to_owned(),
+            engine: Self::ENGINE.to_owned(),
+            elapsed_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(0),
+            violations,
+        })
+    }
+}
+
+impl XsdValidator for Libxml2XsdValidator {
+    fn validate(
+        &self,
+        xml_bytes: &[u8],
+        schema_id: &str,
+    ) -> Result<XsdValidationReport, ProblemDetails> {
+        let xsd_bytes = self.schemas.get(schema_id).ok_or_else(|| {
+            ProblemDetails::from_code(
+                "axioma.resource.not_found",
+                format!("XSD schema `{schema_id}` is not registered in offline catalog"),
+            )
+        })?;
+        Self::validate_with_xsd_bytes(xml_bytes, xsd_bytes, schema_id)
+    }
+}
+
+fn maybe_transcode_cp1251(xml_bytes: &[u8]) -> Vec<u8> {
+    if xml_bytes.contains(&0)
+        || xml_bytes.starts_with(&[0xFE, 0xFF])
+        || xml_bytes.starts_with(&[0xFF, 0xFE])
+    {
+        return xml_bytes.to_vec();
+    }
+    let head_len = xml_bytes.len().min(256);
+    let head_ascii: Vec<u8> = xml_bytes[..head_len]
+        .iter()
+        .map(u8::to_ascii_lowercase)
+        .collect();
+    if head_ascii.windows(12).any(|w| w == b"windows-1251")
+        || head_ascii.windows(6).any(|w| w == b"cp1251")
+    {
+        transcode::transcode_cp1251_xml(xml_bytes)
+    } else {
+        xml_bytes.to_vec()
+    }
+}
+
+/// Optional pure-Rust shadow CI validator (`uppsala = "=0.12.1"`).
+#[cfg(feature = "ci-shadow-uppsala")]
+pub fn validate_shadow_uppsala(
+    xml_bytes: &[u8],
+    xsd_bytes: &[u8],
+    schema_id: &str,
+) -> Result<XsdValidationReport, ProblemDetails> {
+    let started = Instant::now();
+    let utf8_xml = maybe_transcode_cp1251(xml_bytes);
+    libxml2_ffi::precheck_xml_safety(&utf8_xml).map_err(|_| {
+        ProblemDetails::from_code(
+            "axioma.parser.doctype_forbidden",
+            "XML rejected by pre-FFI safety check before shadow uppsala validation",
+        )
+    })?;
+    let xml_str = std::str::from_utf8(&utf8_xml).map_err(|_| {
+        ProblemDetails::from_code("axioma.parser.xsd_invalid", "XML is not valid UTF-8")
+    })?;
+    let xsd_str = std::str::from_utf8(xsd_bytes).map_err(|_| {
+        ProblemDetails::from_code("axioma.parser.xsd_invalid", "XSD is not valid UTF-8")
+    })?;
+    let doc = uppsala::parse(xml_str).map_err(|e| {
+        ProblemDetails::from_code(
+            "axioma.parser.xsd_invalid",
+            format!("uppsala XML parse: {e}"),
+        )
+    })?;
+    let xsd_doc = uppsala::parse(xsd_str).map_err(|e| {
+        ProblemDetails::from_code(
+            "axioma.parser.xsd_invalid",
+            format!("uppsala XSD parse: {e}"),
+        )
+    })?;
+    let validator = uppsala::xsd::XsdValidator::from_schema(&xsd_doc).map_err(|e| {
+        ProblemDetails::from_code("axioma.parser.xsd_invalid", format!("uppsala schema: {e}"))
+    })?;
+    let violations: Vec<axioma_ports::XsdViolation> = validator
+        .validate(&doc)
+        .into_iter()
+        .map(|err| axioma_ports::XsdViolation {
+            line: 0,
+            column: 0,
+            code: 1,
+            message: err.to_string(),
+        })
+        .collect();
+    Ok(XsdValidationReport {
+        valid: violations.is_empty(),
+        schema_id: schema_id.to_owned(),
+        engine: "uppsala-0.12.1-shadow".to_owned(),
+        elapsed_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(0),
+        violations,
+    })
+}
+
+pub use libxml2_ffi::{
+    MAX_XML_BYTES, MAX_XML_DEPTH, SAFE_PARSE_FLAGS, XML_PARSE_COMPACT, XML_PARSE_NO_XXE,
+    XML_PARSE_NOBLANKS, XML_PARSE_NOERROR, XML_PARSE_NONET, XML_PARSE_NOWARNING,
+    precheck_xml_safety, validate_xml_against_xsd_libxml2,
+};
+pub use spreadsheet_calamine::{
+    CalamineParseOptions, CellValue, MAX_SPREADSHEET_CELLS, MAX_SPREADSHEET_ROWS, ParsedCell,
+    ParsedRow, ParsedSheet, ParsedSpreadsheet, parse_calamine_bytes, parse_calamine_to_ndjson,
+};
+pub use transcode::transcode_cp1251_xml;
+pub use zip_bomb_guard::{
+    ARCHIVE_MAX_COMPRESSION_RATIO, BoundedZipEntryReader, DEFAULT_MAX_COMPRESSION_RATIO,
+    DEFAULT_MAX_ENTRIES, DEFAULT_MAX_UNPACKED_BYTES, ZipArchiveSummary, ZipEntryMeta,
+    ZipGuardPolicy, inspect_zip_archive, stream_zip_entries, stream_zip_reader,
+    validate_archive_entry_path,
+};
+
+/// Crate identifier.
+pub const CRATE_NAME: &str = "axioma-xml-xsd";

@@ -12,6 +12,18 @@ members = [
     "crates/axioma-authz",
     "crates/axioma-schema-gen",
 
+    # --- Tier 1: Storage Kernels & Hardened Sandboxes ---
+    "crates/axioma-libsqlite3-sys",
+    "crates/axioma-store-pg",
+    "crates/axioma-store-sqlite",
+    "crates/axioma-mode-migration",
+    "crates/axioma-wasm-host",
+    "crates/axioma-xml-xsd",
+    "crates/axioma-parser-sandbox",
+    "crates/axioma-render",
+    "crates/axioma-olap",
+    "crates/axioma-launcher",
+
     # --- Platform Tooling: Anti-Decay CI & Progressive AST Slicer ---
     "crates/axioma-ci",
     "crates/axioma-ctx",
@@ -27,10 +39,18 @@ repository = "https://github.com/axiomasoft/erp-sdk"
 publish = false
 
 # -----------------------------------------------------------------------------
+# Single `links = "sqlite3"` Owner Patch (`sqlite3mc 2.7.1` over SQLite `3.54.1`)
+# -----------------------------------------------------------------------------
+[patch.crates-io]
+libsqlite3-sys = { path = "crates/axioma-libsqlite3-sys" }
+
+# -----------------------------------------------------------------------------
 # Workspace-Wide Safety & Zero-Panic / Zero-Float Lints
+# Pure/safe crates add `#![forbid(unsafe_code)]`; audited FFI/OS crates inherit
+# `unsafe_code = "deny"` and use surgical `#[expect(unsafe_code, reason = "...")]`.
 # -----------------------------------------------------------------------------
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 missing_docs = "warn"
 unreachable_pub = "warn"
 
@@ -54,11 +74,20 @@ undocumented_unsafe_blocks = "deny"
 # Pinned Workspace Dependencies (`default-features = false` everywhere)
 # -----------------------------------------------------------------------------
 [workspace.dependencies]
-# Internal Tier 0 & tooling crates
+# Internal Tier 0, Tier 1 & tooling crates
 axioma-core              = { path = "crates/axioma-core", default-features = false }
 axioma-ports             = { path = "crates/axioma-ports", default-features = false }
 axioma-authz             = { path = "crates/axioma-authz", default-features = false }
 axioma-schema-gen        = { path = "crates/axioma-schema-gen", default-features = false }
+axioma-store-pg          = { path = "crates/axioma-store-pg", default-features = false }
+axioma-store-sqlite      = { path = "crates/axioma-store-sqlite", default-features = false }
+axioma-mode-migration    = { path = "crates/axioma-mode-migration", default-features = false }
+axioma-wasm-host         = { path = "crates/axioma-wasm-host", default-features = false }
+axioma-xml-xsd           = { path = "crates/axioma-xml-xsd", default-features = false }
+axioma-parser-sandbox    = { path = "crates/axioma-parser-sandbox", default-features = false }
+axioma-render            = { path = "crates/axioma-render", default-features = false }
+axioma-olap              = { path = "crates/axioma-olap", default-features = false }
+axioma-launcher          = { path = "crates/axioma-launcher", default-features = false }
 axioma-ci                = { path = "crates/axioma-ci", default-features = false }
 axioma-ctx               = { path = "crates/axioma-ctx", default-features = false }
 
@@ -68,7 +97,15 @@ serde_json               = { version = "1.0", default-features = false, features
 serde_json_canonicalizer = { version = "=0.4.1", default-features = false }
 jiff                     = { version = "0.2", default-features = false, features = ["std"] }
 sha2                     = { version = "0.10", default-features = false, features = ["std"] }
+blake3                   = { version = "1.5", default-features = false, features = ["std"] }
 hmac                     = { version = "0.12", default-features = false }
+hkdf                     = { version = "0.12", default-features = false }
+chacha20poly1305         = { version = "0.10", default-features = false, features = ["alloc", "getrandom"] }
+argon2                   = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
+bip39                    = { version = "3.0.0", default-features = false, features = ["std", "zeroize"] }
+ed25519-dalek            = { version = "2.1", default-features = false, features = ["std"] }
+subtle                   = { version = "2.6", default-features = false }
+rand_chacha              = { version = "0.9", default-features = false, features = ["std"] }
 getrandom                = { version = "0.4", default-features = false }
 hex                      = { version = "0.4", default-features = false, features = ["std"] }
 base64                   = { version = "0.23", default-features = false, features = ["std"] }
@@ -76,6 +113,71 @@ thiserror                = { version = "2.0", default-features = false, features
 unicode-normalization    = { version = "0.1.26", default-features = false, features = ["std"] }
 zeroize                  = { version = "1.8", default-features = false, features = ["alloc", "derive"] }
 utoipa                   = { version = "6.0", default-features = false, features = ["jiff_0_2"] }
+tracing                  = { version = "0.1", default-features = false, features = ["std", "attributes"] }
+bytes                    = { version = "1", default-features = false, features = ["std"] }
+futures-util             = { version = "0.3", default-features = false, features = ["std"] }
+tokio                    = { version = "1.43", default-features = false, features = ["rt", "rt-multi-thread", "macros", "sync", "time", "io-util", "net", "fs"] }
+tokio-util               = { version = "0.7", default-features = false, features = ["rt", "io"] }
+
+# Storage drivers (`PG 19 / sqlx 0.9.1`, `SQLite 3.54 / sqlite3mc 2.7.1`)
+sqlx                     = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "tls-rustls"] }
+sea-query                = { version = "1.0.2", default-features = false, features = ["backend-postgres", "derive", "thread-safe"] }
+sea-query-sqlx           = { version = "0.9.1", default-features = false, features = ["sqlx-postgres"] }
+rusqlite                 = { version = "=0.43.0", default-features = false, features = ["functions", "vtab", "backup", "blob", "limits", "modern_sqlite", "cache"] }
+libsqlite3-sys           = { version = "=0.40.0", default-features = false }
+sqlite3mc-src            = { version = "=207.1.0", default-features = false }
+sqlcipher-src            = { version = "=421.0.0", default-features = false }
+
+# OS Keyrings & Sandbox Primitives
+nix                          = { version = "0.32", default-features = false, features = ["process", "signal", "fs"] }
+seccompiler                  = { version = "0.5", default-features = false }
+libc                         = { version = "0.2", default-features = false, features = ["std"] }
+rustix                       = { version = "1.0", default-features = false, features = ["std", "fs"] }
+windows-sys                  = { version = "0.61", default-features = false, features = ["Win32_Security_Cryptography", "Win32_Foundation", "Win32_System_Memory"] }
+security-framework           = { version = "3.7.0", default-features = false }
+oo7                          = { version = "0.7.0", default-features = false, features = ["tokio", "native_crypto"] }
+linux-keyutils-keyring-store = { version = "1.0.0", default-features = false }
+android-native-keyring-store = { version = "1.0.0", default-features = false }
+keyring-core                 = { version = "1.1", default-features = false }
+ndk-context                  = { version = "=0.1.1", default-features = false }
+jni                          = { version = "=0.21.1", default-features = false }
+
+# Deterministic WASI 0.2 Plugin Sandbox (`Wasmtime =51.0.1`)
+wasmtime                 = { version = "=51.0.1", default-features = false, features = ["std", "runtime", "cranelift", "component-model", "pooling-allocator", "parallel-compilation"] }
+wasmtime-wasi            = { version = "=51.0.1", default-features = false, features = ["p2"] }
+wasmparser               = { version = "0.263", default-features = false, features = ["std", "validate", "features"] }
+wasm-encoder             = { version = "0.228", default-features = false, features = ["std", "component-model"] }
+wit-parser               = { version = "0.263", features = ["decoding"] }
+
+# XML/XSD, Tabular Parsing, OCR Raster & Archives
+quick-xml                = { version = "0.41.0", default-features = false, features = ["serialize"] }
+encoding_rs              = { version = "0.8", default-features = false, features = ["alloc"] }
+uppsala                  = { version = "=0.12.1", default-features = false }
+calamine                 = { version = "0.39.0", default-features = false }
+zip                      = { version = "9", default-features = false, features = ["deflate"] }
+csv                      = { version = "=1.4.0", default-features = false }
+image                    = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
+
+# Document Rendering (`Typst 0.15.1` PDF/A + `rust_xlsxwriter` + barcodes)
+typst                    = { version = "=0.15.1", default-features = false }
+typst-layout             = { version = "=0.15.1", default-features = false }
+typst-pdf                = { version = "=0.15.1", default-features = false }
+lopdf                    = { version = "0.48", default-features = false }
+rust_xlsxwriter          = { version = "=0.105.0", default-features = false, features = ["constant_memory", "zmij"] }
+qrcode                   = { version = "0.14", default-features = false, features = ["svg"] }
+rxing                    = { version = "0.9", default-features = false, features = ["encoders", "pdf417", "encoding_rs"] }
+rust_decimal             = { version = "1.36", default-features = false, features = ["std", "serde-with-str", "maths"] }
+
+# Vectorized Analytics (`Arrow 60.2` / `Parquet 60.2`)
+arrow                    = { version = "60.2", default-features = false, features = ["ipc", "ipc_compression"] }
+parquet                  = { version = "60.2", default-features = false, features = ["arrow", "zstd"] }
+
+# TUF Launcher & Sovereign TLS
+tough                    = { version = "0.24.1", default-features = false }
+rustls                   = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-platform-verifier = { version = "0.7", default-features = false }
+semver                   = { version = "1.0", default-features = false, features = ["std", "serde"] }
+url                      = { version = "2.5", default-features = false, features = ["std", "serde"] }
 
 # Pattern matching, AST & tooling
 aho-corasick             = { version = "1.1.5", default-features = false, features = ["std", "perf-literal"] }
@@ -85,6 +187,8 @@ proc-macro2              = { version = "1.0", default-features = false, features
 toml                     = { version = "0.8", default-features = false, features = ["parse", "display"] }
 walkdir                  = { version = "2.5", default-features = false }
 proptest                 = { version = "1.6", default-features = false, features = ["std", "bit-set"] }
+tempfile                 = { version = "3", default-features = false }
+flate2                   = { version = "1.1", default-features = false, features = ["rust_backend"] }
 
 [profile.release]
 opt-level = 3
