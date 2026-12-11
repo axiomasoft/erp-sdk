@@ -327,3 +327,17 @@ jobs:
         run: bash packages/axioma_utils/tool/check_coverage.sh
       - name: Native/wasm byte parity and dart2js rejection
         run: bash packages/axioma_utils/tool/check_backends.sh
+
+  rust_pure:
+    name: "rust: fmt, clippy, lib tests"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+      - name: cargo clippy
+        run: cargo clippy -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx --all-targets -- -D warnings
+      - name: cargo test
+        run: cargo test -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx --lib
