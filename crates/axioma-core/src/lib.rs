@@ -51,8 +51,8 @@ pub use redacted::{
 pub use search::search_norm;
 pub use ulid::{
     ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
-    OrgId, PartyId, PrefixedUlid, SECRET_TOKEN_BYTES, SecretToken, SecretTokenError, SessionId,
-    StockId, TenantId, UlidError,
+    OrgId, PartyId, PaymentId, PrefixedUlid, SECRET_TOKEN_BYTES, SecretToken, SecretTokenError,
+    SessionId, StockId, TenantId, UlidError,
 };
 
 /// Crate identifier.

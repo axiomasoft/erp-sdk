@@ -24,6 +24,23 @@ members = [
     "crates/axioma-olap",
     "crates/axioma-launcher",
 
+    # --- Tier 2: Platform Domains & Universal Connectivity ---
+    "crates/axioma-org",
+    "crates/axioma-parties",
+    "crates/axioma-stock",
+    "crates/axioma-studio",
+    "crates/axioma-licensing",
+    "crates/axioma-partners",
+    "crates/axioma-marketplace",
+    "crates/axioma-analytics",
+    "crates/axioma-edo",
+    "crates/axioma-banking",
+    "crates/axioma-integrations",
+    "crates/axioma-archive",
+    "crates/axioma-ocr",
+    "crates/axioma-content-watch",
+    "crates/axioma-submission",
+
     # --- Platform Tooling: Anti-Decay CI & Progressive AST Slicer ---
     "crates/axioma-ci",
     "crates/axioma-ctx",
@@ -88,7 +105,22 @@ axioma-parser-sandbox    = { path = "crates/axioma-parser-sandbox", default-feat
 axioma-render            = { path = "crates/axioma-render", default-features = false }
 axioma-olap              = { path = "crates/axioma-olap", default-features = false }
 axioma-launcher          = { path = "crates/axioma-launcher", default-features = false }
-axioma-ci                = { path = "crates/axioma-ci", default-features = false }
+axioma-org                = { path = "crates/axioma-org", default-features = false }
+axioma-parties            = { path = "crates/axioma-parties", default-features = false }
+axioma-stock              = { path = "crates/axioma-stock", default-features = false }
+axioma-studio             = { path = "crates/axioma-studio", default-features = false }
+axioma-licensing          = { path = "crates/axioma-licensing", default-features = false }
+axioma-partners           = { path = "crates/axioma-partners", default-features = false }
+axioma-marketplace        = { path = "crates/axioma-marketplace", default-features = false }
+axioma-analytics          = { path = "crates/axioma-analytics", default-features = false }
+axioma-edo                = { path = "crates/axioma-edo", default-features = false }
+axioma-banking            = { path = "crates/axioma-banking", default-features = false }
+axioma-integrations       = { path = "crates/axioma-integrations", default-features = false }
+axioma-archive            = { path = "crates/axioma-archive", default-features = false }
+axioma-ocr                = { path = "crates/axioma-ocr", default-features = false }
+axioma-content-watch      = { path = "crates/axioma-content-watch", default-features = false }
+axioma-submission         = { path = "crates/axioma-submission", default-features = false }
+axioma-ci                 = { path = "crates/axioma-ci", default-features = false }
 axioma-ctx               = { path = "crates/axioma-ctx", default-features = false }
 
 # Core primitives, JCS, serialization, crypto & time (`jiff 0.2`; `chrono` banned)
@@ -189,6 +221,15 @@ walkdir                  = { version = "2.5", default-features = false }
 proptest                 = { version = "1.6", default-features = false, features = ["std", "bit-set"] }
 tempfile                 = { version = "3", default-features = false }
 flate2                   = { version = "1.1", default-features = false, features = ["rust_backend"] }
+arc-swap                 = { version = "1.7", default-features = false }
+cel                      = { version = "=0.16.1", default-features = false, features = ["parser_pratt"] }
+jsonschema               = { version = "0.29", default-features = false }
+oneyaml                  = { version = "=1.2.0", default-features = false }
+petgraph                 = { version = "0.8", default-features = false, features = ["std", "graphmap"] }
+serde-saphyr             = { version = "3", default-features = false, features = ["deserialize"] }
+sha1                     = { version = "0.11", default-features = false }
+uuid                     = { version = "=1.29.3", default-features = false, features = ["serde"] }
+zstd                     = { version = "0.14.5", default-features = false }
 
 [profile.release]
 opt-level = 3

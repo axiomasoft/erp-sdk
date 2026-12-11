@@ -171,11 +171,16 @@ pub mod platform {
         DeviceId,
         "dev"
     );
+    define_typed_id!(
+        /// Payment order / settlement identifier (`pay_...`).
+        PaymentId,
+        "pay"
+    );
 }
 
 pub use platform::{
     ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
-    OrgId, PartyId, SessionId, StockId, TenantId,
+    OrgId, PartyId, PaymentId, SessionId, StockId, TenantId,
 };
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ use core::future::Future;
 use core::pin::Pin;
 
 pub mod assistant_metering;
+pub mod bank;
 pub mod cqrs;
 pub mod custody;
 pub mod db_error;
@@ -26,12 +27,14 @@ pub mod signing;
 pub mod sql;
 pub mod sync_contract;
 pub mod tabular;
+pub mod temporal;
 pub mod wire;
 pub mod xsd;
 
 /// Std-only boxed Send future (eliminates `futures` and `async-trait` from Layer 0).
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
+pub use bank::{BankConnectionId, BankStatementEntryStatus};
 pub use cqrs::{
     CommandBus, CommandEnvelope, CommandReceipt, OutboxEvent, OutboxPort, QueryPage, QueryRequest,
     SemanticQuery, UiSchemaDocument, UiSchemaProvider,

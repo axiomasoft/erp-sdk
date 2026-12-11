@@ -13,6 +13,7 @@
 #![forbid(unsafe_code)]
 
 pub mod ability;
+pub mod bank_memo;
 pub mod boundary_abac;
 pub mod human_actor_proof;
 pub mod k_anonymity;

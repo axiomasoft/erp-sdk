@@ -13,7 +13,7 @@ mod typed_ids;
 pub use secret_token::{SECRET_TOKEN_BYTES, SecretToken, SecretTokenError};
 pub use typed_ids::{
     ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
-    OrgId, PartyId, SessionId, StockId, TenantId, platform,
+    OrgId, PartyId, PaymentId, SessionId, StockId, TenantId, platform,
 };
 
 #[doc(hidden)]
