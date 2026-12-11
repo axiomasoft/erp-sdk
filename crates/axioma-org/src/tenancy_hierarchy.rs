@@ -253,7 +253,8 @@ impl RefDirection {
                 self.hierarchy_path.clone(),
             ));
         }
-        if self.parent_id.as_ref() == Some(&self.id) {
+        if self.parent_id.as_ref() == Some(&self.id) || has_duplicate_segment(&self.hierarchy_path)
+        {
             return Err(OrgDomainError::InvalidDirectionParentage(
                 self.id.to_string(),
             ));
@@ -263,6 +264,8 @@ impl RefDirection {
 }
 
 /// Computes the deterministic materialized `hierarchy_path` for a node in `ref_direction`.
+///
+/// Rejects a parent from another organization and a parent path that already contains `node_id`.
 pub fn compute_hierarchy_path(
     org_id: &OrgId,
     parent: Option<&RefDirection>,
@@ -274,7 +277,7 @@ pub fn compute_hierarchy_path(
             if &p.org_id != org_id {
                 return Err(OrgDomainError::InvalidDirectionParentage(p.id.to_string()));
             }
-            if &p.id == node_id {
+            if &p.id == node_id || contains_segment(&p.hierarchy_path, node_id.as_str()) {
                 return Err(OrgDomainError::InvalidDirectionParentage(
                     node_id.to_string(),
                 ));
@@ -290,15 +293,121 @@ pub fn compute_hierarchy_path(
 }
 
 /// Rebases a descendant `hierarchy_path` when an ancestor subtree moves from `old_prefix` to `new_prefix`.
+///
+/// `new_prefix` must be outside `old_prefix`. A move under the node's own subtree is a cycle.
 pub fn rebase_subtree_path(
     current_path: &str,
     old_prefix: &str,
     new_prefix: &str,
 ) -> Result<String, OrgDomainError> {
+    if !old_prefix.ends_with('/') || !new_prefix.ends_with('/') {
+        return Err(OrgDomainError::InvalidHierarchyPath(
+            current_path.to_owned(),
+        ));
+    }
+    if new_prefix.starts_with(old_prefix) && new_prefix.len() > old_prefix.len() {
+        return Err(OrgDomainError::InvalidDirectionParentage(
+            new_prefix.to_owned(),
+        ));
+    }
     let Some(suffix) = current_path.strip_prefix(old_prefix) else {
         return Err(OrgDomainError::InvalidHierarchyPath(
             current_path.to_owned(),
         ));
     };
-    Ok(format!("{new_prefix}{suffix}"))
+    let rebased = format!("{new_prefix}{suffix}");
+    if has_duplicate_segment(&rebased) {
+        return Err(OrgDomainError::InvalidDirectionParentage(rebased));
+    }
+    Ok(rebased)
+}
+
+fn contains_segment(path: &str, id: &str) -> bool {
+    path.split('/')
+        .filter(|segment| !segment.is_empty())
+        .any(|segment| segment == id)
+}
+
+fn has_duplicate_segment(path: &str) -> bool {
+    let segments: Vec<&str> = path
+        .split('/')
+        .filter(|segment| !segment.is_empty())
+        .collect();
+    segments
+        .iter()
+        .enumerate()
+        .any(|(index, segment)| segments[..index].iter().any(|earlier| earlier == segment))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn direction(
+        org: &OrgId,
+        id: PrefixedUlid,
+        parent_id: Option<PrefixedUlid>,
+        path: String,
+    ) -> RefDirection {
+        RefDirection {
+            id,
+            org_id: org.clone(),
+            parent_id,
+            hierarchy_path: path,
+            name: "Branch".to_owned(),
+            name_sort_key: "branch".to_owned(),
+            tax_sub_code: None,
+            territory_code: None,
+            is_active: true,
+            created_at_utc_ms: 0,
+        }
+    }
+
+    #[test]
+    fn hierarchy_rejects_move_under_own_descendant() -> Result<(), Box<dyn std::error::Error>> {
+        let org = OrgId::from_parts(1, 0, 1);
+        let node_a = PrefixedUlid::from_parts("dir", 1, 0, 1)?;
+        let node_b = PrefixedUlid::from_parts("dir", 1, 0, 2)?;
+        let node_c = PrefixedUlid::from_parts("dir", 1, 0, 3)?;
+        let org_s = org.as_str();
+        let old = format!("/{org_s}/{}/", node_a.as_str());
+        let child = format!("/{org_s}/{}/{}/", node_a.as_str(), node_b.as_str());
+        let outside = format!("/{org_s}/{}/{}/", node_c.as_str(), node_a.as_str());
+        assert_eq!(
+            rebase_subtree_path(&child, &old, &outside)?,
+            format!(
+                "/{org_s}/{}/{}/{}/",
+                node_c.as_str(),
+                node_a.as_str(),
+                node_b.as_str()
+            )
+        );
+        let cyclic_prefix = format!(
+            "/{org_s}/{}/{}/{}/",
+            node_a.as_str(),
+            node_b.as_str(),
+            node_a.as_str()
+        );
+        assert!(
+            rebase_subtree_path(&child, &old, &cyclic_prefix).is_err(),
+            "rebase under own descendant must fail"
+        );
+        let parent = direction(&org, node_b.clone(), Some(node_a.clone()), child.clone());
+        assert!(parent.validate().is_ok());
+        assert!(
+            compute_hierarchy_path(&org, Some(&parent), &node_a).is_err(),
+            "node must not be parented by its own descendant"
+        );
+        let cyclic = direction(
+            &org,
+            node_a.clone(),
+            Some(node_b),
+            format!("{child}{}/", node_a.as_str()),
+        );
+        assert!(
+            cyclic.validate().is_err(),
+            "materialized path must not repeat the node"
+        );
+        Ok(())
+    }
 }

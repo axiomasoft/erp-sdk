@@ -167,8 +167,10 @@ pub fn reject_binary_uuid_as_prefixed_ulid(
 
 /// Resolves an external identifier at `at_utc_ms` across both `ext_identity_link` and `ext_identity_alias`.
 ///
+/// An alias is followed only when `links` contains its canonical row in the same organization,
+/// system and entity kind, and that row's `internal_ulid` equals `canonical_internal_ulid`.
 /// Fails closed with [`OrgDomainError::OverlappingTemporalIdentity`] if more than one temporal
-/// slice matches `(org_id, system, entity_kind, external_id)` at `at_utc_ms`.
+/// slice or alias matches `(org_id, system, entity_kind, external_id)` at `at_utc_ms`.
 pub fn resolve_temporal_identity_across_merges(
     links: &[ExtIdentityLink],
     aliases: &[ExtIdentityAlias],
@@ -200,18 +202,42 @@ pub fn resolve_temporal_identity_across_merges(
         return Ok(Some(link.internal_ulid.clone()));
     }
 
-    // 2. Follow merge redirection in `ext_identity_alias` when `at_utc_ms >= merged_at`.
-    if let Some(alias) = aliases.iter().find(|a| {
-        &a.org_id == org_id
-            && a.external_system == *system
-            && a.entity_kind == entity_kind
-            && a.alias_external_id == external_id
-            && at_utc_ms >= a.merged_at_utc_ms
-    }) {
-        return Ok(Some(alias.canonical_internal_ulid.clone()));
+    // 2. Follow one merge redirection only when the canonical link is in this organization
+    // and the denormalized internal ULID matches that link. A mismatched ULID can name a
+    // party owned by another tenant; do not return it.
+    let mut matched_alias: Option<&ExtIdentityAlias> = None;
+    for alias in aliases {
+        if &alias.org_id == org_id
+            && alias.external_system == *system
+            && alias.entity_kind == entity_kind
+            && alias.alias_external_id == external_id
+            && at_utc_ms >= alias.merged_at_utc_ms
+        {
+            if matched_alias.is_some() {
+                return Err(OrgDomainError::OverlappingTemporalIdentity {
+                    external_id: external_id.to_owned(),
+                    at_utc_ms,
+                });
+            }
+            matched_alias = Some(alias);
+        }
     }
-
-    Ok(None)
+    let Some(alias) = matched_alias else {
+        return Ok(None);
+    };
+    let canonical = links.iter().find(|link| {
+        link.id == alias.canonical_link_id
+            && link.org_id == alias.org_id
+            && link.external_system == alias.external_system
+            && link.entity_kind == alias.entity_kind
+            && link.internal_ulid == alias.canonical_internal_ulid
+    });
+    match canonical {
+        Some(link) => Ok(Some(link.internal_ulid.clone())),
+        None => Err(OrgDomainError::InvalidField(
+            "alias canonical target is not an in-organization identity link".to_owned(),
+        )),
+    }
 }
 
 #[cfg(test)]
@@ -226,5 +252,81 @@ mod tests {
         for raw in ["AB", "EXT_9", &"A".repeat(32)] {
             assert_eq!(ExternalSystemCode::parse(raw).unwrap().as_str(), raw);
         }
+    }
+
+    #[test]
+    fn alias_resolution_rejects_canonical_ulid_from_another_organization()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let org_a = OrgId::from_parts(1, 0, 1);
+        let org_b = OrgId::from_parts(1, 0, 2);
+        let system = ExternalSystemCode::parse("CRM")?;
+        let link_id = PrefixedUlid::from_parts("ext", 1, 0, 1)?;
+        let internal_a = PrefixedUlid::from_parts("pty", 1, 0, 1)?;
+        let internal_b = PrefixedUlid::from_parts("pty", 1, 0, 2)?;
+        let link = ExtIdentityLink {
+            id: link_id.clone(),
+            org_id: org_a.clone(),
+            external_system: system.clone(),
+            entity_kind: "counterparty".to_owned(),
+            external_id: "CANON".to_owned(),
+            external_bigint_id: None,
+            internal_ulid: internal_a.clone(),
+            valid_from: 0,
+            valid_to: None,
+            superseded_by_link_id: None,
+            created_at_utc_ms: 0,
+        };
+        let foreign_link = ExtIdentityLink {
+            id: PrefixedUlid::from_parts("ext", 1, 0, 3)?,
+            org_id: org_b,
+            external_system: system.clone(),
+            entity_kind: "counterparty".to_owned(),
+            external_id: "OTHER".to_owned(),
+            external_bigint_id: None,
+            internal_ulid: internal_b.clone(),
+            valid_from: 0,
+            valid_to: None,
+            superseded_by_link_id: None,
+            created_at_utc_ms: 0,
+        };
+        let alias_id = PrefixedUlid::from_parts("ext", 1, 0, 2)?;
+        let alias = |internal: PrefixedUlid| ExtIdentityAlias {
+            id: alias_id.clone(),
+            org_id: org_a.clone(),
+            external_system: system.clone(),
+            entity_kind: "counterparty".to_owned(),
+            alias_external_id: "RETIRED".to_owned(),
+            canonical_link_id: link_id.clone(),
+            canonical_internal_ulid: internal,
+            merged_at_utc_ms: 10,
+            created_at_utc_ms: 10,
+        };
+        let links = [link, foreign_link];
+        let crossed = resolve_temporal_identity_across_merges(
+            &links,
+            &[alias(internal_b.clone())],
+            &org_a,
+            &system,
+            "counterparty",
+            "RETIRED",
+            20,
+        );
+        assert!(
+            crossed.is_err(),
+            "alias must not resolve another organization's internal ULID, got {crossed:?}"
+        );
+        assert_eq!(
+            resolve_temporal_identity_across_merges(
+                &links,
+                &[alias(internal_a.clone())],
+                &org_a,
+                &system,
+                "counterparty",
+                "RETIRED",
+                20,
+            )?,
+            Some(internal_a)
+        );
+        Ok(())
     }
 }
