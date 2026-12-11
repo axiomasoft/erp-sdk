@@ -250,7 +250,7 @@ impl DualDbDdlCompiler {
         if t.rls.shared_nullable_org {
             out.push_str(&format!(
                 "CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_upd BEFORE UPDATE ON {n} FOR EACH ROW \
-                 WHEN OLD.org_id IS NULL BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n\
+                 WHEN OLD.org_id IS NULL OR NEW.org_id IS NOT OLD.org_id BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n\
                  CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_del BEFORE DELETE ON {n} FOR EACH ROW \
                  WHEN OLD.org_id IS NULL BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n",
                 n = t.name
@@ -261,5 +261,61 @@ impl DualDbDdlCompiler {
         parity::validate_sqlite_text_json_only(&out, t.name)?;
         parity::validate_no_cascade_on_synced(t, &out)?;
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{
+        ColumnSpec, DialectScope, DualDbDdlCompiler, LogicalType, MutabilityPolicy, RlsConfig,
+        SyncClass, TableSpec,
+    };
+
+    fn shared_nullable_catalog() -> TableSpec {
+        TableSpec {
+            schema: "public",
+            name: "ref_shared_catalog",
+            columns: vec![
+                ColumnSpec::not_null("id", LogicalType::PrefixedUlid),
+                ColumnSpec::nullable("org_id", LogicalType::PrefixedUlid),
+            ],
+            primary_key: vec!["id"],
+            mutability: MutabilityPolicy::MutableTenant {
+                allow_delete: true,
+            },
+            rls: RlsConfig::shared_nullable_org(),
+            indexes: vec![],
+            sync_class: SyncClass::ClassCMasterData,
+            dialect_scope: DialectScope::DualDb,
+            constraints: vec![],
+        }
+    }
+
+    #[test]
+    fn sqlite_shared_nullable_org_freezes_org_id_on_update() -> Result<(), String> {
+        let sql = DualDbDdlCompiler::compile_sqlite_strict(&shared_nullable_catalog())
+            .map_err(|e| e.to_string())?;
+        let update = sql
+            .split("trg_sqlite_shared_global_")
+            .nth(1)
+            .ok_or_else(|| "missing shared-nullable update trigger".to_owned())?;
+        if !update.contains("BEFORE UPDATE")
+            || !update.contains("NEW.org_id IS NOT OLD.org_id")
+        {
+            return Err(format!(
+                "SQLite allows promoting or moving org_id; PG WITH CHECK does not:\n{update}"
+            ));
+        }
+        let delete = sql
+            .split("trg_sqlite_shared_global_")
+            .nth(2)
+            .ok_or_else(|| "missing shared-nullable delete trigger".to_owned())?;
+        if !delete.contains("OLD.org_id IS NULL") || delete.contains("NEW.org_id") {
+            return Err(
+                "tenant-owned shared rows must stay deletable; only global rows are frozen"
+                    .to_owned(),
+            );
+        }
+        Ok(())
     }
 }
