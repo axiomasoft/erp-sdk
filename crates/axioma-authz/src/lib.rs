@@ -25,6 +25,7 @@ pub mod xpia;
 pub use ability::{AbilityBitMask, AbilitySpec, SensitivityLevel, WriteTier};
 pub use boundary_abac::{
     AbacCondition, AbacContext, BoundaryFreePayloadValidator, FORBIDDEN_BOUNDARY_KEYS,
+    decode_query_component,
 };
 pub use human_actor_proof::{
     ExecutionPhase, HumanActorProofVerifier, OperationProofBinding, TrustedMfaEvidence,

@@ -80,10 +80,11 @@ pub trait IdempotencyProbeSeam: Send + Sync {
 }
 
 /// Validates `Idempotency-Key` grammar (`1..=128` printable ASCII without whitespace).
+///
+/// Leading and trailing whitespace is rejected. Trimming would collapse `" abc"` and `"abc"`
+/// into one stored key while the error text claims whitespace is illegal.
 pub fn validate_idempotency_key(raw: &str) -> Result<&str, ProblemDetails> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.len() > 128 || trimmed.bytes().any(|b| b <= 0x20 || b >= 0x7f)
-    {
+    if raw.is_empty() || raw.len() > 128 || raw.bytes().any(|b| b <= 0x20 || b >= 0x7f) {
         return Err(ProblemDetails::from_code(
             "axioma.idempotency.invalid_key",
             "Idempotency-Key must be 1..=128 printable non-whitespace ASCII characters",
@@ -91,24 +92,32 @@ pub fn validate_idempotency_key(raw: &str) -> Result<&str, ProblemDetails> {
         .with_status(400)
         .with_hint("Provide a unique printable ASCII Idempotency-Key header."));
     }
-    Ok(trimmed)
+    Ok(raw)
 }
 
 /// Canonicalizes query string parameters into an ordered `BTreeMap`.
-#[must_use]
-pub fn canonicalize_query_map(raw_query: Option<&str>) -> BTreeMap<String, Vec<String>> {
+///
+/// Keys and values are decoded with [`axioma_authz::decode_query_component`] (the same
+/// `application/x-www-form-urlencoded` rules as the boundary-key check). Encoded and `+`
+/// forms of one logical query therefore share one idempotency fingerprint. Malformed
+/// escapes fail closed.
+pub fn canonicalize_query_map(
+    raw_query: Option<&str>,
+) -> Result<BTreeMap<String, Vec<String>>, ProblemDetails> {
     let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let Some(q) = raw_query else {
-        return map;
+        return Ok(map);
     };
     for pair in q.split('&').filter(|s| !s.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        map.entry(k.to_owned()).or_default().push(v.to_owned());
+        let key = axioma_authz::decode_query_component(k)?;
+        let value = axioma_authz::decode_query_component(v)?;
+        map.entry(key).or_default().push(value);
     }
     for vals in map.values_mut() {
         vals.sort();
     }
-    map
+    Ok(map)
 }
 
 /// Computes the canonical 6-component `{b,m,o,p,q,r}` SHA-256 request fingerprint.
@@ -146,9 +155,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fingerprint_is_deterministic_across_query_order() {
-        let q1 = canonicalize_query_map(Some("b=2&a=1"));
-        let q2 = canonicalize_query_map(Some("a=1&b=2"));
+    fn fingerprint_is_deterministic_across_query_order() -> Result<(), ProblemDetails> {
+        let q1 = canonicalize_query_map(Some("b=2&a=1"))?;
+        let q2 = canonicalize_query_map(Some("a=1&b=2"))?;
         let f1 = compute_request_fingerprint(
             &serde_json::json!({"x": 1}),
             "POST",
@@ -166,5 +175,45 @@ mod tests {
             "admin",
         );
         assert_eq!(f1.ok(), f2.ok());
+        Ok(())
+    }
+
+    #[test]
+    fn idempotency_key_rejects_leading_or_trailing_whitespace() {
+        assert!(validate_idempotency_key("abc").is_ok());
+        assert!(validate_idempotency_key(" abc").is_err());
+        assert!(validate_idempotency_key("abc ").is_err());
+        assert!(validate_idempotency_key("a bc").is_err());
+    }
+
+    #[test]
+    fn query_fingerprint_uses_the_same_decoded_components_as_boundary_checks()
+    -> Result<(), ProblemDetails> {
+        use axioma_authz::BoundaryFreePayloadValidator;
+
+        let plain = canonicalize_query_map(Some("color=orange&n=1"))?;
+        let encoded = canonicalize_query_map(Some("n=%31&color=%6Frange"))?;
+        assert_eq!(plain, encoded);
+        let plus = canonicalize_query_map(Some("q=a+b"))?;
+        let space = canonicalize_query_map(Some("q=a%20b"))?;
+        assert_eq!(
+            plus.get("q").map(Vec::as_slice),
+            Some(["a b".to_owned()].as_slice())
+        );
+        assert_eq!(plus, space);
+        assert!(canonicalize_query_map(Some("a=%ZZ")).is_err());
+        assert!(canonicalize_query_map(Some("a=%6")).is_err());
+
+        assert!(BoundaryFreePayloadValidator::validate_query(Some("org_id=1")).is_err());
+        assert!(BoundaryFreePayloadValidator::validate_query(Some("%6Frg_id=1")).is_err());
+        let body = serde_json::json!({});
+        let org = "org_01J00000000000000000000001";
+        let fp_plain =
+            compute_request_fingerprint(&body, "POST", org, "/api/v1/items", &plain, "admin");
+        let fp_encoded =
+            compute_request_fingerprint(&body, "POST", org, "/api/v1/items", &encoded, "admin");
+        assert!(fp_plain.is_ok());
+        assert_eq!(fp_plain.ok(), fp_encoded.ok());
+        Ok(())
     }
 }

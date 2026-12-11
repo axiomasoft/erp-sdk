@@ -108,7 +108,7 @@ impl BoundaryFreePayloadValidator {
                     format!("forbidden boundary query parameter `{raw_key}`"),
                 ));
             }
-            let decoded_key = percent_decode_query_component(raw_key)?;
+            let decoded_key = decode_query_component(raw_key)?;
             if Self::is_forbidden_query_key(&decoded_key) {
                 return Err(ProblemDetails::from_code(
                     "axioma.validation.boundary_arg_forbidden",
@@ -131,7 +131,12 @@ impl BoundaryFreePayloadValidator {
     }
 }
 
-fn percent_decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
+/// Percent-decodes one `application/x-www-form-urlencoded` component.
+///
+/// `+` is a space. A truncated `%`, a non-hex escape, or non-UTF-8 bytes fail closed.
+/// Idempotency fingerprints and the boundary-key check must share this decoding so
+/// `%6Frg_id` and `org_id` are the same key.
+pub fn decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
     let bytes = raw.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0usize;
