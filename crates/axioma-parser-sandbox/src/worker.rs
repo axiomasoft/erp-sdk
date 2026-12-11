@@ -119,15 +119,116 @@ pub fn parse_worker_cli_args(args: &[String]) -> (WorkerRlimits, PathBuf) {
 }
 
 /// Resolves `<schema_dir>/<schema_id>.xsd` while rejecting path traversal segments.
+///
+/// A drive-relative id such as `C:name` contains no slash, but `Path::join` on Windows
+/// replaces `schema_dir` with that prefix. Colon, NUL, and control bytes are rejected so
+/// the joined path cannot leave the schema directory.
 pub fn resolve_schema_file(schema_dir: &Path, schema_id: &str) -> Result<PathBuf, String> {
     if schema_id.is_empty()
         || schema_id.contains('/')
         || schema_id.contains('\\')
         || schema_id.contains("..")
+        || schema_id.contains(':')
+        || schema_id.contains('\0')
+        || schema_id.bytes().any(|b| b < 0x20)
     {
         return Err(format!("invalid schema_id `{schema_id}`"));
     }
-    Ok(schema_dir.join(format!("{schema_id}.xsd")))
+    let path = schema_dir.join(format!("{schema_id}.xsd"));
+    if !path.starts_with(schema_dir) {
+        return Err(format!("invalid schema_id `{schema_id}`"));
+    }
+    Ok(path)
+}
+
+/// Reads one schema file that must be a regular file inside `schema_dir`.
+///
+/// Symlinks are rejected: `std::fs::read` would follow them and validate against an XSD
+/// outside the granted directory.
+fn read_schema_file(schema_dir: &Path, schema_id: &str) -> Result<Vec<u8>, String> {
+    let path = resolve_schema_file(schema_dir, schema_id)?;
+    let meta = std::fs::symlink_metadata(&path).map_err(|e| {
+        format!(
+            "schema `{schema_id}` unreadable at `{}`: {e}",
+            path.display()
+        )
+    })?;
+    if meta.file_type().is_symlink() {
+        return Err(format!(
+            "schema `{schema_id}` is a symlink and must stay inside the schema directory"
+        ));
+    }
+    let base = schema_dir.canonicalize().map_err(|e| {
+        format!(
+            "schema directory `{}` is not accessible: {e}",
+            schema_dir.display()
+        )
+    })?;
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        use std::os::fd::AsRawFd;
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&path)
+            .map_err(|e| {
+                if e.raw_os_error() == Some(libc::ELOOP) {
+                    format!(
+                        "schema `{schema_id}` is a symlink and must stay inside the schema directory"
+                    )
+                } else {
+                    format!(
+                        "schema `{schema_id}` unreadable at `{}`: {e}",
+                        path.display()
+                    )
+                }
+            })?;
+        let opened = std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
+            .or_else(|_| path.canonicalize())
+            .map_err(|e| {
+                format!(
+                    "schema `{schema_id}` unreadable at `{}`: {e}",
+                    path.display()
+                )
+            })?;
+        if !opened.starts_with(&base) {
+            return Err(format!(
+                "schema `{schema_id}` escapes schema directory `{}`",
+                base.display()
+            ));
+        }
+        let mut buf = Vec::new();
+        file.read_to_end(&mut buf).map_err(|e| {
+            format!(
+                "schema `{schema_id}` unreadable at `{}`: {e}",
+                path.display()
+            )
+        })?;
+        Ok(buf)
+    }
+    #[cfg(not(unix))]
+    {
+        let canon = path.canonicalize().map_err(|e| {
+            format!(
+                "schema `{schema_id}` unreadable at `{}`: {e}",
+                path.display()
+            )
+        })?;
+        if !canon.starts_with(&base) {
+            return Err(format!(
+                "schema `{schema_id}` escapes schema directory `{}`",
+                base.display()
+            ));
+        }
+        std::fs::read(&canon).map_err(|e| {
+            format!(
+                "schema `{schema_id}` unreadable at `{}`: {e}",
+                canon.display()
+            )
+        })
+    }
 }
 
 /// Main worker entrypoint using the default `/schemas` schema directory.
@@ -252,20 +353,15 @@ pub(crate) fn dispatch_worker_request(
             let xsd_bytes = if let Some(inline) = xsd_xml {
                 inline.into_bytes()
             } else {
-                let schema_path = match resolve_schema_file(schema_dir, &schema_id) {
-                    Ok(p) => p,
-                    Err(e) => return err_response("axioma.validation.invalid_payload", e),
-                };
-                match std::fs::read(&schema_path) {
+                match read_schema_file(schema_dir, &schema_id) {
                     Ok(b) => b,
                     Err(e) => {
-                        return err_response(
-                            "axioma.resource.not_found",
-                            format!(
-                                "schema `{schema_id}` unreadable at `{}`: {e}",
-                                schema_path.display()
-                            ),
-                        );
+                        let code = if e.contains("unreadable") || e.contains("not accessible") {
+                            "axioma.resource.not_found"
+                        } else {
+                            "axioma.validation.invalid_payload"
+                        };
+                        return err_response(code, e);
                     }
                 }
             };
@@ -388,6 +484,82 @@ fn run_sandbox_self_test(action: &str) -> WorkerResponse {
             detail: Some(format!("unknown self-test action `{other}`")),
             payload: serde_json::json!({}),
         },
+    }
+}
+
+#[cfg(test)]
+mod schema_confinement_tests {
+    use super::*;
+
+    #[test]
+    fn resolve_schema_file_rejects_windows_drive_prefix() {
+        let err = resolve_schema_file(Path::new("/schemas"), "C:Windows")
+            .expect_err("drive-relative schema_id must be rejected");
+        assert!(
+            err.contains("invalid schema_id"),
+            "{err}; Path::join on Windows replaces the schema directory with a drive-relative path"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn validate_xsd_does_not_follow_schema_symlink() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let schema_dir = root.path().join("schemas");
+        std::fs::create_dir(&schema_dir).expect("schema dir");
+        let outside = root.path().join("outside.xsd");
+        std::fs::write(
+            &outside,
+            br#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="ok" type="xs:string"/></xs:schema>"#,
+        )
+        .expect("outside xsd");
+        std::os::unix::fs::symlink(&outside, schema_dir.join("evil.xsd")).expect("symlink");
+
+        let (resp, body) = dispatch_worker_request(
+            WorkerRequest::ValidateXsd {
+                schema_id: "evil".into(),
+                xsd_xml: None,
+            },
+            b"<ok>1</ok>",
+            &schema_dir,
+            &[],
+        );
+        assert!(
+            !resp.ok
+                && resp
+                    .detail
+                    .as_deref()
+                    .is_some_and(|d| d.contains("symlink")),
+            "symlink escaped schema_dir: resp={resp:?} body={}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    #[test]
+    fn validate_xsd_reads_regular_file_inside_schema_dir() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let schema_dir = root.path().join("schemas");
+        std::fs::create_dir(&schema_dir).expect("schema dir");
+        std::fs::write(
+            schema_dir.join("ok.xsd"),
+            br#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="ok" type="xs:string"/></xs:schema>"#,
+        )
+        .expect("schema");
+        let (resp, body) = dispatch_worker_request(
+            WorkerRequest::ValidateXsd {
+                schema_id: "ok".into(),
+                xsd_xml: None,
+            },
+            b"<ok>1</ok>",
+            &schema_dir,
+            &[],
+        );
+        assert!(
+            resp.ok,
+            "regular schema must still validate: resp={resp:?} body={}",
+            String::from_utf8_lossy(&body)
+        );
+        assert!(String::from_utf8_lossy(&body).contains("\"valid\":true"));
     }
 }
 

@@ -62,16 +62,16 @@ fn quote_windows_cmd_arg(arg: &str) -> String {
             continue;
         }
         if ch == '"' {
-            quoted.extend(std::iter::repeat('\\').take(backslashes * 2 + 1));
+            quoted.extend(std::iter::repeat_n('\\', backslashes * 2 + 1));
             quoted.push('"');
             backslashes = 0;
             continue;
         }
-        quoted.extend(std::iter::repeat('\\').take(backslashes));
+        quoted.extend(std::iter::repeat_n('\\', backslashes));
         quoted.push(ch);
         backslashes = 0;
     }
-    quoted.extend(std::iter::repeat('\\').take(backslashes * 2));
+    quoted.extend(std::iter::repeat_n('\\', backslashes * 2));
     quoted.push('"');
     quoted
 }
@@ -127,13 +127,13 @@ mod tests {
                             chars.next();
                         }
                         if chars.peek() == Some(&'"') {
-                            arg.extend(std::iter::repeat('\\').take(slashes / 2));
+                            arg.extend(std::iter::repeat_n('\\', slashes / 2));
                             if slashes % 2 == 1 {
                                 arg.push('"');
                                 chars.next();
                             }
                         } else {
-                            arg.extend(std::iter::repeat('\\').take(slashes));
+                            arg.extend(std::iter::repeat_n('\\', slashes));
                         }
                     }
                     Some('"') => {
