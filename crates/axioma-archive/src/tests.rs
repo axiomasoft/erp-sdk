@@ -256,11 +256,13 @@ async fn seal_worm_document_rejects_mutation_while_any_hold_is_active()
     assert_eq!(err.status, 423);
     assert!(db.executed.is_empty(), "seal wrote through an active hold");
 
-    let mut expired_only = MockDb::default();
-    expired_only.rows_queue = vec![vec![SqlRow(BTreeMap::from([(
-        "retain_until".to_owned(),
-        SqlCell::Text("2020-01-01".to_owned()),
-    )]))]];
+    let mut expired_only = MockDb {
+        rows_queue: vec![vec![SqlRow(BTreeMap::from([(
+            "retain_until".to_owned(),
+            SqlCell::Text("2020-01-01".to_owned()),
+        )]))]],
+        ..MockDb::default()
+    };
     let resealed = seal_worm_document(
         &mut expired_only,
         &custody,
