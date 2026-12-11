@@ -243,6 +243,7 @@ impl RegHubMoRBillingEngine {
                     ids: (req.order_id.clone(), req.agent_upd_id),
                     layer_seq: seq,
                     amounts: (fee_d, vat.minor, 0),
+                    unwound_vat_minor: 0,
                     fiscal_quarter: qtr.clone(),
                 });
         }
@@ -318,8 +319,9 @@ impl RegHubMoRBillingEngine {
                 let vd = tax
                     .compute_commission_vat(Money::new(d, cur)?, vrate.0, vrate.1)?
                     .minor
-                    .min(l.amounts.1);
+                    .min(l.remaining_vat_minor());
                 l.amounts.2 = add(l.amounts.2, d)?;
+                l.unwound_vat_minor = add(l.unwound_vat_minor, vd)?;
                 rem -= d;
                 vat_tot = add(vat_tot, vd)?;
                 unwound_layers.push((l.layer_seq, d));
@@ -440,6 +442,39 @@ pub(crate) mod tests {
         )?)?;
         let prof = eng.profile("7709998887").ok_or("missing profile")?;
         assert_eq!((prof.fee_charged_cum_minor, sum_fee), (exp, exp));
+        Ok(())
+    }
+
+    #[test]
+    fn repeated_partial_refunds_do_not_unwind_more_vat_than_charged()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let (tax, day) = (RationalTaxCommissionAdapter, BusinessDate::new(2026, 6, 1)?);
+        let mut eng = RegHubMoRBillingEngine::new(default_policy()?);
+        eng.record_sale(order(1, 1, 1, "7700000001", 100_000_000, day)?, &tax)?;
+        let sale = eng.record_sale(order(2, 1, 1, "7700000001", 40, day)?, &tax)?;
+        assert_eq!((sale.fee.minor, sale.commission_vat.minor), (6, 1));
+        let mut vat_unwound = 0i64;
+        for (id, _) in [(3u64, 20i64), (4, 20)] {
+            vat_unwound += eng
+                .record_refund(
+                    MoRRefundRequest {
+                        refund_id: PrefixedUlid::from_parts("doc", 9, 0, id)?,
+                        order_id: None,
+                        vendor_tax_id: "7700000001".into(),
+                        refund_gross: Money::new(20, CurrencyCode::RUB)?,
+                        refund_date: day,
+                    },
+                    &tax,
+                )?
+                .unwound_totals
+                .1;
+        }
+        let charged = sale.commission_vat.minor;
+        assert!(
+            vat_unwound <= charged,
+            "unwound VAT {vat_unwound} exceeds charged VAT {charged}"
+        );
+        assert_eq!(vat_unwound, charged);
         Ok(())
     }
 }
