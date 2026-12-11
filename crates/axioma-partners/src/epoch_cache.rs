@@ -33,6 +33,59 @@ struct CachedBindingEntry {
     observed_at_ms: i64,
 }
 
+fn staff_snapshot_is_fresh(prev: &StaffWatermark, live: &LivePartnerEpochs) -> bool {
+    if live.staff_epoch < prev.staff_epoch {
+        return false;
+    }
+    if live.staff_epoch == prev.staff_epoch && live.assignment_epoch < prev.assignment_epoch {
+        return false;
+    }
+    prev.status == "ACTIVE"
+        || live.staff_status != "ACTIVE"
+        || live.assignment_epoch > prev.assignment_epoch
+}
+
+fn engagement_snapshot_is_fresh(prev: &EngagementWatermark, live: &LivePartnerEpochs) -> bool {
+    if live.engagement_epoch < prev.engagement_epoch {
+        return false;
+    }
+    prev.grant_status == "ACTIVE"
+        || live.grant_status != "ACTIVE"
+        || live.engagement_epoch > prev.engagement_epoch
+}
+
+fn binding_snapshot_is_fresh(prev: &LivePartnerEpochs, live: &LivePartnerEpochs) -> bool {
+    if live.staff_epoch < prev.staff_epoch {
+        return false;
+    }
+    if live.staff_epoch == prev.staff_epoch && live.assignment_epoch < prev.assignment_epoch {
+        return false;
+    }
+    if live.engagement_epoch < prev.engagement_epoch {
+        return false;
+    }
+    if prev.staff_status != "ACTIVE"
+        && live.staff_status == "ACTIVE"
+        && live.assignment_epoch <= prev.assignment_epoch
+    {
+        return false;
+    }
+    if prev.grant_status != "ACTIVE"
+        && live.grant_status == "ACTIVE"
+        && live.engagement_epoch <= prev.engagement_epoch
+    {
+        return false;
+    }
+    if !prev.pool_assignment_active
+        && live.pool_assignment_active
+        && live.assignment_epoch <= prev.assignment_epoch
+        && live.engagement_epoch <= prev.engagement_epoch
+    {
+        return false;
+    }
+    true
+}
+
 #[derive(Debug, Default)]
 struct CacheState {
     firm_staff_epochs: HashMap<String, i64>,
@@ -139,6 +192,9 @@ impl PartnerStaffEpochCache {
     }
 
     /// Records a fresh full `(firm, staff, org, lane, 3 epochs)` observation from Control Plane.
+    ///
+    /// A snapshot that lowers an epoch or restores `ACTIVE` at an epoch that is already revoked
+    /// is ignored. Firm `staff_epoch` still moves only forward.
     pub fn record_live_observation(&self, live: &LivePartnerEpochs, now_ms: i64) {
         if let Ok(mut st) = self.state.write() {
             st.firm_staff_epochs
@@ -149,32 +205,53 @@ impl PartnerStaffEpochCache {
                     }
                 })
                 .or_insert(live.staff_epoch);
-            st.staff_watermarks.insert(
-                (live.partner_firm_id.clone(), live.staff_identity_id.clone()),
-                StaffWatermark {
-                    staff_epoch: live.staff_epoch,
-                    assignment_epoch: live.assignment_epoch,
-                    status: live.staff_status.clone(),
-                },
+            let staff_key = (live.partner_firm_id.clone(), live.staff_identity_id.clone());
+            if st
+                .staff_watermarks
+                .get(&staff_key)
+                .is_none_or(|prev| staff_snapshot_is_fresh(prev, live))
+            {
+                st.staff_watermarks.insert(
+                    staff_key,
+                    StaffWatermark {
+                        staff_epoch: live.staff_epoch,
+                        assignment_epoch: live.assignment_epoch,
+                        status: live.staff_status.clone(),
+                    },
+                );
+            }
+            let eng_key = (live.partner_firm_id.clone(), live.org_id.clone());
+            if st
+                .engagement_watermarks
+                .get(&eng_key)
+                .is_none_or(|prev| engagement_snapshot_is_fresh(prev, live))
+            {
+                st.engagement_watermarks.insert(
+                    eng_key,
+                    EngagementWatermark {
+                        engagement_epoch: live.engagement_epoch,
+                        grant_status: live.grant_status.clone(),
+                    },
+                );
+            }
+            let bind_key = (
+                live.partner_firm_id.clone(),
+                live.staff_identity_id.clone(),
+                live.org_id.clone(),
             );
-            st.engagement_watermarks.insert(
-                (live.partner_firm_id.clone(), live.org_id.clone()),
-                EngagementWatermark {
-                    engagement_epoch: live.engagement_epoch,
-                    grant_status: live.grant_status.clone(),
-                },
-            );
-            st.bindings.insert(
-                (
-                    live.partner_firm_id.clone(),
-                    live.staff_identity_id.clone(),
-                    live.org_id.clone(),
-                ),
-                CachedBindingEntry {
-                    live: live.clone(),
-                    observed_at_ms: now_ms,
-                },
-            );
+            if st
+                .bindings
+                .get(&bind_key)
+                .is_none_or(|prev| binding_snapshot_is_fresh(&prev.live, live))
+            {
+                st.bindings.insert(
+                    bind_key,
+                    CachedBindingEntry {
+                        live: live.clone(),
+                        observed_at_ms: now_ms,
+                    },
+                );
+            }
         }
     }
 
@@ -417,5 +494,71 @@ impl PartnerStaffEpochCache {
             expected_engagement_epoch,
             expected_lane,
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::PartnerError;
+    use crate::conveyor::ConveyorRole;
+
+    fn live(staff: i64, assignment: i64, engagement: i64) -> LivePartnerEpochs {
+        LivePartnerEpochs {
+            partner_firm_id: "prt_firm".to_owned(),
+            staff_id: "pst_1".to_owned(),
+            staff_identity_id: "usr_1".to_owned(),
+            org_id: "org_client".to_owned(),
+            staff_epoch: staff,
+            firm_status: "ACTIVE".to_owned(),
+            assignment_epoch: assignment,
+            staff_status: "ACTIVE".to_owned(),
+            engagement_epoch: engagement,
+            grant_status: "ACTIVE".to_owned(),
+            active_lane_role: Some(ConveyorRole::BankOperator),
+            pool_assignment_active: true,
+            pool_assignment_epoch: Some(assignment),
+            pool_engagement_epoch: Some(engagement),
+        }
+    }
+
+    #[test]
+    fn stale_live_observation_cannot_resurrect_handed_over_grant() {
+        let cache = PartnerStaffEpochCache::new(MAX_CACHE_STALENESS_MS);
+        cache.set_subscription_healthy(true);
+        let active = live(1, 1, 1);
+        cache.record_live_observation(&active, 1_000);
+        cache.apply_handover("prt_firm", "org_client", 2, 1_100);
+        // Consistent CP snapshot that started before the handover commit.
+        cache.record_live_observation(&active, 1_200);
+        let verdict = cache.check_cached_fresh(
+            "prt_firm",
+            "usr_1",
+            "org_client",
+            1,
+            1,
+            1,
+            Some(ConveyorRole::BankOperator),
+            1_300,
+        );
+        assert!(
+            matches!(verdict, Some(Err(PartnerError::Revoked(_)))),
+            "stale ACTIVE observation resurrected the handover: {verdict:?}"
+        );
+        let renewed = live(1, 1, 3);
+        cache.record_live_observation(&renewed, 1_400);
+        assert!(matches!(
+            cache.check_cached_fresh(
+                "prt_firm",
+                "usr_1",
+                "org_client",
+                1,
+                1,
+                3,
+                Some(ConveyorRole::BankOperator),
+                1_450,
+            ),
+            Some(Ok(()))
+        ));
     }
 }
