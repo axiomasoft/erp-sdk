@@ -188,12 +188,12 @@ impl PiiScrubber {
         let mut index = 0usize;
         while index < text.len() {
             let rest = &text[index..];
-            if let Some(token) = tokens.iter().copied().find(|token| rest.starts_with(token)) {
-                if let Some(raw) = self.dictionary.reverse_map.get(token) {
-                    out.push_str(raw);
-                    index += token.len();
-                    continue;
-                }
+            if let Some(token) = tokens.iter().copied().find(|token| rest.starts_with(token))
+                && let Some(raw) = self.dictionary.reverse_map.get(token)
+            {
+                out.push_str(raw);
+                index += token.len();
+                continue;
             }
             let Some(ch) = rest.chars().next() else {
                 break;
