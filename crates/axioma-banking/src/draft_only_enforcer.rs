@@ -92,20 +92,28 @@ impl DraftOnlyEgressEnforcer {
     }
 }
 
+fn execution_field(key: &str) -> bool {
+    [
+        "digestSignatures",
+        "cmsSignature",
+        "cadesBes",
+        "signature",
+        "detachedSignature",
+        "autoDebit",
+    ]
+    .iter()
+    .any(|banned| key.eq_ignore_ascii_case(banned))
+}
+
 fn contains_execution(value: &Value) -> bool {
     match value {
         Value::Array(values) => values.iter().any(contains_execution),
         Value::Object(fields) => fields.iter().any(|(key, value)| {
-            matches!(
-                key.as_str(),
-                "digestSignatures"
-                    | "cmsSignature"
-                    | "cadesBes"
-                    | "signature"
-                    | "detachedSignature"
-                    | "autoDebit"
-            ) || (key == "autoExecute" && value != &Value::Bool(false))
-                || contains_execution(value)
+            if key.eq_ignore_ascii_case("autoExecute") {
+                value != &Value::Bool(false) || contains_execution(value)
+            } else {
+                execution_field(key) || contains_execution(value)
+            }
         }),
         _ => false,
     }
@@ -183,5 +191,25 @@ mod tests {
         )?;
         assert_eq!(prepared, br#"{"autoExecute":false,"status":"for-sign"}"#);
         Ok(())
+    }
+
+    #[test]
+    fn draft_only_enforcer_rejects_case_variant_execution_fields() {
+        for key in [
+            "Signature",
+            "DIGESTSIGNATURES",
+            "CmsSignature",
+            "CadesBes",
+            "DetachedSignature",
+            "AutoDebit",
+            "AutoExecute",
+        ] {
+            let body = format!(r#"{{"nested":[{{"{key}":true}}]}}"#);
+            assert_eq!(
+                DraftOnlyEgressEnforcer::prepare("/drafts", body.as_bytes(), DraftStatus::ForSign),
+                Err(DraftEgressError::Execution),
+                "{key}"
+            );
+        }
     }
 }
