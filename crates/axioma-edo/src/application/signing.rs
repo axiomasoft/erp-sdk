@@ -171,6 +171,11 @@ impl SigningChallengeOrchestrator {
         if input.payload_bytes.is_empty() {
             return Err(invalid("payload_bytes must not be empty"));
         }
+        if input.canonical_payload_jcs.as_bytes() != input.payload_bytes {
+            return Err(invalid(
+                "canonical_payload_jcs must be the exact payload bytes being signed",
+            ));
+        }
         if input.ttl_seconds <= 0 || input.ttl_seconds > SIGNING_INTENT_MAX_TTL_SECONDS {
             return Err(invalid("signing intent TTL must be within 1..=120 seconds"));
         }
@@ -262,6 +267,14 @@ impl SigningChallengeOrchestrator {
         }
         Self::verify_server_signature(&self.signing_key.verifying_key(), input.intent)?;
         input.intent.validate(input.now_epoch_seconds)?;
+        let bound_payload = hex::encode(Sha256::digest(
+            input.intent.canonical_payload_jcs.as_bytes(),
+        ));
+        if !bound_payload.eq_ignore_ascii_case(&input.intent.payload_sha256_hex) {
+            return Err(invalid(
+                "payload_sha256_hex is not the SHA-256 of canonical_payload_jcs",
+            ));
+        }
         input.intent.verify_sas_confirmation(input.sas_confirmed)?;
         HumanActorProofVerifier::verify(
             Some(input.human_proof),

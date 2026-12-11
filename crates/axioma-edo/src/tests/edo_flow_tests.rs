@@ -128,6 +128,7 @@ async fn wysiwys_split_signature_orchestrator_enforces_sas_ttl_upgrade_and_singl
     let env_id = PrefixedUlid::parse("env_01J00000000000000000000001")?;
     let payload_ref = CustodyBlobRef("vault://sha256/abc".to_owned());
     let now_sec = 1_750_000_000_i64;
+    let canonical_payload_jcs = r#"{"total":{"currency":"USD","minor":"10000"}}"#;
 
     let (chl_id, intent) = orchestrator
         .prepare_intent(
@@ -136,8 +137,8 @@ async fn wysiwys_split_signature_orchestrator_enforces_sas_ttl_upgrade_and_singl
             PrepareIntentInput {
                 envelope_id: &env_id,
                 payload_ref: &payload_ref,
-                payload_bytes: b"<Doc>100</Doc>",
-                canonical_payload_jcs: r#"{"total":{"currency":"USD","minor":"10000"}}"#.to_owned(),
+                payload_bytes: canonical_payload_jcs.as_bytes(),
+                canonical_payload_jcs: canonical_payload_jcs.to_owned(),
                 metadata: SigningDisplayMetadata {
                     document_id: PrefixedUlid::parse("doc_01J00000000000000000000001")?,
                     document_type: "commercial_invoice".to_owned(),
@@ -242,5 +243,43 @@ async fn wysiwys_split_signature_orchestrator_enforces_sas_ttl_upgrade_and_singl
         )
         .await;
     assert_eq!(replay.err().map(|e| e.status), Some(409));
+    Ok(())
+}
+
+#[tokio::test]
+async fn prepare_intent_rejects_display_that_is_not_the_signed_payload()
+-> Result<(), Box<dyn std::error::Error>> {
+    let ctx = sample_ctx()?;
+    let key = SigningKey::from_bytes(&[7_u8; 32]);
+    let orchestrator = SigningChallengeOrchestrator::new("srv-ed25519-01", key)?;
+    let mut tx = MockChallengeTx::default();
+    let env_id = PrefixedUlid::parse("env_01J00000000000000000000001")?;
+    let payload_ref = CustodyBlobRef("vault://sha256/abc".to_owned());
+    let displayed = r#"{"total":{"currency":"USD","minor":"10000"}}"#;
+    let err = orchestrator
+        .prepare_intent(
+            &mut tx,
+            &ctx,
+            PrepareIntentInput {
+                envelope_id: &env_id,
+                payload_ref: &payload_ref,
+                payload_bytes: b"<Doc>100</Doc>",
+                canonical_payload_jcs: displayed.to_owned(),
+                metadata: SigningDisplayMetadata {
+                    document_id: PrefixedUlid::parse("doc_01J00000000000000000000001")?,
+                    document_type: "commercial_invoice".to_owned(),
+                    title: "Invoice #42".to_owned(),
+                    counterparty_label: None,
+                    summary_fields: BTreeMap::new(),
+                },
+                transport: SigningBridgeTransport::LoopbackHttpFallback,
+                ttl_seconds: 120,
+                now_epoch_seconds: 1_750_000_000,
+            },
+        )
+        .await
+        .err()
+        .ok_or("displayed JCS was signed as a different payload")?;
+    assert_eq!(err.status, 422);
     Ok(())
 }
