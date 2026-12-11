@@ -44,6 +44,18 @@ members = [
     # --- Platform Tooling: Anti-Decay CI & Progressive AST Slicer ---
     "crates/axioma-ci",
     "crates/axioma-ctx",
+
+    # --- Tier 3: Host Transports & Client Bridges ---
+    "crates/axioma-api",
+    "crates/axioma-client-bridge",
+    "crates/axioma-oem-runtime",
+
+    # --- Tier 4: Verification Toolkits, CLI & Release Gate ---
+    "crates/axioma-testkit",
+    "crates/axioma-vopr",
+    "crates/axioma-chaos",
+    "crates/axioma-cli",
+    "crates/axioma-release-gate",
 ]
 
 [workspace.package]
@@ -122,6 +134,14 @@ axioma-content-watch      = { path = "crates/axioma-content-watch", default-feat
 axioma-submission         = { path = "crates/axioma-submission", default-features = false }
 axioma-ci                 = { path = "crates/axioma-ci", default-features = false }
 axioma-ctx               = { path = "crates/axioma-ctx", default-features = false }
+axioma-api                = { path = "crates/axioma-api", default-features = false }
+axioma-client-bridge      = { path = "crates/axioma-client-bridge", default-features = false }
+axioma-oem-runtime        = { path = "crates/axioma-oem-runtime", default-features = false }
+axioma-testkit            = { path = "crates/axioma-testkit", default-features = false }
+axioma-vopr               = { path = "crates/axioma-vopr", default-features = false }
+axioma-chaos              = { path = "crates/axioma-chaos", default-features = false }
+axioma-cli                = { path = "crates/axioma-cli", default-features = false }
+axioma-release-gate       = { path = "crates/axioma-release-gate", default-features = false }
 
 # Core primitives, JCS, serialization, crypto & time (`jiff 0.2`; `chrono` banned)
 serde                    = { version = "1.0", default-features = false, features = ["derive", "std"] }
@@ -144,7 +164,18 @@ base64                   = { version = "0.23", default-features = false, feature
 thiserror                = { version = "2.0", default-features = false, features = ["std"] }
 unicode-normalization    = { version = "0.1.26", default-features = false, features = ["std"] }
 zeroize                  = { version = "1.8", default-features = false, features = ["alloc", "derive"] }
-utoipa                   = { version = "6.0", default-features = false, features = ["jiff_0_2"] }
+utoipa                   = { version = "6.0", default-features = false, features = ["axum_extras", "jiff_0_2"] }
+utoipa-axum              = { version = "0.3", default-features = false }
+axum                     = { version = "0.8.9", features = ["multipart", "ws", "macros"] }
+tower                    = { version = "0.5", default-features = false }
+http-body-util           = { version = "0.1", default-features = false }
+rmcp                     = { version = "=3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-streamable-http-server", "transport-io"] }
+flutter_rust_bridge      = { version = "=2.13.0", default-features = false, features = ["anyhow", "dart-opaque", "portable-atomic", "rust-async", "thread-pool", "backtrace", "log"] }
+uniffi                   = { version = "=0.31.0", default-features = false }
+wit-component            = { version = "0.263", default-features = false }
+tracing-subscriber       = { version = "0.3", features = ["env-filter", "json"] }
+tokio-tungstenite        = { version = "0.26" }
+hyper                    = { version = "1", features = ["client", "http1"] }
 tracing                  = { version = "0.1", default-features = false, features = ["std", "attributes"] }
 bytes                    = { version = "1", default-features = false, features = ["std"] }
 futures-util             = { version = "0.3", default-features = false, features = ["std"] }

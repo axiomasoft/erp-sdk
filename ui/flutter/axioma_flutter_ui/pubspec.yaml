@@ -1,0 +1,13 @@
+name: axioma_flutter_ui
+description: "Thin Flutter Native Managed Forms 2.0 UI renderer kit (0% Web, 0% business logic, 0% direct DB)."
+version: 0.2.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.47.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  two_dimensional_scrollables: ^0.5.7
