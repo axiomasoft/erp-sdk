@@ -2,7 +2,7 @@
 //! `plg_<vendor>_<slug>_*`) and plugin DDL boundary enforcement.
 
 use super::SchemaGenError;
-use super::parity::{validate_pg18_compat, validate_sqlite_text_json_only};
+use super::parity::{sql_code_idents, validate_pg18_compat, validate_sqlite_text_json_only};
 
 /// Clean Core table namespace classification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -173,20 +173,20 @@ pub fn validate_plugin_ddl(ddl: &str, vendor: &str, slug: &str) -> Result<(), Sc
     let allowed_prefix = format!("plg_{vendor}_{slug}_");
     validate_pg18_compat(ddl, &allowed_prefix)?;
     validate_sqlite_text_json_only(ddl, &allowed_prefix)?;
-    let lower = ddl.to_ascii_lowercase();
-    if lower.contains("on delete cascade") {
+    let owned_tokens = sql_code_idents(ddl);
+    let tokens: Vec<&str> = owned_tokens.iter().map(String::as_str).collect();
+    if tokens
+        .windows(3)
+        .any(|window| window == ["on", "delete", "cascade"])
+    {
         return Err(SchemaGenError::InvalidTableSpec {
             table: allowed_prefix,
             detail: "plugin DDL forbids ON DELETE CASCADE (use soft tombstones `is_deleted`)"
                 .to_owned(),
         });
     }
-    let tokens: Vec<&str> = lower
-        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
-        .filter(|s| !s.is_empty())
-        .collect();
     for (idx, tok) in tokens.iter().enumerate() {
-        if !matches!(*tok, "table" | "on" | "truncate") {
+        if !introduces_relation_target(&tokens, idx, tok) {
             continue;
         }
         let mut next = idx + 1;
@@ -215,4 +215,44 @@ pub fn validate_plugin_ddl(ddl: &str, vendor: &str, slug: &str) -> Result<(), Sc
         }
     }
     Ok(())
+}
+
+fn introduces_relation_target(tokens: &[&str], idx: usize, tok: &str) -> bool {
+    match tok {
+        "table" | "truncate" | "references" | "into" | "join" => true,
+        "from" => idx > 0 && tokens[idx - 1] == "delete",
+        "update" => idx == 0 || tokens[idx - 1] != "on",
+        "on" => !matches!(
+            tokens.get(idx + 1).copied(),
+            Some("delete" | "update" | "conflict" | "commit")
+        ),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_plugin_ddl;
+
+    #[test]
+    fn plugin_ddl_allows_restrict_fks_and_rejects_core_references() -> Result<(), String> {
+        validate_plugin_ddl(
+            "CREATE TABLE plg_acme_widget_item (\n  id TEXT NOT NULL,\n  FOREIGN KEY (id) REFERENCES plg_acme_widget_parent (id) ON DELETE RESTRICT\n);",
+            "acme",
+            "widget",
+        )
+        .map_err(|e| e.to_string())?;
+        for bypass in [
+            "CREATE TABLE plg_acme_widget_item (\n  id TEXT NOT NULL,\n  org_id TEXT NOT NULL,\n  FOREIGN KEY (org_id) REFERENCES core_organization (id)\n);",
+            "CREATE TABLE plg_acme_widget_item (\n  id TEXT NOT NULL,\n  org_id TEXT NOT NULL,\n  FOREIGN KEY (org_id) REFERENCES public.core_organization (id)\n);",
+            "DELETE FROM core_organization;",
+            "INSERT INTO core_organization (id) VALUES ('x');",
+            "UPDATE core_organization SET id = id;",
+        ] {
+            if validate_plugin_ddl(bypass, "acme", "widget").is_ok() {
+                return Err(format!("plugin DDL core bypass was accepted: {bypass}"));
+            }
+        }
+        Ok(())
+    }
 }

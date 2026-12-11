@@ -280,9 +280,7 @@ mod tests {
                 ColumnSpec::nullable("org_id", LogicalType::PrefixedUlid),
             ],
             primary_key: vec!["id"],
-            mutability: MutabilityPolicy::MutableTenant {
-                allow_delete: true,
-            },
+            mutability: MutabilityPolicy::MutableTenant { allow_delete: true },
             rls: RlsConfig::shared_nullable_org(),
             indexes: vec![],
             sync_class: SyncClass::ClassCMasterData,
@@ -299,9 +297,7 @@ mod tests {
             .split("trg_sqlite_shared_global_")
             .nth(1)
             .ok_or_else(|| "missing shared-nullable update trigger".to_owned())?;
-        if !update.contains("BEFORE UPDATE")
-            || !update.contains("NEW.org_id IS NOT OLD.org_id")
-        {
+        if !update.contains("BEFORE UPDATE") || !update.contains("NEW.org_id IS NOT OLD.org_id") {
             return Err(format!(
                 "SQLite allows promoting or moving org_id; PG WITH CHECK does not:\n{update}"
             ));
