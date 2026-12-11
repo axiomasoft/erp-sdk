@@ -375,3 +375,29 @@ impl StorageSafetyGate {
         })
     }
 }
+
+#[cfg(all(test, unix))]
+mod symlink_escape_tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn dangling_intermediate_symlink_into_cloud_sync_is_blocked() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let safe = root.path().join("safe");
+        let cloud = root.path().join("cloud").join("Dropbox").join("nested");
+        fs::create_dir_all(&safe).expect("safe dir");
+        fs::create_dir_all(cloud.parent().expect("dropbox")).expect("dropbox dir");
+        let link = safe.join("link");
+        symlink(&cloud, &link).expect("dangling symlink");
+        let db = link.join("books.db");
+
+        let err = check_storage_safety(&db, false).expect_err(
+            "dangling symlink into a cloud-sync directory must not pass StorageSafetyGate",
+        );
+        assert!(
+            matches!(err, StorageSafetyError::CloudSyncBlocked(_)),
+            "expected CloudSyncBlocked, got {err}"
+        );
+    }
+}
