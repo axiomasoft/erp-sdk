@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use axioma_core::{PrefixedUlid, ProblemDetails};
@@ -114,7 +114,45 @@ impl ResumableCasStore {
                 "CAS org path escaped store root",
             ));
         }
+        if let Ok(meta) = fs::symlink_metadata(&org_dir)
+            && meta.file_type().is_symlink()
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "CAS org path escaped store root",
+            ));
+        }
         Ok(org_dir)
+    }
+
+    /// Rejects symlinks and files whose canonical path leaves `org_id`'s directory.
+    fn ensure_confined_blob(&self, org_id: &str, path: &Path) -> Result<(), ProblemDetails> {
+        let org_dir = self.org_dir_checked(org_id)?;
+        let meta = fs::symlink_metadata(path).map_err(|_| {
+            ProblemDetails::from_code(
+                "axioma.resource.not_found",
+                format!("CAS blob `{}` not found", path.display()),
+            )
+        })?;
+        if !meta.file_type().is_file() {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "CAS blob path escaped org directory",
+            ));
+        }
+        let canon = fs::canonicalize(path).map_err(|e| {
+            ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
+        })?;
+        let canon_org = fs::canonicalize(&org_dir).map_err(|e| {
+            ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
+        })?;
+        if !canon.starts_with(&canon_org) {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "CAS blob path escaped org directory",
+            ));
+        }
+        Ok(())
     }
 
     fn part_path_checked(&self, org_id: &str, upload_id: &str) -> Result<PathBuf, ProblemDetails> {
@@ -151,7 +189,8 @@ impl ResumableCasStore {
     /// Returns the total byte length of a finalized blob strictly within `org_id`'s directory.
     pub fn blob_len(&self, org_id: &str, blake3_hex: &str) -> Result<u64, ProblemDetails> {
         let path = self.final_blob_path_checked(org_id, blake3_hex)?;
-        let meta = fs::metadata(&path).map_err(|_| {
+        self.ensure_confined_blob(org_id, &path)?;
+        let meta = fs::symlink_metadata(&path).map_err(|_| {
             ProblemDetails::from_code(
                 "axioma.resource.not_found",
                 format!("CAS blob `{blake3_hex}` not found"),
@@ -171,7 +210,25 @@ impl ResumableCasStore {
         validate_cas_upload_id(upload_id)?;
         let clean_hex = validate_cas_blake3_hex(expected_blake3_hex)?;
         let final_path = self.final_blob_path_checked(org_id, &clean_hex)?;
-        let dedup = final_path.is_file();
+        let dedup = match fs::symlink_metadata(&final_path) {
+            Ok(meta) if meta.file_type().is_file() => {
+                self.ensure_confined_blob(org_id, &final_path)?;
+                true
+            }
+            Ok(_) => {
+                return Err(ProblemDetails::from_code(
+                    "axioma.validation.invalid_payload",
+                    "CAS blob path escaped org directory",
+                ));
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => false,
+            Err(err) => {
+                return Err(ProblemDetails::from_code(
+                    "axioma.infra.upstream_unavailable",
+                    err.to_string(),
+                ));
+            }
+        };
         let meta = CasUploadMeta {
             org_id: org_id.to_owned(),
             upload_id: upload_id.to_owned(),
@@ -246,9 +303,33 @@ impl ResumableCasStore {
 
         let part = self.part_path_checked(org_id, upload_id)?;
         if let Some(parent) = part.parent() {
+            if let Ok(meta) = fs::symlink_metadata(parent)
+                && meta.file_type().is_symlink()
+            {
+                return Err(ProblemDetails::from_code(
+                    "axioma.validation.invalid_payload",
+                    "CAS upload path escaped org directory",
+                ));
+            }
             fs::create_dir_all(parent).map_err(|e| {
                 ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
             })?;
+        }
+        match fs::symlink_metadata(&part) {
+            Ok(meta) if meta.file_type().is_file() => {}
+            Ok(_) => {
+                return Err(ProblemDetails::from_code(
+                    "axioma.validation.invalid_payload",
+                    "CAS upload path escaped org directory",
+                ));
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => {
+                return Err(ProblemDetails::from_code(
+                    "axioma.infra.upstream_unavailable",
+                    err.to_string(),
+                ));
+            }
         }
         let mut f = OpenOptions::new()
             .create(true)
@@ -289,6 +370,14 @@ impl ResumableCasStore {
                 ));
             }
             let final_p = self.final_blob_path_checked(org_id, &meta.expected_blake3_hex)?;
+            if let Ok(dest_meta) = fs::symlink_metadata(&final_p)
+                && !dest_meta.file_type().is_file()
+            {
+                return Err(ProblemDetails::from_code(
+                    "axioma.validation.invalid_payload",
+                    "CAS blob path escaped org directory",
+                ));
+            }
             fs::rename(&part, &final_p).map_err(|e| {
                 ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
             })?;
@@ -310,6 +399,7 @@ impl ResumableCasStore {
         end_inc: u64,
     ) -> Result<Vec<u8>, ProblemDetails> {
         let path = self.final_blob_path_checked(org_id, blake3_hex)?;
+        self.ensure_confined_blob(org_id, &path)?;
         let mut f = File::open(&path).map_err(|_| {
             ProblemDetails::from_code(
                 "axioma.resource.not_found",
@@ -379,6 +469,71 @@ mod tests {
         assert!(bad_hex.is_err());
         let bad_org = store.init_upload("../escape", "up_ok", &secret_hex, 10);
         assert!(bad_org.is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cas_refuses_symlink_that_escapes_the_org_directory() -> Result<(), String> {
+        use std::os::unix::fs::symlink;
+
+        let dir = std::env::temp_dir().join(format!(
+            "axioma-cas-symlink-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|e| e.to_string())?
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = ResumableCasStore::new(&dir)?;
+        let org_a = "org_01J00000000000000000000001";
+        let org_b = "org_01J00000000000000000000002";
+        let secret = b"org-b-secret-bytes";
+        let secret_hex = blake3::hash(secret).to_hex().to_string();
+
+        store
+            .init_upload(org_b, "up_secret", &secret_hex, secret.len() as u64)
+            .map_err(|p| p.detail)?;
+        let done = store
+            .patch_chunk(org_b, "up_secret", 0, secret, &secret_hex)
+            .map_err(|p| p.detail)?;
+        assert!(done.complete);
+
+        let org_a_dir = dir.join(org_a);
+        std::fs::create_dir_all(&org_a_dir).map_err(|e| e.to_string())?;
+        let leaked_link = org_a_dir.join(format!("{secret_hex}.blob"));
+        let real_blob = dir.join(org_b).join(format!("{secret_hex}.blob"));
+        symlink(&real_blob, &leaked_link).map_err(|e| e.to_string())?;
+
+        let end = u64::try_from(secret.len() - 1).map_err(|e| e.to_string())?;
+        let leaked = store.read_blob_slice(org_a, &secret_hex, 0, end);
+        assert!(
+            leaked.is_err(),
+            "org A must not read org B through a symlink blob, got {leaked:?}"
+        );
+
+        let outside = dir.join("outside-victim");
+        std::fs::write(&outside, b"do-not-overwrite").map_err(|e| e.to_string())?;
+        let part_link = org_a_dir.join("up_escape.part");
+        symlink(&outside, &part_link).map_err(|e| e.to_string())?;
+        let chunk = b"owned-chunk";
+        let chunk_hex = blake3::hash(chunk).to_hex().to_string();
+        store
+            .init_upload(org_a, "up_escape", &chunk_hex, chunk.len() as u64)
+            .map_err(|p| p.detail)?;
+        let written = store.patch_chunk(org_a, "up_escape", 0, chunk, &chunk_hex);
+        let victim = std::fs::read(&outside).map_err(|e| e.to_string())?;
+        assert_eq!(
+            victim, b"do-not-overwrite",
+            "chunk write must not follow a symlink out of the org directory"
+        );
+        assert!(
+            written.is_err(),
+            "symlink part file must be rejected, got {written:?}"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
         Ok(())
