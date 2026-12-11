@@ -23,27 +23,35 @@ impl MonotonicUlidState {
     /// Returns the next `(timestamp, rand_hi, rand_lo)` triple. A new millisecond draws fresh
     /// OS entropy so replicas sharing a PID (containers run as PID 1) and start time cannot emit
     /// the same IDs; within one millisecond the 80-bit part is incremented for monotonicity.
+    /// Exhausting the 48-bit timestamp returns an error and leaves the previous id in place.
     fn advance(&mut self, now_ms: u64) -> Result<(u64, u16, u64), UlidError> {
-        let mut timestamp = self.last_ms.unwrap_or(now_ms);
         if self.last_ms.is_none_or(|last| now_ms > last) {
             let (hi, lo) = fresh_entropy()?;
-            timestamp = now_ms;
             // Keep the top bit clear so at least 2^79 monotonic increments fit in one millisecond.
             self.last_hi = hi & 0x7FFF;
             self.last_lo = lo;
-        } else {
-            let (next_lo, carry) = self.last_lo.overflowing_add(1);
-            self.last_lo = next_lo;
-            if carry {
-                let (next_hi, hi_carry) = self.last_hi.overflowing_add(1);
-                self.last_hi = next_hi;
-                if hi_carry {
-                    timestamp = timestamp.saturating_add(1) & 0x0000_FFFF_FFFF_FFFF;
-                }
-            }
+            self.last_ms = Some(now_ms);
+            return Ok((now_ms, self.last_hi, self.last_lo));
         }
-        self.last_ms = Some(timestamp);
-        Ok((timestamp, self.last_hi, self.last_lo))
+        let timestamp = self.last_ms.ok_or(UlidError::TimestampOverflow(now_ms))?;
+        let (next_lo, lo_carry) = self.last_lo.overflowing_add(1);
+        let (next_hi, hi_carry) = if lo_carry {
+            self.last_hi.overflowing_add(1)
+        } else {
+            (self.last_hi, false)
+        };
+        let next_ts = if hi_carry {
+            match timestamp.checked_add(1) {
+                Some(next) if next <= super::ULID_MAX_TIMESTAMP_MS => next,
+                _ => return Err(UlidError::TimestampOverflow(timestamp)),
+            }
+        } else {
+            timestamp
+        };
+        self.last_lo = next_lo;
+        self.last_hi = next_hi;
+        self.last_ms = Some(next_ts);
+        Ok((next_ts, next_hi, next_lo))
     }
 }
 
@@ -74,6 +82,23 @@ pub(super) fn next_parts() -> Result<(u64, u16, u64), UlidError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn entropy_overflow_does_not_wrap_the_48_bit_timestamp() {
+        let mut state = MonotonicUlidState {
+            last_ms: Some(0x0000_FFFF_FFFF_FFFF),
+            last_hi: 0xFFFF,
+            last_lo: u64::MAX,
+        };
+        assert!(
+            state.advance(0x0000_FFFF_FFFF_FFFF).is_err(),
+            "entropy overflow at the last 48-bit millisecond must not mint another id"
+        );
+        assert!(
+            state.advance(0x0000_FFFF_FFFF_FFFF).is_err(),
+            "a failed overflow must not reset the generator and reissue an old id"
+        );
+    }
 
     #[test]
     fn independent_generators_in_same_millisecond_do_not_collide() -> Result<(), UlidError> {
