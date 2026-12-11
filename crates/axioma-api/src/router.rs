@@ -29,15 +29,13 @@ pub const NINE_BARRIER_ORDER: [&str; 9] = [
     "9_DomainHygieneAndHandler",
 ];
 
-/// Verifies that a 9-barrier pipeline order places `6_IdempotencyReplayProbe`
-/// strictly before `7_KillSwitchAndLicenseGate`.
+/// Verifies that `order` is exactly [`NINE_BARRIER_ORDER`].
+///
+/// Pairwise `IdempotencyReplayProbe` before `KillSwitchAndLicenseGate` is not enough:
+/// a two-element list satisfies that pair and still drops auth, the boundary check, and the PDP.
 #[must_use]
 pub fn verify_nine_barrier_order(order: &[&str]) -> bool {
-    let idem_pos = order.iter().position(|b| *b == "6_IdempotencyReplayProbe");
-    let ks_pos = order
-        .iter()
-        .position(|b| *b == "7_KillSwitchAndLicenseGate");
-    matches!((idem_pos, ks_pos), (Some(i), Some(k)) if i < k)
+    order == NINE_BARRIER_ORDER
 }
 
 /// Runtime configuration for the platform HTTP/WS/MCP host.
@@ -178,6 +176,20 @@ mod tests {
     #[test]
     fn nine_barrier_order_keeps_idempotency_probe_before_killswitch_and_license_gate() {
         assert!(verify_nine_barrier_order(&NINE_BARRIER_ORDER));
+    }
+
+    #[test]
+    fn nine_barrier_order_rejects_a_pipeline_that_only_keeps_idempotency_before_killswitch() {
+        assert!(!verify_nine_barrier_order(&[
+            "6_IdempotencyReplayProbe",
+            "7_KillSwitchAndLicenseGate",
+        ]));
+        let mut swapped = NINE_BARRIER_ORDER;
+        swapped.swap(2, 4);
+        assert!(
+            !verify_nine_barrier_order(&swapped),
+            "Auth must stay before the boundary check"
+        );
     }
 
     #[test]
