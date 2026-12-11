@@ -77,7 +77,7 @@ impl PollCursorPhase {
                 Ok(())
             }
             Self::ArtifactReady { artifact_uri } => {
-                if !artifact_uri.starts_with("https://") || artifact_uri.len() > 2048 {
+                if !is_bounded_https_artifact_uri(artifact_uri) {
                     return Err(invalid_cursor(
                         "poll artifact URI must be a bounded HTTPS URL",
                     ));
@@ -381,6 +381,29 @@ fn validate_stream_keys(connector_key: &str, stream_key: &str) -> Result<(), Pro
     Ok(())
 }
 
+/// `https://` plus a non-empty host, with no userinfo, whitespace, controls, or backslash.
+/// A bare `https://` prefix is not an artifact URL and must not reach egress.
+fn is_bounded_https_artifact_uri(uri: &str) -> bool {
+    if uri.len() > 2048 {
+        return false;
+    }
+    let Some(rest) = uri.strip_prefix("https://") else {
+        return false;
+    };
+    if rest.is_empty()
+        || rest
+            .bytes()
+            .any(|b| b <= 0x20 || b == 0x7f || b == b'\\' || b == b'@')
+    {
+        return false;
+    }
+    let host = match rest.split(['/', '?', '#']).next() {
+        Some(host) => host,
+        None => return false,
+    };
+    !host.is_empty() && !host.starts_with(':') && !host.starts_with('.')
+}
+
 fn invalid_cursor(detail: impl ToString) -> ProblemDetails {
     ProblemDetails::from_code("axioma.validation.invalid_payload", detail.to_string())
         .with_status(422)
@@ -389,6 +412,23 @@ fn invalid_cursor(detail: impl ToString) -> ProblemDetails {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artifact_uri_requires_a_real_https_url() {
+        let accept = |uri: &str| {
+            PollCursorPhase::ArtifactReady {
+                artifact_uri: uri.to_owned(),
+            }
+            .validate()
+        };
+        assert!(accept("https://files.example/report.bin").is_ok());
+        assert!(accept("https://files.example:443/report.bin?x=1").is_ok());
+        assert!(accept("https://").is_err());
+        assert!(accept("https://user:secret@files.example/report.bin").is_err());
+        assert!(accept("https://files.example/report.bin\nhttp://127.0.0.1/").is_err());
+        assert!(accept("https://files.example/a b").is_err());
+        assert!(accept("http://files.example/report.bin").is_err());
+    }
 
     #[test]
     fn cursor_advances_monotonically_resets_expired_tokens_and_backs_off()
