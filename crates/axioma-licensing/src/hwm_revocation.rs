@@ -17,7 +17,7 @@ use crate::envelope_codec::TrustedKeyRing;
 
 type HmacSha256 = Hmac<Sha256>;
 
-const HWM_SEAL_DOMAIN: &[u8] = b"AIFINA_SYNC_LICENSE_HWM_V1:";
+const HWM_SEAL_DOMAIN: &[u8] = b"AXIOMA_SYNC_LICENSE_HWM_V1:";
 
 /// Canonical HTTP 403 machine code for signed immediate device revocation & crypto-shredding.
 pub const ERR_DEVICE_REVOKED_WIPE: &str = "axioma.license.device_revoked_wipe";

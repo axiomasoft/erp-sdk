@@ -150,7 +150,7 @@ impl SchemaModule for AxiomaBankingSchema {
                 constraints: vec![
                     NamedConstraint::dual(
                         "chk_bank_stmt_entry_scheme",
-                        "CHECK (account_scheme IN ('RU_BIK_ACC','IBAN_ISO13616','SWIFT_CORR'))",
+                        "CHECK (account_scheme IN ('DOMESTIC_CLEARING','IBAN_ISO13616','SWIFT_CORR'))",
                     ),
                     NamedConstraint::dual(
                         "chk_bank_stmt_entry_settled_journal",
@@ -205,7 +205,7 @@ impl SchemaModule for AxiomaBankingSchema {
                 constraints: vec![
                     NamedConstraint::dual(
                         "chk_bank_payment_draft_schemes",
-                        "CHECK (payer_scheme IN ('RU_BIK_ACC','IBAN_ISO13616','SWIFT_CORR') AND payee_scheme IN ('RU_BIK_ACC','IBAN_ISO13616','SWIFT_CORR'))",
+                        "CHECK (payer_scheme IN ('DOMESTIC_CLEARING','IBAN_ISO13616','SWIFT_CORR') AND payee_scheme IN ('DOMESTIC_CLEARING','IBAN_ISO13616','SWIFT_CORR'))",
                     ),
                     NamedConstraint::dual(
                         "chk_bank_payment_draft_unsigned_only",

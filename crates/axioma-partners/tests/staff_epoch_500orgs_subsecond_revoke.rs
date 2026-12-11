@@ -50,7 +50,12 @@ impl Simulated500OrgCpStore {
                 partner_firm_id: firm_id.clone(),
                 org_id: format!("org_01J9Z8K4M2N6P8Q0R2S4T{:05}", idx),
                 org_display_name: format!("Client Org #{idx:03}"),
-                tax_regime_code: if idx % 2 == 0 { "USN_20M" } else { "OSNO" }.to_owned(),
+                tax_regime_code: if idx % 2 == 0 {
+                    "SIMPLIFIED"
+                } else {
+                    "STANDARD"
+                }
+                .to_owned(),
                 urgency_score: i32::try_from(500 - idx).unwrap_or(0),
                 source_hlc: format!("hlc_0001_{idx:04}"),
                 signal_seq: 1,
@@ -58,8 +63,8 @@ impl Simulated500OrgCpStore {
                 ens_free_saldo_minor: 15_000_000 - i64::try_from(idx * 100).unwrap_or(0),
                 unposted_edo_ocr_count: i32::try_from(idx % 7).unwrap_or(0),
                 payroll_next_ens_due_on: Some("2026-12-28".to_owned()),
-                fns_demand_min_workdays: Some(6),
-                usn_20m_threshold_bps: 4200,
+                authority_demand_min_workdays: Some(6),
+                turnover_threshold_bps: 4200,
                 month_close_step: i32::try_from(idx % 12).unwrap_or(0),
                 preclose_light: PrecloseLight::Green,
                 mtd_uho_count: 12,

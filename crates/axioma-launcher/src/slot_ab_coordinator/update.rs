@@ -233,7 +233,7 @@ impl SlotAbCoordinator {
                     .arg(&health_pipe_path)
                     .arg("--db")
                     .arg(db_path)
-                    .env("AIFINA_LAUNCHER_LOCK_HELD", "1")
+                    .env("AXIOMA_LAUNCHER_LOCK_HELD", "1")
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
                     .stderr(Stdio::null())

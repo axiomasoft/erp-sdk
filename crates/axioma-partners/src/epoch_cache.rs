@@ -45,7 +45,7 @@ struct CacheState {
 /// bindings with lossless `watch` revocation notification for workers and active WS sessions.
 ///
 /// Starts fail-closed (`subscription_healthy = false`) until a live invalidation stream
-/// (e.g. PG `LISTEN aifina_partner_invalidation`) attaches and confirms connectivity.
+/// (e.g. PG `LISTEN axioma_partner_invalidation`) attaches and confirms connectivity.
 pub struct PartnerStaffEpochCache {
     max_staleness_ms: i64,
     state: RwLock<CacheState>,

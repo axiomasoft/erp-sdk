@@ -134,7 +134,7 @@ pub fn admit(
 }
 
 fn verifiers() -> Result<BTreeMap<String, VerifyingKey>, ProblemDetails> {
-    let registry = std::env::var("AIFINA_STUDIO_VERIFIER_KEYS")
+    let registry = std::env::var("AXIOMA_STUDIO_VERIFIER_KEYS")
         .map_err(|_| invalid("Studio verifier registry unavailable"))?;
     let encoded: BTreeMap<String, String> = serde_json::from_str(&registry).map_err(invalid)?;
     encoded

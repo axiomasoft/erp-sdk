@@ -59,9 +59,7 @@ struct Decoded {
 }
 
 fn resolve_models_dir() -> Option<std::ffi::OsString> {
-    std::env::var_os("AXIOMA_DOCLING_MODELS")
-        .filter(|v| !v.is_empty())
-        .or_else(|| std::env::var_os("AIFINA_DOCLING_MODELS").filter(|v| !v.is_empty()))
+    std::env::var_os("AXIOMA_DOCLING_MODELS").filter(|v| !v.is_empty())
 }
 
 fn run_sandboxed<T: serde::de::DeserializeOwned>(

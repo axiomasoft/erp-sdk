@@ -72,9 +72,9 @@ impl Contract {
                     | "COMMISSION_AGENT"
                     | "LOAN_ISSUED"
                     | "LOAN_RECEIVED"
-                    | "LEASE_FSBU25"
-                    | "CONSTRUCTION_PBU2"
-                    | "GOV_IGK_44_223"
+                    | "LEASE"
+                    | "CONSTRUCTION"
+                    | "PUBLIC_PROCUREMENT"
             )
         {
             return Err(invalid("invalid contract terms"));

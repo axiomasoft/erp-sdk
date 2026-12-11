@@ -3,7 +3,7 @@ use super::*;
 /// Locates the `axioma-parser-worker` binary adjacent to the current executable or via env override.
 #[must_use]
 pub fn resolve_parser_worker_binary() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("AIFINA_PARSER_WORKER_BIN") {
+    if let Some(p) = std::env::var_os("AXIOMA_PARSER_WORKER_BIN") {
         let pb = PathBuf::from(p);
         if pb.is_file() {
             return Some(pb);

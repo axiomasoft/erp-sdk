@@ -120,7 +120,7 @@ impl SchemaModule for MultiCountrySchema {
                     ),
                 ],
             },
-            // Polymorphic bank account details (`RU_BIK_ACC`, `IBAN_ISO13616`, `SWIFT_CORR`)
+            // Polymorphic bank account details (`DOMESTIC_CLEARING`, `IBAN_ISO13616`, `SWIFT_CORR`)
             // + 3-Tier HR PII Vault hook for individual account holder encryption
             TableSpec {
                 schema: "public",
@@ -155,7 +155,7 @@ impl SchemaModule for MultiCountrySchema {
                 constraints: vec![
                     NamedConstraint::dual(
                         "chk_party_bank_accounts_scheme",
-                        "CHECK (scheme IN ('RU_BIK_ACC','IBAN_ISO13616','SWIFT_CORR'))",
+                        "CHECK (scheme IN ('DOMESTIC_CLEARING','IBAN_ISO13616','SWIFT_CORR'))",
                     ),
                     NamedConstraint::dual(
                         "fk_party_bank_accounts_party",

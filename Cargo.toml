@@ -82,6 +82,7 @@ libsqlite3-sys = { path = "crates/axioma-libsqlite3-sys" }
 unsafe_code = "deny"
 missing_docs = "warn"
 unreachable_pub = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [workspace.lints.clippy]
 correctness = { level = "deny", priority = -1 }

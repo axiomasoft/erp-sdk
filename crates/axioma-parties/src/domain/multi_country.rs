@@ -1,5 +1,5 @@
 //! Multi-country party identifiers (`is_group_shared`), temporal tax group memberships,
-//! and polymorphic bank account schemes (`RU_BIK_ACC`, `IBAN_ISO13616`, `SWIFT_CORR`).
+//! and polymorphic bank account schemes (`DOMESTIC_CLEARING`, `IBAN_ISO13616`, `SWIFT_CORR`).
 
 use axioma_core::{BusinessDate, CurrencyCode, PartyId, PrefixedUlid, ProblemDetails};
 use serde::{Deserialize, Serialize};

@@ -35,4 +35,4 @@
 #error "LIBXML_RELAXNG_ENABLED forbidden"
 #endif
 
-int aifina_xmlversion_probe(void) { return 0; }
+int axioma_xmlversion_probe(void) { return 0; }

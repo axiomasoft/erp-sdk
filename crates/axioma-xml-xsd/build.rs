@@ -328,7 +328,7 @@ fn main() {
     }
 
     for name in [
-        "AIFINA_SUPERVISOR_STATE_DIR",
+        "AXIOMA_SUPERVISOR_STATE_DIR",
         "XDG_STATE_HOME",
         "HOME",
         "PKG_CONFIG_PATH",
@@ -336,7 +336,7 @@ fn main() {
     ] {
         println!("cargo::rerun-if-env-changed={name}");
     }
-    let state_dir = env::var_os("AIFINA_SUPERVISOR_STATE_DIR")
+    let state_dir = env::var_os("AXIOMA_SUPERVISOR_STATE_DIR")
         .map(PathBuf::from)
         .or_else(|| {
             let state = env::var_os("XDG_STATE_HOME")

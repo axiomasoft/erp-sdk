@@ -18,7 +18,7 @@ use super::pack_cas::{PackCasError, validate_sha256_hex, write_atomic};
 
 type HmacSha256 = Hmac<Sha256>;
 
-const ATTESTATION_HMAC_PREFIX: &[u8] = b"AIFINA_TUF_ATTESTATION_CACHE_V1:";
+const ATTESTATION_HMAC_PREFIX: &[u8] = b"AXIOMA_TUF_ATTESTATION_CACHE_V1:";
 
 /// Offline-safe TUF verification attestation persisted locally for air-gapped / offline startups.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

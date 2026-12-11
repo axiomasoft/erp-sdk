@@ -43,7 +43,7 @@ fn conveyor_lane_isolation_and_ed25519_assertion_45s_cap() -> Result<(), String>
         engagement_epoch: 1,
         target_org_id: "org_01J9Z8K4M2N6P8Q0R2S4T6V8W3".to_owned(),
         lane_role: ConveyorRole::PrimaryDocsOperator,
-        mchd_guid: Some("mchd-003-guid-1".to_owned()),
+        mchd_guid: Some("mandate-003-guid-1".to_owned()),
         issued_at: 1_700_000_000,
         expires_at: 1_700_000_000 + MAX_ASSERTION_TTL_SECS,
     };

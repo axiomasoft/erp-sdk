@@ -1,5 +1,5 @@
 -- =============================================================================
--- AiFina 2.0 — Core Organization L2, Direction L3 & Temporal Identity Registry
+-- Axioma Platform ERP SDK v2 — Core Organization L2, Direction L3 & Temporal Identity Registry
 -- PostgreSQL 19.0 Dual-DB DDL (`DDL 02 §1.1`, `ADR-004`, `ADR-011`, `ADR-016`)
 -- =============================================================================
 
@@ -63,7 +63,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-ALTER FUNCTION axioma.fn_guard_core_organization_invariants() OWNER TO aifina_owner;
+ALTER FUNCTION axioma.fn_guard_core_organization_invariants() OWNER TO axioma_owner;
 
 DROP TRIGGER IF EXISTS trg_core_organization_invariants ON public.core_organization;
 CREATE TRIGGER trg_core_organization_invariants
@@ -82,8 +82,8 @@ CREATE TABLE IF NOT EXISTS public.ref_direction (
     hierarchy_path          TEXT COLLATE "C" NOT NULL,
     name                    TEXT             NOT NULL,
     name_sort_key           TEXT COLLATE "C" NOT NULL,
-    kpp                     TEXT COLLATE "C" CHECK (kpp IS NULL OR kpp ~ '^[0-9]{9}$'),
-    oktmo                   TEXT COLLATE "C" CHECK (oktmo IS NULL OR oktmo ~ '^([0-9]{8}|[0-9]{11})$'),
+    tax_sub_code            TEXT COLLATE "C" CHECK (tax_sub_code IS NULL OR tax_sub_code ~ '^[0-9]{9}$'),
+    territory_code          TEXT COLLATE "C" CHECK (territory_code IS NULL OR territory_code ~ '^([0-9]{8}|[0-9]{11})$'),
     is_active               BOOLEAN          NOT NULL DEFAULT TRUE,
     created_at              BIGINT           NOT NULL,
     PRIMARY KEY (id),
@@ -165,7 +165,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-ALTER FUNCTION axioma.fn_ref_direction_maintain_path() OWNER TO aifina_owner;
+ALTER FUNCTION axioma.fn_ref_direction_maintain_path() OWNER TO axioma_owner;
 
 CREATE OR REPLACE FUNCTION axioma.fn_ref_direction_cascade_path()
 RETURNS TRIGGER
@@ -182,7 +182,7 @@ BEGIN
     RETURN NULL;
 END;
 $$;
-ALTER FUNCTION axioma.fn_ref_direction_cascade_path() OWNER TO aifina_owner;
+ALTER FUNCTION axioma.fn_ref_direction_cascade_path() OWNER TO axioma_owner;
 
 DROP TRIGGER IF EXISTS trg_ref_direction_maintain_path ON public.ref_direction;
 CREATE TRIGGER trg_ref_direction_maintain_path

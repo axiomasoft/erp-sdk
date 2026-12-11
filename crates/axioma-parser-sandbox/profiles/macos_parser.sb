@@ -1,4 +1,4 @@
-;; crates/aifina-parser-sandbox/profiles/macos_parser.sb
+;; crates/axioma-parser-sandbox/profiles/macos_parser.sb
 ;; Strict deny-by-default Seatbelt profile (ZDI-26-451 mitigation).
 (version 1)
 (deny default)

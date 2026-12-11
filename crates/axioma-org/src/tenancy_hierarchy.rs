@@ -216,7 +216,7 @@ pub struct RefDirection {
     pub name_sort_key: String,
     /// Optional 9-digit branch tax sub-code (optional branch tax sub-code).
     pub tax_sub_code: Option<String>,
-    /// Optional 8- or 11-digit municipality/territory code (`oktmo` SQL column).
+    /// Optional 8- or 11-digit municipality/territory code (`territory_code` SQL column).
     pub territory_code: Option<String>,
     /// Active status flag.
     pub is_active: bool,

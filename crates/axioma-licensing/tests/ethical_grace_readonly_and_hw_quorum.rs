@@ -147,7 +147,7 @@ fn inv_bill_2_lifecycle_grace_14_legacy_and_expired_read_export() -> Result<(), 
         0,
     )
     .map_err(|e| e.to_string())?;
-    // New primary operational doc in unpaid period -> 402 aifina.license.read_only_grace_expired:
+    // New primary operational doc in unpaid period -> 402 axioma.license.read_only_grace_expired:
     let err_primary = EntitlementStateMachine::check_operation_admission(
         &st_legacy,
         OperationLicenseClass::StandardCommercialMutation,
@@ -204,7 +204,7 @@ fn plane_c_slot_gating_owner_and_plane_b_inv_regc_9_and_quota_rank() -> Result<(
     let st = eval_at(&env.envelope.payload, now_secs, false)?;
     assert_eq!(st.mode, EntitlementMode::Active);
 
-    // Owner/CEO without conf:construction -> 402 aifina.license.slot_not_entitled (exempts_super_admin=false)
+    // Owner/CEO without conf:construction -> 402 axioma.license.slot_not_entitled (exempts_super_admin=false)
     let slot_err = EntitlementStateMachine::check_operation_admission(
         &st,
         OperationLicenseClass::SlotScopedMutation {

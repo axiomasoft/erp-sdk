@@ -1,8 +1,8 @@
 //! Zero-fan-out Partner Client Radar (`radar_projector.rs`).
 //!
 //! - Tenant pod workers emit compact `org.radar.signal.v1` events (`i64` minor units,
-//!   integer `usn_20m_threshold_bps: i32`, `month_close_step: 0..=11`).
-//! - Projector idempotently upserts `aifina_cp.cp_partner_client_radar` comparing
+//!   integer `turnover_threshold_bps: i32`, `month_close_step: 0..=11`).
+//! - Projector idempotently upserts `cp_partner_client_radar` comparing
 //!   `(source_hlc, signal_seq)` and only updating rows with an `ACTIVE` firm/org grant.
 //! - `GET /api/v1/partner/radar` reads a single indexed CP table (`p95 < 80ms`, `0` pod SQL),
 //!   with hard ceiling `RADAR_MAX_LIMIT = 500` normalized before SQL.
@@ -84,7 +84,7 @@ pub struct OrgRadarSignalV1 {
     /// Free ENS `68.90` balance vs reserve by 25th/28th in `i64` minor units (kopecks).
     pub ens_free_saldo_minor: i64,
     /// Minimum remaining workdays on open tax authority demands (`6` workday countdown).
-    pub fns_demand_min_workdays: Option<i32>,
+    pub authority_demand_min_workdays: Option<i32>,
     /// Bank statement lag in days.
     pub bank_statement_lag_days: i32,
     /// Unposted EDO/OCR primary document count.
@@ -92,7 +92,7 @@ pub struct OrgRadarSignalV1 {
     /// Next payroll ENS due date (`YYYY-MM-DD`).
     pub payroll_next_ens_due_on: Option<String>,
     /// Accumulated turnover relative to statutory threshold in integer basis points (`bps`).
-    pub usn_20m_threshold_bps: i32,
+    pub turnover_threshold_bps: i32,
     /// `MonthCloseDAG` step (`0..=11`).
     pub month_close_step: i32,
     /// Preclose traffic light.
@@ -129,7 +129,7 @@ impl OrgRadarSignalV1 {
     }
 }
 
-/// Radar board row projected from `aifina_cp.cp_partner_client_radar`.
+/// Radar board row projected from `cp_partner_client_radar`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PartnerRadarRow {
@@ -156,9 +156,9 @@ pub struct PartnerRadarRow {
     /// Next payroll ENS due date.
     pub payroll_next_ens_due_on: Option<String>,
     /// Minimum tax authority demand workdays remaining.
-    pub fns_demand_min_workdays: Option<i32>,
+    pub authority_demand_min_workdays: Option<i32>,
     /// Turnover cap threshold in integer basis points.
-    pub usn_20m_threshold_bps: i32,
+    pub turnover_threshold_bps: i32,
     /// `MonthCloseDAG` step (`0..=11`).
     pub month_close_step: i32,
     /// Preclose traffic light.
@@ -176,7 +176,7 @@ pub enum RadarUpsertOutcome {
     IgnoredStaleOrInactive,
 }
 
-/// Outbound port for single-table `aifina_cp.cp_partner_client_radar` projection and querying.
+/// Outbound port for single-table `cp_partner_client_radar` projection and querying.
 pub trait PartnerRadarRepository: Send + Sync {
     /// Idempotently upserts a radar signal ONLY if `(partner_firm_id, org_id)` has an `ACTIVE`
     /// grant and `(source_hlc, signal_seq)` is strictly newer than the stored row.
@@ -185,7 +185,7 @@ pub trait PartnerRadarRepository: Send + Sync {
         signal: &'a OrgRadarSignalV1,
     ) -> BoxFuture<'a, Result<RadarUpsertOutcome, PartnerError>>;
 
-    /// Queries the partner radar board from `aifina_cp.cp_partner_client_radar` ONLY
+    /// Queries the partner radar board from `cp_partner_client_radar` ONLY
     /// (`0` pod SQL), scoped to `partner_firm_id` and `staff_identity_id`'s active pool/lane,
     /// with `limit` already normalized to `1..=500`.
     fn query_board<'a>(

@@ -20,7 +20,6 @@ pub struct NewDirection {
     /// Optional branch code.
     pub tax_sub_code: Option<String>,
     /// Optional municipality/territory code.
-    #[serde(alias = "oktmo")]
     pub territory_code: Option<String>,
 }
 

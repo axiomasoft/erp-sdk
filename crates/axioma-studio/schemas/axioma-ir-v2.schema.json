@@ -530,11 +530,8 @@
           "description": "Optional Google CEL predicate gating this posting rule (`cel =0.16.1` 3-layer Zero-Float gate)."
         },
         "bookCode": {
-          "enum": [
-            "RSBU",
-            "MGMT",
-            "MGMT_ELIM"
-          ]
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,31}$"
         },
         "debitAccount": {
           "type": "string",
@@ -1494,7 +1491,7 @@
               "irUid": "01963a90-1100-7000-8000-00000000000a",
               "whenAxfExpr": "doc.fuel_cost_minor > 0",
               "cel_expr": "doc.fuel_cost_minor > 0",
-              "bookCode": "RSBU",
+              "bookCode": "STATUTORY",
               "debitAccount": "26",
               "creditAccount": "10.03",
               "amountMinorExpr": "doc.fuel_cost_minor",

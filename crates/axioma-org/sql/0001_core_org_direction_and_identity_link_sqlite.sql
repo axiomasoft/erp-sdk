@@ -1,5 +1,5 @@
 -- =============================================================================
--- AiFina 2.0 — Core Organization L2, Direction L3 & Temporal Identity Registry
+-- Axioma Platform ERP SDK v2 — Core Organization L2, Direction L3 & Temporal Identity Registry
 -- SQLite 3.54+ STRICT Dual-DB Parity DDL (`DDL 00 §1`, `DDL 02 §1.1`, `ADR-011`)
 -- =============================================================================
 -- Prefixed ULID parity predicate matching PG `^[a-z]{3,4}_[0-7][0-9A-HJKMNP-TV-Z]{25}$`:
@@ -75,16 +75,16 @@ CREATE TABLE IF NOT EXISTS ref_direction (
     hierarchy_path          TEXT    NOT NULL,
     name                    TEXT    NOT NULL,
     name_sort_key           TEXT    NOT NULL,
-    kpp                     TEXT    CHECK (
-        kpp IS NULL
-        OR (octet_length(kpp) = 9 AND length(kpp) = 9 AND instr(CAST(kpp AS BLOB), X'00') = 0 AND kpp NOT GLOB '*[^0-9]*')
+    tax_sub_code            TEXT    CHECK (
+        tax_sub_code IS NULL
+        OR (octet_length(tax_sub_code) = 9 AND length(tax_sub_code) = 9 AND instr(CAST(tax_sub_code AS BLOB), X'00') = 0 AND tax_sub_code NOT GLOB '*[^0-9]*')
     ),
-    oktmo                   TEXT    CHECK (
-        oktmo IS NULL
+    territory_code          TEXT    CHECK (
+        territory_code IS NULL
         OR (
-            instr(CAST(oktmo AS BLOB), X'00') = 0
-            AND ((octet_length(oktmo) = 8 AND length(oktmo) = 8) OR (octet_length(oktmo) = 11 AND length(oktmo) = 11))
-            AND oktmo NOT GLOB '*[^0-9]*'
+            instr(CAST(territory_code AS BLOB), X'00') = 0
+            AND ((octet_length(territory_code) = 8 AND length(territory_code) = 8) OR (octet_length(territory_code) = 11 AND length(territory_code) = 11))
+            AND territory_code NOT GLOB '*[^0-9]*'
         )
     ),
     is_active               INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
