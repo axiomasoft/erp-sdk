@@ -220,6 +220,71 @@ async fn seal_worm_document_stores_manifest_and_applies_hold()
 }
 
 #[tokio::test]
+async fn seal_worm_document_rejects_mutation_while_any_hold_is_active()
+-> Result<(), Box<dyn std::error::Error>> {
+    let ctx = test_ctx()?;
+    let mut db = MockDb::default();
+    let custody = MockCustody::default();
+    db.rows_queue = vec![vec![
+        SqlRow(BTreeMap::from([(
+            "retain_until".to_owned(),
+            SqlCell::Text("2020-01-01".to_owned()),
+        )])),
+        SqlRow(BTreeMap::new()),
+    ]];
+    let err = seal_worm_document(
+        &mut db,
+        &custody,
+        &ctx,
+        WormSealRequest {
+            document_id: DocumentId::generate(),
+            retention_rule: RetentionRule::FiveYears,
+            period_end: BusinessDate::new(2026, 3, 31)?,
+            event_date: None,
+            artifacts: vec![SealArtifactInput {
+                filename: "invoice.xml".to_owned(),
+                bytes: b"<doc/>".to_vec(),
+                content_type: "application/xml".to_owned(),
+            }],
+        },
+        BusinessDate::new(2026, 4, 1)?,
+        1_775_000_000_000,
+    )
+    .await
+    .err()
+    .ok_or("expired row hid an open legal hold")?;
+    assert_eq!(err.status, 423);
+    assert!(db.executed.is_empty(), "seal wrote through an active hold");
+
+    let mut expired_only = MockDb::default();
+    expired_only.rows_queue = vec![vec![SqlRow(BTreeMap::from([(
+        "retain_until".to_owned(),
+        SqlCell::Text("2020-01-01".to_owned()),
+    )]))]];
+    let resealed = seal_worm_document(
+        &mut expired_only,
+        &custody,
+        &ctx,
+        WormSealRequest {
+            document_id: DocumentId::generate(),
+            retention_rule: RetentionRule::FiveYears,
+            period_end: BusinessDate::new(2026, 3, 31)?,
+            event_date: None,
+            artifacts: vec![SealArtifactInput {
+                filename: "invoice.xml".to_owned(),
+                bytes: b"<doc/>".to_vec(),
+                content_type: "application/xml".to_owned(),
+            }],
+        },
+        BusinessDate::new(2026, 4, 1)?,
+        1_775_000_000_000,
+    )
+    .await?;
+    assert!(resealed.manifest_id.starts_with("arm_"));
+    Ok(())
+}
+
+#[tokio::test]
 async fn restamp_outbox_schedules_and_drains_due_job() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = test_ctx()?;
     let custody = MockCustody::default();

@@ -99,7 +99,7 @@ pub async fn seal_worm_document<T: DualDbSqlTx>(
             vec![org.into(), doc.into()],
         )
         .await?;
-    if let Some(row) = existing.first() {
+    for row in &existing {
         let prior = row
             .os("retain_until")?
             .map(|s| BusinessDate::parse(&s))
