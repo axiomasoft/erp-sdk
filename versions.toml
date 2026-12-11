@@ -1,0 +1,30 @@
+# =============================================================================
+# Axioma Platform ERP SDK v2 — Compatibility Version Lanes (`versions.toml`)
+# Migrated from legacy Dart v1 `versions.yaml` (D34).
+# Each lane is an independent compatibility gate bumped only via explicit PR.
+# =============================================================================
+
+[lanes]
+# SemVer of the Platform ERP SDK release train (BoM).
+sdk_version = "0.2.0-dev"
+
+# Monotonic single integer for Dual-DB schema baseline compatibility.
+schema_version = 1
+
+# N-1 rule: cloud accepts clients on N and N-1 sync protocol major.
+sync_protocol_version = 1
+
+# Incompatibility disables the plugin without crashing the host runtime.
+plugin_manifest_version = 1
+
+# Canonical AI tool schema / MCP wire contract version.
+ai_tool_schema_version = 1
+
+# Hardware / peripheral driver bridge contract version.
+hardware_driver_version = 1
+
+# TUF Slot A/B launcher & installer contract version.
+installer_version = 1
+
+# N-1 rule: SDK accepts regulatory content pack (.atcp) schema major N and N-1.
+content_pack_version = 1

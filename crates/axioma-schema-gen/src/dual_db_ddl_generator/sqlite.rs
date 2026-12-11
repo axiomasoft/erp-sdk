@@ -1,0 +1,265 @@
+use super::{
+    ColumnSpec, DdlCompilerHooks, DualDbDdlCompiler, LogicalType, MutabilityPolicy,
+    NoopDdlCompilerHooks, SchemaGenError, TableSpec, parity,
+};
+
+impl DualDbDdlCompiler {
+    /// Column declaration used for installation and additive upgrades.
+    #[must_use]
+    pub fn sqlite_strict_column(c: &ColumnSpec) -> String {
+        let (ty_sql, collate_sql, auto_chk) = match c.ty {
+            LogicalType::PrefixedUlid => (
+                "TEXT",
+                " COLLATE BINARY",
+                Some(format!("length({}) BETWEEN 30 AND 31", c.name)),
+            ),
+            LogicalType::MoneyMinorI64 | LogicalType::QtyMicroI64 | LogicalType::UnixEpochMsI64 => {
+                ("INTEGER", "", None)
+            }
+            LogicalType::QtyScaled11 => (
+                "TEXT",
+                " COLLATE BINARY",
+                Some(format!(
+                    "instr(hex({0}), '00') = 0 AND length(CAST({0} AS BLOB)) = length({0}) AND ({0} = '0' OR (length({0}) BETWEEN 1 AND 28 AND substr({0}, 1, 1) BETWEEN '1' AND '9' AND {0} NOT GLOB '*[^0-9]*') OR (length({0}) BETWEEN 2 AND 29 AND substr({0}, 1, 1) = '-' AND substr({0}, 2, 1) BETWEEN '1' AND '9' AND substr({0}, 2) NOT GLOB '*[^0-9]*'))",
+                    c.name
+                )),
+            ),
+            LogicalType::BusinessDate => (
+                "TEXT",
+                " COLLATE BINARY",
+                Some(format!(
+                    "length({0}) = 10 AND date({0}, '+0 days') IS {0}",
+                    c.name
+                )),
+            ),
+            LogicalType::BoolFlag => ("INTEGER", "", Some(format!("{} IN (0, 1)", c.name))),
+            LogicalType::SignedJcsText | LogicalType::SearchableJson => {
+                ("TEXT", "", Some(format!("json_valid({}) = 1", c.name)))
+            }
+            LogicalType::CanonicalText => ("TEXT", " COLLATE BINARY", None),
+            LogicalType::DigestBlob => ("BLOB", "", None),
+            LogicalType::SnapshotXid => ("TEXT", "", None),
+        };
+        let null_sql = if c.nullable { "" } else { " NOT NULL" };
+        let mut checks = Vec::new();
+        if let Some(ch) = auto_chk {
+            if c.nullable {
+                checks.push(format!("({} IS NULL OR ({ch}))", c.name));
+            } else {
+                checks.push(ch);
+            }
+        }
+        if let Some(ex) = c.extra_check {
+            checks.push(ex.to_owned());
+        }
+        let chk_sql = if checks.is_empty() {
+            String::new()
+        } else {
+            format!(" CHECK ({})", checks.join(" AND "))
+        };
+        let def_sql = c
+            .default_sqlite
+            .map_or(String::new(), |d| format!(" DEFAULT {d}"));
+        format!(
+            "{} {}{}{}{}{}",
+            c.name, ty_sql, null_sql, collate_sql, def_sql, chk_sql
+        )
+    }
+
+    /// Compiles only the `CREATE TABLE ... STRICT;` statement with vertical [`DdlCompilerHooks`].
+    pub fn sqlite_table_with_hooks(
+        t: &TableSpec,
+        hooks: &dyn DdlCompilerHooks,
+    ) -> Result<String, SchemaGenError> {
+        Self::validate(t)?;
+        let mut out = format!("CREATE TABLE IF NOT EXISTS {} (\n", t.name);
+
+        for c in &t.columns {
+            out.push_str(&format!("    {},\n", Self::sqlite_strict_column(c)));
+        }
+
+        out.push_str(&format!("    PRIMARY KEY ({})", t.primary_key.join(", ")));
+        hooks.append_sqlite_table_constraints(t, &mut out);
+
+        for constraint in &t.constraints {
+            let clause = constraint.clause_sqlite.unwrap_or(constraint.clause_pg);
+            if !clause.trim().is_empty() {
+                out.push_str(&format!(",\n    CONSTRAINT {} {}", constraint.name, clause));
+            }
+        }
+
+        match t.mutability {
+            MutabilityPolicy::DeferredSealHeader {
+                seal_table,
+                key_columns,
+            } if seal_table == "fin_entry_seal" && key_columns == ["org_id", "seal_entry_id"] => {
+                out.push_str(
+                    ",\n    CHECK (seal_entry_id = id),\
+                     \n    FOREIGN KEY (org_id, seal_entry_id) \
+                     REFERENCES fin_entry_seal (org_id, entry_id) DEFERRABLE INITIALLY DEFERRED",
+                );
+            }
+            MutabilityPolicy::DeferredSealHeader {
+                seal_table,
+                key_columns,
+            } => {
+                let cols = key_columns.join(", ");
+                out.push_str(&format!(
+                    ",\n    CONSTRAINT fk_{n}_{seal_table}_seal FOREIGN KEY ({cols}) \
+                     REFERENCES {seal_table} ({cols}) DEFERRABLE INITIALLY DEFERRED",
+                    n = t.name,
+                ));
+            }
+            MutabilityPolicy::LedgerSealedHeader => {
+                out.push_str(
+                    ",\n    CHECK (seal_entry_id = id),\
+                     \n    FOREIGN KEY (org_id, seal_entry_id) \
+                     REFERENCES fin_entry_seal (org_id, entry_id) DEFERRABLE INITIALLY DEFERRED",
+                );
+            }
+            _ => {}
+        }
+
+        if let MutabilityPolicy::TemporalSupersedeOnly {
+            valid_from_col,
+            valid_to_col,
+            ..
+        } = t.mutability
+        {
+            if t.rls.tenant_scoped {
+                out.push_str(&format!(
+                    ",\n    CHECK ((superseded_by_id IS NULL) = (superseded_at IS NULL)),\
+                     \n    CHECK ({vt} IS NULL OR {vt} > {vf}),\
+                     \n    FOREIGN KEY (org_id, superseded_by_id) REFERENCES {n} (org_id, id) DEFERRABLE INITIALLY DEFERRED",
+                    n = t.name,
+                    vf = valid_from_col,
+                    vt = valid_to_col,
+                ));
+            } else {
+                out.push_str(&format!(
+                    ",\n    CHECK ((superseded_by_id IS NULL) = (superseded_at IS NULL)),\
+                     \n    CHECK ({vt} IS NULL OR {vt} > {vf}),\
+                     \n    FOREIGN KEY (superseded_by_id) REFERENCES {n} (id) DEFERRABLE INITIALLY DEFERRED",
+                    n = t.name,
+                    vf = valid_from_col,
+                    vt = valid_to_col,
+                ));
+            }
+        }
+
+        out.push_str("\n) STRICT;\n");
+        hooks.append_sqlite_after_table(t, &mut out);
+        Ok(out)
+    }
+
+    /// Compiles a single [`TableSpec`] into deterministic SQLite 3.54+ `STRICT` DDL using default hooks.
+    pub fn compile_sqlite_strict(t: &TableSpec) -> Result<String, SchemaGenError> {
+        Self::compile_sqlite_strict_with_hooks(t, &NoopDdlCompilerHooks)
+    }
+
+    /// Compiles a single [`TableSpec`] into deterministic SQLite 3.54+ `STRICT` DDL, indexes,
+    /// WORM / full-column supersede triggers, and vertical-product [`DdlCompilerHooks`].
+    pub fn compile_sqlite_strict_with_hooks(
+        t: &TableSpec,
+        hooks: &dyn DdlCompilerHooks,
+    ) -> Result<String, SchemaGenError> {
+        let mut out = Self::sqlite_table_with_hooks(t, hooks)?;
+
+        for idx in &t.indexes {
+            let uniq = if idx.unique { "UNIQUE " } else { "" };
+            let where_sql = idx
+                .where_clause
+                .map_or(String::new(), |w| format!(" WHERE ({w})"));
+            out.push_str(&format!(
+                "CREATE {uniq}INDEX IF NOT EXISTS {idx_name} ON {n} ({cols}){where_sql};\n",
+                idx_name = idx.name,
+                n = t.name,
+                cols = idx.columns.join(", "),
+            ));
+        }
+
+        match t.mutability {
+            MutabilityPolicy::AppendOnlyWorm
+            | MutabilityPolicy::DeferredSealHeader { .. }
+            | MutabilityPolicy::LedgerSealedHeader => {
+                out.push_str(&format!(
+                    "CREATE TRIGGER IF NOT EXISTS trg_sqlite_worm_{n}_upd BEFORE UPDATE ON {n} \
+                     BEGIN SELECT RAISE(ABORT, 'ERR_WORM_IMMUTABLE'); END;\n\
+                     CREATE TRIGGER IF NOT EXISTS trg_sqlite_worm_{n}_del BEFORE DELETE ON {n} \
+                     BEGIN SELECT RAISE(ABORT, 'ERR_WORM_IMMUTABLE'); END;\n",
+                    n = t.name
+                ));
+            }
+            MutabilityPolicy::TemporalSupersedeOnly {
+                scope_key_col,
+                valid_from_col,
+                valid_to_col,
+            } => {
+                let col_guards: Vec<String> = t
+                    .columns
+                    .iter()
+                    .filter(|c| c.name != "superseded_by_id" && c.name != "superseded_at")
+                    .map(|c| format!("NEW.{0} IS NOT OLD.{0}", c.name))
+                    .collect();
+                let org_match = if t.rls.tenant_scoped {
+                    "e.org_id = NEW.org_id AND "
+                } else if t.rls.shared_nullable_org {
+                    "e.org_id IS NEW.org_id AND "
+                } else {
+                    ""
+                };
+                let scope_match = scope_key_col
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|c| format!("e.{c} = NEW.{c}"))
+                    .collect::<Vec<_>>()
+                    .join(" AND ");
+                out.push_str(&format!(
+                    "CREATE TRIGGER IF NOT EXISTS trg_sqlite_{n}_no_overlap BEFORE INSERT ON {n} FOR EACH ROW \
+                     WHEN NEW.superseded_by_id IS NULL BEGIN \
+                       SELECT CASE WHEN EXISTS (\
+                         SELECT 1 FROM {n} e \
+                         WHERE {org_match}{scope_match} AND e.superseded_by_id IS NULL \
+                           AND (e.{vt} IS NULL OR NEW.{vf} < e.{vt}) \
+                           AND (NEW.{vt} IS NULL OR e.{vf} < NEW.{vt})\
+                       ) THEN RAISE(ABORT, 'ERR_TEMPORAL_OVERLAP: 23P01') END; END;\n\
+                     CREATE TRIGGER IF NOT EXISTS trg_sqlite_{n}_no_overlap_upd BEFORE UPDATE ON {n} FOR EACH ROW \
+                     WHEN NEW.superseded_by_id IS NULL BEGIN \
+                       SELECT CASE WHEN EXISTS (\
+                         SELECT 1 FROM {n} e \
+                         WHERE e.id <> OLD.id AND {org_match}{scope_match} AND e.superseded_by_id IS NULL \
+                           AND (e.{vt} IS NULL OR NEW.{vf} < e.{vt}) \
+                           AND (NEW.{vt} IS NULL OR e.{vf} < NEW.{vt})\
+                       ) THEN RAISE(ABORT, 'ERR_TEMPORAL_OVERLAP: 23P01') END; END;\n\
+                     CREATE TRIGGER IF NOT EXISTS trg_sqlite_{n}_supersede_only BEFORE UPDATE ON {n} FOR EACH ROW \
+                     WHEN OLD.superseded_by_id IS NOT NULL OR NEW.superseded_by_id IS NULL \
+                       OR NEW.superseded_at IS NULL OR {guards} \
+                     BEGIN SELECT RAISE(ABORT, 'ERR_TEMPORAL_UPDATE_FORBIDDEN'); END;\n\
+                     CREATE TRIGGER IF NOT EXISTS trg_sqlite_worm_{n}_del BEFORE DELETE ON {n} \
+                     BEGIN SELECT RAISE(ABORT, 'ERR_WORM_IMMUTABLE'); END;\n",
+                    n = t.name,
+                    vf = valid_from_col,
+                    vt = valid_to_col,
+                    guards = col_guards.join(" OR "),
+                ));
+            }
+            MutabilityPolicy::MutableTenant { .. } => {}
+        }
+
+        if t.rls.shared_nullable_org {
+            out.push_str(&format!(
+                "CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_upd BEFORE UPDATE ON {n} FOR EACH ROW \
+                 WHEN OLD.org_id IS NULL BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n\
+                 CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_del BEFORE DELETE ON {n} FOR EACH ROW \
+                 WHEN OLD.org_id IS NULL BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n",
+                n = t.name
+            ));
+        }
+
+        hooks.append_sqlite_after_triggers(t, &mut out);
+        parity::validate_sqlite_text_json_only(&out, t.name)?;
+        parity::validate_no_cascade_on_synced(t, &out)?;
+        Ok(out)
+    }
+}

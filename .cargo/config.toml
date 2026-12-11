@@ -1,0 +1,5 @@
+[build]
+incremental = true
+
+[env]
+CLIPPY_CONF_DIR = { value = ".", relative = true }

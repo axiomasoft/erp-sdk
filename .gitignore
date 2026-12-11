@@ -1,14 +1,18 @@
 .mcp.json
 .claude/settings.local.json
 
-# Dart/Flutter (02 §2.1) — pubspec.lock НЕ игнорируется, коммитится (единый граф резолюции)
+# Rust / Cargo build outputs
+/target/
+**/*.rs.bk
+
+# Legacy Dart/Flutter archive build artifacts
 .dart_tool/
 build/
 .idea/
 *.iml
 *.bak
 
-# Local agent/provider setup, hooks and session state (keep on this machine).
+# Local agent/provider setup, hooks and session state
 .agents/
 .claude/
 .codex/
@@ -18,10 +22,7 @@ build/
 .swissknife.json
 .plan-cache/
 
-# Python runtime artifacts.
+# Python runtime artifacts
 __pycache__/
 *.py[cod]
-
-# Separate local integration; not an SDK workspace member (ERP-IMPL D35).
-/packages/agentools_bridge/
 .grok/

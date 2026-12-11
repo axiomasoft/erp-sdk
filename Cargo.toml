@@ -1,0 +1,109 @@
+# =============================================================================
+# Axioma Platform ERP SDK v2 — Flattened Rust Cargo Workspace (`Cargo.toml`)
+# Layer 0 Foundation & Platform Tooling (`0` product tokens, `0` country tokens)
+# =============================================================================
+
+[workspace]
+resolver = "3"
+members = [
+    # --- Tier 0: Pure Domain Core, Ports, Generic Authz & Dual-DB Schema Engine ---
+    "crates/axioma-core",
+    "crates/axioma-ports",
+    "crates/axioma-authz",
+    "crates/axioma-schema-gen",
+
+    # --- Platform Tooling: Anti-Decay CI & Progressive AST Slicer ---
+    "crates/axioma-ci",
+    "crates/axioma-ctx",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "Apache-2.0"
+authors = ["Axioma Platform Team <platform@axiomasoft.ru>"]
+repository = "https://github.com/axiomasoft/erp-sdk"
+publish = false
+
+# -----------------------------------------------------------------------------
+# Workspace-Wide Safety & Zero-Panic / Zero-Float Lints
+# -----------------------------------------------------------------------------
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+float_arithmetic = "deny"
+lossy_float_literal = "deny"
+result_large_err = "allow"
+todo = "warn"
+undocumented_unsafe_blocks = "deny"
+
+# -----------------------------------------------------------------------------
+# Pinned Workspace Dependencies (`default-features = false` everywhere)
+# -----------------------------------------------------------------------------
+[workspace.dependencies]
+# Internal Tier 0 & tooling crates
+axioma-core              = { path = "crates/axioma-core", default-features = false }
+axioma-ports             = { path = "crates/axioma-ports", default-features = false }
+axioma-authz             = { path = "crates/axioma-authz", default-features = false }
+axioma-schema-gen        = { path = "crates/axioma-schema-gen", default-features = false }
+axioma-ci                = { path = "crates/axioma-ci", default-features = false }
+axioma-ctx               = { path = "crates/axioma-ctx", default-features = false }
+
+# Core primitives, JCS, serialization, crypto & time (`jiff 0.2`; `chrono` banned)
+serde                    = { version = "1.0", default-features = false, features = ["derive", "std"] }
+serde_json               = { version = "1.0", default-features = false, features = ["std", "preserve_order"] }
+serde_json_canonicalizer = { version = "=0.4.1", default-features = false }
+jiff                     = { version = "0.2", default-features = false, features = ["std"] }
+sha2                     = { version = "0.10", default-features = false, features = ["std"] }
+hmac                     = { version = "0.12", default-features = false }
+getrandom                = { version = "0.4", default-features = false }
+hex                      = { version = "0.4", default-features = false, features = ["std"] }
+base64                   = { version = "0.23", default-features = false, features = ["std"] }
+thiserror                = { version = "2.0", default-features = false, features = ["std"] }
+unicode-normalization    = { version = "0.1.26", default-features = false, features = ["std"] }
+zeroize                  = { version = "1.8", default-features = false, features = ["alloc", "derive"] }
+utoipa                   = { version = "6.0", default-features = false, features = ["jiff_0_2"] }
+
+# Pattern matching, AST & tooling
+aho-corasick             = { version = "1.1.5", default-features = false, features = ["std", "perf-literal"] }
+regex                    = { version = "1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
+syn                      = { version = "2.0", default-features = false, features = ["clone-impls", "derive", "parsing", "printing", "proc-macro", "full", "visit"] }
+proc-macro2              = { version = "1.0", default-features = false, features = ["proc-macro", "span-locations"] }
+toml                     = { version = "0.8", default-features = false, features = ["parse", "display"] }
+walkdir                  = { version = "2.5", default-features = false }
+proptest                 = { version = "1.6", default-features = false, features = ["std", "bit-set"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = "none"
+overflow-checks = true
+
+[profile.dev]
+debug = 0
+incremental = true
+
+[profile.test]
+debug = 0
+incremental = true
+
+[profile.dev.package.sha2]
+opt-level = 2
+
+[profile.dev.package.serde_json_canonicalizer]
+opt-level = 3

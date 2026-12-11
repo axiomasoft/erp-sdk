@@ -1,0 +1,95 @@
+{
+  "schema": "axioma.conformance.jcs_suite.v1",
+  "suiteId": "rfc8785_jcs_core_vectors",
+  "title": "Axioma Platform ERP SDK — RFC 8785 JCS & RFC 7493 I-JSON Conformance Golden Vectors (440-vector generator + cross-language reference cases)",
+  "conformanceCount": 440,
+  "generatorGroups": {
+    "controlChars0x00To0x1F": 32,
+    "utf16CodeUnitSurrogateVsBmpPua": 64,
+    "ijsonSafeInt53BoundariesAndPowersOf2": 128,
+    "nestedUnicodeNfcNfdAndUnescapedSlash": 100,
+    "keyPrefixTiesUnsafeIntAndLexicalRejects": 116
+  },
+  "vectors": [
+    {
+      "vectorId": "JCS-UTF16-SURROGATE-VS-E000-001",
+      "category": "UTF16_KEY_ORDER_INVERSION",
+      "expectedOutcome": "ACCEPT",
+      "inputJsonText": "{\"\\uffe0\": 1, \"\\ue000\": 2, \"\\ud83d\\ude00\": 3, \"\\u00e9\": 4, \"a\": 5, \"\": 6}",
+      "expectedCanonicalJcs": "{\"\":6,\"a\":5,\"é\":4,\"😀\":3,\"\":2,\"￠\":1}",
+      "expectedSha256": "78763af12edfb6b55954ce0b20aa1eb14a072ae61222dcfc1ab60f9adda4659a"
+    },
+    {
+      "vectorId": "JCS-RFC8785-SEC323-SORT-002",
+      "category": "RFC8785_CANONICAL_SORTING",
+      "expectedOutcome": "ACCEPT",
+      "inputJsonText": "{\"\\r\": \"cr\", \"1\": \"one\", \"10\": \"ten\", \"9\": \"nine\", \"\": \"empty\", \"\\u0080\": \"c1\", \"ö\": \"o_umlaut\", \"😀\": \"grin\", \"\": \"pua\"}",
+      "expectedCanonicalJcs": "{\"\":\"empty\",\"\\r\":\"cr\",\"1\":\"one\",\"10\":\"ten\",\"9\":\"nine\",\"\u0080\":\"c1\",\"ö\":\"o_umlaut\",\"😀\":\"grin\",\"\":\"pua\"}",
+      "expectedSha256": "9b344fa587a3f4168d6fc446f5f0b2791234621e375b07bf493580936e59c981"
+    },
+    {
+      "vectorId": "JCS-ESCAPING-CONTROL-AND-SLASH-003",
+      "category": "STRING_ESCAPING_RULES",
+      "expectedOutcome": "ACCEPT",
+      "inputJsonText": "{\"slash\": \"https:\\/\\/axioma.local\\/api\\/v1\\/health\", \"controls\": \"\\u0000\\b\\t\\n\\f\\r\\u001F\\\"\\\\\"}",
+      "expectedCanonicalJcs": "{\"controls\":\"\\u0000\\b\\t\\n\\f\\r\\u001f\\\"\\\\\",\"slash\":\"https://axioma.local/api/v1/health\"}"
+    },
+    {
+      "vectorId": "JCS-NEGATIVE-ZERO-NORMALIZATION-004",
+      "category": "NUMBER_NORMALIZATION",
+      "expectedOutcome": "ACCEPT",
+      "inputJsonText": "{\"negZero\": -0, \"arr\": [ -0 , 0 , -1 , 42 ]}",
+      "expectedCanonicalJcs": "{\"arr\":[0,0,-1,42],\"negZero\":0}"
+    },
+    {
+      "vectorId": "JCS-SAFE-INT53-BOUNDARY-ACCEPT-005",
+      "category": "IJSON_SAFE_INT_ACCEPT",
+      "expectedOutcome": "ACCEPT",
+      "inputJsonText": "{\"maxSafeInt\": 9007199254740991, \"minSafeInt\": -9007199254740991, \"int64MaxMinorStr\": \"9223372036854775807\", \"int64MinMinorStr\": \"-9223372036854775808\"}",
+      "expectedCanonicalJcs": "{\"int64MaxMinorStr\":\"9223372036854775807\",\"int64MinMinorStr\":\"-9223372036854775808\",\"maxSafeInt\":9007199254740991,\"minSafeInt\":-9007199254740991}",
+      "expectedSha256": "01f593351207e77ae535dbb20fa5e902e673fd5c72c6ed6e9513c5f2e87bcbb2"
+    },
+    {
+      "vectorId": "JCS-UNSAFE-INT53-OVERFLOW-REJECT-006",
+      "category": "IJSON_UNSAFE_INT_REJECT",
+      "expectedOutcome": "REJECT",
+      "invalidInputsJsonText": [
+        "{\"id\":9007199254740992}",
+        "{\"id\":-9007199254740992}"
+      ]
+    },
+    {
+      "vectorId": "JCS-LONE-UTF16-SURROGATE-REJECT-007",
+      "category": "UTF16_SURROGATE_REJECT",
+      "expectedOutcome": "REJECT",
+      "invalidInputsJsonText": [
+        "{\"s\":\"\\ud800\"}",
+        "{\"s\":\"\\udfff\"}"
+      ]
+    },
+    {
+      "vectorId": "JCS-DUPLICATE-KEY-REJECT-008",
+      "category": "DUPLICATE_OBJECT_KEY_REJECT",
+      "expectedOutcome": "REJECT",
+      "invalidInputsJsonText": [
+        "{\"a\":1,\"a\":2}"
+      ]
+    },
+    {
+      "vectorId": "JCS-FLOAT-LITERAL-REJECT-009",
+      "category": "ZERO_FLOAT_WIRE_REJECT",
+      "expectedOutcome": "REJECT",
+      "invalidInputsJsonText": [
+        "{\"amount\":12.50}",
+        "{\"rate\":1e-5}"
+      ]
+    },
+    {
+      "vectorId": "JCS-MONEY-STRING-WIRE-010",
+      "category": "MONEY_CANONICAL_WIRE",
+      "expectedOutcome": "ACCEPT",
+      "inputJsonText": "{\"minor\":\"1250050\",\"currency\":\"USD\"}",
+      "expectedCanonicalJcs": "{\"currency\":\"USD\",\"minor\":\"1250050\"}"
+    }
+  ]
+}

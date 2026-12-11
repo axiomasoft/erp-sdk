@@ -1,0 +1,55 @@
+{
+  "schema": "axioma.conformance.cumulative_target_poster.v1",
+  "title": "Cumulative Target Poster Golden Vectors (Dart v1 axioma_finance <-> Rust v2 axioma-core)",
+  "invariants": [
+    "delta = allocated_target - current_balance",
+    "Zero deltas are omitted from emitted plan",
+    "Negative deltas set isRedStorno = true (never positive reverse-side swaps)",
+    "Re-running with updated current balances produces zero delta-of-delta drift"
+  ],
+  "vectors": [
+    {
+      "id": "CTP-001",
+      "description": "Initial aggregate target allocation across 3 buckets with zero prior balances",
+      "aggregateTargetMinor": "100",
+      "currency": "USD",
+      "buckets": [
+        { "keyId": "b1", "currentBalanceMinor": "0", "weight": "1" },
+        { "keyId": "b2", "currentBalanceMinor": "0", "weight": "1" },
+        { "keyId": "b3", "currentBalanceMinor": "0", "weight": "1" }
+      ],
+      "expectedDeltas": [
+        { "keyId": "b1", "targetMinor": "34", "deltaMinor": "34", "isRedStorno": false },
+        { "keyId": "b2", "targetMinor": "33", "deltaMinor": "33", "isRedStorno": false },
+        { "keyId": "b3", "targetMinor": "33", "deltaMinor": "33", "isRedStorno": false }
+      ]
+    },
+    {
+      "id": "CTP-002",
+      "description": "Downward target revision emits Red Storno on over-allocated bucket and omits zero-delta bucket",
+      "aggregateTargetMinor": "90",
+      "currency": "USD",
+      "buckets": [
+        { "keyId": "b1", "currentBalanceMinor": "34", "weight": "1" },
+        { "keyId": "b2", "currentBalanceMinor": "30", "weight": "1" },
+        { "keyId": "b3", "currentBalanceMinor": "26", "weight": "1" }
+      ],
+      "expectedDeltas": [
+        { "keyId": "b1", "targetMinor": "30", "deltaMinor": "-4", "isRedStorno": true },
+        { "keyId": "b3", "targetMinor": "30", "deltaMinor": "4", "isRedStorno": false }
+      ]
+    },
+    {
+      "id": "CTP-003",
+      "description": "Idempotent re-run at exact target emits empty delta list",
+      "aggregateTargetMinor": "90",
+      "currency": "USD",
+      "buckets": [
+        { "keyId": "b1", "currentBalanceMinor": "30", "weight": "1" },
+        { "keyId": "b2", "currentBalanceMinor": "30", "weight": "1" },
+        { "keyId": "b3", "currentBalanceMinor": "30", "weight": "1" }
+      ],
+      "expectedDeltas": []
+    }
+  ]
+}

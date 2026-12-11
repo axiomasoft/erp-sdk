@@ -1,0 +1,55 @@
+# =============================================================================
+# Axioma Platform ERP SDK v2 — cargo-deny Policy (`deny.toml`)
+# =============================================================================
+
+[graph]
+all-features = false
+no-default-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Apache-2.0 WITH LLVM-exception",
+]
+exceptions = [
+    { allow = ["Unicode-3.0"], crate = "unicode-ident" },
+    { allow = ["Unicode-3.0"], crate = "unicode-normalization" },
+    { allow = ["Zlib"], crate = "foldhash" },
+]
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+deny = [
+    { name = "chrono" },
+    { name = "serde_jcs", version = "=0.1" },
+    { name = "serde_jcs" },
+    { name = "duckdb" },
+    { name = "sea-orm" },
+    { name = "gost3410" },
+    { name = "rquickjs" },
+    { name = "cel-interpreter" },
+    { name = "serde_yaml" },
+    { name = "serde_yml" },
+]
+skip = []
+skip-tree = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

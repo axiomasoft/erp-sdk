@@ -1,0 +1,79 @@
+{
+  "schema": "axioma.conformance.hamilton_allocation.v1",
+  "title": "Exact Hamilton Largest-Remainder Monetary Allocation Golden Vectors (Dart v1 axioma_utils <-> Rust v2 axioma-core)",
+  "invariants": [
+    "Sum conservation: sum(allocated) == total",
+    "Exact sign antisymmetry: allocate(-x) == -allocate(x)",
+    "Indexed tie-break: (remainder DESC, index ASC)",
+    "Keyed tie-break: (remainder DESC, weight DESC, key ASC byte-wise)"
+  ],
+  "indexedVectors": [
+    {
+      "id": "HAM-IDX-001",
+      "description": "Even split 100 across 3 buckets breaks remainder tie by smaller index",
+      "totalMinor": "100",
+      "currency": "USD",
+      "weights": [1, 1, 1],
+      "expectedMinor": ["34", "33", "33"]
+    },
+    {
+      "id": "HAM-IDX-002",
+      "description": "Zero-weight buckets always receive 0; ties select smaller non-zero index",
+      "totalMinor": "2",
+      "currency": "USD",
+      "weights": [0, 1, 1, 1],
+      "expectedMinor": ["0", "1", "1", "0"]
+    },
+    {
+      "id": "HAM-IDX-003",
+      "description": "Negative amount preserves exact sign antisymmetry",
+      "totalMinor": "-100",
+      "currency": "EUR",
+      "weights": [1, 1, 1],
+      "expectedMinor": ["-34", "-33", "-33"]
+    },
+    {
+      "id": "HAM-IDX-004",
+      "description": "MAX_GL_MINOR ceiling exact conservation without i128 overflow",
+      "totalMinor": "999999999999999",
+      "currency": "EUR",
+      "weights": [7, 13, 29],
+      "expectedMinor": ["142857142857143", "265306122448979", "591836734693877"]
+    }
+  ],
+  "keyedVectors": [
+    {
+      "id": "HAM-KEY-001",
+      "description": "Equal remainders and equal weights break tie by bytewise key ASC",
+      "totalMinor": "1",
+      "currency": "USD",
+      "buckets": [
+        { "key": "id_b", "weight": "5" },
+        { "key": "id_a", "weight": "5" }
+      ],
+      "expected": { "id_a": "1", "id_b": "0" }
+    },
+    {
+      "id": "HAM-KEY-002",
+      "description": "Equal remainders break tie by weight DESC before key ASC",
+      "totalMinor": "2",
+      "currency": "USD",
+      "buckets": [
+        { "key": "id_a", "weight": "1" },
+        { "key": "id_b", "weight": "3" }
+      ],
+      "expected": { "id_a": "0", "id_b": "2" }
+    },
+    {
+      "id": "HAM-KEY-003",
+      "description": "Zero total allocates zero across all valid positive weights",
+      "totalMinor": "0",
+      "currency": "AED",
+      "buckets": [
+        { "key": "k1", "weight": "10" },
+        { "key": "k2", "weight": "20" }
+      ],
+      "expected": { "k1": "0", "k2": "0" }
+    }
+  ]
+}
