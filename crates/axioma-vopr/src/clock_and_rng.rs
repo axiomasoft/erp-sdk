@@ -4,6 +4,7 @@ use std::cmp::{Ordering, Reverse};
 use std::collections::{BTreeMap, BinaryHeap};
 use std::io::Write;
 
+use axioma_core::PrefixedUlid;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
 
@@ -199,40 +200,73 @@ impl SimClock {
 }
 
 /// Deterministic `PrefixedUlid` generator using domain-separated `ChaCha8Rng`.
+///
+/// Wall-clock steps backward (DST-F05, `±30_000 ms`) keep the last timestamp and
+/// increment the 80-bit entropy, matching `axioma_core`'s strictly monotonic ULIDs.
 #[derive(Debug, Clone)]
 pub struct FixedPrefixedUlidGenerator {
     rng: ChaCha8Rng,
-    counter: u64,
+    last_ms: Option<u64>,
+    last_hi: u16,
+    last_lo: u64,
 }
 
 impl FixedPrefixedUlidGenerator {
-    const CROCKFORD: &'static [u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-
     /// Creates a domain-separated ULID generator for `seed`.
     #[must_use]
     pub fn new(seed: u64) -> Self {
         let mut rng = ChaCha8Rng::seed_from_u64(seed ^ 0x554C_4944_5F47_454E);
         rng.set_stream(0);
-        Self { rng, counter: 1 }
+        Self {
+            rng,
+            last_ms: None,
+            last_hi: 0,
+            last_lo: 0,
+        }
     }
 
-    /// Generates `^[a-z]{3,4}_[0-7][0-9A-HJKMNP-TV-Z]{25}$`.
+    /// Generates a strictly monotonic `^[a-z]{3,4}_[0-7][0-9A-HJKMNP-TV-Z]{25}$` id.
+    ///
+    /// `ts_ms` below zero is clamped to the Unix epoch. A timestamp that does not
+    /// move forward reuses the previous millisecond and increments entropy.
     pub fn next_id(&mut self, prefix: &str, ts_ms: i64) -> String {
-        self.counter = self.counter.wrapping_add(1);
-        let ts = u64::try_from(ts_ms.max(0)).unwrap_or(0) & 0xFFFF_FFFF_FFFF;
-        let lo = self.rng.next_u64() ^ self.counter;
-        let hi = u16::try_from(self.rng.next_u32() & 0xFFFF).unwrap_or(0);
-        let mut val = (u128::from(ts) << 80) | (u128::from(hi) << 64) | u128::from(lo);
-        let mut chars = [b'0'; 26];
-        for slot in chars.iter_mut().rev() {
-            *slot = Self::CROCKFORD[(val & 31) as usize];
-            val >>= 5;
+        let requested = u64::try_from(ts_ms.max(0)).unwrap_or(0) & 0x0000_FFFF_FFFF_FFFF;
+        let (ts, hi, lo) = self.advance(requested);
+        PrefixedUlid::from_parts(prefix, ts, hi, lo)
+            .map(|id| id.as_str().to_owned())
+            .unwrap_or_else(|_| format!("{prefix}_00000000000000000000000000"))
+    }
+
+    fn advance(&mut self, requested_ms: u64) -> (u64, u16, u64) {
+        if self.last_ms.is_none_or(|last| requested_ms > last) {
+            let lo = self.rng.next_u64();
+            // Top bit stays clear so entropy can increment inside one millisecond.
+            let hi = u16::try_from(self.rng.next_u32() & 0x7FFF).unwrap_or(0);
+            self.last_ms = Some(requested_ms);
+            self.last_hi = hi;
+            self.last_lo = lo;
+            return (requested_ms, hi, lo);
         }
-        chars[0] = Self::CROCKFORD[((ts >> 45) & 7) as usize];
-        format!(
-            "{prefix}_{}",
-            std::str::from_utf8(&chars).unwrap_or("00000000000000000000000000")
-        )
+        let timestamp = self.last_ms.unwrap_or(requested_ms);
+        let (next_lo, lo_carry) = self.last_lo.overflowing_add(1);
+        let (next_hi, hi_carry) = if lo_carry {
+            self.last_hi.overflowing_add(1)
+        } else {
+            (self.last_hi, false)
+        };
+        let next_ts = if hi_carry {
+            match timestamp.checked_add(1) {
+                Some(next) if next <= 0x0000_FFFF_FFFF_FFFF => next,
+                // Do not wrap the 48-bit timestamp back to the epoch.
+                _ => return (timestamp, self.last_hi, self.last_lo),
+            }
+        } else {
+            timestamp
+        };
+        self.last_lo = next_lo;
+        self.last_hi = next_hi;
+        self.last_ms = Some(next_ts);
+        (next_ts, next_hi, next_lo)
     }
 }
 
@@ -418,5 +452,39 @@ mod tests {
         clock.set_skew_ms(-30_000);
         let t2 = clock.tick_hlc();
         assert!(t2 > t1);
+    }
+
+    #[test]
+    fn prefixed_ulids_stay_strictly_monotonic_when_wall_clock_regresses() {
+        let mut ids = FixedPrefixedUlidGenerator::new(0x00C0_FFEE);
+        let ts = 1_700_000_000_000i64;
+        let mut prev = ids.next_id("org", ts);
+        assert!(
+            PrefixedUlid::parse(&prev).is_ok(),
+            "generated id must satisfy PrefixedUlid: {prev}"
+        );
+        for step in 0..32 {
+            let next_ts = if step % 2 == 0 {
+                ts
+            } else {
+                ts - MAX_CLOCK_SKEW_MS
+            };
+            let next = ids.next_id("org", next_ts);
+            assert!(
+                PrefixedUlid::parse(&next).is_ok(),
+                "generated id must satisfy PrefixedUlid: {next}"
+            );
+            assert!(
+                next > prev,
+                "ULID regressed at step {step}: {prev} -> {next} (ts {next_ts})"
+            );
+            prev = next;
+        }
+        let later = ids.next_id("org", ts + 60_000);
+        assert!(
+            PrefixedUlid::parse(&later).is_ok(),
+            "generated id must satisfy PrefixedUlid: {later}"
+        );
+        assert!(later > prev, "forward wall clock must not regress ULID");
     }
 }
