@@ -67,7 +67,7 @@ deny = [
 # Every remaining duplicate is a transitive upstream pin, skipped by exact version so that any
 # new duplicate still fails the check; stale entries are reported as unnecessary-skip.
 skip = [
-    # RustCrypto 0.10 generation (axum/tungstenite sha1, cranelift sha2, flutter_rust_bridge md-5, chacha20poly1305, argon2); the workspace uses the 0.11 generation.
+    # RustCrypto 0.10 generation (axum/tungstenite sha1, cranelift sha2, chacha20poly1305, argon2); the workspace uses the 0.11 generation.
     { crate = "block-buffer@0.10.4", reason = "transitive upstream pin" },
     { crate = "cipher@0.4.4", reason = "transitive upstream pin" },
     { crate = "chacha20@0.9.1", reason = "transitive upstream pin" },
@@ -75,7 +75,6 @@ skip = [
     { crate = "crypto-common@0.1.7", reason = "transitive upstream pin" },
     { crate = "digest@0.10.7", reason = "transitive upstream pin" },
     { crate = "inout@0.1.4", reason = "transitive upstream pin" },
-    { crate = "md-5@0.10.6", reason = "transitive upstream pin" },
     { crate = "sha1@0.10.7", reason = "transitive upstream pin" },
     { crate = "sha2@0.10.9", reason = "transitive upstream pin" },
     # rand/getrandom 0.6-0.9 generations from rust_decimal, lipsum (typst), tungstenite, ring and num-bigint-dig.
@@ -109,8 +108,7 @@ skip = [
     { crate = "num-bigint@0.4.8", reason = "transitive upstream pin" },
     { crate = "base64@0.22.1", reason = "transitive upstream pin" },
     { crate = "winnow@0.7.15", reason = "transitive upstream pin" },
-    # wasmtime 51 / backtrace / rustc tooling.
-    { crate = "gimli@0.33.0", reason = "transitive upstream pin" },
+    # wasmtime 51 / rustc tooling.
     { crate = "object@0.39.1", reason = "transitive upstream pin" },
     # jni 0.21 is pinned by android-native-keyring-store 1.0.
     { crate = "jni@0.21.1", reason = "transitive upstream pin" },
