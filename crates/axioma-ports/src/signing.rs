@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use axioma_core::{ActorId, OrgId, PrefixedUlid, ProblemDetails};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::{BoxFuture, HumanActorProof};
 
@@ -96,21 +97,41 @@ pub struct SigningIntentEnvelope {
 }
 
 impl SigningIntentEnvelope {
-    /// Validates structural, TTL (`<= 120s`), and 4-digit SAS invariants against `now_epoch_seconds`.
+    /// JCS encoding shared by the issuer and the native verifier. Only the
+    /// signature itself is excluded. Display metadata and transport are signed.
+    pub fn signing_bytes(&self) -> Result<Vec<u8>, ProblemDetails> {
+        let invalid = || {
+            ProblemDetails::from_code(
+                "axioma.signing.invalid_intent",
+                "cannot canonicalize signing intent",
+            )
+            .with_status(422)
+        };
+        let mut body = serde_json::to_value(self).map_err(|_| invalid())?;
+        body.as_object_mut()
+            .and_then(|fields| fields.remove("serverEd25519SigBase64"))
+            .ok_or_else(invalid)?;
+        axioma_core::canonicalize_jcs_bytes(&body).map_err(|_| invalid())
+    }
+
+    /// Verifies canonical payload bytes, digest, TTL and SAS structure.
     pub fn validate(&self, now_epoch_seconds: i64) -> Result<(), ProblemDetails> {
         let invalid = |detail: &str| {
             ProblemDetails::from_code("axioma.signing.invalid_intent", detail).with_status(422)
         };
-        if self.canonical_payload_jcs.trim().is_empty() {
-            return Err(invalid("canonical_payload_jcs must not be empty"));
-        }
-        if self.payload_sha256_hex.len() != 64
-            || !self
-                .payload_sha256_hex
-                .bytes()
-                .all(|b| b.is_ascii_hexdigit())
+        let raw = self.canonical_payload_jcs.as_bytes();
+        let bad_payload = || invalid("expected strict canonical JCS payload");
+        axioma_core::scan_json_strict(raw).map_err(|_| bad_payload())?;
+        let payload = serde_json::from_slice(raw).map_err(|_| bad_payload())?;
+        if axioma_core::canonicalize_jcs_value(&payload).map_err(|_| bad_payload())?
+            != self.canonical_payload_jcs
         {
-            return Err(invalid("payload_sha256_hex must be 64 hexadecimal chars"));
+            return Err(bad_payload());
+        }
+        if self.payload_sha256_hex != hex::encode(Sha256::digest(raw)) {
+            return Err(invalid(
+                "payload_sha256_hex must match canonical_payload_jcs",
+            ));
         }
         if !is_valid_sas_code(&self.sas_code) {
             return Err(invalid("sas_code must be exactly 4 ASCII decimal digits"));
@@ -335,7 +356,9 @@ mod tests {
             org_id: OrgId::parse("org_01J00000000000000000000001")?,
             actor_id: ActorId::parse("usr_01J00000000000000000000001")?,
             canonical_payload_jcs: r#"{"amount":{"currency":"USD","minor":"1000"}}"#.to_owned(),
-            payload_sha256_hex: "a".repeat(64),
+            payload_sha256_hex: axioma_core::jcs_sha256_hex(
+                &serde_json::json!({"amount":{"currency":"USD","minor":"1000"}}),
+            )?,
             metadata: SigningDisplayMetadata {
                 document_id: PrefixedUlid::parse("doc_01J00000000000000000000001")?,
                 document_type: "invoice".to_owned(),
@@ -372,6 +395,28 @@ mod tests {
         intent.ttl_seconds = 120;
         intent.sas_code = "48a9".to_owned();
         assert!(intent.validate(1_700_000_010).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_noncanonical_or_unbound_payloads() -> Result<(), Box<dyn std::error::Error>> {
+        let mut intent = sample_intent()?;
+        intent.payload_sha256_hex = "a".repeat(64);
+        assert!(intent.validate(intent.issued_at_epoch_seconds).is_err());
+        for raw in [
+            r#"{"b":1,"a":2}"#,
+            r#"{"x":1,"x":2}"#,
+            "1.25",
+            "null ",
+            "invalid",
+        ] {
+            intent.canonical_payload_jcs = raw.into();
+            intent.payload_sha256_hex = hex::encode(Sha256::digest(raw));
+            assert!(
+                intent.validate(intent.issued_at_epoch_seconds).is_err(),
+                "{raw}"
+            );
+        }
         Ok(())
     }
 }

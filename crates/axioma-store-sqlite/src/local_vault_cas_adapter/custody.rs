@@ -104,8 +104,13 @@ impl FileCustodyPort for LocalVaultCasAdapter {
                 }
                 CustodyHoldMode::LegalHold => {
                     meta.legal_hold = true;
-                    let prev = meta.retention_until_epoch_seconds.unwrap_or(0);
-                    meta.retention_until_epoch_seconds = Some(prev.max(retain_until_epoch_seconds));
+                    // The flag is the durable representation of an open hold.
+                    // i64::MAX cannot be serialized as a JCS number.
+                    if retain_until_epoch_seconds != i64::MAX {
+                        let prev = meta.retention_until_epoch_seconds.unwrap_or(0);
+                        meta.retention_until_epoch_seconds =
+                            Some(prev.max(retain_until_epoch_seconds));
+                    }
                 }
             }
             self.save_metadata(org_id, &meta)?;
@@ -116,9 +121,12 @@ impl FileCustodyPort for LocalVaultCasAdapter {
                 } else {
                     mode
                 },
-                retain_until_epoch_seconds: meta
-                    .retention_until_epoch_seconds
-                    .unwrap_or(retain_until_epoch_seconds),
+                retain_until_epoch_seconds: if meta.legal_hold {
+                    i64::MAX
+                } else {
+                    meta.retention_until_epoch_seconds
+                        .unwrap_or(retain_until_epoch_seconds)
+                },
                 locked_http_423: true,
             })
         })

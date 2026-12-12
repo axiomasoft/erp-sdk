@@ -61,7 +61,7 @@ pub fn classify_windows_path(path_str: &str) -> WindowsPathKind {
         .or_else(|| trimmed.strip_prefix(r"\\.\"))
     {
         if rest.len() >= 4
-            && rest[..3].eq_ignore_ascii_case("UNC")
+            && rest.as_bytes()[..3].eq_ignore_ascii_case(b"UNC")
             && (rest.as_bytes()[3] == b'\\' || rest.as_bytes()[3] == b'/')
         {
             return WindowsPathKind::UncNetwork;
@@ -164,13 +164,49 @@ fn unescape_mountinfo_path(raw: &str) -> String {
         .replace("\\134", "\\")
 }
 
-/// Step 1: Resolves the canonical filesystem path of `db_path` (including symlinks on the parent
-/// directory and on `db_path` itself if it already exists).
-pub fn canonicalize_db_path(db_path: &Path) -> Result<PathBuf, StorageSafetyError> {
+const MAX_DB_SYMLINK_HOPS: u32 = 32;
+
+fn is_normal_segment(seg: &std::ffi::OsStr) -> bool {
+    let bytes = seg.as_encoded_bytes();
+    !bytes.is_empty()
+        && seg != "."
+        && seg != ".."
+        && !bytes.contains(&b'/')
+        && !bytes.contains(&b'\\')
+}
+
+/// Resolves `path` when it is a symlink, including a dangling one. Relative targets are joined to
+/// the symlink's parent. Returns `None` when `path` is not a symlink.
+fn read_symlink_target(path: &Path) -> Option<PathBuf> {
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_symlink() {
+        return None;
+    }
+    let target = fs::read_link(path).ok()?;
+    Some(if target.is_absolute() {
+        target
+    } else {
+        path.parent().unwrap_or(Path::new(".")).join(target)
+    })
+}
+
+fn resolve_canonical_db_path(db_path: &Path, depth: u32) -> Result<PathBuf, StorageSafetyError> {
+    if depth > MAX_DB_SYMLINK_HOPS {
+        return Err(StorageSafetyError::StorageIo(format!(
+            "database path symlink chain exceeded {MAX_DB_SYMLINK_HOPS} hops: '{}'",
+            db_path.display()
+        )));
+    }
     if db_path.as_os_str().is_empty() {
         return Err(StorageSafetyError::StorageIo(
             "empty database path".to_owned(),
         ));
+    }
+
+    // Follow the leaf even when it is dangling, so the gate inspects the target rather than the
+    // symlink path that `sqlite3_open` will later traverse.
+    if let Some(target) = read_symlink_target(db_path) {
+        return resolve_canonical_db_path(&target, depth + 1);
     }
 
     if db_path.exists() {
@@ -188,45 +224,49 @@ pub fn canonicalize_db_path(db_path: &Path) -> Result<PathBuf, StorageSafetyErro
             db_path.display()
         ))
     })?;
-
-    // Check if db_path itself is a dangling symlink pointing somewhere unsafe.
-    if let Ok(meta) = fs::symlink_metadata(db_path)
-        && meta.file_type().is_symlink()
-        && let Ok(target) = fs::read_link(db_path)
-    {
-        let resolved_target = if target.is_absolute() {
-            target
-        } else {
-            db_path
-                .parent()
-                .unwrap_or_else(|| Path::new("."))
-                .join(target)
-        };
-        return canonicalize_db_path(&resolved_target);
+    if !is_normal_segment(file_name) {
+        return Err(StorageSafetyError::StorageIo(format!(
+            "database path '{}' has a non-normal filename component",
+            db_path.display()
+        )));
     }
 
-    let parent = db_path.parent().unwrap_or_else(|| Path::new("."));
-    let parent_probe = if parent.as_os_str().is_empty() {
-        Path::new(".")
-    } else {
-        parent
-    };
+    let parent = db_path.parent().filter(|p| !p.as_os_str().is_empty());
+    let parent_probe = parent.unwrap_or(Path::new("."));
 
-    // Walk up until we find an existing ancestor to canonicalize, collecting trailing components.
-    let mut missing_tail: Vec<std::ffi::OsString> = Vec::new();
+    // Missing parents are reattached only after every symlink on the way up is followed.
+    // A dangling intermediate symlink must not be copied back as a plain path segment: opening
+    // that path later follows the link onto a directory the gate never inspected.
+    let mut missing_tail: Vec<std::ffi::OsString> = vec![file_name.to_os_string()];
     let mut cursor = parent_probe.to_path_buf();
-    while !cursor.exists() {
-        if let Some(name) = cursor.file_name() {
-            missing_tail.push(name.to_os_string());
+    loop {
+        if let Some(target) = read_symlink_target(&cursor) {
+            let mut rest = target;
+            for seg in missing_tail.iter().rev() {
+                rest.push(seg);
+            }
+            return resolve_canonical_db_path(&rest, depth + 1);
         }
+        if cursor.exists() {
+            break;
+        }
+        let Some(name) = cursor.file_name() else {
+            return Err(StorageSafetyError::StorageIo(format!(
+                "no existing ancestor found for '{}'",
+                db_path.display()
+            )));
+        };
+        if !is_normal_segment(name) {
+            return Err(StorageSafetyError::StorageIo(format!(
+                "refusing non-normal path segment '{}' in '{}'",
+                name.to_string_lossy(),
+                db_path.display()
+            )));
+        }
+        missing_tail.push(name.to_os_string());
         match cursor.parent() {
             Some(p) if !p.as_os_str().is_empty() => cursor = p.to_path_buf(),
-            _ => {
-                return Err(StorageSafetyError::StorageIo(format!(
-                    "no existing ancestor found for '{}'",
-                    db_path.display()
-                )));
-            }
+            _ => cursor = PathBuf::from("."),
         }
     }
 
@@ -239,19 +279,22 @@ pub fn canonicalize_db_path(db_path: &Path) -> Result<PathBuf, StorageSafetyErro
     for seg in missing_tail.into_iter().rev() {
         canonical.push(seg);
     }
-    canonical.push(file_name);
-
-    // Final sanity check: canonical path must have no ParentDir components.
     if canonical
         .components()
-        .any(|c| matches!(c, Component::ParentDir))
+        .any(|c| matches!(c, Component::ParentDir | Component::CurDir))
     {
         return Err(StorageSafetyError::StorageIo(format!(
-            "canonical path still contains '..': '{}'",
+            "canonical path still contains '.' or '..': '{}'",
             canonical.display()
         )));
     }
     Ok(canonical)
+}
+
+/// Step 1: Resolves the canonical filesystem path of `db_path`, including symlinks and bind
+/// mounts on every existing ancestor and on dangling symlinks that `sqlite3_open` would follow.
+pub fn canonicalize_db_path(db_path: &Path) -> Result<PathBuf, StorageSafetyError> {
+    resolve_canonical_db_path(db_path, 0)
 }
 
 /// Step 2: Kernel filesystem check on Linux/macOS/Windows.
@@ -345,4 +388,22 @@ fn macos_statfs_info(probe_path: &Path) -> Result<(String, u32), StorageSafetyEr
         .to_string_lossy()
         .into_owned();
     Ok((fs_name, stat.f_flags))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn verbatim_unicode_path_never_slices_a_codepoint() {
+        assert_eq!(classify_windows_path(r"\?\Путь"), WindowsPathKind::Other);
+    }
+
+    #[test]
+    fn missing_relative_parents_resolve_against_current_directory() {
+        let path = Path::new("new-folder/sub/db.sqlite");
+        assert_eq!(
+            canonicalize_db_path(path).unwrap(),
+            fs::canonicalize(".").unwrap().join(path)
+        );
+    }
 }

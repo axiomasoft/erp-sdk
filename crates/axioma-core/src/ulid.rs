@@ -10,6 +10,7 @@ mod monotonic_generator;
 mod secret_token;
 mod typed_ids;
 
+pub use monotonic_generator::MonotonicUlidState;
 pub use secret_token::{SECRET_TOKEN_BYTES, SecretToken, SecretTokenError};
 pub use typed_ids::{
     ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
@@ -44,7 +45,14 @@ pub enum UlidError {
     /// ULID suffix failed Crockford Base32 validation.
     #[error("invalid Crockford Base32 ULID suffix in `{0}`")]
     InvalidUlidBody(String),
+
+    /// Timestamp does not fit in the 48-bit ULID range (`0..=2^48-1`).
+    #[error("ULID timestamp {0} exceeds the 48-bit range")]
+    TimestampOverflow(u64),
 }
+
+/// Inclusive upper bound of a ULID timestamp (`2^48 - 1` milliseconds).
+const ULID_MAX_TIMESTAMP_MS: u64 = 0x0000_FFFF_FFFF_FFFF;
 
 /// Compile-time capable prefix check, used to reject bad typed-ID prefixes at build time.
 #[must_use]
@@ -76,7 +84,8 @@ fn is_valid_ulid_body(body: &str) -> bool {
 
 fn encode_ulid_body(timestamp_ms: u64, rand_hi: u16, rand_lo: u64) -> String {
     let mut out = [0u8; 26];
-    let ts = timestamp_ms & 0x0000_FFFF_FFFF_FFFF;
+    debug_assert!(timestamp_ms <= ULID_MAX_TIMESTAMP_MS);
+    let ts = timestamp_ms;
     for (i, slot) in out.iter_mut().enumerate().take(10) {
         let shift = (9 - i) * 5;
         let idx = ((ts >> shift) & 0x1F) as usize;
@@ -138,14 +147,18 @@ impl PrefixedUlid {
     )]
     #[must_use]
     pub fn __generate_typed(prefix: &str) -> Self {
-        Self::generate_valid(prefix).expect("OS entropy required for a typed ULID")
+        Self::generate(prefix).expect("typed ULID requires a valid prefix, clock and OS entropy")
     }
 
     /// Deterministic construction for a compile-time-validated prefix (used by `define_typed_id!`).
     #[doc(hidden)]
     #[must_use]
     pub fn __from_valid_parts(prefix: &str, timestamp_ms: u64, rand_hi: u16, rand_lo: u64) -> Self {
-        debug_assert!(is_valid_prefix(prefix));
+        assert!(is_valid_prefix(prefix), "invalid typed ULID prefix");
+        assert!(
+            timestamp_ms <= ULID_MAX_TIMESTAMP_MS,
+            "ULID timestamp exceeds 48 bits"
+        );
         Self::from_valid_parts(prefix, timestamp_ms, rand_hi, rand_lo)
     }
 
@@ -169,6 +182,9 @@ impl PrefixedUlid {
     ) -> Result<Self, UlidError> {
         if !is_valid_prefix(prefix) {
             return Err(UlidError::InvalidPrefix(prefix.to_owned()));
+        }
+        if timestamp_ms > ULID_MAX_TIMESTAMP_MS {
+            return Err(UlidError::TimestampOverflow(timestamp_ms));
         }
         Ok(Self::from_valid_parts(
             prefix,
@@ -249,6 +265,24 @@ mod tests {
         assert_eq!(OrgId::parse(det.as_str()).as_ref(), Ok(&det));
         assert!(PrefixedUlid::generate("Org").is_err());
         assert!(PrefixedUlid::generate("toolong").is_err());
+    }
+
+    #[test]
+    fn from_parts_rejects_timestamp_that_does_not_fit_in_48_bits() {
+        let overflow = PrefixedUlid::from_parts("org", 0x1_0000_0000_0000, 0, 1);
+        assert!(
+            overflow.is_err(),
+            "timestamp 2^48 must not alias to {}",
+            overflow.map(|id| id.to_string()).unwrap_or_default()
+        );
+        let edge = PrefixedUlid::from_parts("org", 0x0000_FFFF_FFFF_FFFF, 0, 1).expect("max ts");
+        let zero = PrefixedUlid::from_parts("org", 0, 0, 1).expect("zero ts");
+        assert_ne!(edge.as_str(), zero.as_str());
+        assert_eq!(
+            OrgId::try_from_parts(1 << 48, 0, 1),
+            Err(UlidError::TimestampOverflow(1 << 48))
+        );
+        assert_eq!(OrgId::try_from_parts(0, 0, 1).unwrap().as_prefixed(), &zero);
     }
 
     #[test]

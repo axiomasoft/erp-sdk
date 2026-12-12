@@ -189,7 +189,19 @@ fn integer_amount(
                 ("_-_", [a, b]) => eval(a)?.checked_sub(eval(b)?),
                 ("_*_", [a, b]) => eval(a)?.checked_mul(eval(b)?),
                 ("_/_", [a, b]) => {
-                    return div_rounded(eval(a)?, eval(b)?, rounding).map_err(invalid);
+                    // `div_rounded` requires a positive divisor. CEL `/` is signed, so
+                    // flip both sides; half-away and half-even then keep the quotient's sign.
+                    let mut numer = eval(a)?;
+                    let mut denom = eval(b)?;
+                    if denom < 0 {
+                        numer = numer
+                            .checked_neg()
+                            .ok_or_else(|| invalid("Amount overflow"))?;
+                        denom = denom
+                            .checked_neg()
+                            .ok_or_else(|| invalid("Amount overflow"))?;
+                    }
+                    return div_rounded(numer, denom, rounding).map_err(invalid);
                 }
                 _ => return Err(invalid("Expected integer amount expression")),
             };
@@ -322,4 +334,38 @@ fn validate_expressions(node: &Value) -> Result<(), ProblemDetails> {
         _ => (),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axioma_core::CurrencyCode;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn cel_division_rounds_negative_divisors() -> Result<(), String> {
+        let rule: DeclarativePostingRule = serde_json::from_value(serde_json::json!({
+            "debitAccount": "26",
+            "creditAccount": "10",
+            "roundingMode": "HALF_UP",
+            "amountMinorExpr": "doc.amount / doc.den"
+        }))
+        .map_err(|e| e.to_string())?;
+        let amount = |amount: i64, den: i64| -> Result<i64, String> {
+            Ok(rule
+                .amounts(
+                    &BTreeMap::from([("amount".into(), amount), ("den".into(), den)]),
+                    CurrencyCode::USD,
+                )
+                .map_err(|e| e.to_string())?
+                .ok_or("posting skipped")?
+                .0
+                .minor)
+        };
+        // 5 / 2 = 2.5, half away from zero → 3. 5 / -2 = -2.5 → -3. (-5) / (-2) = 2.5 → 3.
+        assert_eq!(amount(5, 2)?, 3);
+        assert_eq!(amount(5, -2)?, -3);
+        assert_eq!(amount(-5, -2)?, 3);
+        Ok(())
+    }
 }

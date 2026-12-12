@@ -14,14 +14,16 @@ impl BusinessDate {
         Date::new(year, month, day).map(Self).map_err(bad_date)
     }
 
-    /// Parses strict ISO `YYYY-MM-DD`.
+    /// Parses the canonical form emitted by [`Display`] (`YYYY-MM-DD`, or `-YYYYYY-MM-DD` before year 0).
     pub fn parse(raw: &str) -> Result<Self, MoneyError> {
-        if raw.len() != 10 {
+        let date = Date::from_str(raw).map_err(bad_date)?;
+        let canonical = date.to_string();
+        if canonical != raw {
             return Err(MoneyError::InvalidDate(format!(
-                "expected YYYY-MM-DD, got `{raw}`"
+                "expected canonical date `{canonical}`, got `{raw}`"
             )));
         }
-        Date::from_str(raw).map(Self).map_err(bad_date)
+        Ok(Self(date))
     }
 
     /// Returns the underlying `jiff::civil::Date`.
@@ -32,7 +34,7 @@ impl BusinessDate {
 
     /// Shifts this calendar date by signed `days`.
     pub fn checked_add_days(self, days: i32) -> Result<Self, MoneyError> {
-        let span = jiff::Span::new().days(days);
+        let span = jiff::Span::new().try_days(days).map_err(bad_date)?;
         self.0.checked_add(span).map(Self).map_err(bad_date)
     }
     /// Returns UTC midnight Unix epoch milliseconds for this calendar date.
@@ -172,5 +174,30 @@ impl Serialize for OrgTimeZone {
 impl<'de> Deserialize<'de> for OrgTimeZone {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         Self::parse(&String::deserialize(d)?).map_err(de::Error::custom)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn day_before_year_zero_roundtrips_through_display_and_serde() {
+        let first = BusinessDate::parse("0000-01-01").expect("year 0");
+        assert!(first.checked_add_days(i32::MAX).is_err());
+        assert!(first.checked_add_days(i32::MIN).is_err());
+        let prev = first.checked_add_days(-1).expect("previous civil day");
+        let text = prev.to_string();
+        let parsed = BusinessDate::parse(&text)
+            .unwrap_or_else(|err| panic!("Display `{text}` of {prev:?} must parse, got {err}"));
+        assert_eq!(parsed, prev);
+        let json = serde_json::to_string(&prev).expect("serialize");
+        let back: BusinessDate = serde_json::from_str(&json)
+            .unwrap_or_else(|err| panic!("serde roundtrip of `{json}` failed: {err}"));
+        assert_eq!(back, prev);
+        assert!(BusinessDate::parse("2024-02-29").is_ok());
+        assert!(BusinessDate::parse("2023-02-29").is_err());
+        assert!(BusinessDate::parse("2024-01-01T00:00:00").is_err());
+        assert!(BusinessDate::parse("2024-1-01").is_err());
     }
 }

@@ -46,6 +46,31 @@ struct CasBlobMetadata {
     legal_hold: bool,
 }
 
+impl CasBlobMetadata {
+    fn check_sealed(
+        &self,
+        bytes: &[u8],
+        expected_size: u64,
+        minimum_hold: i64,
+    ) -> Result<(), ProblemDetails> {
+        if self.size_bytes != expected_size
+            || self.size_bytes != bytes.len() as u64
+            || self.blake3_hex != blake3::hash(bytes).to_hex().as_str()
+            || (!self.legal_hold
+                && (minimum_hold == i64::MAX
+                    || self
+                        .retention_until_epoch_seconds
+                        .is_none_or(|t| t < minimum_hold)))
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.archive.blob_corrupt",
+                "inconsistent sealed metadata",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Parses and strictly validates a `vault://sha256/[0-9a-f]{64}` reference, returning the
 /// 64-character lowercase hex digest (zero path traversal).
 pub fn parse_vault_sha256_uri(blob_ref: &CustodyBlobRef) -> Result<&str, ProblemDetails> {
@@ -323,6 +348,49 @@ impl LocalVaultCasAdapter {
             .with_status(422));
         }
         Ok(meta)
+    }
+
+    pub(crate) fn snapshot_blob(
+        &self,
+        org: &OrgId,
+        sha: &str,
+        expected_size: u64,
+        minimum_hold: i64,
+    ) -> Result<(Vec<u8>, Vec<u8>), ProblemDetails> {
+        let _lock = self.lock_blob(org, sha)?;
+        let meta = self.load_metadata(org, sha)?;
+        let bytes = self.decrypt_blob(org, sha)?;
+        meta.check_sealed(&bytes, expected_size, minimum_hold)?;
+        let metadata = canonicalize_jcs_bytes(&meta)
+            .map_err(|e| ProblemDetails::from_code("axioma.archive.blob_corrupt", e.to_string()))?;
+        Ok((bytes, metadata))
+    }
+
+    /// Rebuild the live layout in the isolated restore directory. Both inputs
+    /// have already been authenticated under the backup key.
+    pub(crate) fn restore_sealed_blob(
+        &self,
+        org: &OrgId,
+        sha: &str,
+        encrypted: &[u8],
+        metadata: &[u8],
+        expected_size: u64,
+        minimum_hold: i64,
+    ) -> Result<(), ProblemDetails> {
+        let invalid = || {
+            ProblemDetails::from_code(
+                "axioma.archive.blob_corrupt",
+                "inconsistent sealed metadata",
+            )
+        };
+        let meta: CasBlobMetadata = serde_json::from_slice(metadata).map_err(|_| invalid())?;
+        let bytes = self.decrypt_content(org, sha, encrypted)?;
+        if meta.org_id != org.as_str() || meta.sha256_hex != sha {
+            return Err(invalid());
+        }
+        meta.check_sealed(&bytes, expected_size, minimum_hold)?;
+        Self::atomic_write(&self.encrypted_blob_path(org, sha), encrypted)?;
+        self.save_metadata(org, &meta)
     }
 
     fn save_metadata(&self, org_id: &OrgId, meta: &CasBlobMetadata) -> Result<(), ProblemDetails> {

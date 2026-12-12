@@ -67,7 +67,7 @@ impl DraftOnlyEgressEnforcer {
         status: DraftStatus,
     ) -> Result<Vec<u8>, DraftEgressError> {
         let segments = path.strip_prefix('/').ok_or(DraftEgressError::Endpoint)?;
-        for segment in segments.split('/').filter(|_| !segments.is_empty()) {
+        for segment in segments.split('/') {
             if segment.is_empty()
                 || matches!(segment, "." | "..")
                 || !segment
@@ -87,25 +87,34 @@ impl DraftOnlyEgressEnforcer {
             return Err(DraftEgressError::Execution);
         }
         let fields = payload.as_object_mut().ok_or(DraftEgressError::Payload)?;
+        fields.retain(|key, _| !key.eq_ignore_ascii_case("status"));
         fields.insert("status".into(), Value::from(status.as_str()));
         canonicalize_jcs_bytes(&payload).map_err(|_| DraftEgressError::Payload)
     }
+}
+
+fn execution_field(key: &str) -> bool {
+    [
+        "digestSignatures",
+        "cmsSignature",
+        "cadesBes",
+        "signature",
+        "detachedSignature",
+        "autoDebit",
+    ]
+    .iter()
+    .any(|banned| key.eq_ignore_ascii_case(banned))
 }
 
 fn contains_execution(value: &Value) -> bool {
     match value {
         Value::Array(values) => values.iter().any(contains_execution),
         Value::Object(fields) => fields.iter().any(|(key, value)| {
-            matches!(
-                key.as_str(),
-                "digestSignatures"
-                    | "cmsSignature"
-                    | "cadesBes"
-                    | "signature"
-                    | "detachedSignature"
-                    | "autoDebit"
-            ) || (key == "autoExecute" && value != &Value::Bool(false))
-                || contains_execution(value)
+            if key.eq_ignore_ascii_case("autoExecute") {
+                value != &Value::Bool(false)
+            } else {
+                execution_field(key) || contains_execution(value)
+            }
         }),
         _ => false,
     }
@@ -164,6 +173,7 @@ mod tests {
             );
         }
         for path in [
+            "/",
             "/drafts/sign",
             "/v1/execute/payment",
             "/confirm-otp",
@@ -178,10 +188,30 @@ mod tests {
         }
         let prepared = DraftOnlyEgressEnforcer::prepare(
             "/v1/drafts",
-            br#"{"status":"SIGNED","autoExecute":false}"#,
+            br#"{"STATUS":"SIGNED","status":"SIGNED","autoExecute":false}"#,
             DraftStatus::ForSign,
         )?;
         assert_eq!(prepared, br#"{"autoExecute":false,"status":"for-sign"}"#);
         Ok(())
+    }
+
+    #[test]
+    fn draft_only_enforcer_rejects_case_variant_execution_fields() {
+        for key in [
+            "Signature",
+            "DIGESTSIGNATURES",
+            "CmsSignature",
+            "CadesBes",
+            "DetachedSignature",
+            "AutoDebit",
+            "AutoExecute",
+        ] {
+            let body = format!(r#"{{"nested":[{{"{key}":true}}]}}"#);
+            assert_eq!(
+                DraftOnlyEgressEnforcer::prepare("/drafts", body.as_bytes(), DraftStatus::ForSign),
+                Err(DraftEgressError::Execution),
+                "{key}"
+            );
+        }
     }
 }

@@ -122,13 +122,19 @@ async fn wysiwys_split_signature_orchestrator_enforces_sas_ttl_upgrade_and_singl
     let orchestrator = SigningChallengeOrchestrator::new("srv-ed25519-01", key)?;
     let mut tx = MockChallengeTx::default();
     let custody = MemCustody::new();
-    let signer = StubSigner;
+    let signer = StubSigner::default();
     let upgrader = StubUpgrader;
 
     let env_id = PrefixedUlid::parse("env_01J00000000000000000000001")?;
-    let payload_ref = CustodyBlobRef("vault://sha256/abc".to_owned());
     let now_sec = 1_750_000_000_i64;
+    let canonical_payload_jcs = r#"{"total":{"currency":"USD","minor":"10000"}}"#;
 
+    let payload_ref = CustodyBlobRef(format!(
+        "vault://sha256/{}",
+        hex::encode(<sha2::Sha256 as sha2::Digest>::digest(
+            canonical_payload_jcs
+        ))
+    ));
     let (chl_id, intent) = orchestrator
         .prepare_intent(
             &mut tx,
@@ -136,8 +142,8 @@ async fn wysiwys_split_signature_orchestrator_enforces_sas_ttl_upgrade_and_singl
             PrepareIntentInput {
                 envelope_id: &env_id,
                 payload_ref: &payload_ref,
-                payload_bytes: b"<Doc>100</Doc>",
-                canonical_payload_jcs: r#"{"total":{"currency":"USD","minor":"10000"}}"#.to_owned(),
+                payload_bytes: canonical_payload_jcs.as_bytes(),
+                canonical_payload_jcs: canonical_payload_jcs.to_owned(),
                 metadata: SigningDisplayMetadata {
                     document_id: PrefixedUlid::parse("doc_01J00000000000000000000001")?,
                     document_type: "commercial_invoice".to_owned(),
@@ -242,5 +248,57 @@ async fn wysiwys_split_signature_orchestrator_enforces_sas_ttl_upgrade_and_singl
         )
         .await;
     assert_eq!(replay.err().map(|e| e.status), Some(409));
+    assert_eq!(signer.0.load(std::sync::atomic::Ordering::Relaxed), 1);
+    Ok(())
+}
+
+#[tokio::test]
+async fn prepare_intent_rejects_display_that_is_not_the_signed_payload()
+-> Result<(), Box<dyn std::error::Error>> {
+    let ctx = sample_ctx()?;
+    let key = SigningKey::from_bytes(&[7_u8; 32]);
+    let orchestrator = SigningChallengeOrchestrator::new("srv-ed25519-01", key)?;
+    let mut tx = MockChallengeTx::default();
+    let env_id = PrefixedUlid::parse("env_01J00000000000000000000001")?;
+    let actual = b"<Doc>100</Doc>";
+    let payload_ref = CustodyBlobRef(format!(
+        "vault://sha256/{}",
+        hex::encode(<sha2::Sha256 as sha2::Digest>::digest(actual))
+    ));
+    let displayed = r#"{"total":{"currency":"USD","minor":"10000"}}"#;
+    let input = PrepareIntentInput {
+        envelope_id: &env_id,
+        payload_ref: &payload_ref,
+        payload_bytes: actual,
+        canonical_payload_jcs: displayed.to_owned(),
+        metadata: SigningDisplayMetadata {
+            document_id: PrefixedUlid::parse("doc_01J00000000000000000000001")?,
+            document_type: "commercial_invoice".to_owned(),
+            title: "Invoice #42".to_owned(),
+            counterparty_label: None,
+            summary_fields: BTreeMap::new(),
+        },
+        transport: SigningBridgeTransport::LoopbackHttpFallback,
+        ttl_seconds: 120,
+        now_epoch_seconds: 1_750_000_000,
+    };
+    let err = orchestrator
+        .prepare_intent(&mut tx, &ctx, input.clone())
+        .await
+        .err()
+        .ok_or("displayed JCS was signed as a different payload")?;
+    assert_eq!(err.status, 422);
+    assert!(err.detail.contains("canonical_payload_jcs"));
+    let bad_ref = PrepareIntentInput {
+        payload_bytes: displayed.as_bytes(),
+        ..input
+    };
+    let err = orchestrator
+        .prepare_intent(&mut tx, &ctx, bad_ref)
+        .await
+        .err()
+        .ok_or("accepted wrong custody reference")?;
+    assert_eq!(err.status, 422);
+    assert!(err.detail.contains("payload_ref"));
     Ok(())
 }

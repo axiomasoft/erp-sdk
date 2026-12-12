@@ -56,11 +56,11 @@ fn run_cli() -> Result<(), CiError> {
             Ok(())
         }
         "jcs-gate" => {
-            let vectors = args
-                .iter()
-                .find_map(|a| a.strip_prefix("--vectors="))
-                .and_then(|s| s.parse::<usize>().ok())
-                .unwrap_or(440);
+            let vectors = match &args[1..] {
+                [] => 440,
+                [arg] if arg == "--vectors=440" => 440,
+                _ => return Err(CiError::InvalidArgs("expected --vectors=440".into())),
+            };
             let count = run_jcs_gate(&repo_root, vectors)?;
             println!("axioma-ci jcs-gate: OK ({count} RFC 8785 JCS vectors verified)");
             Ok(())

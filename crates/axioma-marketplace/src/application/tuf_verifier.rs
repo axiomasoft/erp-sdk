@@ -228,7 +228,12 @@ fn verify_revocations(raw: &[u8], root: &Root, sha: &str) -> Result<(), TufVerif
     let re = TufVerifyError::RevocationsInvalid;
     let env: SignedRevocations = serde_json::from_slice(raw).map_err(|e| re(e.to_string()))?;
     let canon = canonicalize_jcs_bytes(&env.signed).map_err(|e| re(e.to_string()))?;
-    let mut keys = BTreeMap::new();
+    struct TrustedKey {
+        vk: VerifyingKey,
+        root: bool,
+        targets: bool,
+    }
+    let mut keys: BTreeMap<String, TrustedKey> = BTreeMap::new();
     for rt in [RoleType::Root, RoleType::Targets] {
         if let Some(role) = root.roles.get(&rt) {
             for kid in &role.keyids {
@@ -238,10 +243,17 @@ fn verify_revocations(raw: &[u8], root: &Root, sha: &str) -> Result<(), TufVerif
                         .as_ref()
                         .try_into()
                         .map_err(|_| re("bad key".into()))?;
-                    keys.insert(
-                        hex::encode(kid.as_ref()),
-                        VerifyingKey::from_bytes(&pk).map_err(|e| re(e.to_string()))?,
-                    );
+                    let vk = VerifyingKey::from_bytes(&pk).map_err(|e| re(e.to_string()))?;
+                    let entry = keys.entry(hex::encode(kid.as_ref())).or_insert(TrustedKey {
+                        vk,
+                        root: false,
+                        targets: false,
+                    });
+                    match rt {
+                        RoleType::Root => entry.root = true,
+                        RoleType::Targets => entry.targets = true,
+                        _ => {}
+                    }
                 }
             }
         }
@@ -252,14 +264,31 @@ fn verify_revocations(raw: &[u8], root: &Root, sha: &str) -> Result<(), TufVerif
             return Err(re("duplicate keyid signature in revocations.json".into()));
         }
     }
-    let ok = env.signatures.iter().any(|s| {
+    let (mut root_ok, mut targets_ok) = (0u64, 0u64);
+    for s in &env.signatures {
         let arr = hex::decode(&s.sig)
             .ok()
             .and_then(|b| <[u8; 64]>::try_from(b).ok());
-        keys.get(&s.keyid)
-            .zip(arr)
-            .is_some_and(|(k, a)| k.verify(&canon, &Signature::from_bytes(&a)).is_ok())
-    });
+        let Some((key, arr)) = keys.get(&s.keyid).zip(arr) else {
+            continue;
+        };
+        if key.vk.verify(&canon, &Signature::from_bytes(&arr)).is_err() {
+            continue;
+        }
+        if key.root {
+            root_ok += 1;
+        }
+        if key.targets {
+            targets_ok += 1;
+        }
+    }
+    // One signature from the union of root and targets is not a quorum.
+    let meets = |rt: RoleType, count: u64| {
+        root.roles
+            .get(&rt)
+            .is_some_and(|role| count >= role.threshold.get())
+    };
+    let ok = meets(RoleType::Root, root_ok) || meets(RoleType::Targets, targets_ok);
     if !ok {
         return Err(re("unverified revocations.json".into()));
     }
@@ -436,6 +465,44 @@ pub(crate) mod test_support {
             validate_root_policy(&parsed2.signed),
             Err(TufVerifyError::RootPolicyRejected(_))
         ));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn one_root_signature_cannot_clear_a_revoked_release()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let tmp = tempfile::tempdir()?;
+        let body = b"revoked-afpkg";
+        let sha = hex::encode(Sha256::digest(body));
+        let root_b = build_airgap_usb(tmp.path(), "p.afpkg", body, 2, &[("mod", &sha)])?;
+        assert!(matches!(
+            RegHubTufRepositoryAndVerifier
+                .verify_airgap_usb_dir(&root_b, tmp.path(), "p.afpkg", 1)
+                .await,
+            Err(TufVerifyError::ReleaseRevoked { .. })
+        ));
+        let (sk, keyid, _) = mk_key(1)?;
+        let doc = RevocationsDocument {
+            version: 2,
+            revoked: Vec::new(),
+        };
+        let sig = hex::encode(sk.sign(&canonicalize_jcs_bytes(&doc)?).to_bytes());
+        let raw = canonicalize_jcs_bytes(&SignedRevocations {
+            signed: doc,
+            signatures: vec![RevocationSignature { keyid, sig }],
+        })?;
+        fs::write(tmp.path().join("metadata").join("revocations.json"), raw)?;
+        let cleared = RegHubTufRepositoryAndVerifier
+            .verify_airgap_usb_dir(&root_b, tmp.path(), "p.afpkg", 1)
+            .await;
+        assert!(
+            matches!(
+                cleared,
+                Err(TufVerifyError::RevocationsInvalid(_))
+                    | Err(TufVerifyError::ReleaseRevoked { .. })
+            ),
+            "single root key cleared revocations below the 2-of-3 threshold: {cleared:?}"
+        );
         Ok(())
     }
 }

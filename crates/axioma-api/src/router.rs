@@ -29,15 +29,13 @@ pub const NINE_BARRIER_ORDER: [&str; 9] = [
     "9_DomainHygieneAndHandler",
 ];
 
-/// Verifies that a 9-barrier pipeline order places `6_IdempotencyReplayProbe`
-/// strictly before `7_KillSwitchAndLicenseGate`.
+/// Verifies that `order` is exactly [`NINE_BARRIER_ORDER`].
+///
+/// Pairwise `IdempotencyReplayProbe` before `KillSwitchAndLicenseGate` is not enough:
+/// a two-element list satisfies that pair and still drops auth, the boundary check, and the PDP.
 #[must_use]
 pub fn verify_nine_barrier_order(order: &[&str]) -> bool {
-    let idem_pos = order.iter().position(|b| *b == "6_IdempotencyReplayProbe");
-    let ks_pos = order
-        .iter()
-        .position(|b| *b == "7_KillSwitchAndLicenseGate");
-    matches!((idem_pos, ks_pos), (Some(i), Some(k)) if i < k)
+    order == NINE_BARRIER_ORDER
 }
 
 /// Runtime configuration for the platform HTTP/WS/MCP host.
@@ -135,8 +133,32 @@ where
         self
     }
 
-    /// Splits the composed [`OpenApiRouter`] via `split_for_parts()` and binds the caller's
-    /// 9-barrier Tower middleware stack.
+    /// Installs all nine host-supplied barriers on the merged routes. Axum
+    /// executes the last layer added first, so installation runs in reverse.
+    /// Each invocation must either call `next.run(request)` or return an early response.
+    pub fn finish_with_barriers<F, Fut>(self, state: S, handle: F) -> (Router, OpenApiSpec)
+    where
+        F: Fn(&'static str, axum::extract::Request, axum::middleware::Next) -> Fut
+            + Clone
+            + Send
+            + Sync
+            + 'static,
+        Fut: std::future::Future<Output = axum::response::Response> + Send + 'static,
+    {
+        let (mut router, spec) = self.inner.split_for_parts();
+        for name in NINE_BARRIER_ORDER.into_iter().rev() {
+            let handler = handle.clone();
+            router = router.layer(axum::middleware::from_fn(
+                move |request: axum::extract::Request, next: axum::middleware::Next| {
+                    handler(name, request, next)
+                },
+            ));
+        }
+        (router.with_state(state), spec)
+    }
+
+    /// Low-level escape hatch. The caller controls ordering and completeness.
+    /// Use [`Self::finish_with_barriers`] for the platform pipeline.
     pub fn finish_with_layers<F>(self, state: S, bind_layers: F) -> (Router, OpenApiSpec)
     where
         F: FnOnce(Router<S>, S) -> Router,
@@ -181,6 +203,20 @@ mod tests {
     }
 
     #[test]
+    fn nine_barrier_order_rejects_a_pipeline_that_only_keeps_idempotency_before_killswitch() {
+        assert!(!verify_nine_barrier_order(&[
+            "6_IdempotencyReplayProbe",
+            "7_KillSwitchAndLicenseGate",
+        ]));
+        let mut swapped = NINE_BARRIER_ORDER;
+        swapped.swap(2, 4);
+        assert!(
+            !verify_nine_barrier_order(&swapped),
+            "Auth must stay before the boundary check"
+        );
+    }
+
+    #[test]
     fn axioma_router_builder_merges_nests_and_splits_openapi_parts() {
         let nested = OpenApiRouter::<()>::new().routes(routes!(ping));
         let (_router, spec) = AxiomaRouterBuilder::<()>::new()
@@ -190,5 +226,38 @@ mod tests {
             spec.paths.paths.contains_key("/api/v1/ext-test/ping"),
             "split_for_parts() must preserve nested OpenAPI paths"
         );
+    }
+
+    #[tokio::test]
+    async fn nested_requests_execute_in_order_and_replays_short_circuit()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use axum::{body::Body, http::Request, response::IntoResponse};
+        use std::sync::{Arc, Mutex};
+        use tower::ServiceExt;
+        for replay in [false, true] {
+            let seen = Arc::new(Mutex::new(Vec::new()));
+            let log = Arc::clone(&seen);
+            let nested = OpenApiRouter::<()>::new().routes(routes!(ping));
+            let (router, _) = AxiomaRouterBuilder::new()
+                .nest_openapi("/api", nested)
+                .finish_with_barriers((), move |name, request, next| {
+                    let log = Arc::clone(&log);
+                    async move {
+                        log.lock().unwrap().push(name);
+                        if replay && name == "6_IdempotencyReplayProbe" {
+                            return "replayed".into_response();
+                        }
+                        next.run(request).await
+                    }
+                });
+            let response = router
+                .oneshot(Request::get("/api/ping").body(Body::empty())?)
+                .await?;
+            let body = axum::body::to_bytes(response.into_body(), 64).await?;
+            assert_eq!(body, if replay { "replayed" } else { "pong" });
+            let count = if replay { 6 } else { 9 };
+            assert_eq!(*seen.lock().unwrap(), NINE_BARRIER_ORDER[..count]);
+        }
+        Ok(())
     }
 }

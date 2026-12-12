@@ -14,31 +14,109 @@ use crate::staff_epoch_revoker::{LivePartnerEpochs, StaffRevocationRecord, Trust
 /// Maximum permitted cache staleness (`500 ms`) before forcing an authoritative CP re-read.
 pub const MAX_CACHE_STALENESS_MS: i64 = 500;
 
-#[derive(Debug, Clone)]
-struct StaffWatermark {
-    staff_epoch: i64,
-    assignment_epoch: i64,
-    status: String,
+/// Each authority has its own monotonically increasing revision. At equal
+/// revisions a denial wins regardless of delivery order (including warmup).
+#[derive(Debug, Clone, Copy)]
+struct Watermark {
+    epoch: i64,
+    active: bool,
 }
 
-#[derive(Debug, Clone)]
-struct EngagementWatermark {
-    engagement_epoch: i64,
-    grant_status: String,
+impl Watermark {
+    fn observe<K: std::hash::Hash + Eq>(
+        map: &mut HashMap<K, Self>,
+        key: K,
+        epoch: i64,
+        active: bool,
+    ) {
+        let mark = map.entry(key).or_insert(Self { epoch, active });
+        if epoch > mark.epoch {
+            *mark = Self { epoch, active };
+        } else if epoch == mark.epoch {
+            mark.active &= active;
+        }
+    }
+
+    fn denies(&self, expected: i64) -> bool {
+        expected < self.epoch || (expected == self.epoch && !self.active)
+    }
 }
 
 #[derive(Debug, Clone)]
 struct CachedBindingEntry {
     live: LivePartnerEpochs,
     observed_at_ms: i64,
+    needs_refresh: bool,
 }
+
+impl CachedBindingEntry {
+    fn accepts(&self, live: &LivePartnerEpochs, now_ms: i64) -> bool {
+        let prev = &self.live;
+        if live.staff_epoch < prev.staff_epoch
+            || live.assignment_epoch < prev.assignment_epoch
+            || live.engagement_epoch < prev.engagement_epoch
+        {
+            return false;
+        }
+        let same_pool = live.assignment_epoch == prev.assignment_epoch
+            && live.engagement_epoch == prev.engagement_epoch;
+        if same_pool && !prev.pool_assignment_active && live.pool_assignment_active {
+            return false;
+        }
+        !same_pool || live.staff_epoch > prev.staff_epoch || now_ms >= self.observed_at_ms
+    }
+}
+
+type BindingKey = (String, String, String);
 
 #[derive(Debug, Default)]
 struct CacheState {
-    firm_staff_epochs: HashMap<String, i64>,
-    staff_watermarks: HashMap<(String, String), StaffWatermark>,
-    engagement_watermarks: HashMap<(String, String), EngagementWatermark>,
-    bindings: HashMap<(String, String, String), CachedBindingEntry>,
+    firms: HashMap<String, Watermark>,
+    staff: HashMap<(String, String), Watermark>,
+    grants: HashMap<(String, String), Watermark>,
+    bindings: HashMap<BindingKey, CachedBindingEntry>,
+}
+
+impl CacheState {
+    fn known_revocation(
+        &self,
+        key: &BindingKey,
+        staff: i64,
+        assignment: i64,
+        engagement: i64,
+        lane: Option<ConveyorRole>,
+    ) -> Option<PartnerError> {
+        let (firm, identity, org) = key;
+        if self.firms.get(firm).is_some_and(|m| m.denies(staff))
+            || self
+                .staff
+                .get(&(firm.clone(), identity.clone()))
+                .is_some_and(|m| m.denies(assignment))
+            || self
+                .grants
+                .get(&(firm.clone(), org.clone()))
+                .is_some_and(|m| m.denies(engagement))
+        {
+            return Some(PartnerError::Revoked(
+                "partner revision revoked or stale".into(),
+            ));
+        }
+        let binding = &self.bindings.get(key)?.live;
+        if (staff, assignment, engagement)
+            != (
+                binding.staff_epoch,
+                binding.assignment_epoch,
+                binding.engagement_epoch,
+            )
+        {
+            // A newer assertion requires a live read. Never promote an old pool
+            // assignment to a new epoch on the strength of a notification.
+            return None;
+        }
+        binding
+            .validate_against(staff, assignment, engagement, lane)
+            .err()
+    }
 }
 
 /// Bounded-staleness (`<= 500ms`) in-memory cache of exact `(firm, staff, org)` partner
@@ -83,10 +161,20 @@ impl PartnerStaffEpochCache {
 
     /// Marks the cross-replica invalidation subscription as healthy or disconnected.
     pub fn set_subscription_healthy(&self, healthy: bool) {
-        if let Ok(mut g) = self.subscription_healthy.write() {
-            *g = healthy;
-        }
+        let Ok(mut connected) = self.subscription_healthy.write() else {
+            return;
+        };
         if healthy {
+            if !*connected {
+                // A notification may have been lost during the gap. Retain all
+                // known denials but require a new CP read before allowing access.
+                let Ok(mut state) = self.state.write() else {
+                    return;
+                };
+                for entry in state.bindings.values_mut() {
+                    entry.needs_refresh = true;
+                }
+            }
             self.disconnected_since_ms.store(0, Ordering::Release);
         } else {
             let now_ms = jiff::Timestamp::now().as_millisecond().max(1);
@@ -96,6 +184,10 @@ impl PartnerStaffEpochCache {
                 Ordering::AcqRel,
                 Ordering::Acquire,
             );
+        }
+        *connected = healthy;
+        drop(connected);
+        if !healthy {
             self.revocation_tx.send_modify(|v| *v = v.wrapping_add(1));
         }
     }
@@ -118,168 +210,115 @@ impl PartnerStaffEpochCache {
     pub fn seed_trusted_revision(&self, revisions: Vec<TrustedStaffRevision>, _now_ms: i64) {
         if let Ok(mut st) = self.state.write() {
             for rev in revisions {
-                st.firm_staff_epochs
-                    .entry(rev.partner_firm_id.clone())
-                    .and_modify(|ep| {
-                        if rev.staff_epoch > *ep {
-                            *ep = rev.staff_epoch;
-                        }
-                    })
-                    .or_insert(rev.staff_epoch);
-                st.staff_watermarks.insert(
+                Watermark::observe(
+                    &mut st.firms,
+                    rev.partner_firm_id.clone(),
+                    rev.staff_epoch,
+                    true,
+                );
+                Watermark::observe(
+                    &mut st.staff,
                     (rev.partner_firm_id, rev.staff_identity_id),
-                    StaffWatermark {
-                        staff_epoch: rev.staff_epoch,
-                        assignment_epoch: rev.assignment_epoch,
-                        status: rev.status,
+                    rev.assignment_epoch,
+                    rev.status == "ACTIVE",
+                );
+            }
+        }
+    }
+
+    /// Records a full observation, preserving newer revocations in each independent scope.
+    pub fn record_live_observation(&self, live: &LivePartnerEpochs, now_ms: i64) {
+        if let Ok(mut st) = self.state.write() {
+            let firm = &live.partner_firm_id;
+            let staff = (firm.clone(), live.staff_identity_id.clone());
+            let grant = (firm.clone(), live.org_id.clone());
+            Watermark::observe(
+                &mut st.firms,
+                firm.clone(),
+                live.staff_epoch,
+                live.firm_status == "ACTIVE",
+            );
+            Watermark::observe(
+                &mut st.staff,
+                staff,
+                live.assignment_epoch,
+                live.staff_status == "ACTIVE",
+            );
+            Watermark::observe(
+                &mut st.grants,
+                grant,
+                live.engagement_epoch,
+                live.grant_status == "ACTIVE",
+            );
+            let key = (
+                firm.clone(),
+                live.staff_identity_id.clone(),
+                live.org_id.clone(),
+            );
+            if st
+                .bindings
+                .get(&key)
+                .is_none_or(|old| old.accepts(live, now_ms))
+            {
+                st.bindings.insert(
+                    key,
+                    CachedBindingEntry {
+                        live: live.clone(),
+                        observed_at_ms: now_ms,
+                        needs_refresh: false,
                     },
                 );
             }
         }
     }
 
-    /// Records a fresh full `(firm, staff, org, lane, 3 epochs)` observation from Control Plane.
-    pub fn record_live_observation(&self, live: &LivePartnerEpochs, now_ms: i64) {
+    /// Applies a post-commit revocation without refreshing unrelated cached observations.
+    pub fn apply_revocation(&self, rec: &StaffRevocationRecord, _now_ms: i64) {
         if let Ok(mut st) = self.state.write() {
-            st.firm_staff_epochs
-                .entry(live.partner_firm_id.clone())
-                .and_modify(|ep| {
-                    if live.staff_epoch > *ep {
-                        *ep = live.staff_epoch;
-                    }
-                })
-                .or_insert(live.staff_epoch);
-            st.staff_watermarks.insert(
-                (live.partner_firm_id.clone(), live.staff_identity_id.clone()),
-                StaffWatermark {
-                    staff_epoch: live.staff_epoch,
-                    assignment_epoch: live.assignment_epoch,
-                    status: live.staff_status.clone(),
-                },
+            Watermark::observe(
+                &mut st.firms,
+                rec.partner_firm_id.clone(),
+                rec.new_staff_epoch,
+                true,
             );
-            st.engagement_watermarks.insert(
-                (live.partner_firm_id.clone(), live.org_id.clone()),
-                EngagementWatermark {
-                    engagement_epoch: live.engagement_epoch,
-                    grant_status: live.grant_status.clone(),
-                },
-            );
-            st.bindings.insert(
-                (
-                    live.partner_firm_id.clone(),
-                    live.staff_identity_id.clone(),
-                    live.org_id.clone(),
-                ),
-                CachedBindingEntry {
-                    live: live.clone(),
-                    observed_at_ms: now_ms,
-                },
-            );
-        }
-    }
-
-    /// Applies an authoritative post-commit staff revocation signal and wakes all watchers.
-    pub fn apply_revocation(&self, rec: &StaffRevocationRecord, now_ms: i64) {
-        if let Ok(mut st) = self.state.write() {
-            st.firm_staff_epochs
-                .entry(rec.partner_firm_id.clone())
-                .and_modify(|ep| {
-                    if rec.new_staff_epoch > *ep {
-                        *ep = rec.new_staff_epoch;
-                    }
-                })
-                .or_insert(rec.new_staff_epoch);
-            for ((firm_id, ident_id), wm) in st.staff_watermarks.iter_mut() {
-                if firm_id == &rec.partner_firm_id {
-                    if rec.new_staff_epoch > wm.staff_epoch {
-                        wm.staff_epoch = rec.new_staff_epoch;
-                    }
-                    if ident_id == &rec.staff_identity_id {
-                        wm.status = "TERMINATED".to_owned();
-                        if rec.new_assignment_epoch > wm.assignment_epoch {
-                            wm.assignment_epoch = rec.new_assignment_epoch;
-                        }
-                    }
-                }
-            }
-            st.staff_watermarks.insert(
+            Watermark::observe(
+                &mut st.staff,
                 (rec.partner_firm_id.clone(), rec.staff_identity_id.clone()),
-                StaffWatermark {
-                    staff_epoch: rec.new_staff_epoch,
-                    assignment_epoch: rec.new_assignment_epoch,
-                    status: "TERMINATED".to_owned(),
-                },
+                rec.new_assignment_epoch,
+                false,
             );
-            for ((firm_id, ident_id, _org_id), entry) in st.bindings.iter_mut() {
-                if firm_id == &rec.partner_firm_id {
-                    if rec.new_staff_epoch > entry.live.staff_epoch {
-                        entry.live.staff_epoch = rec.new_staff_epoch;
-                    }
-                    if ident_id == &rec.staff_identity_id {
-                        entry.live.staff_status = "TERMINATED".to_owned();
-                        entry.live.pool_assignment_active = false;
-                        if rec.new_assignment_epoch > entry.live.assignment_epoch {
-                            entry.live.assignment_epoch = rec.new_assignment_epoch;
-                        }
-                    }
-                    entry.observed_at_ms = now_ms;
-                }
-            }
         }
         self.revocation_tx.send_modify(|v| *v = v.wrapping_add(1));
     }
 
-    /// Applies a firm-wide `staff_epoch` bump and wakes all watchers.
-    pub fn apply_firm_epoch_bump(&self, partner_firm_id: &str, new_staff_epoch: i64, now_ms: i64) {
+    /// Applies a firm-wide staff epoch bump. Only a live read may refresh a binding.
+    pub fn apply_firm_epoch_bump(&self, partner_firm_id: &str, new_staff_epoch: i64, _now_ms: i64) {
         if let Ok(mut st) = self.state.write() {
-            st.firm_staff_epochs
-                .entry(partner_firm_id.to_owned())
-                .and_modify(|ep| {
-                    if new_staff_epoch > *ep {
-                        *ep = new_staff_epoch;
-                    }
-                })
-                .or_insert(new_staff_epoch);
-            for ((firm_id, _), wm) in st.staff_watermarks.iter_mut() {
-                if firm_id == partner_firm_id && new_staff_epoch > wm.staff_epoch {
-                    wm.staff_epoch = new_staff_epoch;
-                }
-            }
-            for ((firm_id, _, _), entry) in st.bindings.iter_mut() {
-                if firm_id == partner_firm_id && new_staff_epoch > entry.live.staff_epoch {
-                    entry.live.staff_epoch = new_staff_epoch;
-                    entry.observed_at_ms = now_ms;
-                }
-            }
+            Watermark::observe(
+                &mut st.firms,
+                partner_firm_id.to_owned(),
+                new_staff_epoch,
+                true,
+            );
         }
         self.revocation_tx.send_modify(|v| *v = v.wrapping_add(1));
     }
 
-    /// Applies a post-commit `Client Handover` (`engagement_epoch` bump + grant revocation)
-    /// to watermarks and bindings, waking all watchers immediately.
+    /// Invalidates all bindings of one firm and organization at the handover revision.
     pub fn apply_handover(
         &self,
         partner_firm_id: &str,
         org_id: &str,
         new_engagement_epoch: i64,
-        now_ms: i64,
+        _now_ms: i64,
     ) {
         if let Ok(mut st) = self.state.write() {
-            st.engagement_watermarks.insert(
+            Watermark::observe(
+                &mut st.grants,
                 (partner_firm_id.to_owned(), org_id.to_owned()),
-                EngagementWatermark {
-                    engagement_epoch: new_engagement_epoch,
-                    grant_status: "TERMINATED_BY_CLIENT_HANDOVER".to_owned(),
-                },
+                new_engagement_epoch,
+                false,
             );
-            for ((firm_id, _ident_id, oid), entry) in st.bindings.iter_mut() {
-                if firm_id == partner_firm_id && oid == org_id {
-                    entry.live.grant_status = "TERMINATED_BY_CLIENT_HANDOVER".to_owned();
-                    entry.live.engagement_epoch = new_engagement_epoch;
-                    entry.live.pool_assignment_active = false;
-                    entry.observed_at_ms = now_ms;
-                }
-            }
         }
         self.revocation_tx.send_modify(|v| *v = v.wrapping_add(1));
     }
@@ -316,56 +355,18 @@ impl PartnerStaffEpochCache {
         expected_engagement_epoch: i64,
         expected_lane: Option<ConveyorRole>,
     ) -> Option<PartnerError> {
-        let st = self.state.read().ok()?;
-        if let Some(&firm_ep) = st.firm_staff_epochs.get(partner_firm_id)
-            && expected_staff_epoch != firm_ep
-        {
-            return Some(PartnerError::Revoked(format!(
-                "firm `{partner_firm_id}` staff_epoch mismatch: {expected_staff_epoch} != {firm_ep}"
-            )));
-        }
-        if let Some(wm) = st
-            .staff_watermarks
-            .get(&(partner_firm_id.to_owned(), staff_identity_id.to_owned()))
-        {
-            if wm.status != "ACTIVE" {
-                return Some(PartnerError::Revoked(format!(
-                    "staff `{staff_identity_id}` status `{}`",
-                    wm.status
-                )));
-            }
-            if expected_staff_epoch != wm.staff_epoch
-                || expected_assignment_epoch != wm.assignment_epoch
-            {
-                return Some(PartnerError::Revoked(format!(
-                    "cached staff/assignment epoch ({expected_staff_epoch}, {expected_assignment_epoch}) != ({}, {})",
-                    wm.staff_epoch, wm.assignment_epoch
-                )));
-            }
-        }
-        if let Some(ewm) = st
-            .engagement_watermarks
-            .get(&(partner_firm_id.to_owned(), org_id.to_owned()))
-            && (ewm.grant_status != "ACTIVE" || expected_engagement_epoch != ewm.engagement_epoch)
-        {
-            return Some(PartnerError::Revoked(format!(
-                "engagement revoked or stale for org `{org_id}` (status={}, expected={}, live={})",
-                ewm.grant_status, expected_engagement_epoch, ewm.engagement_epoch
-            )));
-        }
-        if let Some(entry) = st.bindings.get(&(
+        let key = (
             partner_firm_id.to_owned(),
             staff_identity_id.to_owned(),
             org_id.to_owned(),
-        )) && let Err(e) = entry.live.validate_against(
+        );
+        self.state.read().ok()?.known_revocation(
+            &key,
             expected_staff_epoch,
             expected_assignment_epoch,
             expected_engagement_epoch,
             expected_lane,
-        ) {
-            return Some(e);
-        }
-        None
+        )
     }
 
     /// Checks cached freshness for an exact `(firm, staff, org, lane, 3 epochs)` tuple:
@@ -388,13 +389,18 @@ impl PartnerStaffEpochCache {
         expected_lane: Option<ConveyorRole>,
         now_ms: i64,
     ) -> Option<Result<(), PartnerError>> {
-        if !self.is_subscription_healthy() {
+        let healthy = self.subscription_healthy.read().ok()?;
+        if !*healthy {
             return None;
         }
-        if let Some(err) = self.check_known_revoked(
-            partner_firm_id,
-            staff_identity_id,
-            org_id,
+        let st = self.state.read().ok()?;
+        let key = (
+            partner_firm_id.to_owned(),
+            staff_identity_id.to_owned(),
+            org_id.to_owned(),
+        );
+        if let Some(err) = st.known_revocation(
+            &key,
             expected_staff_epoch,
             expected_assignment_epoch,
             expected_engagement_epoch,
@@ -402,20 +408,154 @@ impl PartnerStaffEpochCache {
         ) {
             return Some(Err(err));
         }
-        let st = self.state.read().ok()?;
-        let entry = st.bindings.get(&(
-            partner_firm_id.to_owned(),
-            staff_identity_id.to_owned(),
-            org_id.to_owned(),
-        ))?;
-        if now_ms.saturating_sub(entry.observed_at_ms) > self.max_staleness_ms {
+        let entry = st.bindings.get(&key)?;
+        let age = now_ms.checked_sub(entry.observed_at_ms)?;
+        if entry.needs_refresh
+            || !(0..=self.max_staleness_ms).contains(&age)
+            || entry.live.staff_epoch != expected_staff_epoch
+            || entry.live.assignment_epoch != expected_assignment_epoch
+            || entry.live.engagement_epoch != expected_engagement_epoch
+        {
             return None;
         }
-        Some(entry.live.validate_against(
-            expected_staff_epoch,
-            expected_assignment_epoch,
-            expected_engagement_epoch,
-            expected_lane,
-        ))
+        Some(Ok(()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::PartnerError;
+    use crate::conveyor::ConveyorRole;
+
+    fn live(staff: i64, assignment: i64, engagement: i64) -> LivePartnerEpochs {
+        LivePartnerEpochs {
+            partner_firm_id: "prt_firm".to_owned(),
+            staff_id: "pst_1".to_owned(),
+            staff_identity_id: "usr_1".to_owned(),
+            org_id: "org_client".to_owned(),
+            staff_epoch: staff,
+            firm_status: "ACTIVE".to_owned(),
+            assignment_epoch: assignment,
+            staff_status: "ACTIVE".to_owned(),
+            engagement_epoch: engagement,
+            grant_status: "ACTIVE".to_owned(),
+            active_lane_role: Some(ConveyorRole::BankOperator),
+            pool_assignment_active: true,
+            pool_assignment_epoch: Some(assignment),
+            pool_engagement_epoch: Some(engagement),
+        }
+    }
+
+    #[test]
+    fn reconnect_requires_complete_fresh_pool_observation() {
+        let cache = PartnerStaffEpochCache::new(500);
+        let check =
+            || cache.check_cached_fresh("prt_firm", "usr_1", "org_client", 1, 1, 1, None, 101);
+        cache.set_subscription_healthy(true);
+        let mut active = live(1, 1, 1);
+        cache.record_live_observation(&active, 100);
+        cache.set_subscription_healthy(false);
+        cache.set_subscription_healthy(true);
+        assert!(check().is_none());
+        cache.record_live_observation(&active, 101);
+        assert!(matches!(check(), Some(Ok(()))));
+        active.pool_assignment_epoch = None;
+        assert!(active.validate_against(1, 1, 1, None).is_err());
+        active.pool_assignment_epoch = Some(1);
+        active.pool_engagement_epoch = None;
+        cache.record_live_observation(&active, 101);
+        assert!(matches!(check(), Some(Err(PartnerError::Revoked(_)))));
+    }
+
+    #[test]
+    fn stale_live_observation_cannot_resurrect_handed_over_grant() {
+        let cache = PartnerStaffEpochCache::new(MAX_CACHE_STALENESS_MS);
+        cache.set_subscription_healthy(true);
+        let active = live(1, 1, 1);
+        cache.record_live_observation(&active, 1_000);
+        cache.apply_handover("prt_firm", "org_client", 2, 1_100);
+        // Consistent CP snapshot that started before the handover commit.
+        cache.record_live_observation(&active, 1_200);
+        let verdict = cache.check_cached_fresh(
+            "prt_firm",
+            "usr_1",
+            "org_client",
+            1,
+            1,
+            1,
+            Some(ConveyorRole::BankOperator),
+            1_300,
+        );
+        assert!(
+            matches!(verdict, Some(Err(PartnerError::Revoked(_)))),
+            "stale ACTIVE observation resurrected the handover: {verdict:?}"
+        );
+        let renewed = live(1, 1, 3);
+        cache.record_live_observation(&renewed, 1_400);
+        assert!(matches!(
+            cache.check_cached_fresh(
+                "prt_firm",
+                "usr_1",
+                "org_client",
+                1,
+                1,
+                3,
+                Some(ConveyorRole::BankOperator),
+                1_450,
+            ),
+            Some(Ok(()))
+        ));
+    }
+
+    #[test]
+    fn notifications_cannot_roll_back_revocations_or_refresh_bindings() {
+        let cache = PartnerStaffEpochCache::new(500);
+        cache.set_subscription_healthy(true);
+        let check = |staff, grant, now| {
+            cache.check_cached_fresh(
+                "prt_firm",
+                "usr_1",
+                "org_client",
+                staff,
+                1,
+                grant,
+                None,
+                now,
+            )
+        };
+        cache.record_live_observation(&live(1, 1, 1), 1000);
+        assert!(check(1, 1, 999).is_none());
+        cache.apply_firm_epoch_bump("prt_firm", 2, 2000);
+        assert!(check(2, 1, 2001).is_none());
+        assert_eq!(
+            cache.last_observed_at_ms("prt_firm", "usr_1", "org_client"),
+            Some(1000)
+        );
+        cache.apply_handover("prt_firm", "org_client", 4, 2010);
+        cache.apply_handover("prt_firm", "org_client", 2, 2020);
+        cache.record_live_observation(&live(2, 1, 3), 2030);
+        assert!(matches!(
+            check(2, 3, 2040),
+            Some(Err(PartnerError::Revoked(_)))
+        ));
+        cache.record_live_observation(&live(2, 1, 5), 2050);
+        assert!(matches!(check(2, 5, 2051), Some(Ok(()))));
+    }
+
+    #[test]
+    fn a_new_firm_revision_cannot_roll_back_assignment_or_clear_firm_denial() {
+        let cache = PartnerStaffEpochCache::new(500);
+        cache.set_subscription_healthy(true);
+        cache.record_live_observation(&live(1, 4, 1), 1000);
+        cache.record_live_observation(&live(2, 1, 1), 1010);
+        let check =
+            |ep| cache.check_cached_fresh("prt_firm", "usr_1", "org_client", 2, ep, 1, None, 1050);
+        assert!(matches!(check(1), Some(Err(PartnerError::Revoked(_)))));
+        let mut inactive = live(2, 4, 1);
+        inactive.firm_status = "SUSPENDED".into();
+        cache.record_live_observation(&inactive, 1020);
+        cache.record_live_observation(&live(2, 4, 1), 1030);
+        assert!(matches!(check(4), Some(Err(PartnerError::Revoked(_)))));
     }
 }

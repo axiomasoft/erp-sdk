@@ -3,327 +3,63 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main, 'release/**']
+    branches: [main, 'release/**', 'polish/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-defaults:
-  run:
-    shell: bash
+env:
+  CARGO_INCREMENTAL: '0'
 
 jobs:
-  fast:
-    name: "fast: analyze + canonical unit"
+  rust_pure:
+    name: "rust: core and conformance"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace
-        run: flutter pub get --enforce-lockfile
-      - name: Fast phase
-        run: bash tools/ci/phase_fast.sh
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx --all-targets -- -D warnings
+      - run: cargo test --locked -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx
+      - run: cargo run --locked -p axioma-ci -- clean-core-gate
+      - run: cargo run --locked -p axioma-ci -- jcs-gate --vectors=440
 
-  full:
-    name: "full: axioma_utils after fast"
-    needs: [fast]
+  dependency_policy:
+    name: "rust: dependency policy"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace
-        run: flutter pub get --enforce-lockfile
-      - name: Full phase
-        run: bash tools/ci/phase_full.sh
+      - run: cargo run --locked -p axioma-ci -- dag-gate
 
-  lint:
-    name: "lint"
-    needs: [fast]
+  pg19:
+    name: "postgres: migrations and RLS"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0                 # обязателен для melos --diff
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace (единый pubspec.lock)
-        run: flutter pub get --enforce-lockfile
-      - name: melos bootstrap
-        run: dart run melos bootstrap
-      - name: Selective-фильтр (PR = diff против base, push = полный)
-        run: dart run tools/dep_graph_check/bin/ci_selection.dart
-      - name: format check
-        run: dart run melos exec $MELOS_DIFF -c 4 -- dart format --output=none --set-exit-if-changed .
-      - name: analyze (native plugin, very_good_analysis, fatal-infos)
-        run: dart run melos run analyze
-      - name: Native lint fixtures and canary (must emit diagnostics)
-        run: |
-          dart pub get --enforce-lockfile --directory=tools/axioma_lints
-          dart pub get --enforce-lockfile --directory=tools/axioma_lints_fixtures
-          (cd tools/axioma_lints && dart analyze --fatal-infos && dart test)
-      - name: dep_graph_check (matrix and core package count)
-        run: dart run tools/dep_graph_check/bin/dep_graph_check.dart
-      - name: CI selection and policy regression tests
-        run: |
-          (cd tools/dep_graph_check && dart test)
-          python3 -m unittest discover -s tools/coverage -p 'test_*.py'
+      - run: bash crates/axioma-schema-gen/tests/pg19.sh
 
-  test_unit:
-    name: "test:unit"
-    needs: [fast]
+  workspace:
+    name: "rust: workspace (${{ matrix.features }})"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - features: default
+            flags: ''
+          - features: all
+            flags: '--all-features'
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace (единый pubspec.lock)
-        run: flutter pub get --enforce-lockfile
-      - name: melos bootstrap
-        run: dart run melos bootstrap
-      - name: Selective-фильтр
-        run: dart run tools/dep_graph_check/bin/ci_selection.dart
-      - name: Start data parity PostgreSQL
-        run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
-      - name: Install pinned API extractor for CLI integration tests
-        run: dart pub global activate dart_apitool 0.23.2
-      - name: unit (dart-пакеты)
-        run: >-
-          dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --no-flutter --
-          dart test --exclude-tags="sqlite,pg,property,golden"
-      - name: unit (flutter-пакеты)
-        run: >-
-          dart run melos exec $MELOS_DIFF -c 4 --dir-exists=test --flutter --
-          flutter test --exclude-tags="sqlite,pg,property,golden"
-      - name: Seeded property suites on SQLite and PostgreSQL
-        env:
-          AXIOMA_PROPERTY_SEED: '640017'
-        run: dart run melos run test:property --no-select
-
-      - name: Events/contracts coverage >=80% (H10)
-        run: bash packages/axioma_events/tool/check_coverage.sh
-
-  test_sqlite:
-    name: "test:sqlite"
-    needs: [fast]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace (единый pubspec.lock)
-        run: flutter pub get --enforce-lockfile
-      - name: melos bootstrap
-        run: dart run melos bootstrap
-      - name: Selective-фильтр
-        run: dart run tools/dep_graph_check/bin/ci_selection.dart
-      - name: интеграционные SQLite (тег sqlite, -c 1)
-        run: dart run melos run test:sqlite --no-select
-
-  test_pg:
-    name: "test:pg"
-    needs: [fast]
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: axioma_test
-          POSTGRES_PASSWORD: axioma_local_test
-          POSTGRES_DB: axioma_data_test
-        ports:
-          - 55452:5432
-        options: >-
-          --health-cmd "pg_isready -U axioma_test -d axioma_data_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      AXIOMA_PG_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
-      DATABASE_URL: postgres://axioma_test:axioma_local_test@localhost:55452/axioma_data_test
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace (единый pubspec.lock)
-        run: flutter pub get --enforce-lockfile
-      - name: melos bootstrap
-        run: dart run melos bootstrap
-      - name: Selective-фильтр
-        run: dart run tools/dep_graph_check/bin/ci_selection.dart
-      - name: интеграционные PostgreSQL (тег pg, -c 1 — общая БД)
-        run: dart run melos run test:pg --no-select
-
-  contract_plugin:
-    name: "contract:plugin"
-    needs: [fast]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve workspace
-        run: flutter pub get --enforce-lockfile
-      - name: SDK plugin lifecycle and contract suite
-        run: >-
-          dart run melos exec -c 1 --scope=axioma_dev_runtime
-          --scope=axioma_plugins --scope=example_plugin -- dart test
-
-  coverage:
-    name: "coverage:H10 (all 21 SDK packages)"
-    needs: [fast]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Resolve pinned workspace
-        run: flutter pub get --enforce-lockfile
-      - name: Start real PostgreSQL parity fixture
-        run: docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
-      - name: Install pinned CLI integration extractor
-        run: dart pub global activate dart_apitool 0.23.2
-      - name: Enforce H10 (unit, property, golden, SQLite, PostgreSQL, Flutter)
-        run: python3 tools/coverage/check.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coverage-h10
-          path: build/h10/
-
-  schema_export:
-    name: "schema:export"
-    needs: [fast]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - name: Prepare database tools and local PostgreSQL
+      - name: Install native build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y sqlite3 postgresql-client-16
-          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
-          docker compose -f packages/axioma_data/test/docker-compose.yaml up -d --wait
-      - name: Export the composed schema
-        run: |
-          flutter pub get --enforce-lockfile
-          python3 tools/schema_export/export.py build/schema
-      - name: Compare both dialects with the pull request base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          base="$RUNNER_TEMP/schema-base"
-          git worktree add --detach "$base" "$BASE_SHA"
-          if [[ -e "$base/packages/axioma_data/pubspec.yaml" ]]; then
-            (cd "$base" && flutter pub get --enforce-lockfile && python3 tools/schema_export/export.py "$RUNNER_TEMP/base-ddl")
-            bash tools/schema_export/diff.sh "$RUNNER_TEMP/base-ddl" build/schema > build/schema/changes.diff
-          else
-            # The initial base contains only the design documents.
-            bash tools/schema_export/diff.sh - build/schema > build/schema/changes.diff
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sdk-schema
-          path: build/schema/
-          if-no-files-found: error
-
-  schema_comment:
-    name: "schema: PR diff"
-    needs: [fast, schema_export]
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      pull-requests: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: sdk-schema
-          path: schema
-      - uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('node:fs');
-            const marker = '<!-- axioma-schema-export -->';
-            const diff = fs.readFileSync('schema/changes.diff', 'utf8');
-            const preview = diff.slice(0, 12000);
-            const escaped = preview.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const body = [marker, '### SQLite and PostgreSQL schema diff',
-              diff ? `<pre>${escaped}</pre>` : 'No schema changes.',
-              diff.length > preview.length ? 'Preview truncated.' : '',
-              `[Full DDL and diff (sdk-schema)](${run})`].filter(Boolean).join('\n\n');
-            const issue = {...context.repo, issue_number: context.issue.number};
-            const comments = await github.paginate(github.rest.issues.listComments, issue);
-            const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker));
-            if (previous) {
-              await github.rest.issues.updateComment({...context.repo, comment_id: previous.id, body});
-            } else {
-              await github.rest.issues.createComment({...issue, body});
-            }
-
-  utils_backends:
-    name: "utils: native + wasm (int64 only)"
-    needs: [fast]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.3
-          cache: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Resolve workspace
-        run: flutter pub get --enforce-lockfile
-      - name: Utils/contracts properties and per-package coverage >=80%
-        run: bash packages/axioma_utils/tool/check_coverage.sh
-      - name: Native/wasm byte parity and dart2js rejection
-        run: bash packages/axioma_utils/tool/check_backends.sh
+          sudo apt-get install -y pkg-config libxml2-dev
+      - run: cargo clippy --workspace --locked --all-targets ${{ matrix.flags }} -- -D warnings
+      - run: cargo test --workspace --locked --no-fail-fast ${{ matrix.flags }}

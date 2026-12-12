@@ -108,7 +108,7 @@ impl BoundaryFreePayloadValidator {
                     format!("forbidden boundary query parameter `{raw_key}`"),
                 ));
             }
-            let decoded_key = percent_decode_query_component(raw_key)?;
+            let decoded_key = decode_query_component(raw_key)?;
             if Self::is_forbidden_query_key(&decoded_key) {
                 return Err(ProblemDetails::from_code(
                     "axioma.validation.boundary_arg_forbidden",
@@ -131,31 +131,35 @@ impl BoundaryFreePayloadValidator {
     }
 }
 
-fn percent_decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
+/// Percent-decodes one `application/x-www-form-urlencoded` component.
+///
+/// `+` is a space. A truncated `%`, a non-hex escape, or non-UTF-8 bytes fail closed.
+/// Idempotency fingerprints and the boundary-key check must share this decoding so
+/// `%6Frg_id` and `org_id` are the same key.
+pub fn decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
     let bytes = raw.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0usize;
     while i < bytes.len() {
         match bytes[i] {
             b'%' => {
-                if i + 2 >= bytes.len() {
-                    return Err(ProblemDetails::from_code(
-                        "axioma.validation.invalid_payload",
-                        format!("malformed percent-encoding in query key `{raw}`"),
-                    ));
-                }
-                let hi = hex_nibble(bytes[i + 1]).ok_or_else(|| {
+                let malformed = || {
                     ProblemDetails::from_code(
                         "axioma.validation.invalid_payload",
-                        format!("invalid percent-encoding hex in query key `{raw}`"),
+                        "malformed percent-encoding in query component",
                     )
-                })?;
-                let lo = hex_nibble(bytes[i + 2]).ok_or_else(|| {
-                    ProblemDetails::from_code(
-                        "axioma.validation.invalid_payload",
-                        format!("invalid percent-encoding hex in query key `{raw}`"),
-                    )
-                })?;
+                    .with_status(400)
+                };
+                let hi = bytes
+                    .get(i + 1)
+                    .copied()
+                    .and_then(hex_nibble)
+                    .ok_or_else(malformed)?;
+                let lo = bytes
+                    .get(i + 2)
+                    .copied()
+                    .and_then(hex_nibble)
+                    .ok_or_else(malformed)?;
                 out.push((hi << 4) | lo);
                 i += 3;
             }
@@ -172,8 +176,9 @@ fn percent_decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
     String::from_utf8(out).map_err(|_| {
         ProblemDetails::from_code(
             "axioma.validation.invalid_payload",
-            format!("non-UTF-8 percent-encoded query key `{raw}`"),
+            "non-UTF-8 percent-encoded query component",
         )
+        .with_status(400)
     })
 }
 

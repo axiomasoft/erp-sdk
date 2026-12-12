@@ -133,6 +133,9 @@ impl CatalogGuard {
         }
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
+            if smuggles_component(node) || has_ambiguous_actions(node) {
+                return Err(error(CatalogError::IllegalEdge));
+            }
             let parent = node["component"]
                 .as_str()
                 .ok_or_else(|| error(CatalogError::UnknownComponent))?;
@@ -163,6 +166,32 @@ impl CatalogGuard {
         }
         Ok(())
     }
+}
+
+/// A `component` object outside the real `children` array bypasses parent/child edges.
+fn smuggles_component(node: &Value) -> bool {
+    let Some(map) = node.as_object() else {
+        return false;
+    };
+    map.iter()
+        .any(|(key, value)| key != "children" && key != "component" && hides_component(value))
+}
+
+fn hides_component(value: &Value) -> bool {
+    let mut pending = vec![value];
+    while let Some(item) = pending.pop() {
+        match item {
+            Value::Array(items) => pending.extend(items),
+            Value::Object(map) if map.contains_key("component") => return true,
+            Value::Object(map) => pending.extend(map.values()),
+            _ => {}
+        }
+    }
+    false
+}
+
+fn has_ambiguous_actions(node: &Value) -> bool {
+    node.get("actions").is_some() && node["props"].get("actions").is_some()
 }
 
 fn problem(reason: &str, detail: String, hint: String) -> ProblemDetails {
@@ -280,6 +309,11 @@ impl CatalogGuard {
         let (mut sections, mut widgets, mut primaries) = (0, 0, 0);
         let mut ids = BTreeSet::new();
         while let Some((node, parent, depth)) = pending.pop() {
+            if smuggles_component(node) {
+                return Err(invalid(
+                    "Component nested outside the catalog children array",
+                ));
+            }
             let name = node["component"]
                 .as_str()
                 .ok_or_else(|| invalid("Missing component"))?;
@@ -310,6 +344,9 @@ impl CatalogGuard {
             }
             sections += usize::from(name == "AfSection");
             widgets += usize::from(!matches!(name, "AfPage" | "AfSection"));
+            if has_ambiguous_actions(node) {
+                return Err(invalid("Toolbar actions must be defined in one place"));
+            }
             let actions = node.get("actions").or_else(|| node["props"].get("actions"));
             if let Some(actions) = actions {
                 if name != "AfToolbar" {
@@ -338,6 +375,57 @@ impl CatalogGuard {
                     .map(|child| (child, Some(name), depth + usize::from(name != "AfPage"))),
             );
         }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn props_cannot_smuggle_a_child_past_the_catalog() -> Result<(), String> {
+        let guard = CatalogGuard::from_schema().map_err(|e| format!("{e:?}"))?;
+        let legal = json!({
+            "component": "AfPage",
+            "children": [{
+                "component": "AfKpi",
+                "id": "kpi_balance",
+                "props": {"label": "Balance", "metricKey": "balance"}
+            }]
+        });
+        assert!(
+            guard
+                .composition(std::slice::from_ref(&legal), None, 2, 1)
+                .is_ok()
+        );
+        let ambiguous = json!({
+            "component": "AfPage",
+            "children": [{
+                "component": "AfToolbar",
+                "actions": [],
+                "props": {"actions": [{"emphasis": "primary"}, {"emphasis": "primary"}]}
+            }]
+        });
+        let err = guard.composition(&[ambiguous], None, 2, 1).unwrap_err();
+        assert!(err.detail.contains("one place"));
+        let smuggled = json!({
+            "component": "AfPage",
+            "children": [{
+                "component": "AfKpi",
+                "id": "kpi_balance",
+                "props": {
+                    "children": [{"component": "AfPage", "children": []}]
+                }
+            }]
+        });
+        assert!(
+            guard
+                .composition(std::slice::from_ref(&smuggled), None, 2, 1)
+                .is_err(),
+            "a component nested under props must not bypass allowedChildren"
+        );
         Ok(())
     }
 }

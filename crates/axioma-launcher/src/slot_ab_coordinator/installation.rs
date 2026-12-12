@@ -44,6 +44,12 @@ pub(super) fn extract_verified_aup_to_slot(
     // Audit & extract strictly from the digest-verified in-memory slice (zero path reopen!).
     audit_archive_reader_no_zip_slip(Cursor::new(&archive_bytes))?;
 
+    // Before any delete: `slots` or `slot_*` as a symlink makes `remove_dir_all` follow it.
+    super::refuse_if_symlink(dest_slot_dir)?;
+    if let Some(parent) = dest_slot_dir.parent() {
+        super::refuse_if_symlink(parent)?;
+    }
+
     if dest_slot_dir.exists() {
         fs::remove_dir_all(dest_slot_dir).map_err(|e| LauncherError::Io(e.to_string()))?;
     }
@@ -78,15 +84,15 @@ pub(super) fn extract_verified_aup_to_slot(
             .take(declared.saturating_add(1))
             .read_to_end(&mut buf)
             .map_err(|e| LauncherError::Io(e.to_string()))?;
-        if buf.len() as u64 > declared {
+        if buf.len() as u64 != declared {
             return Err(TufVerifyError::ArchiveLimitExceeded(format!(
-                "entry `{}` inflated beyond its declared {declared} bytes",
+                "entry `{}` differs from its declared {declared} bytes",
                 rel.display()
             ))
             .into());
         }
         let entry_digest: [u8; 32] = Sha256::digest(&buf).into();
-        let mut out = File::create(&out_path).map_err(|e| LauncherError::Io(e.to_string()))?;
+        let mut out = File::create_new(&out_path).map_err(|e| LauncherError::Io(e.to_string()))?;
         out.write_all(&buf)
             .map_err(|e| LauncherError::Io(e.to_string()))?;
         #[cfg(unix)]
@@ -182,4 +188,65 @@ pub(super) fn ensure_self_contained_db_before_snapshot(
         let _ = dir.sync_all();
     }
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::fs;
+    use std::io::Write;
+    use std::os::unix::fs::symlink;
+
+    use sha2::{Digest, Sha256};
+
+    use super::extract_verified_aup_to_slot;
+    use crate::tuf_aup_bundle_verifier::VerifiedAupBundle;
+
+    fn verified_zip(
+        dir: &std::path::Path,
+        payload_name: &str,
+        payload: &[u8],
+    ) -> Result<VerifiedAupBundle, Box<dyn std::error::Error>> {
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        writer.start_file(payload_name, zip::write::SimpleFileOptions::default())?;
+        writer.write_all(payload)?;
+        let bytes = writer.finish()?.into_inner();
+        let bundle_path = dir.join("bundle.aup");
+        fs::write(&bundle_path, &bytes)?;
+        Ok(VerifiedAupBundle {
+            target_name: "bundle.aup".to_owned(),
+            target_version: "1.2.3".to_owned(),
+            sha256_hex: hex::encode(Sha256::digest(&bytes)),
+            size_bytes: bytes.len() as u64,
+            verified_root_version: 1,
+            verified_root_json: br#"{"signed":{}}"#.to_vec(),
+            verified_timestamp_version: 1,
+            bundle_path,
+        })
+    }
+
+    #[test]
+    fn slot_symlink_parent_does_not_delete_outside_tree() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let dir = tempfile::tempdir()?;
+        let outside = dir.path().join("outside");
+        fs::create_dir_all(outside.join("slot_b"))?;
+        fs::write(outside.join("slot_b/secret.txt"), b"SECRET")?;
+        let state = dir.path().join("state");
+        fs::create_dir_all(&state)?;
+        symlink(&outside, state.join("slots"))?;
+
+        let bundle = verified_zip(dir.path(), "bin/app", b"candidate")?;
+        let slot_b = state.join("slots").join("slot_b");
+        let result = extract_verified_aup_to_slot(&bundle, &slot_b);
+
+        assert!(
+            outside.join("slot_b/secret.txt").is_file(),
+            "extraction followed slots symlink and deleted {outside:?}; result={result:?}"
+        );
+        assert!(
+            result.is_err(),
+            "symlinked slot parent must be rejected, got {result:?}"
+        );
+        Ok(())
+    }
 }

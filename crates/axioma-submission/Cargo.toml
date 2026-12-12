@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 axioma-authz.workspace = true
 axioma-core.workspace = true
-axioma-ports.workspace = true
+axioma-ports = { workspace = true, features = ["https-uri"] }
 hex.workspace = true
 serde.workspace = true
 serde_json.workspace = true

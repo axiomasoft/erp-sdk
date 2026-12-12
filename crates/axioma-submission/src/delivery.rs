@@ -23,7 +23,7 @@ pub struct DeliveryEndpoint {
 impl DeliveryEndpoint {
     /// Validates HTTPS scheme and 64-hex-digit SPKI pin.
     pub fn validate(&self) -> Result<(), ProblemDetails> {
-        if !self.uri.starts_with("https://")
+        if !axioma_ports::egress::is_bounded_https_uri(&self.uri)
             || self.pin.len() != 64
             || !self.pin.bytes().all(|b| b.is_ascii_hexdigit())
         {
@@ -55,6 +55,43 @@ impl DeliveryEndpoint {
             enforce_draft_only_payload_guard: false,
             tls_pin_sha256: Some(self.pin.clone()),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn endpoint(uri: &str) -> DeliveryEndpoint {
+        DeliveryEndpoint {
+            uri: uri.to_owned(),
+            pin: "a".repeat(64),
+        }
+    }
+
+    #[test]
+    fn delivery_endpoint_rejects_prefix_only_and_userinfo_uris() {
+        assert!(
+            endpoint("https://gateway.example.org/submit")
+                .validate()
+                .is_ok()
+        );
+        assert!(endpoint("https://").validate().is_err());
+        assert!(
+            endpoint("https://user:secret@gateway.example.org/submit")
+                .validate()
+                .is_err()
+        );
+        assert!(
+            endpoint("https://gateway.example.org/submit\nhttp://127.0.0.1/")
+                .validate()
+                .is_err()
+        );
+        assert!(
+            endpoint("http://gateway.example.org/submit")
+                .validate()
+                .is_err()
+        );
     }
 }
 

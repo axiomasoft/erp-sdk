@@ -3,10 +3,10 @@
 //! isolation rejecting all traversal / malformed identifiers fail-closed).
 
 use std::collections::HashMap;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use axioma_core::{PrefixedUlid, ProblemDetails};
 use serde::{Deserialize, Serialize};
@@ -88,10 +88,141 @@ pub struct CasUploadMeta {
 /// `HEAD` status returned by [`ResumableCasStore::head_upload`].
 pub type CasHeadState = CasUploadMeta;
 
+type Session = Arc<Mutex<CasUploadMeta>>;
+
+fn io_problem(err: std::io::Error) -> ProblemDetails {
+    match err.kind() {
+        std::io::ErrorKind::NotFound => {
+            ProblemDetails::from_code("axioma.resource.not_found", "CAS object not found")
+                .with_status(404)
+        }
+        std::io::ErrorKind::InvalidData => ProblemDetails::from_code(
+            "axioma.validation.invalid_payload",
+            "expected a private regular CAS file",
+        )
+        .with_status(400),
+        _ => ProblemDetails::from_code("axioma.infra.upstream_unavailable", err.to_string()),
+    }
+}
+
+fn lock_problem<T>(_: std::sync::PoisonError<T>) -> ProblemDetails {
+    ProblemDetails::from_code("axioma.infra.upstream_unavailable", "CAS lock poisoned")
+}
+
+fn mismatch() -> ProblemDetails {
+    ProblemDetails::from_code(
+        "axioma.cas.chunk_blake3_mismatch",
+        "CAS object length or BLAKE3 mismatch",
+    )
+    .with_status(409)
+}
+
+fn verify_blob(file: &mut File, len: u64, hash: &str) -> Result<(), ProblemDetails> {
+    if file.metadata().map_err(io_problem)?.len() != len {
+        return Err(mismatch());
+    }
+    file.rewind().map_err(io_problem)?;
+    let mut hasher = blake3::Hasher::new();
+    let count = std::io::copy(file, &mut hasher).map_err(io_problem)?;
+    if count != len || hasher.finalize().to_hex().as_str() != hash {
+        return Err(mismatch());
+    }
+    Ok(())
+}
+
+// All names here are single components constructed from validated IDs. Pin the
+// directory for an entire operation so checking and opening cannot cross orgs.
+struct OrgDir {
+    #[cfg(unix)]
+    dir: File,
+    #[cfg(not(unix))]
+    dir: PathBuf,
+}
+
+impl OrgDir {
+    fn open(path: PathBuf) -> std::io::Result<Self> {
+        #[cfg(unix)]
+        {
+            use rustix::fs::{Mode, OFlags, open};
+            let dir = open(
+                path,
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+                Mode::empty(),
+            )?;
+            Ok(Self { dir: dir.into() })
+        }
+        #[cfg(not(unix))]
+        {
+            if !fs::symlink_metadata(&path)?.is_dir() {
+                return Err(std::io::ErrorKind::InvalidData.into());
+            }
+            Ok(Self { dir: path })
+        }
+    }
+
+    fn file(&self, name: &str, write: bool) -> std::io::Result<File> {
+        #[cfg(unix)]
+        let file = {
+            use rustix::fs::{Mode, OFlags, openat};
+            let access = if write {
+                OFlags::RDWR | OFlags::CREATE
+            } else {
+                OFlags::RDONLY
+            };
+            File::from(openat(
+                &self.dir,
+                name,
+                access | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+                Mode::RUSR | Mode::WUSR,
+            )?)
+        };
+        #[cfg(not(unix))]
+        let file = {
+            let path = self.dir.join(name);
+            let mut opts = fs::OpenOptions::new();
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::OpenOptionsExt;
+                opts.custom_flags(0x0020_0000); // FILE_FLAG_OPEN_REPARSE_POINT
+            }
+            opts.create(write).read(true).write(write).open(path)?
+        };
+        let meta = file.metadata()?;
+        if !meta.is_file() {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        #[cfg(unix)]
+        if std::os::unix::fs::MetadataExt::nlink(&meta) != 1 {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        Ok(file)
+    }
+
+    fn discard_part(&self, part: &str) -> std::io::Result<()> {
+        #[cfg(unix)]
+        {
+            rustix::fs::unlinkat(&self.dir, part, rustix::fs::AtFlags::empty())?;
+            self.dir.sync_all()
+        }
+        #[cfg(not(unix))]
+        fs::remove_file(self.dir.join(part))
+    }
+
+    fn promote(&self, part: &str, blob: &str) -> std::io::Result<()> {
+        #[cfg(unix)]
+        {
+            rustix::fs::renameat(&self.dir, part, &self.dir, blob)?;
+            self.dir.sync_all()
+        }
+        #[cfg(not(unix))]
+        fs::rename(self.dir.join(part), self.dir.join(blob))
+    }
+}
+
 /// Disk-backed resumable 1 MiB CAS upload & range download store (data-first `fsync`, receipt-second).
 pub struct ResumableCasStore {
     root_dir: PathBuf,
-    sessions: Mutex<HashMap<(String, String), CasUploadMeta>>,
+    sessions: Mutex<HashMap<(String, String), Session>>,
 }
 
 impl ResumableCasStore {
@@ -100,7 +231,7 @@ impl ResumableCasStore {
         let root_dir = root_dir.into();
         fs::create_dir_all(&root_dir).map_err(|e| format!("cas dir create failed: {e}"))?;
         Ok(Self {
-            root_dir,
+            root_dir: root_dir.canonicalize().map_err(|e| e.to_string())?,
             sessions: Mutex::new(HashMap::new()),
         })
     }
@@ -114,20 +245,22 @@ impl ResumableCasStore {
                 "CAS org path escaped store root",
             ));
         }
+        if let Ok(meta) = fs::symlink_metadata(&org_dir)
+            && meta.file_type().is_symlink()
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "CAS org path escaped store root",
+            ));
+        }
         Ok(org_dir)
     }
 
-    fn part_path_checked(&self, org_id: &str, upload_id: &str) -> Result<PathBuf, ProblemDetails> {
-        let org_dir = self.org_dir_checked(org_id)?;
-        validate_cas_upload_id(upload_id)?;
-        let p = org_dir.join(format!("{upload_id}.part"));
-        if p.parent() != Some(org_dir.as_path()) {
-            return Err(ProblemDetails::from_code(
-                "axioma.validation.invalid_payload",
-                "CAS upload path escaped org directory",
-            ));
-        }
-        Ok(p)
+    /// Rejects symlinks and files whose canonical path leaves `org_id`'s directory.
+    fn open_blob(&self, org_id: &str, digest: &str) -> Result<File, ProblemDetails> {
+        let hash = validate_cas_blake3_hex(digest)?;
+        let dir = OrgDir::open(self.org_dir_checked(org_id)?).map_err(io_problem)?;
+        dir.file(&format!("{hash}.blob"), false).map_err(io_problem)
     }
 
     /// Validated final blob path strictly confined inside `<root_dir>/<org_id>/<blake3_hex>.blob`.
@@ -150,14 +283,11 @@ impl ResumableCasStore {
 
     /// Returns the total byte length of a finalized blob strictly within `org_id`'s directory.
     pub fn blob_len(&self, org_id: &str, blake3_hex: &str) -> Result<u64, ProblemDetails> {
-        let path = self.final_blob_path_checked(org_id, blake3_hex)?;
-        let meta = fs::metadata(&path).map_err(|_| {
-            ProblemDetails::from_code(
-                "axioma.resource.not_found",
-                format!("CAS blob `{blake3_hex}` not found"),
-            )
-        })?;
-        Ok(meta.len())
+        Ok(self
+            .open_blob(org_id, blake3_hex)?
+            .metadata()
+            .map_err(io_problem)?
+            .len())
     }
 
     /// Initiates or deduplicates a resumable upload session.
@@ -170,47 +300,86 @@ impl ResumableCasStore {
     ) -> Result<CasUploadMeta, ProblemDetails> {
         validate_cas_upload_id(upload_id)?;
         let clean_hex = validate_cas_blake3_hex(expected_blake3_hex)?;
-        let final_path = self.final_blob_path_checked(org_id, &clean_hex)?;
-        let dedup = final_path.is_file();
-        let meta = CasUploadMeta {
-            org_id: org_id.to_owned(),
-            upload_id: upload_id.to_owned(),
-            expected_blake3_hex: clean_hex,
-            total_bytes,
-            confirmed_offset: if dedup { total_bytes } else { 0 },
-            complete: dedup,
+        if total_bytes == 0 {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "CAS upload must contain at least one byte",
+            )
+            .with_status(400));
+        }
+        let dedup = match self.open_blob(org_id, &clean_hex) {
+            Ok(mut file) => {
+                verify_blob(&mut file, total_bytes, &clean_hex)?;
+                true
+            }
+            Err(err) if err.status == 404 => false,
+            Err(err) => return Err(err),
         };
-        let mut g = self.sessions.lock().map_err(|_| {
-            ProblemDetails::from_code("axioma.infra.upstream_unavailable", "cas lock poisoned")
-        })?;
-        Ok(g.entry((org_id.to_owned(), upload_id.to_owned()))
-            .or_insert(meta)
-            .clone())
+        let key = (org_id.to_owned(), upload_id.to_owned());
+        let session = self
+            .sessions
+            .lock()
+            .map_err(lock_problem)?
+            .entry(key)
+            .or_insert_with(|| {
+                Arc::new(Mutex::new(CasUploadMeta {
+                    org_id: org_id.to_owned(),
+                    upload_id: upload_id.to_owned(),
+                    expected_blake3_hex: clean_hex.clone(),
+                    total_bytes,
+                    confirmed_offset: if dedup { total_bytes } else { 0 },
+                    complete: dedup,
+                }))
+            })
+            .clone();
+        let meta = session.lock().map_err(lock_problem)?;
+        if meta.expected_blake3_hex != clean_hex || meta.total_bytes != total_bytes {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "upload id already bound to different content",
+            )
+            .with_status(409));
+        }
+        // The completion may race the first filesystem lookup. Re-open
+        // under the upload lock before acknowledging a missing final blob.
+        if meta.complete && !dedup {
+            verify_blob(
+                &mut self.open_blob(org_id, &clean_hex)?,
+                total_bytes,
+                &clean_hex,
+            )?;
+        }
+        Ok(meta.clone())
     }
 
-    /// Returns `HEAD` state (`Upload-Offset`, `Upload-Complete`).
+    fn session(&self, org_id: &str, upload_id: &str) -> Result<Session, ProblemDetails> {
+        validate_cas_org_id(org_id)?;
+        validate_cas_upload_id(upload_id)?;
+        self.sessions
+            .lock()
+            .map_err(lock_problem)?
+            .get(&(org_id.to_owned(), upload_id.to_owned()))
+            .cloned()
+            .ok_or_else(|| {
+                ProblemDetails::from_code("axioma.resource.not_found", "upload not found")
+                    .with_status(404)
+            })
+    }
+
+    /// Returns the last durable offset for an upload.
     pub fn head_upload(
         &self,
         org_id: &str,
         upload_id: &str,
     ) -> Result<CasHeadState, ProblemDetails> {
-        validate_cas_org_id(org_id)?;
-        validate_cas_upload_id(upload_id)?;
-        let g = self.sessions.lock().map_err(|_| {
-            ProblemDetails::from_code("axioma.infra.upstream_unavailable", "cas lock poisoned")
-        })?;
-        g.get(&(org_id.to_owned(), upload_id.to_owned()))
-            .cloned()
-            .ok_or_else(|| {
-                ProblemDetails::from_code(
-                    "axioma.resource.not_found",
-                    format!("upload `{upload_id}` not found"),
-                )
-            })
+        Ok(self
+            .session(org_id, upload_id)?
+            .lock()
+            .map_err(lock_problem)?
+            .clone())
     }
 
-    /// Validates `offset` and `X-Chunk-Blake3`, fsyncs chunk into `.part` (data-first),
-    /// and promotes atomically after final-blob BLAKE3 verification.
+    /// Serializes offset checks, writes and completion per upload, never across organizations.
     pub fn patch_chunk(
         &self,
         org_id: &str,
@@ -219,21 +388,17 @@ impl ResumableCasStore {
         chunk: &[u8],
         chunk_blake3_hex: &str,
     ) -> Result<CasUploadMeta, ProblemDetails> {
-        validate_cas_org_id(org_id)?;
-        validate_cas_upload_id(upload_id)?;
-        if let Err(code) = verify_cas_chunk_blake3(chunk, chunk_blake3_hex) {
-            return Err(ProblemDetails::from_code(
-                code,
-                "CAS chunk validation failed",
-            ));
-        }
-        let mut meta = self.head_upload(org_id, upload_id)?;
+        let session = self.session(org_id, upload_id)?;
+        verify_cas_chunk_blake3(chunk, chunk_blake3_hex)
+            .map_err(|code| ProblemDetails::from_code(code, "CAS chunk validation failed"))?;
+        let mut meta = session.lock().map_err(lock_problem)?;
         if meta.complete {
-            return Ok(meta);
+            return Ok(meta.clone());
         }
-        if offset != meta.confirmed_offset
-            || offset.saturating_add(chunk.len() as u64) > meta.total_bytes
-        {
+        let end = offset
+            .checked_add(chunk.len() as u64)
+            .ok_or_else(mismatch)?;
+        if offset != meta.confirmed_offset || end > meta.total_bytes {
             return Err(ProblemDetails::from_code(
                 "axioma.validation.invalid_payload",
                 format!(
@@ -243,65 +408,44 @@ impl ResumableCasStore {
             )
             .with_status(409));
         }
-
-        let part = self.part_path_checked(org_id, upload_id)?;
-        if let Some(parent) = part.parent() {
-            fs::create_dir_all(parent).map_err(|e| {
-                ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-            })?;
+        let path = self.org_dir_checked(org_id)?;
+        fs::create_dir_all(&path).map_err(io_problem)?;
+        let dir = OrgDir::open(path).map_err(io_problem)?;
+        let part = format!("{upload_id}.part");
+        let mut file = dir.file(&part, true).map_err(io_problem)?;
+        if file.metadata().map_err(io_problem)?.len() < offset {
+            meta.confirmed_offset = 0;
+            return Err(mismatch());
         }
-        let mut f = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(&part)
-            .map_err(|e| {
-                ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-            })?;
-        f.seek(SeekFrom::Start(offset))
-            .and_then(|_| f.write_all(chunk))
-            .and_then(|_| f.sync_all())
-            .map_err(|e| {
-                ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-            })?;
-
-        meta.confirmed_offset = offset + chunk.len() as u64;
-        if meta.confirmed_offset == meta.total_bytes {
-            let mut hasher = blake3::Hasher::new();
-            let mut buf = vec![0u8; 65_536];
-            let mut rf = File::open(&part).map_err(|e| {
-                ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-            })?;
-            loop {
-                let n = rf.read(&mut buf).map_err(|e| {
-                    ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-                })?;
-                if n == 0 {
-                    break;
+        file.seek(SeekFrom::Start(offset))
+            .and_then(|_| file.write_all(chunk))
+            .and_then(|_| file.set_len(end))
+            .and_then(|_| file.sync_all())
+            .map_err(io_problem)?;
+        if end == meta.total_bytes {
+            if let Err(err) = verify_blob(&mut file, end, &meta.expected_blake3_hex) {
+                meta.confirmed_offset = 0;
+                return Err(err);
+            }
+            let blob = format!("{}.blob", meta.expected_blake3_hex);
+            drop(file);
+            match dir.file(&blob, false) {
+                Ok(mut existing) => {
+                    verify_blob(&mut existing, end, &meta.expected_blake3_hex)?;
+                    dir.discard_part(&part).map_err(io_problem)?;
                 }
-                hasher.update(&buf[..n]);
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    dir.promote(&part, &blob).map_err(io_problem)?;
+                }
+                Err(err) => return Err(io_problem(err)),
             }
-            if hasher.finalize().to_hex().as_str() != meta.expected_blake3_hex {
-                return Err(ProblemDetails::from_code(
-                    "axioma.cas.chunk_blake3_mismatch",
-                    "final assembled CAS blob BLAKE3 mismatch",
-                ));
-            }
-            let final_p = self.final_blob_path_checked(org_id, &meta.expected_blake3_hex)?;
-            fs::rename(&part, &final_p).map_err(|e| {
-                ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-            })?;
             meta.complete = true;
         }
-        let mut g = self.sessions.lock().map_err(|_| {
-            ProblemDetails::from_code("axioma.infra.upstream_unavailable", "cas lock poisoned")
-        })?;
-        g.insert((org_id.to_owned(), upload_id.to_owned()), meta.clone());
-        Ok(meta)
+        meta.confirmed_offset = end;
+        Ok(meta.clone())
     }
 
-    /// Reads an exact byte slice `[start, end_inclusive]` from a completed blob.
+    /// Reads an inclusive byte range from a finalized blob.
     pub fn read_blob_slice(
         &self,
         org_id: &str,
@@ -309,19 +453,8 @@ impl ResumableCasStore {
         start: u64,
         end_inc: u64,
     ) -> Result<Vec<u8>, ProblemDetails> {
-        let path = self.final_blob_path_checked(org_id, blake3_hex)?;
-        let mut f = File::open(&path).map_err(|_| {
-            ProblemDetails::from_code(
-                "axioma.resource.not_found",
-                format!("blob `{blake3_hex}` not found"),
-            )
-        })?;
-        let len = f
-            .metadata()
-            .map_err(|e| {
-                ProblemDetails::from_code("axioma.infra.upstream_unavailable", e.to_string())
-            })?
-            .len();
+        let mut f = self.open_blob(org_id, blake3_hex)?;
+        let len = f.metadata().map_err(io_problem)?.len();
         if start >= len || end_inc < start || end_inc >= len {
             return Err(ProblemDetails::from_code(
                 "axioma.validation.invalid_payload",
@@ -329,8 +462,13 @@ impl ResumableCasStore {
             )
             .with_status(416));
         }
-        let count = usize::try_from(end_inc - start + 1).unwrap_or(0);
-        let mut buf = vec![0u8; count];
+        let count = usize::try_from(end_inc - start + 1).map_err(|_| mismatch())?;
+        let mut buf = Vec::new();
+        buf.try_reserve_exact(count).map_err(|_| {
+            ProblemDetails::from_code("axioma.validation.invalid_payload", "CAS range too large")
+                .with_status(416)
+        })?;
+        buf.resize(count, 0);
         f.seek(SeekFrom::Start(start))
             .and_then(|_| f.read_exact(&mut buf))
             .map_err(|e| {
@@ -381,6 +519,147 @@ mod tests {
         assert!(bad_org.is_err());
 
         let _ = std::fs::remove_dir_all(&dir);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cas_refuses_symlink_that_escapes_the_org_directory() -> Result<(), String> {
+        use std::os::unix::fs::symlink;
+
+        let dir = std::env::temp_dir().join(format!(
+            "axioma-cas-symlink-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|e| e.to_string())?
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = ResumableCasStore::new(&dir)?;
+        let org_a = "org_01J00000000000000000000001";
+        let org_b = "org_01J00000000000000000000002";
+        let secret = b"org-b-secret-bytes";
+        let secret_hex = blake3::hash(secret).to_hex().to_string();
+
+        store
+            .init_upload(org_b, "up_secret", &secret_hex, secret.len() as u64)
+            .map_err(|p| p.detail)?;
+        let done = store
+            .patch_chunk(org_b, "up_secret", 0, secret, &secret_hex)
+            .map_err(|p| p.detail)?;
+        assert!(done.complete);
+
+        let org_a_dir = dir.join(org_a);
+        std::fs::create_dir_all(&org_a_dir).map_err(|e| e.to_string())?;
+        let leaked_link = org_a_dir.join(format!("{secret_hex}.blob"));
+        let real_blob = dir.join(org_b).join(format!("{secret_hex}.blob"));
+        symlink(&real_blob, &leaked_link).map_err(|e| e.to_string())?;
+
+        let end = u64::try_from(secret.len() - 1).map_err(|e| e.to_string())?;
+        let leaked = store.read_blob_slice(org_a, &secret_hex, 0, end);
+        assert!(
+            leaked.is_err(),
+            "org A must not read org B through a symlink blob, got {leaked:?}"
+        );
+
+        let outside = dir.join("outside-victim");
+        std::fs::write(&outside, b"do-not-overwrite").map_err(|e| e.to_string())?;
+        let part_link = org_a_dir.join("up_escape.part");
+        symlink(&outside, &part_link).map_err(|e| e.to_string())?;
+        let chunk = b"owned-chunk";
+        let chunk_hex = blake3::hash(chunk).to_hex().to_string();
+        store
+            .init_upload(org_a, "up_escape", &chunk_hex, chunk.len() as u64)
+            .map_err(|p| p.detail)?;
+        let written = store.patch_chunk(org_a, "up_escape", 0, chunk, &chunk_hex);
+        let victim = std::fs::read(&outside).map_err(|e| e.to_string())?;
+        assert_eq!(
+            victim, b"do-not-overwrite",
+            "chunk write must not follow a symlink out of the org directory"
+        );
+        assert!(
+            written.is_err(),
+            "symlink part file must be rejected, got {written:?}"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+        Ok(())
+    }
+
+    #[test]
+    fn concurrent_chunks_only_advance_the_same_offset_once() -> Result<(), String> {
+        let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+        let store = ResumableCasStore::new(dir.path())?;
+        let org = "org_01J00000000000000000000001";
+        let digest = blake3::hash(b"abcd").to_hex().to_string();
+        store
+            .init_upload(org, "u", &digest, 4)
+            .map_err(|p| p.detail)?;
+        let chunk = blake3::hash(b"ab").to_hex().to_string();
+        let start = std::sync::Barrier::new(2);
+        let write = || {
+            start.wait();
+            store
+                .patch_chunk(org, "u", 0, b"ab", &chunk)
+                .map(|m| m.confirmed_offset)
+                .map_err(|e| e.status)
+        };
+        std::thread::scope(|scope| {
+            let other = scope.spawn(write);
+            let mut offsets = [write(), other.join().unwrap()];
+            offsets.sort();
+            assert_eq!(offsets, [Ok(2), Err(409)]);
+        });
+        Ok(())
+    }
+
+    #[test]
+    fn upload_identity_and_dedup_require_matching_digest_and_length() -> Result<(), String> {
+        let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+        let store = ResumableCasStore::new(dir.path())?;
+        let org = "org_01J00000000000000000000001";
+        let hash = |data: &[u8]| blake3::hash(data).to_hex().to_string();
+        let digest = hash(b"abcd");
+        store
+            .init_upload(org, "u", &digest, 4)
+            .map_err(|p| p.detail)?;
+        assert!(store.init_upload(org, "u", &digest, 5).is_err());
+        assert!(store.init_upload(org, "u", &hash(b"efgh"), 4).is_err());
+        store
+            .patch_chunk(org, "u", 0, b"xx", &hash(b"xx"))
+            .map_err(|p| p.detail)?;
+        assert!(store.patch_chunk(org, "u", 2, b"cd", &hash(b"cd")).is_err());
+        assert_eq!(
+            store
+                .head_upload(org, "u")
+                .map_err(|p| p.detail)?
+                .confirmed_offset,
+            0
+        );
+        store
+            .patch_chunk(org, "u", 0, b"abcd", &digest)
+            .map_err(|p| p.detail)?;
+        assert_eq!(
+            store
+                .read_blob_slice(org, &digest, 1, 2)
+                .map_err(|p| p.detail)?,
+            b"bc"
+        );
+        assert!(
+            store
+                .init_upload(org, "dup", &digest, 4)
+                .map_err(|p| p.detail)?
+                .complete
+        );
+        assert!(store.init_upload(org, "wrong_size", &digest, 5).is_err());
+        let path = store
+            .final_blob_path_checked(org, &digest)
+            .map_err(|p| p.detail)?;
+        std::fs::write(&path, b"else").map_err(|e| e.to_string())?;
+        assert!(store.init_upload(org, "corrupt", &digest, 4).is_err());
+        std::fs::remove_file(path).map_err(|e| e.to_string())?;
+        assert!(store.init_upload(org, "u", &digest, 4).is_err());
         Ok(())
     }
 }

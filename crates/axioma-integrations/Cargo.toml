@@ -11,7 +11,7 @@ description = "Universal external integrations hub, canonical cross-product fact
 
 [dependencies]
 axioma-core.workspace = true
-axioma-ports.workspace = true
+axioma-ports = { workspace = true, features = ["https-uri"] }
 base64.workspace = true
 ed25519-dalek.workspace = true
 hex.workspace = true

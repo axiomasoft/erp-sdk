@@ -77,7 +77,7 @@ impl PollCursorPhase {
                 Ok(())
             }
             Self::ArtifactReady { artifact_uri } => {
-                if !artifact_uri.starts_with("https://") || artifact_uri.len() > 2048 {
+                if !axioma_ports::egress::is_bounded_https_uri(artifact_uri) {
                     return Err(invalid_cursor(
                         "poll artifact URI must be a bounded HTTPS URL",
                     ));
@@ -389,6 +389,23 @@ fn invalid_cursor(detail: impl ToString) -> ProblemDetails {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artifact_uri_requires_a_real_https_url() {
+        let accept = |uri: &str| {
+            PollCursorPhase::ArtifactReady {
+                artifact_uri: uri.to_owned(),
+            }
+            .validate()
+        };
+        assert!(accept("https://files.example/report.bin").is_ok());
+        assert!(accept("https://files.example:443/report.bin?x=1").is_ok());
+        assert!(accept("https://").is_err());
+        assert!(accept("https://user:secret@files.example/report.bin").is_err());
+        assert!(accept("https://files.example/report.bin\nhttp://127.0.0.1/").is_err());
+        assert!(accept("https://files.example/a b").is_err());
+        assert!(accept("http://files.example/report.bin").is_err());
+    }
 
     #[test]
     fn cursor_advances_monotonically_resets_expired_tokens_and_backs_off()

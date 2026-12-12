@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 use crate::{CiError, read_utf8_file};
 
 /// Runs all 440 RFC 8785 JCS conformance vectors plus the repository golden vectors in
-/// `golden-vectors/rfc8785-jcs-vectors.json` (when present).
+/// `golden-vectors/rfc8785-jcs-vectors.json`.
 pub fn run_jcs_gate(repo_root: &Path, expected_vectors: usize) -> Result<usize, CiError> {
     if expected_vectors != 440 {
         return Err(CiError::InvalidArgs(format!(
@@ -27,9 +27,7 @@ pub fn run_jcs_gate(repo_root: &Path, expected_vectors: usize) -> Result<usize, 
     }
 
     let golden_path = repo_root.join("golden-vectors/rfc8785-jcs-vectors.json");
-    if golden_path.is_file() {
-        verify_golden_jcs_vectors(&golden_path)?;
-    }
+    verify_golden_jcs_vectors(&golden_path)?;
 
     let facts_path = repo_root.join("architecture/generated/ast-facts.json");
     if facts_path.is_file() {
@@ -72,10 +70,16 @@ pub fn verify_canonical_jcs_file(path: &Path) -> Result<(), CiError> {
 /// Verifies a golden JCS JSON suite file (`ACCEPT` and `REJECT` entries).
 pub fn verify_golden_jcs_vectors(path: &Path) -> Result<usize, CiError> {
     let raw = read_utf8_file(path)?;
+    scan_json_strict(raw.as_bytes()).map_err(|e| CiError::Jcs(e.to_string()))?;
     let suite: Value = serde_json::from_str(&raw).map_err(|e| CiError::Json {
         path: path.display().to_string(),
         detail: e.to_string(),
     })?;
+    check_golden_suite(&suite)
+}
+
+fn check_golden_suite(suite: &Value) -> Result<usize, CiError> {
+    let mut ids = std::collections::BTreeSet::new();
     let vectors = suite
         .get("vectors")
         .and_then(Value::as_array)
@@ -89,32 +93,37 @@ pub fn verify_golden_jcs_vectors(path: &Path) -> Result<usize, CiError> {
             .get("vectorId")
             .and_then(Value::as_str)
             .ok_or_else(|| CiError::Jcs("missing vectorId".to_owned()))?;
+        if id.trim().is_empty() || !ids.insert(id) {
+            return Err(CiError::Jcs(format!("invalid or duplicate vectorId: {id}")));
+        }
         let outcome = vec_item
             .get("expectedOutcome")
             .and_then(Value::as_str)
             .ok_or_else(|| CiError::Jcs(format!("{id}: missing expectedOutcome")))?;
         match outcome {
             "ACCEPT" => {
-                if let Some(input_text) = vec_item.get("inputJsonText").and_then(Value::as_str) {
-                    let parsed: Value = serde_json::from_str(input_text)
-                        .map_err(|e| CiError::Jcs(format!("{id}: parse failed: {e}")))?;
-                    let canonical = canonicalize_jcs_value(&parsed)
-                        .map_err(|e| CiError::Jcs(format!("{id}: {e}")))?;
-                    let expected = vec_item
-                        .get("expectedCanonicalJcs")
-                        .and_then(Value::as_str)
-                        .ok_or_else(|| {
-                            CiError::Jcs(format!("{id}: missing expectedCanonicalJcs"))
-                        })?;
-                    if canonical != expected {
-                        return Err(CiError::Jcs(format!("{id}: JCS mismatch")));
-                    }
-                    if let Some(exp_sha) = vec_item.get("expectedSha256").and_then(Value::as_str) {
-                        let actual_sha =
-                            jcs_sha256_hex(&parsed).map_err(|e| CiError::Jcs(e.to_string()))?;
-                        if actual_sha != exp_sha {
-                            return Err(CiError::Jcs(format!("{id}: SHA-256 mismatch")));
-                        }
+                let input_text = vec_item
+                    .get("inputJsonText")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| CiError::Jcs(format!("{id}: missing inputJsonText")))?;
+                scan_json_strict(input_text.as_bytes())
+                    .map_err(|e| CiError::Jcs(format!("{id}: {e}")))?;
+                let parsed: Value = serde_json::from_str(input_text)
+                    .map_err(|e| CiError::Jcs(format!("{id}: parse failed: {e}")))?;
+                let canonical = canonicalize_jcs_value(&parsed)
+                    .map_err(|e| CiError::Jcs(format!("{id}: {e}")))?;
+                let expected = vec_item
+                    .get("expectedCanonicalJcs")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| CiError::Jcs(format!("{id}: missing expectedCanonicalJcs")))?;
+                if canonical != expected {
+                    return Err(CiError::Jcs(format!("{id}: JCS mismatch")));
+                }
+                if let Some(exp_sha) = vec_item.get("expectedSha256").and_then(Value::as_str) {
+                    let actual_sha =
+                        jcs_sha256_hex(&parsed).map_err(|e| CiError::Jcs(e.to_string()))?;
+                    if actual_sha != exp_sha {
+                        return Err(CiError::Jcs(format!("{id}: SHA-256 mismatch")));
                     }
                 }
             }
@@ -123,6 +132,9 @@ pub fn verify_golden_jcs_vectors(path: &Path) -> Result<usize, CiError> {
                     .get("invalidInputsJsonText")
                     .and_then(Value::as_array)
                     .ok_or_else(|| CiError::Jcs(format!("{id}: missing invalidInputsJsonText")))?;
+                if bad_list.is_empty() {
+                    return Err(CiError::Jcs(format!("{id}: no rejection cases")));
+                }
                 for bad in bad_list {
                     let s = bad
                         .as_str()
@@ -315,6 +327,17 @@ pub fn verify_440_rfc8785_vectors() -> Result<usize, CiError> {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn golden_cases_must_exercise_real_inputs() {
+        for entry in [
+            json!({"expectedOutcome":"ACCEPT","vectorId":"missing"}),
+            json!({"expectedOutcome":"REJECT","vectorId":"empty","invalidInputsJsonText":[]}),
+            json!({"expectedOutcome":"ACCEPT","vectorId":"dup","inputJsonText":r#"{"a":1,"a":2}"#,"expectedCanonicalJcs":r#"{"a":2}"#}),
+        ] {
+            assert!(check_golden_suite(&json!({"vectors":[entry]})).is_err());
+        }
+    }
 
     #[test]
     fn jcs_440_and_golden_vectors_pass() -> Result<(), String> {

@@ -765,6 +765,7 @@ dependencies = [
  "axioma-core",
  "axioma-ports",
  "axioma-store-sqlite",
+ "base64 0.23.1",
  "ed25519-dalek",
  "futures-util",
  "hex",
@@ -965,9 +966,12 @@ name = "axioma-ports"
 version = "0.2.0"
 dependencies = [
  "axioma-core",
+ "hex",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror 2.0.21",
+ "url",
  "utoipa",
  "zeroize",
 ]
@@ -1046,6 +1050,7 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "jiff 0.2.46",
+ "rustix",
  "sea-query",
  "sea-query-sqlx",
  "serde",
@@ -1053,6 +1058,7 @@ dependencies = [
  "serde_json_canonicalizer",
  "sha2 0.10.9",
  "sqlx",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -1065,6 +1071,7 @@ version = "0.2.0"
 dependencies = [
  "android-native-keyring-store",
  "argon2",
+ "axioma-archive",
  "axioma-core",
  "axioma-ports",
  "axioma-schema-gen",

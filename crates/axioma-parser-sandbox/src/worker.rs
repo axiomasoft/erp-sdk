@@ -119,15 +119,90 @@ pub fn parse_worker_cli_args(args: &[String]) -> (WorkerRlimits, PathBuf) {
 }
 
 /// Resolves `<schema_dir>/<schema_id>.xsd` while rejecting path traversal segments.
+///
+/// A drive-relative id such as `C:name` contains no slash, but `Path::join` on Windows
+/// replaces `schema_dir` with that prefix. Colon, NUL, and control bytes are rejected so
+/// the joined path cannot leave the schema directory.
 pub fn resolve_schema_file(schema_dir: &Path, schema_id: &str) -> Result<PathBuf, String> {
     if schema_id.is_empty()
         || schema_id.contains('/')
         || schema_id.contains('\\')
         || schema_id.contains("..")
+        || schema_id.contains(':')
+        || schema_id.contains('\0')
+        || schema_id.bytes().any(|b| b < 0x20)
     {
         return Err(format!("invalid schema_id `{schema_id}`"));
     }
-    Ok(schema_dir.join(format!("{schema_id}.xsd")))
+    let path = schema_dir.join(format!("{schema_id}.xsd"));
+    if !path.starts_with(schema_dir) {
+        return Err(format!("invalid schema_id `{schema_id}`"));
+    }
+    Ok(path)
+}
+
+/// Only open a regular file beneath the supplied schema directory. Use the
+/// same descriptor for validation and reading, even without procfs.
+fn read_schema_file(schema_dir: &Path, schema_id: &str) -> Result<Vec<u8>, ProblemDetails> {
+    use std::io::Read;
+    let invalid = |msg: &str| ProblemDetails::from_code("axioma.validation.invalid_payload", msg);
+    let unreadable =
+        || ProblemDetails::from_code("axioma.resource.not_found", "schema unavailable");
+    let path =
+        resolve_schema_file(schema_dir, schema_id).map_err(|_| invalid("invalid schema_id"))?;
+    #[cfg(unix)]
+    let file = {
+        use nix::fcntl::{OFlag, openat};
+        use nix::sys::stat::Mode;
+        let dir = std::fs::File::open(schema_dir).map_err(|_| unreadable())?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| invalid("invalid schema_id"))?;
+        let fd = openat(
+            &dir,
+            name,
+            OFlag::O_RDONLY | OFlag::O_NOFOLLOW | OFlag::O_NONBLOCK | OFlag::O_CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|err| {
+            if err == nix::errno::Errno::ELOOP {
+                invalid("schema symlink is forbidden")
+            } else {
+                unreadable()
+            }
+        })?;
+        std::fs::File::from(fd)
+    };
+    #[cfg(not(unix))]
+    let file = {
+        let mut opts = std::fs::OpenOptions::new();
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            opts.custom_flags(0x0020_0000); // FILE_FLAG_OPEN_REPARSE_POINT
+        }
+        if !std::fs::symlink_metadata(&path)
+            .map_err(|_| unreadable())?
+            .is_file()
+        {
+            return Err(invalid("expected a regular schema file"));
+        }
+        opts.read(true).open(path).map_err(|_| unreadable())?
+    };
+    let meta = file.metadata().map_err(|_| unreadable())?;
+    if !meta.is_file() || meta.len() > MAX_IPC_FRAME_BYTES as u64 {
+        return Err(invalid(
+            "expected a regular schema within the IPC byte limit",
+        ));
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_IPC_FRAME_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| unreadable())?;
+    if bytes.len() > MAX_IPC_FRAME_BYTES {
+        return Err(invalid("schema exceeds the IPC byte limit"));
+    }
+    Ok(bytes)
 }
 
 /// Main worker entrypoint using the default `/schemas` schema directory.
@@ -252,21 +327,9 @@ pub(crate) fn dispatch_worker_request(
             let xsd_bytes = if let Some(inline) = xsd_xml {
                 inline.into_bytes()
             } else {
-                let schema_path = match resolve_schema_file(schema_dir, &schema_id) {
-                    Ok(p) => p,
-                    Err(e) => return err_response("axioma.validation.invalid_payload", e),
-                };
-                match std::fs::read(&schema_path) {
+                match read_schema_file(schema_dir, &schema_id) {
                     Ok(b) => b,
-                    Err(e) => {
-                        return err_response(
-                            "axioma.resource.not_found",
-                            format!(
-                                "schema `{schema_id}` unreadable at `{}`: {e}",
-                                schema_path.display()
-                            ),
-                        );
-                    }
+                    Err(e) => return err_response(&e.code, e.detail),
                 }
             };
             match Libxml2XsdValidator::validate_with_xsd_bytes(body, &xsd_bytes, &schema_id) {
@@ -388,6 +451,102 @@ fn run_sandbox_self_test(action: &str) -> WorkerResponse {
             detail: Some(format!("unknown self-test action `{other}`")),
             payload: serde_json::json!({}),
         },
+    }
+}
+
+#[cfg(test)]
+mod schema_confinement_tests {
+    use super::*;
+
+    #[test]
+    fn resolve_schema_file_rejects_windows_drive_prefix() {
+        let err = resolve_schema_file(Path::new("/schemas"), "C:Windows")
+            .expect_err("drive-relative schema_id must be rejected");
+        assert!(
+            err.contains("invalid schema_id"),
+            "{err}; Path::join on Windows replaces the schema directory with a drive-relative path"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn validate_xsd_does_not_follow_schema_symlink() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let schema_dir = root.path().join("schemas");
+        std::fs::create_dir(&schema_dir).expect("schema dir");
+        let outside = root.path().join("outside.xsd");
+        std::fs::write(
+            &outside,
+            br#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="ok" type="xs:string"/></xs:schema>"#,
+        )
+        .expect("outside xsd");
+        std::os::unix::fs::symlink(&outside, schema_dir.join("evil.xsd")).expect("symlink");
+
+        let (resp, body) = dispatch_worker_request(
+            WorkerRequest::ValidateXsd {
+                schema_id: "evil".into(),
+                xsd_xml: None,
+            },
+            b"<ok>1</ok>",
+            &schema_dir,
+            &[],
+        );
+        assert!(
+            !resp.ok
+                && resp
+                    .detail
+                    .as_deref()
+                    .is_some_and(|d| d.contains("symlink")),
+            "symlink escaped schema_dir: resp={resp:?} body={}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    #[test]
+    fn rejects_non_files_and_oversized_schemas_before_reading()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        std::fs::create_dir(temp.path().join("unreadable.xsd"))?;
+        std::fs::File::create(temp.path().join("large.xsd"))?
+            .set_len(MAX_IPC_FRAME_BYTES as u64 + 1)?;
+        for name in ["unreadable", "large", "unreadable:some"] {
+            assert_eq!(
+                read_schema_file(temp.path(), name).unwrap_err().code,
+                "axioma.validation.invalid_payload"
+            );
+        }
+        assert_eq!(
+            read_schema_file(temp.path(), "missing").unwrap_err().code,
+            "axioma.resource.not_found"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn validate_xsd_reads_regular_file_inside_schema_dir() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let schema_dir = root.path().join("schemas");
+        std::fs::create_dir(&schema_dir).expect("schema dir");
+        std::fs::write(
+            schema_dir.join("ok.xsd"),
+            br#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="ok" type="xs:string"/></xs:schema>"#,
+        )
+        .expect("schema");
+        let (resp, body) = dispatch_worker_request(
+            WorkerRequest::ValidateXsd {
+                schema_id: "ok".into(),
+                xsd_xml: None,
+            },
+            b"<ok>1</ok>",
+            &schema_dir,
+            &[],
+        );
+        assert!(
+            resp.ok,
+            "regular schema must still validate: resp={resp:?} body={}",
+            String::from_utf8_lossy(&body)
+        );
+        assert!(String::from_utf8_lossy(&body).contains("\"valid\":true"));
     }
 }
 

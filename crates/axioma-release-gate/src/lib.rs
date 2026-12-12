@@ -131,7 +131,18 @@ pub trait ReleaseGateCheck: Send + Sync {
     fn verify(&self) -> Result<ReleaseGateCheckReport, ReleaseGateError>;
 }
 
+/// Canonical lowercase SHA-256 hex (64 chars). Uppercase and placeholders are rejected.
+fn is_canonical_sha256_hex(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
 /// Verifies byte-for-byte SHA-256 reproducibility between two artifact digests.
+///
+/// Equal strings are not enough: a broken build that emits `""` or `"pending"` for
+/// both sides must fail closed. Digests must be canonical 64-char lowercase hex.
 pub fn verify_repro_digest(
     artifact: &str,
     sha_a: &str,
@@ -143,6 +154,11 @@ pub fn verify_repro_digest(
             sha_a: sha_a.to_owned(),
             sha_b: sha_b.to_owned(),
         });
+    }
+    if !is_canonical_sha256_hex(sha_a) {
+        return Err(ReleaseGateError::EvidenceInvalid(format!(
+            "artifact `{artifact}` sha256 must be 64 lowercase hex chars, got `{sha_a}`"
+        )));
     }
     Ok(ReleaseGateCheckReport {
         check_id: format!("repro:{artifact}"),
@@ -165,5 +181,21 @@ mod tests {
         if let Err(e) = err {
             assert_eq!(e.exit_code(), EXIT_GATE_FAILED);
         }
+    }
+
+    #[test]
+    fn repro_digest_rejects_identical_non_sha256_placeholders() {
+        let empty = verify_repro_digest("broken.bin", "", "");
+        assert!(
+            empty.is_err(),
+            "equal empty digests must not certify a missing artifact: {empty:?}"
+        );
+        let placeholder = verify_repro_digest("broken.bin", "pending", "pending");
+        assert!(
+            placeholder.is_err(),
+            "equal non-sha256 placeholders must not pass: {placeholder:?}"
+        );
+        let sha = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+        assert!(verify_repro_digest("empty.bin", sha, sha).is_ok());
     }
 }

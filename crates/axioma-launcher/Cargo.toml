@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 axioma-core = { workspace = true }
 axioma-ports = { workspace = true }
 axioma-store-sqlite = { workspace = true }

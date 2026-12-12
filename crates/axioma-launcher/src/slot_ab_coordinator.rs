@@ -56,6 +56,23 @@ use crate::tuf_aup_bundle_verifier::{
 
 static LAUNCHER_TMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
+/// `remove_dir_all` / `create_dir_all` follow a symlink in the final component's parent.
+/// A `slots` or `slot_*` symlink would delete or write outside `state_dir`.
+fn refuse_if_symlink(path: &Path) -> Result<(), LauncherError> {
+    if path.as_os_str().is_empty() {
+        return Ok(());
+    }
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => Err(LauncherError::Io(format!(
+            "refusing symlinked slot path {}",
+            path.display()
+        ))),
+        Ok(_) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(LauncherError::Io(err.to_string())),
+    }
+}
+
 fn launcher_lock_registry() -> &'static Mutex<BTreeSet<PathBuf>> {
     static REG: OnceLock<Mutex<BTreeSet<PathBuf>>> = OnceLock::new();
     REG.get_or_init(|| Mutex::new(BTreeSet::new()))

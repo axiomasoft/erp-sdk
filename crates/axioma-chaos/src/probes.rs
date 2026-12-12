@@ -72,7 +72,10 @@ fn p03_staff_epoch_revocation(_: ChaosRunMode) -> Result<ChaosProbeReport, Chaos
 }
 
 fn p04_idempotency_fingerprint(_: ChaosRunMode) -> Result<ChaosProbeReport, ChaosError> {
-    let q = canonicalize_query_map(Some("b=2&a=1"));
+    let q = canonicalize_query_map(Some("b=2&a=1")).map_err(|e| ChaosError::ProbeFailed {
+        probe: "P04_idempotency_fingerprint".to_owned(),
+        detail: e.detail,
+    })?;
     let fp1 = compute_request_fingerprint(
         &serde_json::json!({"amount": "100"}),
         "POST",

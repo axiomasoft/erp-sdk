@@ -34,16 +34,15 @@ wildcards = "deny"
 allow-wildcard-paths = true
 highlight = "all"
 deny = [
-    { name = "chrono" },
-    { name = "serde_jcs", version = "=0.1" },
-    { name = "serde_jcs" },
-    { name = "duckdb" },
-    { name = "sea-orm" },
-    { name = "gost3410" },
-    { name = "rquickjs" },
-    { name = "cel-interpreter" },
-    { name = "serde_yaml" },
-    { name = "serde_yml" },
+    { crate = "chrono", wrappers = ["arrow-arith", "arrow-array", "arrow-cast", "parquet", "rxing"], reason = "ADR-112: Axioma uses jiff 0.2; chrono is permitted only inside pinned upstream arrow/parquet 60.2 and rxing 0.9.4." },
+    { crate = "serde_jcs", reason = "RFC 8785 JCS must use serde_json_canonicalizer =0.4.1." },
+    { crate = "duckdb", reason = "Deferred to Phase 3+; M1 analytics uses PostgreSQL 19 and Arrow/Parquet." },
+    { crate = "sea-orm", reason = "SQL access uses sqlx and sea-query directly." },
+    { crate = "gost3410", reason = "Reuse audited external crypto providers; no custom GOST crypto in Layer 0." },
+    { crate = "rquickjs", reason = "Zero JS runtimes in Layer 0; plugins use Wasmtime WASI 0.2." },
+    { crate = "cel-interpreter", reason = "Use pinned cel =0.16.1 zero-float evaluator." },
+    { crate = "serde_yaml", wrappers = ["hayagriva", "typst-library"], reason = "ADR-112: Axioma uses serde-saphyr/oneyaml; serde_yaml is permitted only inside pinned typst 0.15.1 internals." },
+    { crate = "serde_yml", reason = "Deprecated YAML serializer; Axioma uses serde-saphyr/oneyaml." },
 ]
 skip = []
 skip-tree = []

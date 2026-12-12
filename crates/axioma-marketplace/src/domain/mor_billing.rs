@@ -150,8 +150,10 @@ pub struct FeeLayerRecord {
     pub ids: (PrefixedUlid, PrefixedUlid),
     /// Monotonic LIFO sequence (`>= 1`).
     pub layer_seq: i64,
-    /// `(fee_minor, vat_minor, unwound_minor)`.
+    /// `(fee_minor, vat_minor, unwound_fee_minor)`.
     pub amounts: (i64, i64, i64),
+    /// VAT minor units already unwound from `amounts.1`.
+    pub unwound_vat_minor: i64,
     /// Original quarter (`YYYY-QN`).
     pub fiscal_quarter: String,
 }
@@ -161,6 +163,12 @@ impl FeeLayerRecord {
     #[must_use]
     pub const fn remaining_fee_minor(&self) -> i64 {
         self.amounts.0 - self.amounts.2
+    }
+
+    /// Remaining VAT minor units available to unwind.
+    #[must_use]
+    pub const fn remaining_vat_minor(&self) -> i64 {
+        self.amounts.1.saturating_sub(self.unwound_vat_minor)
     }
 }
 

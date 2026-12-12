@@ -32,9 +32,12 @@ impl SlotAbCoordinator {
     /// Initializes `Slot A` as the active baseline slot with `initial_version`.
     pub fn initialize_baseline(&self, initial_version: &str) -> Result<SlotState, LauncherError> {
         let slot_a = self.slot_dir(SlotId::SlotA);
+        let slot_b = self.slot_dir(SlotId::SlotB);
+        super::refuse_if_symlink(&self.state_dir.join("slots"))?;
+        super::refuse_if_symlink(&slot_a)?;
+        super::refuse_if_symlink(&slot_b)?;
         fs::create_dir_all(&slot_a).map_err(|e| LauncherError::Io(e.to_string()))?;
-        fs::create_dir_all(self.slot_dir(SlotId::SlotB))
-            .map_err(|e| LauncherError::Io(e.to_string()))?;
+        fs::create_dir_all(&slot_b).map_err(|e| LauncherError::Io(e.to_string()))?;
 
         let state = SlotState {
             active_slot: SlotId::SlotA,

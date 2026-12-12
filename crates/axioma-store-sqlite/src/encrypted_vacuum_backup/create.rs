@@ -1,4 +1,5 @@
 use super::*;
+use crate::local_vault_cas_adapter::LocalVaultCasAdapter;
 
 /// Creates a complete self-contained `.axbak` ZIP archive from a live `sqlite3mc`
 /// connection (strictly excluding `retention-keyring`).
@@ -9,8 +10,29 @@ pub fn create_backup_archive(
     staging_dir: &Path,
     inputs: &BackupBundleInputs<'_>,
 ) -> Result<BackupManifest, BackupError> {
+    create_backup_archive_with_vault(
+        live_conn,
+        backup_dek,
+        output_archive_path,
+        staging_dir,
+        inputs,
+        None,
+    )
+}
+
+/// Includes filesystem-backed sealed content and retention metadata from the
+/// supplied live vault. The target vault is re-encrypted under the backup key.
+pub fn create_backup_archive_with_vault(
+    live_conn: &Connection,
+    backup_dek: &Zeroizing<[u8; 32]>,
+    output_archive_path: &Path,
+    staging_dir: &Path,
+    inputs: &BackupBundleInputs<'_>,
+    source: Option<&LocalVaultCasAdapter>,
+) -> Result<BackupManifest, BackupError> {
     fs::create_dir_all(staging_dir).map_err(|e| BackupError::Io(e.to_string()))?;
-    let staging_db = staging_dir.join("db.axioma");
+    let scratch = tempfile::tempdir_in(staging_dir).map_err(|e| BackupError::Io(e.to_string()))?;
+    let staging_db = scratch.path().join("db.axioma");
     create_encrypted_vacuum_snapshot(live_conn, &staging_db, backup_dek)?;
 
     let db_bytes = fs::read(&staging_db).map_err(|e| BackupError::Io(e.to_string()))?;
@@ -37,7 +59,9 @@ pub fn create_backup_archive(
     {
         let mut entries: Vec<PathBuf> = fs::read_dir(cas_dir)
             .map_err(|e| BackupError::Io(e.to_string()))?
-            .filter_map(Result::ok)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| BackupError::Io(e.to_string()))?
+            .into_iter()
             .map(|e| e.path())
             // Only sealed blobs belong in the archive; the per-blob `<sha>.lock` files that
             // `LocalVaultCasAdapter` leaves beside them are runtime state, not content.
@@ -64,7 +88,9 @@ pub fn create_backup_archive(
     {
         let mut entries: Vec<PathBuf> = fs::read_dir(reg_dir)
             .map_err(|e| BackupError::Io(e.to_string()))?
-            .filter_map(Result::ok)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| BackupError::Io(e.to_string()))?
+            .into_iter()
             .map(|e| e.path())
             .filter(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "atcp"))
             .collect();
@@ -90,13 +116,21 @@ pub fn create_backup_archive(
         )
         .map_err(|e| BackupError::QuickCheckFailed(e.to_string()))?;
         let cas = crate::local_vault_cas_adapter::LocalVaultCasAdapter::new(
-            staging_dir,
+            scratch.path(),
             backup_dek.clone(),
         )
         .map_err(|e| BackupError::Io(e.to_string()))?;
-        archive::collect(&snapshot, &cas, &mut payload_files, &mut cas_blobs_manifest)?;
+        archive::collect(
+            &snapshot,
+            source,
+            &cas,
+            &mut payload_files,
+            &mut cas_blobs_manifest,
+        )?;
     }
-    fs::remove_file(&staging_db).map_err(|e| BackupError::Io(e.to_string()))?;
+    scratch
+        .close()
+        .map_err(|e| BackupError::Io(e.to_string()))?;
     let cas_manifest = CasManifest {
         format_version: BACKUP_FORMAT_VERSION.to_owned(),
         blobs: cas_blobs_manifest,
@@ -142,10 +176,14 @@ pub fn create_backup_archive(
     {
         fs::create_dir_all(parent).map_err(|e| BackupError::Io(e.to_string()))?;
     }
-    let tmp_archive = output_archive_path.with_extension("backup.tmp");
+    let parent = output_archive_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let mut tmp_archive =
+        tempfile::NamedTempFile::new_in(parent).map_err(|e| BackupError::Io(e.to_string()))?;
     {
-        let file = File::create(&tmp_archive).map_err(|e| BackupError::Io(e.to_string()))?;
-        let mut zip = ZipWriter::new(file);
+        let mut zip = ZipWriter::new(tmp_archive.as_file_mut());
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
 
         zip.start_file("backup-manifest.jcs.json", opts)
@@ -164,6 +202,9 @@ pub fn create_backup_archive(
             .sync_all()
             .map_err(|e| BackupError::Io(e.to_string()))?;
     }
-    fs::rename(&tmp_archive, output_archive_path).map_err(|e| BackupError::Io(e.to_string()))?;
+    tmp_archive
+        .persist(output_archive_path)
+        .map_err(|e| BackupError::Io(e.to_string()))?;
+    sync_dir_best_effort(parent);
     Ok(manifest)
 }

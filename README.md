@@ -22,10 +22,21 @@ Layer 0 product-agnostic and jurisdiction-agnostic Rust ERP SDK foundation for t
 
 ## Verification
 
+Run the workspace checks with the toolchain pinned in `rust-toolchain.toml`. Linux builds use `pkg-config` and the libxml2 development package when no vendored tarball is supplied.
+
 ```bash
 cargo fmt --all -- --check
-cargo clippy -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx --all-targets -- -D warnings
-cargo test -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx --lib
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked --no-fail-fast
+cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+cargo test --workspace --locked --all-features --no-fail-fast
+cargo run --locked -p axioma-ci -- clean-core-gate
+cargo run --locked -p axioma-ci -- jcs-gate --vectors=440
+cargo run --locked -p axioma-ci -- dag-gate
 ```
+
+The dependency check verifies the full `Cargo.lock` reverse-dependency graph against [deny.toml](deny.toml) and scoped upstream wrappers ([ADR-112](docs/adr/ADR-112.md)). See the [acceptance report](audits/2026-12-12/acceptance.md) for the full verification protocol. The default profile tests encrypted SQLite3MC backup and recovery. The all-features build selects SQLCipher and checks that the SQLite3MC opener rejects this different codec.
+
+Run `bash crates/axioma-schema-gen/tests/pg19.sh` with Docker to install the generated schema twice and exercise PostgreSQL 19 policies in a disposable database. See [ADR-111](docs/adr/ADR-111.md) for installation prerequisites and archive compatibility.
 
 > Private core. Not for public distribution.

@@ -43,7 +43,17 @@ macro_rules! define_typed_id {
                 Self($crate::ulid::PrefixedUlid::__generate_typed(Self::PREFIX))
             }
 
-            /// Constructs a deterministic identifier from explicit parts.
+            /// Constructs a deterministic identifier, rejecting timestamps outside 48 bits.
+            pub fn try_from_parts(timestamp_ms: u64, rand_hi: u16, rand_lo: u64)
+                -> ::core::result::Result<Self, $crate::ulid::UlidError>
+            {
+                $crate::ulid::PrefixedUlid::from_parts(Self::PREFIX, timestamp_ms, rand_hi, rand_lo).map(Self)
+            }
+
+            /// Constructs a deterministic identifier from known-valid parts.
+            ///
+            /// # Panics
+            /// If the timestamp exceeds 48 bits. Use `try_from_parts` for external inputs.
             #[must_use]
             pub fn from_parts(timestamp_ms: u64, rand_hi: u16, rand_lo: u64) -> Self {
                 Self($crate::ulid::PrefixedUlid::__from_valid_parts(
