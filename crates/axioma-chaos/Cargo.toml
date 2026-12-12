@@ -11,14 +11,7 @@ publish.workspace = true
 [dependencies]
 arc-swap.workspace = true
 axioma-api.workspace = true
-axioma-authz.workspace = true
 axioma-core.workspace = true
-axioma-parser-sandbox.workspace = true
-axioma-partners.workspace = true
-axioma-ports.workspace = true
-axioma-store-pg.workspace = true
-axioma-store-sqlite.workspace = true
-axioma-wasm-host.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

@@ -21,16 +21,10 @@ sha2 = { workspace = true }
 axioma-core = { workspace = true }
 axioma-ports = { workspace = true }
 calamine = { workspace = true }
-csv = { workspace = true }
 encoding_rs = { workspace = true }
-hex = { workspace = true }
-jiff = { workspace = true }
 quick-xml = { workspace = true }
 rust_decimal = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
-sha2 = { workspace = true }
-blake3 = { workspace = true }
 thiserror = { workspace = true }
 uppsala = { workspace = true, optional = true }
 zip = { workspace = true }

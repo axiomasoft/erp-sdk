@@ -14,12 +14,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 axioma-core.workspace = true
-axioma-org.workspace = true
-axioma-parties.workspace = true
-axioma-stock.workspace = true
-cel.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
 uniffi.workspace = true
 
 [lints]

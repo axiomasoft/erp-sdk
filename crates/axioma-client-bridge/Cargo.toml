@@ -10,15 +10,15 @@ publish.workspace = true
 
 [dependencies]
 axioma-core.workspace = true
-axioma-ports.workspace = true
-axioma-studio.workspace = true
 flutter_rust_bridge.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
-tracing.workspace = true
 
 [lints]
 workspace = true
+
+[package.metadata.cargo-machete]
+# Runtime crate for the generated Flutter bindings (frb_expand); not referenced by hand-written code.
+ignored = ["flutter_rust_bridge"]

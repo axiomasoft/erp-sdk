@@ -23,3 +23,7 @@ walkdir = { workspace = true }
 
 [lints]
 workspace = true
+
+[package.metadata.cargo-machete]
+# Feature-only dependency: enables span-locations for syn line numbers.
+ignored = ["proc-macro2"]
