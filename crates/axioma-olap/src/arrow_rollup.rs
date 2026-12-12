@@ -142,6 +142,8 @@ pub fn rollup_batches(
         ));
     }
 
+    validate_plan_columns(plan)?;
+
     let mut group_indices = Vec::with_capacity(plan.group_by.len());
     for col in &plan.group_by {
         let idx = schema.index_of(col).map_err(|_| {
@@ -368,6 +370,16 @@ pub fn rollup_batches(
         }
     }
 
+    // A grand total (empty `group_by`) always yields one row, like SQL `GROUP BY ()`, even when
+    // the input has no batches at all.
+    if group_indices.is_empty() {
+        accum.entry(Vec::new()).or_insert_with(|| GroupAccumulator {
+            sums_i64: vec![0i64; i64_col_names.len()],
+            sums_dec: vec![0i128; dec_col_specs.len()],
+            row_count: 0,
+        });
+    }
+
     let mut groups = Vec::with_capacity(accum.len());
     for (key_vals, acc) in &accum {
         let mut keys = BTreeMap::new();
@@ -400,6 +412,28 @@ pub fn rollup_batches(
         group_count,
         output_arrow_ipc,
     })
+}
+
+/// Name of the per-group row counter column appended to the output Arrow IPC stream.
+pub const ROW_COUNT_COLUMN: &str = "row_count";
+
+/// Rejects plans that name a column twice or reuse [`ROW_COUNT_COLUMN`]: the output Arrow schema
+/// would carry duplicate field names while the JCS maps silently collapse them.
+fn validate_plan_columns(plan: &ArrowRollupPlan) -> Result<(), OlapError> {
+    let mut seen = std::collections::BTreeSet::new();
+    for col in plan.group_by.iter().chain(&plan.sum_columns) {
+        if col == ROW_COUNT_COLUMN {
+            return Err(OlapError::InvalidInput(format!(
+                "column name '{ROW_COUNT_COLUMN}' is reserved for the rollup row counter"
+            )));
+        }
+        if !seen.insert(col.as_str()) {
+            return Err(OlapError::InvalidInput(format!(
+                "column '{col}' appears more than once in the rollup plan"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Convenience helper reading an Arrow IPC stream (or Parquet bytes) and running `rollup_batches`.

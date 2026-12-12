@@ -13,8 +13,8 @@ use thiserror::Error;
 
 pub use arrow_rollup::{
     ArrowRollupOutput, ArrowRollupPlan, InputLimits, MAX_DECIMAL128_38, MAX_INPUT_DECODED_BYTES,
-    MAX_INPUT_ROWS, MONETARY_DECIMAL_PRECISION, MONETARY_DECIMAL_SCALE, RollupGroupRow,
-    format_decimal128_exact, read_arrow_ipc_stream, read_arrow_or_parquet_bytes,
+    MAX_INPUT_ROWS, MONETARY_DECIMAL_PRECISION, MONETARY_DECIMAL_SCALE, ROW_COUNT_COLUMN,
+    RollupGroupRow, format_decimal128_exact, read_arrow_ipc_stream, read_arrow_or_parquet_bytes,
     read_parquet_bytes, read_parquet_bytes_with_limits, read_parquet_file, rollup_arrow_ipc_stream,
     rollup_batches, validate_decimal128_precision_bound, validate_schema_no_floats,
     write_arrow_ipc_stream, write_parquet_zstd_bytes,
