@@ -1,10 +1,27 @@
 name: ci
 
+# DAG: quality gate (workflow lint, fmt, repo gates) -> workspace clippy/tests and the
+# PostgreSQL 19 check in parallel -> required "CI gate". Deep checks run only on demand.
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.agents/**'
+      - 'LICENSE-notices/**'
   push:
-    branches: [main, 'release/**', 'polish/**']
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.agents/**'
+      - 'LICENSE-notices/**'
   workflow_dispatch:
+    inputs:
+      deep:
+        description: Also run on-demand deep checks (unused dependency scan)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,38 +32,69 @@ concurrency:
 
 env:
   CARGO_INCREMENTAL: '0'
+  CARGO_NET_RETRY: '10'
+  CARGO_TERM_COLOR: always
+  # No debuginfo in CI: faster linking of the large test binaries and a smaller target cache.
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  RUST_BACKTRACE: short
 
 jobs:
-  rust_pure:
-    name: "rust: core and conformance"
+  quality:
+    name: "quality gate"
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ACTIONLINT_VERSION: 1.7.9
+      ACTIONLINT_SHA256: 233b280d05e100837f4af1433c7b40a5dcb306e3aa68fb4f17f8a7f45a7df7b4
+      ZIZMOR_VERSION: 1.33.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Workflow lint (actionlint, zizmor)
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archive"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+          pipx run "zizmor==${ZIZMOR_VERSION}" --offline --format=github .github/workflows
       - name: Install pinned Rust toolchain
-        run: rustup show active-toolchain
+        run: rustup toolchain install
+      - name: Restore Cargo cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-quality-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: cargo-quality-${{ runner.os }}-
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --locked -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx --all-targets -- -D warnings
-      - run: cargo test --locked -p axioma-core -p axioma-ports -p axioma-authz -p axioma-schema-gen -p axioma-ci -p axioma-ctx
       - run: cargo run --locked -p axioma-ci -- clean-core-gate
       - run: cargo run --locked -p axioma-ci -- jcs-gate --vectors=440
-
-  dependency_policy:
-    name: "rust: dependency policy"
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - run: cargo run --locked -p axioma-ci -- dag-gate
-
-  pg19:
-    name: "postgres: migrations and RLS"
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash crates/axioma-schema-gen/tests/pg19.sh
+      # Only main writes caches, so PR and branch runs cannot poison them.
+      - name: Save Cargo cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   workspace:
     name: "rust: workspace (${{ matrix.features }})"
+    needs: quality
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -55,11 +103,86 @@ jobs:
             flags: ''
           - features: all
             flags: '--all-features'
+    env:
+      FLAGS: ${{ matrix.flags }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install native build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y pkg-config libxml2-dev
-      - run: cargo clippy --workspace --locked --all-targets ${{ matrix.flags }} -- -D warnings
-      - run: cargo test --workspace --locked --no-fail-fast ${{ matrix.flags }}
+          sudo apt-get install -y --no-install-recommends pkg-config libxml2-dev
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Restore Cargo cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-workspace-${{ matrix.features }}-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: cargo-workspace-${{ matrix.features }}-${{ runner.os }}-
+      - name: Clippy
+        run: cargo clippy --workspace --locked --all-targets ${FLAGS:+"$FLAGS"} -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked --no-fail-fast ${FLAGS:+"$FLAGS"}
+      - name: Save Cargo cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+  pg19:
+    name: "postgres: migrations and RLS"
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install
+      - run: bash crates/axioma-schema-gen/tests/pg19.sh
+
+  deep:
+    name: "deep: unused dependencies"
+    needs: quality
+    if: github.event_name == 'workflow_dispatch' && inputs.deep
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install
+      - run: cargo install --locked cargo-machete --version 0.10.1
+      - run: cargo machete
+
+  ci-gate:
+    name: "CI gate"
+    if: always()
+    needs: [quality, workspace, pg19, deep]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every upstream job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) echo "::error::upstream job finished with '$result'"; exit 1 ;;
+            esac
+          done
