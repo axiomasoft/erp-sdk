@@ -1,6 +1,6 @@
 //! Desktop OS Keychain (`axioma.lineage.<lineage_id>`) binding and
 //! `ClaimDisasterRecoveryWriterCommand` integration for [`LocalAuthorityAnchor`],
-//! enforcing mandatory receipt reconciliation + Ed25519-signed reconciliation clearance (`ADR-015`).
+//! enforcing mandatory receipt reconciliation + Ed25519-signed reconciliation clearance.
 
 mod writer_recovery;
 pub use writer_recovery::claim_disaster_recovery_writer_sqlite;

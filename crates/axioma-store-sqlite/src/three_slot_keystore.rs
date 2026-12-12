@@ -1,4 +1,4 @@
-//! 3-slot canonical RFC 8785 JCS `<db>.axioma.keystore` (`ADR-005`) and external
+//! 3-slot canonical RFC 8785 JCS `<db>.axioma.keystore` and external
 //! `ExternalRetentionKeyringPort` for PII-vault PII crypto-shredding across historical backups.
 //!
 //! Security invariants:

@@ -1,4 +1,4 @@
-//! Shared-Pod Noisy Neighbor Shield (`PerOrgTokenBucket`, `ADR-010`, `P2.1 §3`).
+//! Shared-Pod Noisy Neighbor Shield (`PerOrgTokenBucket`).
 //!
 //! Enforces a non-overridable ceiling of `<= 4` concurrent OLTP transactions per `org_id`
 //! on `SHARED_POD` and a wait timeout ceiling of `<= 1500 ms` -> RFC 9457 `429`.

@@ -78,7 +78,7 @@ pub enum OrgDomainError {
     InvalidField(String),
 }
 
-/// Organization kind at Layer L2 (`ADR-011`, `DDL 02 §1.1`).
+/// Organization kind at Layer L2.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum OrgKind {
@@ -102,7 +102,7 @@ impl OrgKind {
     }
 }
 
-/// Local write fence state on `core_organization` (`ADR-009`, `DDL 02 §1.1`).
+/// Local write fence state on `core_organization`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum WriteFenceState {

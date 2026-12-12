@@ -1,6 +1,6 @@
 //! Local encrypted Content-Addressed Storage adapter implementing `axioma_ports::FileCustodyPort`.
 //!
-//! Security & custody invariants (`ADR-005`, `P1.6 §3`):
+//! Security & custody invariants:
 //! - Strictly validates `^vault://sha256/[0-9a-f]{64}$` (rejects path traversal, uppercase, non-hex).
 //! - Derives per-blob 256-bit keys via `HKDF-SHA256(DMK, salt = org_id, info = "axioma.local-cas.v1:{sha256}")`.
 //! - Encrypts every blob with `XChaCha20-Poly1305` using a CSPRNG 24-byte nonce and

@@ -1,4 +1,4 @@
-//! Atomic `Slot A / Slot B` auto-update coordinator (`ADR-006`, `v2/07 §5`).
+//! Atomic `Slot A / Slot B` auto-update coordinator.
 //!
 //! Enforces:
 //! - Astra Linux ZPS / OS-managed policy (`update_mode = "managed"` -> zero writes to slots).

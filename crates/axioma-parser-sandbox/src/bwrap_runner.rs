@@ -31,7 +31,7 @@ use axioma_ports::SandboxQuota;
 
 use crate::ipc::{WorkerRequest, WorkerResponse, read_frame, write_frame};
 
-/// Mandatory `bwrap` hardening arguments (`ADR-002`, `Material #25 §2.3`).
+/// Mandatory `bwrap` hardening arguments.
 pub const BWRAP_MANDATORY_ARGS: &[&str] = &[
     "--die-with-parent",
     "--new-session",

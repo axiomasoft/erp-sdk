@@ -1,7 +1,0 @@
-name: axioma_contracts
-publish_to: none
-environment:
-  sdk: ^3.12.0
-dependencies:
-  axioma_finance:
-    path: ../../axioma_finance

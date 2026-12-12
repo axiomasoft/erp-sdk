@@ -1,4 +1,4 @@
-//! 4-role PureEdDSA Ed25519 TUF `.aup` bundle verifier (`ADR-006`, `v2/07 §5`).
+//! 4-role PureEdDSA Ed25519 TUF `.aup` bundle verifier.
 //!
 //! Backed by `tough >= 0.24.0` with [`ExpirationEnforcement::Safe`] (closing
 //! `CVE-2025-2885..2888` and `CVE-2026-6966..6968`) plus strict Axioma fail-closed policies:
@@ -33,10 +33,10 @@ use tough::schema::{RoleType, Root, Signed};
 use tough::{ExpirationEnforcement, RepositoryLoader, TargetName};
 use url::Url;
 
-/// Maximum permitted online `timestamp` metadata TTL (`24 hours`, `ADR-006`).
+/// Maximum permitted online `timestamp` metadata TTL (24 hours).
 pub const MAX_ONLINE_TIMESTAMP_TTL_SECS: i64 = 24 * 60 * 60;
 
-/// Minimum required `root` role signature threshold (`>= 2-of-3`, `ADR-006`).
+/// Minimum required `root` role signature threshold (at least 2 of 3).
 pub const MIN_ROOT_SIGNATURE_THRESHOLD: u64 = 2;
 
 /// Minimum required distinct `root` role keys (`>= 3` for 2-of-3 minimum, rejecting 2-of-2).

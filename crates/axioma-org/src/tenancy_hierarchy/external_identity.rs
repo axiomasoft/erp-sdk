@@ -132,7 +132,7 @@ pub fn validate_non_overlapping_links(links: &[ExtIdentityLink]) -> Result<(), O
     Ok(())
 }
 
-/// Merge redirection entry (`ext_identity_alias`, `OPUS-Z5-21`).
+/// Merge redirection entry (`ext_identity_alias`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExtIdentityAlias {

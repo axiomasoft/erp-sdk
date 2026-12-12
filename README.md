@@ -11,14 +11,19 @@ Layer 0 product-agnostic and jurisdiction-agnostic Rust ERP SDK foundation for t
 - `crates/axioma-ci` — Anti-decay CI suite: Kahn workspace DAG + `deny.toml` check, Clean Core token/boundary ban, RFC 8785 JCS 440-vector conformance gate.
 - `crates/axioma-ctx` — Progressive Rust AST slicer (`syn`) emitting deterministic RFC 8785 JCS `ast-facts.json` (`build`, `verify-freshness`, `locate`, `slice`).
 - `golden-vectors/` — Cross-language golden test vectors (RFC 8785 JCS, Hamilton allocation, `CumulativeTargetPoster`, Authz PDP, bitemporal).
-- `legacy/dart-v1/` — Read-only archive of Dart v1 (`v1.0-dart-final`).
+- `contracts/wit/` — Versioned WebAssembly component interfaces.
+- `ui/` — Thin Flutter Native and React renderers.
 
 ## Stack & Policy
 
 - **Toolchain:** Rust Edition 2024, Cargo `resolver = "3"`, `rustc >= 1.99.1` ([rust-toolchain.toml](rust-toolchain.toml)).
 - **Dependencies:** `default-features = false` everywhere ([Cargo.toml](Cargo.toml)); supply-chain bans (`chrono`, `serde_jcs 0.1`, `duckdb`, `sea-orm`, etc.) enforced in [deny.toml](deny.toml).
 - **Compatibility lanes:** 8 independent version lanes in [versions.toml](versions.toml).
-- **Agent laws:** [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [docs/adr/](docs/adr/).
+- **Project skills:** [.agents/skills](.agents/skills) covers Rust implementation, review, design and primitive reuse.
+
+Platform domains stay product- and jurisdiction-neutral. Keep database and transport dependencies in adapters and business logic in Rust. Route application writes through `CommandBus` and reads through `SemanticQuery` where the feature uses CQRS.
+
+Keep money in integer minor units with checked arithmetic, currency validation and an explicit `RoundingMode`. The wire format uses a decimal string for `minor`. Use the shared RFC 8785 JCS functions for canonical JSON and `ProblemDetails` for public errors. Reuse shared primitives and pinned libraries before adding infrastructure.
 
 ## Verification
 
@@ -35,8 +40,8 @@ cargo run --locked -p axioma-ci -- jcs-gate --vectors=440
 cargo run --locked -p axioma-ci -- dag-gate
 ```
 
-The dependency check verifies the full `Cargo.lock` reverse-dependency graph against [deny.toml](deny.toml) and scoped upstream wrappers ([ADR-112](docs/adr/ADR-112.md)). See the [acceptance report](audits/2026-12-12/acceptance.md) for the full verification protocol. The default profile tests encrypted SQLite3MC backup and recovery. The all-features build selects SQLCipher and checks that the SQLite3MC opener rejects this different codec.
+The dependency check verifies the full `Cargo.lock` reverse-dependency graph against [deny.toml](deny.toml), including the explicit list of upstream wrappers for `chrono` and `serde_yaml`. The default profile tests encrypted SQLite3MC backup and recovery. The all-features build selects SQLCipher and checks that the SQLite3MC opener rejects this different codec.
 
-Run `bash crates/axioma-schema-gen/tests/pg19.sh` with Docker to install the generated schema twice and exercise PostgreSQL 19 policies in a disposable database. See [ADR-111](docs/adr/ADR-111.md) for installation prerequisites and archive compatibility.
+Run `bash crates/axioma-schema-gen/tests/pg19.sh` with Docker to install the generated schema twice and exercise PostgreSQL 19 policies in a disposable database. See the [storage guide](docs/storage.md) for installation prerequisites, tenant isolation and archive recovery.
 
 > Private core. Not for public distribution.

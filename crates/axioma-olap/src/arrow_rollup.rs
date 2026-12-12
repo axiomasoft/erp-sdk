@@ -1,6 +1,6 @@
 //! Vectorized Apache Arrow 54.2 IPC Stream and Parquet (ZSTD) exact-integer/decimal rollup engine.
 //!
-//! Zero-Float Law (`ADR-002`, `ADR-055`):
+//! Zero-Float Law:
 //! - `#![forbid(unsafe_code)]`
 //! - `Float16`, `Float32`, and `Float64` columns are unconditionally rejected (`status 60`).
 //! - Monetary measures use strictly `DataType::Int64` (minor kopecks) and

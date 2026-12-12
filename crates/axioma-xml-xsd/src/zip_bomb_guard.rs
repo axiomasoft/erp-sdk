@@ -24,7 +24,7 @@ use crate::XmlXsdError;
 pub const DEFAULT_MAX_UNPACKED_BYTES: u64 = 128 * 1024 * 1024;
 /// Default maximum compression ratio (`100:1`).
 pub const DEFAULT_MAX_COMPRESSION_RATIO: u64 = 100;
-/// Stricter compression ratio ceiling (`50:1`) for `.afmig` and `calamine` workbooks (`ADR-055`).
+/// Stricter compression ratio ceiling (`50:1`) for `.afmig` and `calamine` workbooks.
 pub const ARCHIVE_MAX_COMPRESSION_RATIO: u64 = 50;
 /// Default maximum entry count per archive.
 pub const DEFAULT_MAX_ENTRIES: usize = 4096;

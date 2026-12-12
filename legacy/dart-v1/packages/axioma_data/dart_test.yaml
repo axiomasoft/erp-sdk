@@ -1,5 +1,0 @@
-tags:
-  sqlite: {timeout: 2x}
-  pg: {timeout: 2x}
-  property: {timeout: 4x}
-  golden: {timeout: 2x}

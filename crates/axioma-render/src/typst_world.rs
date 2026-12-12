@@ -1,4 +1,4 @@
-//! Hermetic in-memory `typst::World` implementation (`ADR-007`).
+//! Hermetic in-memory `typst::World` implementation.
 //!
 //! Security & determinism invariants:
 //! - `ignore_system_fonts = true`: NEVER scans host OS font directories.
@@ -118,7 +118,7 @@ impl FontStorage {
 
 /// Hermetic, deterministic in-memory `typst::World`.
 pub struct AxiomaTypstWorld {
-    /// Enforces zero OS font discovery (`ADR-007`).
+    /// Enforces zero OS font discovery.
     pub ignore_system_fonts: bool,
     library: LazyHash<Library>,
     fonts: FontStorage,
@@ -396,7 +396,7 @@ fn json_value_to_typst(val: JsonValue) -> TypstValue {
             if let Some(i) = num.as_i64() {
                 TypstValue::Int(i)
             } else {
-                // Preserve exact decimal string instead of converting to f64 (`ADR-002`).
+                // Preserve exact decimal string instead of converting to f64.
                 TypstValue::Str(num.to_string().into())
             }
         }

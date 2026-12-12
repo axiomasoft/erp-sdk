@@ -1,8 +1,0 @@
-{
-  "schema_version": "regcloud-acceptance-policy/v1",
-  "sdk_build": "d69bc80c7089023da9a50f56d5b54f689f83b47f",
-  "contract_sha256": "dc3e9417eae6bab579ece4d5bd1494c650ff53de923f1f5faa0f1bdf5831b816",
-  "donors": {},
-  "expert_review_sha256": null,
-  "authority_sha256": null
-}

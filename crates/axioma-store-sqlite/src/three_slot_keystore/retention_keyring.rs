@@ -54,7 +54,7 @@ pub struct FileExternalRetentionKeyring {
 
 impl FileExternalRetentionKeyring {
     /// Opens or initializes an external retention keyring at `keyring_path`, rejecting any path
-    /// that falls inside `db_dir` (`ADR-005`).
+    /// that falls inside `db_dir`.
     pub fn open_outside_db_dir(
         keyring_path: PathBuf,
         db_dir: &Path,

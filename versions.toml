@@ -1,6 +1,5 @@
 # =============================================================================
 # Axioma Platform ERP SDK v2 — Compatibility Version Lanes (`versions.toml`)
-# Migrated from legacy Dart v1 `versions.yaml` (D34).
 # Each lane is an independent compatibility gate bumped only via explicit PR.
 # =============================================================================
 

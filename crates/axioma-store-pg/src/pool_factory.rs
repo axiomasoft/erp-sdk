@@ -8,7 +8,7 @@ use std::time::Duration;
 use axioma_core::ProblemDetails;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 
-/// Connection pool execution profile (`ADR-009`, `ADR-010`).
+/// Connection pool execution profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PoolProfile {
     /// OLTP HTTP pool via Odyssey (`axioma_runtime`). Migrations strictly forbidden.
@@ -98,7 +98,7 @@ pub struct PoolFactoryConfig {
 /// (`PoolProfile::BackgroundWorker`, `enable_migrations = false`).
 ///
 /// Batch writers accept [`WorkerPool`] so heavy chunked jobs can never consume `axioma_runtime`
-/// OLTP pool capacity (`ADR-010`).
+/// OLTP pool capacity.
 #[derive(Debug, Clone)]
 pub struct WorkerPool {
     pool: PgPool,

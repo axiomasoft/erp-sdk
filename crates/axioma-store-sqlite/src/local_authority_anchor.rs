@@ -1,4 +1,4 @@
-//! External Ed25519-signed `LocalAuthorityAnchor` (`seal.jcs`, `ADR-015`, `OPUS-Z7-06..09`).
+//! External Ed25519-signed `LocalAuthorityAnchor` (`seal.jcs`).
 //!
 //! Protects standalone encrypted SQLite instances against silent VM/disk cloning, stale restore
 //! split-brain, and duplicate statutory document numbering (e.g. УПД №1501–1540):

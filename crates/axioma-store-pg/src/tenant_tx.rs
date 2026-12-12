@@ -1,6 +1,6 @@
 //! `TenantTx` 1-RTT 8-GUC transaction prologue, `pg_advisory_xact_lock_shared` cutover
 //! serialization, OLTP `statement_timeout <= 15000ms` cap, `axioma.assert_write_admission`
-//! fencing, and post-commit WAL watermark capture (`DDL 00 §3.2`, `ADR-010`, `P2.2 §3.3`).
+//! fencing, and post-commit WAL watermark capture.
 
 /// Shared [`DualDbSqlTx`](axioma_ports::DualDbSqlTx) SQL binding and decoding helpers.
 pub mod dual_db_sql;

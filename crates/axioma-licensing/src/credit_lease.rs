@@ -1,6 +1,6 @@
 //! Two-phase crash-safe `ControLLM` AI credit quota ledger (`RESERVE -> SETTLE | EXPIRE_RELEASE`)
 //! with deterministic `UUIDv5(plan_id, step)` operation keys, opaque `lease_token`,
-//! TX1 `cmd_receipt_id` binding, and `reserved + spent <= limit` minor-unit invariants (`ADR-065`).
+//! TX1 `cmd_receipt_id` binding, and `reserved + spent <= limit` minor-unit invariants.
 
 use axioma_core::{ProblemDetails, ProblemViolation};
 use serde::{Deserialize, Serialize};

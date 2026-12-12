@@ -1,28 +1,26 @@
 .mcp.json
-.claude/settings.local.json
-
 # Rust / Cargo build outputs
 /target/
 **/*.rs.bk
+/architecture/generated/ast-facts.json
 
-# Legacy Dart/Flutter archive build artifacts
+# Flutter build outputs and editor files
 .dart_tool/
 build/
 .idea/
 *.iml
 *.bak
 
-# Local agent/provider setup, hooks and session state
-.agents/
+# Local tool state
+/.agents/*
+!/.agents/skills/
 .claude/
 .codex/
 .cursor/
 .serena/
-.swissknifeman/
-.swissknife.json
 .plan-cache/
+.grok/
 
 # Python runtime artifacts
 __pycache__/
 *.py[cod]
-.grok/

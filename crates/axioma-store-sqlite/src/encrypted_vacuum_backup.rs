@@ -1,4 +1,4 @@
-//! Self-contained encrypted `.axbak` archive creator & verifier (`ADR-005`, `OPUS-Z7-10`).
+//! Self-contained encrypted `.axbak` archive creator & verifier.
 //!
 //! Guarantees:
 //! - Hot online snapshot strictly via SQLite `VACUUM main INTO 'file:...?cipher=chacha20&key=raw:hex:...'`

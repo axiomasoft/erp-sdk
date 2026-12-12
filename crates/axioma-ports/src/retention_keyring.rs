@@ -1,4 +1,4 @@
-//! External 152-FZ PII retention keyring port (`ExternalRetentionKeyringPort`, `ADR-005`, `ADR-013`).
+//! External 152-FZ PII retention keyring port (`ExternalRetentionKeyringPort`).
 //!
 //! Strictly dependency-free Layer 0 port (`0` DB/HTTP/async runtime deps).
 //! Concrete adapters live in storage/KMS crates (e.g., `FileExternalRetentionKeyring` in

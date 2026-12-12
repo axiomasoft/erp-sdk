@@ -37,7 +37,7 @@ pub fn select_active_orgs_under_quota(
     let mut active = BTreeSet::new();
     let mut over_quota = BTreeSet::new();
 
-    // Orgs with an open `close_run` are NEVER demoted mid-close (`OPUS-Z7-17`).
+    // Orgs with an open `close_run` are NEVER demoted mid-close.
     for c in candidates {
         if c.has_open_close_run {
             active.insert(c.org_id.clone());

@@ -1,5 +1,4 @@
-//! 4-step OS-level `StorageSafetyGate` barrier executed strictly before `sqlite3_open_v2`
-//! (`ADR-005`, `Premortem К6`).
+//! 4-step OS-level `StorageSafetyGate` barrier executed strictly before `sqlite3_open_v2`.
 //!
 //! 1. **Canonicalization:** resolves symlinks & bind mounts (`std::fs::canonicalize`).
 //! 2. **Kernel filesystem inspection:** Linux `statfs(2)` magic table + `/proc/self/mountinfo`
@@ -44,7 +43,7 @@ pub const AXIOMA_RS_ERR_STORAGE_LOCK_CONTENTION: i32 = 12;
 pub const AXIOMA_RS_ERR_STORAGE_IO: i32 = 13;
 
 // ============================================================================
-// Linux Kernel Network / Distributed Filesystem Magic Constants (`ADR-005`)
+// Linux Kernel Network / Distributed Filesystem Magic Constants
 // ============================================================================
 
 /// Linux `NFS_SUPER_MAGIC` (`0x6969`).
