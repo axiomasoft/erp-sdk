@@ -4,8 +4,8 @@ use crate::{
     domain::{form_session::DirtyConeDag, key_ledger_reconciler::IrKeyLedger},
 };
 use axioma_core::{
-    CurrencyCode, Money, ProblemDetails, RoundingMode, canonicalize_jcs_bytes, div_rounded,
-    jcs_sha256_hex, scan_json_strict,
+    CurrencyCode, Money, ProblemDetails, RoundingMode, RoundingPolicy, canonicalize_jcs_bytes,
+    div_rounded_with_policy, jcs_sha256_hex, scan_json_strict,
 };
 use cel::{
     IdedExpr, Program,
@@ -146,9 +146,10 @@ impl DeclarativePostingRule {
                 _ => return Err(invalid("Posting predicate must be boolean")),
             }
         }
+        let policy = RoundingPolicy::for_currency(self.rounding_mode, currency);
         let eval = |source: &str| {
             let p = checked_expression(source, true)?.0;
-            let v = integer_amount(p.expression(), fields, self.rounding_mode)?;
+            let v = integer_amount(p.expression(), fields, policy)?;
             Money::new(i64::try_from(v).map_err(invalid)?, currency).map_err(invalid)
         };
         let book = eval(&self.amount_minor_expr)?;
@@ -168,7 +169,7 @@ impl DeclarativePostingRule {
 fn integer_amount(
     node: &IdedExpr,
     fields: &BTreeMap<String, i64>,
-    rounding: RoundingMode,
+    policy: RoundingPolicy,
 ) -> Result<i128, ProblemDetails> {
     let lookup = |key: &str| {
         fields
@@ -182,14 +183,14 @@ fn integer_amount(
         Expr::Ident(id) => lookup(id),
         Expr::Select(s) if matches!(&s.operand.expr,Expr::Ident(v) if v=="doc") => lookup(&s.field),
         Expr::Call(c) => {
-            let eval = |n: &IdedExpr| integer_amount(n, fields, rounding);
+            let eval = |n: &IdedExpr| integer_amount(n, fields, policy);
             let result = match (c.func_name.as_str(), c.args.as_slice()) {
                 ("-_", [a]) => eval(a)?.checked_neg(),
                 ("_+_", [a, b]) => eval(a)?.checked_add(eval(b)?),
                 ("_-_", [a, b]) => eval(a)?.checked_sub(eval(b)?),
                 ("_*_", [a, b]) => eval(a)?.checked_mul(eval(b)?),
                 ("_/_", [a, b]) => {
-                    // `div_rounded` requires a positive divisor. CEL `/` is signed, so
+                    // `div_rounded_with_policy` requires a positive divisor. CEL `/` is signed, so
                     // flip both sides; half-away and half-even then keep the quotient's sign.
                     let mut numer = eval(a)?;
                     let mut denom = eval(b)?;
@@ -201,7 +202,7 @@ fn integer_amount(
                             .checked_neg()
                             .ok_or_else(|| invalid("Amount overflow"))?;
                     }
-                    return div_rounded(numer, denom, rounding).map_err(invalid);
+                    return div_rounded_with_policy(numer, denom, policy).map_err(invalid);
                 }
                 _ => return Err(invalid("Expected integer amount expression")),
             };
@@ -366,6 +367,37 @@ mod tests {
         assert_eq!(amount(5, 2)?, 3);
         assert_eq!(amount(5, -2)?, -3);
         assert_eq!(amount(-5, -2)?, 3);
+        Ok(())
+    }
+
+    #[test]
+    fn cel_whole_unit_rounding_uses_currency_scale() -> Result<(), String> {
+        let rule: DeclarativePostingRule = serde_json::from_value(serde_json::json!({
+            "debitAccount": "26",
+            "creditAccount": "10",
+            "roundingMode": "WHOLE_UNIT_HALF_UP",
+            "amountMinorExpr": "doc.amount * 10 / 100"
+        }))
+        .map_err(|e| e.to_string())?;
+        let eval = |amount: i64, currency: CurrencyCode| -> Result<Money, String> {
+            Ok(rule
+                .amounts(&BTreeMap::from([("amount".into(), amount)]), currency)
+                .map_err(|e| e.to_string())?
+                .ok_or("posting skipped")?
+                .0)
+        };
+        assert_eq!(
+            eval(1_234, CurrencyCode::JPY)?,
+            Money::new(123, CurrencyCode::JPY).map_err(|e| e.to_string())?
+        );
+        assert_eq!(
+            eval(12_345, CurrencyCode::USD)?,
+            Money::new(1_200, CurrencyCode::USD).map_err(|e| e.to_string())?
+        );
+        assert_eq!(
+            eval(12_345, CurrencyCode::BHD)?,
+            Money::new(1_000, CurrencyCode::BHD).map_err(|e| e.to_string())?
+        );
         Ok(())
     }
 }

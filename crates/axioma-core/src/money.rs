@@ -13,7 +13,10 @@ mod wire;
 pub use calendar::{BusinessDate, DateRange, OrgTimeZone};
 pub use fx::{FX_RATE_MAX_SCALED, FX_RATE_SCALE, FxRate, convert_fx_i128, mul_ratio_i128};
 pub use quantity::{QtyMicro, QtyScaled11};
-pub use rate::{RationalRate, RoundingMode, apply_rational_rate, div_rounded};
+pub use rate::{
+    RationalRate, RoundingMode, apply_rational_rate, apply_rational_rate_with_policy, div_rounded,
+    div_rounded_with_policy,
+};
 pub use scale::{CurrencyScale, RoundingPolicy};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use thiserror::Error;
@@ -248,15 +251,9 @@ impl Money {
     /// Applies an exact [`RationalRate`] (e.g. a tax rate) and rounds at this currency's ISO 4217
     /// scale, so [`RoundingMode::WholeUnitHalfUp`] yields whole `JPY`, `USD` or `BHD` units.
     pub fn apply_rate(self, rate: RationalRate, mode: RoundingMode) -> Result<Self, MoneyError> {
-        let num = i128::from(self.minor)
-            .checked_mul(i128::from(rate.num()))
-            .ok_or(MoneyError::Overflow)?;
         let policy = RoundingPolicy::for_currency(mode, self.currency);
-        let minor = fx::div_rounded_with_policy(num, i128::from(rate.den()), policy)?;
-        Self::new(
-            i64::try_from(minor).map_err(|_| MoneyError::Overflow)?,
-            self.currency,
-        )
+        let minor = apply_rational_rate_with_policy(self.minor, rate, policy)?;
+        Self::new(minor, self.currency)
     }
 }
 
@@ -307,6 +304,22 @@ mod tests {
         assert_eq!(
             max.apply_rate(rate(2, 1)?, RoundingMode::HalfUp),
             Err(MoneyError::AmountOutOfRange(2 * MAX_SAFE_MONEY_MINOR))
+        );
+        assert_eq!(
+            div_rounded_with_policy(
+                100,
+                0,
+                RoundingPolicy::new(RoundingMode::WholeUnitHalfUp, CurrencyScale::Zero),
+            ),
+            Err(MoneyError::NonPositiveDenominator(0))
+        );
+        assert_eq!(
+            div_rounded_with_policy(
+                100,
+                -5,
+                RoundingPolicy::new(RoundingMode::WholeUnitHalfUp, CurrencyScale::Three),
+            ),
+            Err(MoneyError::NonPositiveDenominator(-5))
         );
         Ok(())
     }

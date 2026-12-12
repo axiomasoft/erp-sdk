@@ -1,4 +1,4 @@
-use super::MoneyError;
+use super::{CurrencyScale, MoneyError, RoundingPolicy};
 use serde::{Deserialize, Serialize};
 
 /// Exact rational tax/calculation rate (`num / den`, strictly `den > 0`).
@@ -63,30 +63,37 @@ pub enum RoundingMode {
     /// Whole currency unit half-away-from-zero rounding (e.g. statutory full major-unit rounding).
     ///
     /// Scale-free helpers ([`div_rounded`], [`apply_rational_rate`]) assume a two-decimal currency
-    /// (multiples of `100` minor units); [`Money::apply_rate`](super::Money::apply_rate) and FX
-    /// conversion use the currency's ISO 4217 scale.
+    /// (multiples of `100` minor units); [`div_rounded_with_policy`],
+    /// [`apply_rational_rate_with_policy`], [`Money::apply_rate`](super::Money::apply_rate) and FX
+    /// conversion honor the currency's ISO 4217 scale.
     WholeUnitHalfUp,
 }
 
-/// Divides signed `num` by strictly positive `den` (`den > 0`) using an explicit [`RoundingMode`].
-pub fn div_rounded(num: i128, den: i128, rounding: RoundingMode) -> Result<i128, MoneyError> {
+/// Divides signed `num` by strictly positive `den` (`den > 0`) using an explicit [`RoundingPolicy`],
+/// honoring `policy.target_scale` for [`RoundingMode::WholeUnitHalfUp`].
+pub fn div_rounded_with_policy(
+    num: i128,
+    den: i128,
+    policy: RoundingPolicy,
+) -> Result<i128, MoneyError> {
     if den <= 0 {
         return Err(MoneyError::NonPositiveDenominator(
             i64::try_from(den).unwrap_or(i64::MIN),
         ));
     }
-    match rounding {
+    match policy.mode {
         RoundingMode::WholeUnitHalfUp => {
-            let unit_den = den.checked_mul(100).ok_or(MoneyError::Overflow)?;
+            let major_unit = policy.target_scale.minor_units_per_major();
+            let unit_den = den.checked_mul(major_unit).ok_or(MoneyError::Overflow)?;
             div_round_half(num, unit_den, false)?
-                .checked_mul(100)
+                .checked_mul(major_unit)
                 .ok_or(MoneyError::Overflow)
         }
         RoundingMode::HalfUp => div_round_half(num, den, false),
         RoundingMode::HalfEven => div_round_half(num, den, true),
         RoundingMode::Floor | RoundingMode::Ceil => {
             let (q, r) = (num / den, num % den);
-            let adj = match rounding {
+            let adj = match policy.mode {
                 RoundingMode::Floor if r < 0 => -1,
                 RoundingMode::Ceil if r > 0 => 1,
                 _ => 0,
@@ -96,11 +103,19 @@ pub fn div_rounded(num: i128, den: i128, rounding: RoundingMode) -> Result<i128,
     }
 }
 
-/// Applies an exact [`RationalRate`] to signed minor units with an explicit [`RoundingMode`].
-pub fn apply_rational_rate(
+/// Divides signed `num` by strictly positive `den` (`den > 0`) using an explicit [`RoundingMode`].
+///
+/// Assumes a two-decimal currency for [`RoundingMode::WholeUnitHalfUp`]; prefer
+/// [`div_rounded_with_policy`] when rounding currency amounts with an explicit [`CurrencyScale`].
+pub fn div_rounded(num: i128, den: i128, rounding: RoundingMode) -> Result<i128, MoneyError> {
+    div_rounded_with_policy(num, den, RoundingPolicy::new(rounding, CurrencyScale::Two))
+}
+
+/// Applies an exact [`RationalRate`] to signed minor units with an explicit [`RoundingPolicy`].
+pub fn apply_rational_rate_with_policy(
     minor: i64,
     rate: RationalRate,
-    rounding: RoundingMode,
+    policy: RoundingPolicy,
 ) -> Result<i64, MoneyError> {
     if rate.den <= 0 {
         return Err(MoneyError::NonPositiveDenominator(rate.den));
@@ -108,11 +123,28 @@ pub fn apply_rational_rate(
     let num = i128::from(minor)
         .checked_mul(i128::from(rate.num))
         .ok_or(MoneyError::Overflow)?;
-    i64::try_from(div_rounded(num, i128::from(rate.den), rounding)?)
+    i64::try_from(div_rounded_with_policy(num, i128::from(rate.den), policy)?)
         .map_err(|_| MoneyError::Overflow)
 }
 
-pub(super) fn div_round_half(num: i128, den: i128, tie_to_even: bool) -> Result<i128, MoneyError> {
+/// Applies an exact [`RationalRate`] to signed minor units with an explicit [`RoundingMode`].
+///
+/// Assumes a two-decimal currency for [`RoundingMode::WholeUnitHalfUp`]; prefer
+/// [`Money::apply_rate`](super::Money::apply_rate) or [`apply_rational_rate_with_policy`] when
+/// currency scale matters.
+pub fn apply_rational_rate(
+    minor: i64,
+    rate: RationalRate,
+    rounding: RoundingMode,
+) -> Result<i64, MoneyError> {
+    apply_rational_rate_with_policy(
+        minor,
+        rate,
+        RoundingPolicy::new(rounding, CurrencyScale::Two),
+    )
+}
+
+fn div_round_half(num: i128, den: i128, tie_to_even: bool) -> Result<i128, MoneyError> {
     let (q, r) = (num / den, num % den);
     let twice = r
         .unsigned_abs()

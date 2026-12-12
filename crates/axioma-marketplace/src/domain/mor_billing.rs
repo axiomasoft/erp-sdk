@@ -1,7 +1,8 @@
 //! Pure domain types and zero-drift cumulative fee math for `RegHub` Merchant of Record billing.
 
 use axioma_core::{
-    BusinessDate, CurrencyCode, MoneyError, PrefixedUlid, RationalRate, RoundingMode, div_rounded,
+    BusinessDate, CurrencyCode, CurrencyScale, MoneyError, PrefixedUlid, RationalRate,
+    RoundingMode, RoundingPolicy, div_rounded_with_policy,
 };
 use thiserror::Error;
 
@@ -62,16 +63,17 @@ pub struct MoRPolicyConfig {
     pub correction_meta: (String, String),
 }
 
-/// Zero-drift cumulative fee calculator built on `axioma_core::div_rounded`.
+/// Zero-drift cumulative fee calculator built on `axioma_core::div_rounded_with_policy`.
 pub struct CumulativeFeePlanner;
 
 impl CumulativeFeePlanner {
-    /// Exact target cumulative fee for a vendor's YTD gross amount.
-    pub fn target_cumulative_fee(
+    /// Exact target cumulative fee for a vendor's YTD gross amount using an explicit
+    /// [`RoundingPolicy`] (honors currency scale for [`RoundingMode::WholeUnitHalfUp`]).
+    pub fn target_cumulative_fee_with_policy(
         ytd_gross: i64,
         threshold: i64,
         rate: RationalRate,
-        rounding: RoundingMode,
+        policy: RoundingPolicy,
     ) -> Result<i64, MoRBillingError> {
         let tax = (i128::from(ytd_gross) - i128::from(threshold)).max(0);
         if tax == 0 {
@@ -80,8 +82,27 @@ impl CumulativeFeePlanner {
         let num = tax
             .checked_mul(i128::from(rate.num()))
             .ok_or(MoRBillingError::Overflow)?;
-        i64::try_from(div_rounded(num, i128::from(rate.den()), rounding)?)
-            .map_err(|_| MoRBillingError::Overflow)
+        i64::try_from(div_rounded_with_policy(
+            num,
+            i128::from(rate.den()),
+            policy,
+        )?)
+        .map_err(|_| MoRBillingError::Overflow)
+    }
+
+    /// Exact target cumulative fee for a vendor's YTD gross amount (two-decimal scale default).
+    pub fn target_cumulative_fee(
+        ytd_gross: i64,
+        threshold: i64,
+        rate: RationalRate,
+        rounding: RoundingMode,
+    ) -> Result<i64, MoRBillingError> {
+        Self::target_cumulative_fee_with_policy(
+            ytd_gross,
+            threshold,
+            rate,
+            RoundingPolicy::new(rounding, CurrencyScale::Two),
+        )
     }
 
     /// Computes `(new_ytd_gross, new_fee_cum, fee_delta)` for a sale (`is_refund = false`)
@@ -108,11 +129,11 @@ impl CumulativeFeePlanner {
         } else {
             add(prev_ytd, amount)?
         };
-        let cum = Self::target_cumulative_fee(
+        let cum = Self::target_cumulative_fee_with_policy(
             ytd,
             p.free_threshold_minor,
             p.excess_fee.0,
-            p.excess_fee.1,
+            RoundingPolicy::for_currency(p.excess_fee.1, p.currency),
         )?;
         let delta = if is_refund {
             sub(prev_fee, cum)?.max(0)
