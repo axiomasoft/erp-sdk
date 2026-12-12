@@ -190,7 +190,7 @@ pub fn convert_fx_i128(
     div_rounded_with_policy(num, den, policy)
 }
 
-fn div_rounded_with_policy(
+pub(super) fn div_rounded_with_policy(
     num: i128,
     den: i128,
     policy: RoundingPolicy,

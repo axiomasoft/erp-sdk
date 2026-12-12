@@ -244,4 +244,70 @@ impl Money {
         let minor = i64::try_from(converted).map_err(|_| MoneyError::Overflow)?;
         Self::new(minor, target_currency)
     }
+
+    /// Applies an exact [`RationalRate`] (e.g. a tax rate) and rounds at this currency's ISO 4217
+    /// scale, so [`RoundingMode::WholeUnitHalfUp`] yields whole `JPY`, `USD` or `BHD` units.
+    pub fn apply_rate(self, rate: RationalRate, mode: RoundingMode) -> Result<Self, MoneyError> {
+        let num = i128::from(self.minor)
+            .checked_mul(i128::from(rate.num()))
+            .ok_or(MoneyError::Overflow)?;
+        let policy = RoundingPolicy::for_currency(mode, self.currency);
+        let minor = fx::div_rounded_with_policy(num, i128::from(rate.den()), policy)?;
+        Self::new(
+            i64::try_from(minor).map_err(|_| MoneyError::Overflow)?,
+            self.currency,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rate(num: i64, den: i64) -> Result<RationalRate, MoneyError> {
+        RationalRate::new(num, den)
+    }
+
+    #[test]
+    fn apply_rate_rounds_whole_units_at_currency_scale() -> Result<(), MoneyError> {
+        let ten_percent = rate(10, 100)?;
+        let whole = RoundingMode::WholeUnitHalfUp;
+        // 123.4 JPY -> 123 JPY (the scale-free helper would round to 100 JPY).
+        let jpy = Money::new(1_234, CurrencyCode::JPY)?.apply_rate(ten_percent, whole)?;
+        assert_eq!(jpy, Money::new(123, CurrencyCode::JPY)?);
+        assert_eq!(apply_rational_rate(1_234, ten_percent, whole)?, 100);
+        // 12.345 USD -> 12.00 USD, the same as the two-decimal scale-free helper.
+        let usd = Money::new(12_345, CurrencyCode::USD)?.apply_rate(ten_percent, whole)?;
+        assert_eq!(usd.minor, apply_rational_rate(12_345, ten_percent, whole)?);
+        assert_eq!(usd, Money::new(1_200, CurrencyCode::USD)?);
+        // 1.2345 BHD -> 1.000 BHD; -1.5 BHD -> -2.000 BHD (half away from zero).
+        let bhd = Money::new(12_345, CurrencyCode::BHD)?.apply_rate(rate(1, 10)?, whole)?;
+        assert_eq!(bhd, Money::new(1_000, CurrencyCode::BHD)?);
+        let neg = Money::new(-15_000, CurrencyCode::BHD)?.apply_rate(rate(1, 10)?, whole)?;
+        assert_eq!(neg, Money::new(-2_000, CurrencyCode::BHD)?);
+        Ok(())
+    }
+
+    #[test]
+    fn apply_rate_matches_scale_free_modes_and_enforces_ceiling() -> Result<(), MoneyError> {
+        let r = rate(1, 8)?;
+        for mode in [
+            RoundingMode::HalfUp,
+            RoundingMode::HalfEven,
+            RoundingMode::Floor,
+            RoundingMode::Ceil,
+        ] {
+            for minor in [-1_005, -4, 0, 4, 1_005] {
+                let applied = Money::new(minor, CurrencyCode::KWD)?.apply_rate(r, mode)?;
+                assert_eq!(applied.minor, apply_rational_rate(minor, r, mode)?);
+                assert_eq!(applied.currency, CurrencyCode::KWD);
+            }
+        }
+        let max = Money::new(MAX_SAFE_MONEY_MINOR, CurrencyCode::EUR)?;
+        assert_eq!(
+            max.apply_rate(rate(2, 1)?, RoundingMode::HalfUp),
+            Err(MoneyError::AmountOutOfRange(2 * MAX_SAFE_MONEY_MINOR))
+        );
+        Ok(())
+    }
 }

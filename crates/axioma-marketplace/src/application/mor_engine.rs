@@ -4,9 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use axioma_core::{
-    BusinessDate, Money, OrgId, PrefixedUlid, RationalRate, RoundingMode, apply_rational_rate,
-};
+use axioma_core::{BusinessDate, Money, OrgId, PrefixedUlid, RationalRate, RoundingMode};
 
 use crate::domain::mor_billing::{
     AgencyFiscalTags, AgentFeeCorrection, CumulativeFeePlanner, FeeLayerRecord, HoldbackStatus,
@@ -26,9 +24,8 @@ impl TaxCommissionPort for RationalTaxCommissionAdapter {
         rate: RationalRate,
         rounding: RoundingMode,
     ) -> Result<Money, RegHubStoreError> {
-        let vat = apply_rational_rate(commission.minor, rate, rounding)
-            .map_err(|e| RegHubStoreError::ConstraintViolation(e.to_string()))?;
-        Money::new(vat, commission.currency)
+        commission
+            .apply_rate(rate, rounding)
             .map_err(|e| RegHubStoreError::ConstraintViolation(e.to_string()))
     }
 }
@@ -227,12 +224,11 @@ impl RegHubMoRBillingEngine {
             self.vat_on(fee_d, tax)?,
         );
         let net_pre = sub(req.gross.minor, fee_d)?;
-        let hb_m = apply_rational_rate(
-            req.gross.minor,
-            self.policy.holdback.0,
-            self.policy.holdback.1,
-        )?
-        .min(net_pre);
+        let hb_m = req
+            .gross
+            .apply_rate(self.policy.holdback.0, self.policy.holdback.1)?
+            .minor
+            .min(net_pre);
         if fee_d < 0 || hb_m < 0 {
             return Err(MoRBillingError::InvalidInput(
                 "negative fee or holdback".into(),
@@ -557,6 +553,18 @@ pub(crate) mod tests {
             "unwound VAT {vat_unwound} exceeds charged VAT {charged}"
         );
         assert_eq!(vat_unwound, charged);
+        Ok(())
+    }
+
+    #[test]
+    fn commission_vat_rounds_whole_units_at_the_commission_currency_scale()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let vat = RationalTaxCommissionAdapter.compute_commission_vat(
+            Money::new(1_234, CurrencyCode::JPY)?,
+            RationalRate::new(10, 100)?,
+            RoundingMode::WholeUnitHalfUp,
+        )?;
+        assert_eq!(vat, Money::new(123, CurrencyCode::JPY)?);
         Ok(())
     }
 

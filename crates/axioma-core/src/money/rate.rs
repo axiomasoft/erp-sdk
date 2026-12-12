@@ -61,6 +61,10 @@ pub enum RoundingMode {
     /// Round toward positive infinity.
     Ceil,
     /// Whole currency unit half-away-from-zero rounding (e.g. statutory full major-unit rounding).
+    ///
+    /// Scale-free helpers ([`div_rounded`], [`apply_rational_rate`]) assume a two-decimal currency
+    /// (multiples of `100` minor units); [`Money::apply_rate`](super::Money::apply_rate) and FX
+    /// conversion use the currency's ISO 4217 scale.
     WholeUnitHalfUp,
 }
 
