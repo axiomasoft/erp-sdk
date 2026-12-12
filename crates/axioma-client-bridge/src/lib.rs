@@ -1,5 +1,5 @@
-//! Generic Native Rust <-> Flutter bridge kernel (`flutter_rust_bridge = "=2.13.0"`,
-//! Desktop & Mobile ONLY).
+//! Generic Native Rust <-> Flutter bridge kernel (FRB v2-compatible, Desktop & Mobile ONLY;
+//! generated `flutter_rust_bridge` bindings live in product crates).
 //!
 //! Provides the product-neutral FRB v2 DTO kernel (`ProblemDetailsDto`, `IntentEvent`,
 //! `IntentEventKind`), snapshot-fenced grid session kernel, and non-blocking `StreamSink`

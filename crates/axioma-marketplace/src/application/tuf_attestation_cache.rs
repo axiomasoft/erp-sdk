@@ -9,7 +9,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use axioma_core::canonicalize_jcs_bytes;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;

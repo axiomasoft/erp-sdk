@@ -39,7 +39,8 @@ pub use money::{
     BusinessDate, CurrencyCode, CurrencyScale, DateRange, FX_RATE_MAX_SCALED, FX_RATE_SCALE,
     FxRate, MAX_GL_MINOR, MAX_SAFE_MONEY_MINOR, Money, MoneyError, OrgTimeZone, QtyMicro,
     QtyScaled11, RationalRate, RoundingMode, RoundingPolicy, WireMoney, apply_rational_rate,
-    convert_fx_i128, div_rounded, mul_ratio_i128,
+    apply_rational_rate_with_policy, convert_fx_i128, div_rounded, div_rounded_with_policy,
+    mul_ratio_i128,
 };
 pub use problem::{
     PLATFORM_PROBLEM_CODES, ProblemCodeSpec, ProblemDetails, ProblemKind, ProblemViolation,

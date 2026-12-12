@@ -48,11 +48,17 @@ fn verify_min_sqlite_version(header: &Path, source: &Path) {
 #[cfg(feature = "sqlite3mc")]
 fn verify_vendor_sha256(amalgamation_c: &Path) {
     use sha2::{Digest, Sha256};
+    use std::fmt::Write as _;
 
     let expected = env::var("AXIOMA_SQLITE3MC_SHA256")
         .expect("AXIOMA_SQLITE3MC_SHA256 is mandatory when AXIOMA_SQLITE3MC_VENDOR_DIR is set");
     let bytes = fs::read(amalgamation_c).expect("missing vendored sqlite3mc_amalgamation.c");
-    let actual = format!("{:x}", Sha256::digest(&bytes));
+    let actual = Sha256::digest(&bytes)
+        .iter()
+        .fold(String::with_capacity(64), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        });
     assert_eq!(
         actual,
         expected.to_ascii_lowercase(),

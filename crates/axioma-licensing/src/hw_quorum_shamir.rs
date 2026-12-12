@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use axioma_core::ProblemDetails;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use rand_chacha::ChaCha20Rng;
 use rand_chacha::rand_core::{RngCore, SeedableRng};
 use serde::{Deserialize, Serialize};
@@ -126,7 +126,7 @@ pub fn compute_hw_trait_digest(
             "installSaltHex must decode to 16 bytes",
         ));
     }
-    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&salt_bytes).map_err(|e| {
+    let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(&salt_bytes).map_err(|e| {
         ProblemDetails::from_code(
             "axioma.infra.upstream_unavailable",
             format!("HMAC init error: {e}"),

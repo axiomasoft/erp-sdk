@@ -4,9 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use axioma_core::{
-    BusinessDate, Money, OrgId, PrefixedUlid, RationalRate, RoundingMode, apply_rational_rate,
-};
+use axioma_core::{BusinessDate, Money, OrgId, PrefixedUlid, RationalRate, RoundingMode};
 
 use crate::domain::mor_billing::{
     AgencyFiscalTags, AgentFeeCorrection, CumulativeFeePlanner, FeeLayerRecord, HoldbackStatus,
@@ -26,9 +24,8 @@ impl TaxCommissionPort for RationalTaxCommissionAdapter {
         rate: RationalRate,
         rounding: RoundingMode,
     ) -> Result<Money, RegHubStoreError> {
-        let vat = apply_rational_rate(commission.minor, rate, rounding)
-            .map_err(|e| RegHubStoreError::ConstraintViolation(e.to_string()))?;
-        Money::new(vat, commission.currency)
+        commission
+            .apply_rate(rate, rounding)
             .map_err(|e| RegHubStoreError::ConstraintViolation(e.to_string()))
     }
 }
@@ -227,12 +224,11 @@ impl RegHubMoRBillingEngine {
             self.vat_on(fee_d, tax)?,
         );
         let net_pre = sub(req.gross.minor, fee_d)?;
-        let hb_m = apply_rational_rate(
-            req.gross.minor,
-            self.policy.holdback.0,
-            self.policy.holdback.1,
-        )?
-        .min(net_pre);
+        let hb_m = req
+            .gross
+            .apply_rate(self.policy.holdback.0, self.policy.holdback.1)?
+            .minor
+            .min(net_pre);
         if fee_d < 0 || hb_m < 0 {
             return Err(MoRBillingError::InvalidInput(
                 "negative fee or holdback".into(),
@@ -557,6 +553,45 @@ pub(crate) mod tests {
             "unwound VAT {vat_unwound} exceeds charged VAT {charged}"
         );
         assert_eq!(vat_unwound, charged);
+        Ok(())
+    }
+
+    #[test]
+    fn commission_vat_rounds_whole_units_at_the_commission_currency_scale()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let vat = RationalTaxCommissionAdapter.compute_commission_vat(
+            Money::new(1_234, CurrencyCode::JPY)?,
+            RationalRate::new(10, 100)?,
+            RoundingMode::WholeUnitHalfUp,
+        )?;
+        assert_eq!(vat, Money::new(123, CurrencyCode::JPY)?);
+
+        let mut policy = default_policy()?;
+        policy.currency = CurrencyCode::JPY;
+        policy.free_threshold_minor = 0;
+        policy.excess_fee = (RationalRate::new(15, 100)?, RoundingMode::WholeUnitHalfUp);
+        policy.commission_vat = (RationalRate::new(10, 100)?, RoundingMode::WholeUnitHalfUp);
+        policy.holdback = (
+            RationalRate::new(10, 100)?,
+            RoundingMode::WholeUnitHalfUp,
+            14,
+        );
+        let mut engine = RegHubMoRBillingEngine::new(policy);
+        let req = MoROrderRequest {
+            order_id: PrefixedUlid::from_parts("doc", 1, 0, 77)?,
+            org_id: OrgId::from_parts(1, 0, 1),
+            vendor_id: PrefixedUlid::from_parts("vnd", 1, 0, 1)?,
+            vendor_tax_id: "JP-001".into(),
+            agent_upd_id: PrefixedUlid::from_parts("doc", 2, 0, 77)?,
+            gross: Money::new(1_234, CurrencyCode::JPY)?,
+            order_date: BusinessDate::new(2026, 6, 1)?,
+            receipt_uuid: None,
+        };
+        let settled = engine.record_sale(req, &RationalTaxCommissionAdapter)?;
+        // 15% of 1234 JPY = 185.1 -> 185 JPY (not 200 JPY); 10% VAT = 18.5 -> 19 JPY; 10% holdback = 123.4 -> 123 JPY.
+        assert_eq!(settled.fee, Money::new(185, CurrencyCode::JPY)?);
+        assert_eq!(settled.commission_vat, Money::new(19, CurrencyCode::JPY)?);
+        assert_eq!(settled.holdback, Money::new(123, CurrencyCode::JPY)?);
         Ok(())
     }
 

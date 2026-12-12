@@ -5,6 +5,7 @@
 
 use sha2::{Digest, Sha256};
 use std::env;
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -60,14 +61,17 @@ fn compute_stamp(tarball_path: &Path, patches: &[PathBuf]) -> String {
     digest.update(include_bytes!("build_support/vendor_patch.rs"));
     digest.update(include_bytes!("build_support/xmlversion_probe.c"));
     for input in std::iter::once(tarball_path).chain(patches.iter().map(PathBuf::as_path)) {
-        let mut file = fs::File::open(input)
-            .unwrap_or_else(|e| fail(&format!("cannot open {}: {e}", input.display())));
-        let mut file_hash = Sha256::new();
-        std::io::copy(&mut file, &mut file_hash)
-            .unwrap_or_else(|e| fail(&format!("cannot hash {}: {e}", input.display())));
-        digest.update(file_hash.finalize());
+        let bytes = fs::read(input)
+            .unwrap_or_else(|e| fail(&format!("cannot read {}: {e}", input.display())));
+        digest.update(Sha256::digest(&bytes));
     }
-    format!("{:x}", digest.finalize())
+    digest
+        .finalize()
+        .iter()
+        .fold(String::with_capacity(64), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
 }
 
 fn locate_unpacked_src(extract_root: &Path) -> PathBuf {

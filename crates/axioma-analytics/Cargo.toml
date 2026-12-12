@@ -11,8 +11,6 @@ publish.workspace = true
 [dependencies]
 axioma-core = { workspace = true }
 axioma-ports = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
 
 [lints]
 workspace = true

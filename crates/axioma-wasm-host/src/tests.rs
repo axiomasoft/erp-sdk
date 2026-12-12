@@ -45,10 +45,10 @@ fn minimal_component(bias: i32) -> Vec<u8> {
     core.section(&code);
 
     let mut comp = ComponentBuilder::default();
-    let mod_idx = comp.core_module(&core);
-    let inst_idx = comp.core_instantiate(mod_idx, []);
-    let func_idx = comp.core_alias_export(inst_idx, "bump", ExportKind::Func);
-    let (ct_idx, mut func_ty) = comp.type_function();
+    let mod_idx = comp.core_module(None, &core);
+    let inst_idx = comp.core_instantiate(None, mod_idx, []);
+    let func_idx = comp.core_alias_export(None, inst_idx, "bump", ExportKind::Func);
+    let (ct_idx, mut func_ty) = comp.type_function(None);
     func_ty
         .params([(
             "x",
@@ -57,7 +57,7 @@ fn minimal_component(bias: i32) -> Vec<u8> {
         .result(Some(wasm_encoder::ComponentValType::Primitive(
             wasm_encoder::PrimitiveValType::S32,
         )));
-    let lifted = comp.lift_func(func_idx, ct_idx, []);
+    let lifted = comp.lift_func(None, func_idx, ct_idx, []);
     comp.export("bump", ComponentExportKind::Func, lifted, None);
     comp.finish()
 }

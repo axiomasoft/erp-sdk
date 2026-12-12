@@ -10,15 +10,10 @@ publish.workspace = true
 
 [dependencies]
 axioma-core.workspace = true
-axioma-ports.workspace = true
-axioma-studio.workspace = true
-flutter_rust_bridge.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
-tracing.workspace = true
 
 [lints]
 workspace = true

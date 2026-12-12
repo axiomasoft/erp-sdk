@@ -13,11 +13,11 @@ pub(super) fn selected_sheets(
             buf.clear();
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(ref e) | Event::Empty(ref e)) => {
-                    if local_xml_name(e.name().as_ref())? == "Relationship" {
+                    if local_xml_name(e.name().as_ref()) == "Relationship" {
                         let mut id = None;
                         let mut target = None;
                         for attr in e.attributes().flatten() {
-                            let k = local_xml_name(attr.key.as_ref())?;
+                            let k = local_xml_name(attr.key.as_ref());
                             let v = attr
                                 .normalized_value(quick_xml::XmlVersion::default())
                                 .map_err(|err| {
@@ -64,11 +64,11 @@ pub(super) fn selected_sheets(
             buf.clear();
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(ref e) | Event::Empty(ref e)) => {
-                    if local_xml_name(e.name().as_ref())? == "sheet" {
+                    if local_xml_name(e.name().as_ref()) == "sheet" {
                         let mut name = None;
                         let mut rid = None;
                         for attr in e.attributes().flatten() {
-                            let k = local_xml_name(attr.key.as_ref())?;
+                            let k = local_xml_name(attr.key.as_ref());
                             let v = attr
                                 .normalized_value(quick_xml::XmlVersion::default())
                                 .map_err(|err| {
@@ -140,7 +140,7 @@ pub(super) fn shared_strings(
             buf.clear();
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(ref e)) => {
-                    let tag = local_xml_name(e.name().as_ref())?;
+                    let tag = local_xml_name(e.name().as_ref());
                     if tag == "si" {
                         in_si = true;
                         cur_str.clear();
@@ -149,11 +149,7 @@ pub(super) fn shared_strings(
                     }
                 }
                 Ok(Event::Text(ref t)) if in_si && in_t => {
-                    let raw_s = t.xml10_content().map_err(|e| {
-                        XmlXsdError::XmlMalformedOrEncoding(format!(
-                            "malformed sharedStrings text: {e}"
-                        ))
-                    })?;
+                    let raw_s = t.xml10_content();
                     let s = quick_xml::escape::unescape(&raw_s).map_err(|e| {
                         XmlXsdError::XmlMalformedOrEncoding(format!(
                             "malformed sharedStrings entity: {e}"
@@ -162,7 +158,7 @@ pub(super) fn shared_strings(
                     cur_str.push_str(&s);
                 }
                 Ok(Event::End(ref e)) => {
-                    let tag = local_xml_name(e.name().as_ref())?;
+                    let tag = local_xml_name(e.name().as_ref());
                     if tag == "t" {
                         in_t = false;
                     } else if tag == "si" {

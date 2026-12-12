@@ -88,7 +88,7 @@ impl BankWebhookNotice {
         }
         Ok(VerifiedWebhookNotice {
             notice: self.clone(),
-            idempotency_key: format!("{:x}", Sha256::digest(&body)),
+            idempotency_key: hex::encode(Sha256::digest(&body)),
         })
     }
 

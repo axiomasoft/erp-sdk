@@ -9,17 +9,14 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-axioma-core = { workspace = true }
 axioma-ports = { workspace = true }
 axioma-schema-gen = { workspace = true }
 axioma-store-pg = { workspace = true }
 axioma-store-sqlite = { workspace = true }
 blake3 = { workspace = true }
-serde = { workspace = true }
 serde_json = { workspace = true }
 serde_json_canonicalizer = { workspace = true }
 sqlx = { workspace = true }
-tokio = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]

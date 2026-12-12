@@ -38,7 +38,10 @@ cargo test --workspace --locked --all-features --no-fail-fast
 cargo run --locked -p axioma-ci -- clean-core-gate
 cargo run --locked -p axioma-ci -- jcs-gate --vectors=440
 cargo run --locked -p axioma-ci -- dag-gate
+cargo deny --locked check
 ```
+
+CI runs the same commands as a job graph: a quality gate (actionlint, zizmor, formatting and the `axioma-ci` gates), then both workspace feature sets, `cargo deny` and the PostgreSQL 19 check in parallel, then the required `CI gate`. Start it manually with `workflow_dispatch`; set `deep` to also scan for unused dependencies with `cargo machete`.
 
 The dependency check verifies the full `Cargo.lock` reverse-dependency graph against [deny.toml](deny.toml), including the explicit list of upstream wrappers for `chrono` and `serde_yaml`. The default profile tests encrypted SQLite3MC backup and recovery. The all-features build selects SQLCipher and checks that the SQLite3MC opener rejects this different codec.
 

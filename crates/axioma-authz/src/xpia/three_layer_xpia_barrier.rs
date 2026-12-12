@@ -6,7 +6,7 @@ use axioma_core::{
 };
 use axioma_ports::{HitlDecision, HumanActorProof, Proposal};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 

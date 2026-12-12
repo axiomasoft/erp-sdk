@@ -6,8 +6,9 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
-use super::rate::div_round_half;
-use super::{CurrencyScale, MoneyError, RoundingMode, RoundingPolicy, div_rounded};
+use super::{
+    CurrencyScale, MoneyError, RoundingMode, RoundingPolicy, div_rounded, div_rounded_with_policy,
+};
 
 /// Fixed decimal scale factor for [`FxRate`] (`10^10`, matching SQL `NUMERIC(20, 10)`).
 pub const FX_RATE_SCALE: i128 = 10_000_000_000;
@@ -188,23 +189,6 @@ pub fn convert_fx_i128(
     };
 
     div_rounded_with_policy(num, den, policy)
-}
-
-fn div_rounded_with_policy(
-    num: i128,
-    den: i128,
-    policy: RoundingPolicy,
-) -> Result<i128, MoneyError> {
-    match policy.mode {
-        RoundingMode::WholeUnitHalfUp => {
-            let major_unit = policy.target_scale.minor_units_per_major();
-            let unit_den = den.checked_mul(major_unit).ok_or(MoneyError::Overflow)?;
-            div_round_half(num, unit_den, false)?
-                .checked_mul(major_unit)
-                .ok_or(MoneyError::Overflow)
-        }
-        other => div_rounded(num, den, other),
-    }
 }
 
 const fn pow10_i128(exp: usize) -> Option<i128> {

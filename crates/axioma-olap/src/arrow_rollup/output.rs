@@ -71,7 +71,7 @@ pub(super) fn build_rollup_output_ipc(
     for (col, prec, scale) in dec_cols {
         fields.push(Field::new(col, DataType::Decimal128(*prec, *scale), false));
     }
-    fields.push(Field::new("row_count", DataType::Int64, false));
+    fields.push(Field::new(ROW_COUNT_COLUMN, DataType::Int64, false));
 
     let schema = Arc::new(Schema::new(fields));
     let mut columns: Vec<ArrayRef> = Vec::with_capacity(schema.fields().len());

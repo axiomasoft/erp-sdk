@@ -7,7 +7,7 @@ use axioma_ports::{EpochRevocationNotice, LicenseHwmState, REVOKED_WIPE_SIGNAL, 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64_STANDARD;
 use ed25519_dalek::{Signature, Verifier};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde::Serialize;
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
