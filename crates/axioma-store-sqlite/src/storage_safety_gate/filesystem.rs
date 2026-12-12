@@ -61,7 +61,7 @@ pub fn classify_windows_path(path_str: &str) -> WindowsPathKind {
         .or_else(|| trimmed.strip_prefix(r"\\.\"))
     {
         if rest.len() >= 4
-            && rest[..3].eq_ignore_ascii_case("UNC")
+            && rest.as_bytes()[..3].eq_ignore_ascii_case(b"UNC")
             && (rest.as_bytes()[3] == b'\\' || rest.as_bytes()[3] == b'/')
         {
             return WindowsPathKind::UncNetwork;
@@ -266,12 +266,7 @@ fn resolve_canonical_db_path(db_path: &Path, depth: u32) -> Result<PathBuf, Stor
         missing_tail.push(name.to_os_string());
         match cursor.parent() {
             Some(p) if !p.as_os_str().is_empty() => cursor = p.to_path_buf(),
-            _ => {
-                return Err(StorageSafetyError::StorageIo(format!(
-                    "no existing ancestor found for '{}'",
-                    db_path.display()
-                )));
-            }
+            _ => cursor = PathBuf::from("."),
         }
     }
 
@@ -393,4 +388,22 @@ fn macos_statfs_info(probe_path: &Path) -> Result<(String, u32), StorageSafetyEr
         .to_string_lossy()
         .into_owned();
     Ok((fs_name, stat.f_flags))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn verbatim_unicode_path_never_slices_a_codepoint() {
+        assert_eq!(classify_windows_path(r"\?\Путь"), WindowsPathKind::Other);
+    }
+
+    #[test]
+    fn missing_relative_parents_resolve_against_current_directory() {
+        let path = Path::new("new-folder/sub/db.sqlite");
+        assert_eq!(
+            canonicalize_db_path(path).unwrap(),
+            fs::canonicalize(".").unwrap().join(path)
+        );
+    }
 }

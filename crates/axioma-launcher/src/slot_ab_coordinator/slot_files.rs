@@ -19,7 +19,7 @@ pub fn commit_slot_state_atomic(state_path: &Path, state: &SlotState) -> std::io
     let bytes = canonicalize_jcs_bytes(state)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     {
-        let mut f = File::create(&tmp_path)?;
+        let mut f = File::create_new(&tmp_path)?;
         f.write_all(&bytes)?;
         f.sync_all()?;
     }
@@ -28,6 +28,7 @@ pub fn commit_slot_state_atomic(state_path: &Path, state: &SlotState) -> std::io
 
 /// Reads persisted `slot_state.json`.
 pub fn load_slot_state(state_path: &Path) -> Result<SlotState, LauncherError> {
+    super::refuse_if_symlink(state_path)?;
     let bytes = fs::read(state_path).map_err(|e| LauncherError::Io(e.to_string()))?;
     serde_json::from_slice(&bytes).map_err(|e| LauncherError::Io(e.to_string()))
 }
@@ -63,34 +64,20 @@ pub fn switch_current_pointer_atomic(
     state_dir: &Path,
     target_slot_dir: &Path,
 ) -> Result<(), LauncherError> {
-    let normalized = normalize_lexical(target_slot_dir)?;
-    let slot_a = normalize_lexical(&state_dir.join("slots").join(SlotId::SlotA.dir_name()))?;
-    let slot_b = normalize_lexical(&state_dir.join("slots").join(SlotId::SlotB.dir_name()))?;
-    let slot_name = if normalized == slot_a {
-        SlotId::SlotA.dir_name()
-    } else if normalized == slot_b {
-        SlotId::SlotB.dir_name()
-    } else {
-        return Err(LauncherError::Io(format!(
-            "refusing to point current outside slots: {}",
-            target_slot_dir.display()
-        )));
-    };
-    super::refuse_if_symlink(&normalized)?;
-    if let Some(parent) = normalized.parent() {
-        super::refuse_if_symlink(parent)?;
-    }
-
+    let slot_name = checked_slot(state_dir, target_slot_dir)?.dir_name();
     let link_target = Path::new("slots").join(slot_name);
     let current_path = state_dir.join("current");
+    let tmp = state_dir.join(format!(
+        ".current.{}.{}.tmp",
+        std::process::id(),
+        LAUNCHER_TMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
 
     #[cfg(unix)]
     {
-        let tmp_link = state_dir.join("current.tmp");
-        let _ = fs::remove_file(&tmp_link);
-        std::os::unix::fs::symlink(&link_target, &tmp_link)
+        std::os::unix::fs::symlink(&link_target, &tmp)
             .map_err(|e| LauncherError::Io(e.to_string()))?;
-        fs::rename(&tmp_link, &current_path).map_err(|e| LauncherError::Io(e.to_string()))?;
+        fs::rename(&tmp, &current_path).map_err(|e| LauncherError::Io(e.to_string()))?;
         File::open(state_dir)
             .and_then(|d| d.sync_all())
             .map_err(|e| LauncherError::Io(e.to_string()))?;
@@ -98,15 +85,13 @@ pub fn switch_current_pointer_atomic(
 
     #[cfg(not(unix))]
     {
-        let tmp_ptr = state_dir.join("current.tmp");
         {
-            let mut f = File::create(&tmp_ptr).map_err(|e| LauncherError::Io(e.to_string()))?;
+            let mut f = File::create_new(&tmp).map_err(|e| LauncherError::Io(e.to_string()))?;
             f.write_all(link_target.to_string_lossy().as_bytes())
                 .map_err(|e| LauncherError::Io(e.to_string()))?;
             f.sync_all().map_err(|e| LauncherError::Io(e.to_string()))?;
         }
-        atomic_replace_file(&tmp_ptr, &current_path)
-            .map_err(|e| LauncherError::Io(e.to_string()))?;
+        atomic_replace_file(&tmp, &current_path).map_err(|e| LauncherError::Io(e.to_string()))?;
     }
 
     Ok(())
@@ -133,7 +118,10 @@ pub fn validate_candidate_bin_rel_path(
 ) -> Result<PathBuf, LauncherError> {
     if candidate_bin_rel_path.is_empty()
         || candidate_bin_rel_path.contains('\0')
-        || candidate_bin_rel_path.contains('\\')
+        || candidate_bin_rel_path.contains(['\\', ':'])
+        || candidate_bin_rel_path
+            .split('/')
+            .any(|s| matches!(s, "" | "." | ".."))
     {
         return Err(LauncherError::InvalidCandidateBinaryPath(
             candidate_bin_rel_path.to_owned(),
@@ -238,6 +226,7 @@ pub fn read_current_pointer_slot(state_dir: &Path) -> Result<Option<SlotId>, Lau
         }
         #[cfg(not(unix))]
         {
+            super::refuse_if_symlink(&current_path)?;
             match fs::read_to_string(&current_path) {
                 Ok(s) => PathBuf::from(s.trim()),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -251,49 +240,31 @@ pub fn read_current_pointer_slot(state_dir: &Path) -> Result<Option<SlotId>, Lau
     } else {
         state_dir.join(target_path)
     };
-    let normalized = normalize_lexical(&resolved)?;
-    let slots_dir = normalize_lexical(&state_dir.join("slots"))?;
-    if normalized.parent() != Some(slots_dir.as_path()) {
-        return Err(LauncherError::Io(format!(
-            "current slot pointer escapes slots directory: {}",
-            normalized.display()
-        )));
-    }
-    super::refuse_if_symlink(&slots_dir)?;
-    super::refuse_if_symlink(&normalized)?;
-    match normalized.file_name().and_then(|n| n.to_str()) {
-        Some("slot_a") => Ok(Some(SlotId::SlotA)),
-        Some("slot_b") => Ok(Some(SlotId::SlotB)),
-        _ => Err(LauncherError::Io(format!(
-            "unrecognized current slot pointer target: {}",
-            normalized.display()
-        ))),
-    }
+    checked_slot(state_dir, &resolved).map(Some)
 }
 
-/// Lexical normalization (`..` / `.`) without following symlinks.
-fn normalize_lexical(path: &Path) -> Result<PathBuf, LauncherError> {
-    let mut out = PathBuf::new();
-    for comp in path.components() {
-        match comp {
-            Component::Prefix(prefix) => out.push(prefix.as_os_str()),
-            Component::RootDir => {
-                out.clear();
-                out.push(std::path::MAIN_SEPARATOR_STR);
+// Compare complete paths without collapsing parent segments across a link.
+// The base supplied by the caller may itself be relative (including "../").
+fn checked_slot(state_dir: &Path, target: &Path) -> Result<SlotId, LauncherError> {
+    let slots = state_dir.join("slots");
+    super::refuse_if_symlink(&slots)?;
+    for slot in [SlotId::SlotA, SlotId::SlotB] {
+        let candidate = slots.join(slot.dir_name());
+        if target == candidate
+            || (target.is_absolute()
+                && !candidate.is_absolute()
+                && std::path::absolute(&candidate).is_ok_and(|abs| target == abs))
+        {
+            super::refuse_if_symlink(&candidate)?;
+            if candidate.is_dir() {
+                return Ok(slot);
             }
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !out.pop() {
-                    return Err(LauncherError::Io(format!(
-                        "slot path escapes root: {}",
-                        path.display()
-                    )));
-                }
-            }
-            Component::Normal(seg) => out.push(seg),
         }
     }
-    Ok(out)
+    Err(LauncherError::Io(format!(
+        "invalid or missing slot directory: {}",
+        target.display()
+    )))
 }
 
 #[cfg(all(test, unix))]
@@ -326,25 +297,32 @@ mod tests {
     #[test]
     fn slot_symlink_relative_state_dir_current_resolves_to_slot()
     -> Result<(), Box<dyn std::error::Error>> {
-        struct RemoveOnDrop(PathBuf);
-        impl Drop for RemoveOnDrop {
-            fn drop(&mut self) {
-                let _ = fs::remove_dir_all(&self.0);
-            }
-        }
-
-        let rel = PathBuf::from(format!("slot-rel-{}", std::process::id()));
-        let _guard = RemoveOnDrop(rel.clone());
-        let _ = fs::remove_dir_all(&rel);
+        let temp = tempfile::tempdir_in(".")?;
+        let rel = PathBuf::from(temp.path().file_name().ok_or("missing name")?);
         let coord = SlotAbCoordinator::new(
             &rel,
             LauncherUpdateMode::SelfManagedSlots,
             Duration::from_secs(1),
         );
         coord.initialize_baseline("1.0.0")?;
+        assert_eq!(read_current_pointer_slot(&rel)?, Some(super::SlotId::SlotA));
         let resolved = fs::canonicalize(rel.join("current"))?;
         let expected = fs::canonicalize(rel.join("slots/slot_a"))?;
         assert_eq!(resolved, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn current_requires_an_existing_slot_and_no_parent_steps()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        let state = temp.path();
+        symlink("slots/slot_a", state.join("current"))?;
+        assert!(read_current_pointer_slot(state).is_err());
+        fs::remove_file(state.join("current"))?;
+        fs::create_dir_all(state.join("slots/slot_a"))?;
+        symlink("other/../slots/slot_a", state.join("current"))?;
+        assert!(read_current_pointer_slot(state).is_err());
         Ok(())
     }
 }

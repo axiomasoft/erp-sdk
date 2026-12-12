@@ -242,19 +242,14 @@ impl RefDirection {
         {
             return Err(OrgDomainError::InvalidTerritoryCode(code.clone()));
         }
-        if !self
-            .hierarchy_path
-            .starts_with(&format!("/{}/", self.org_id.as_str()))
-            || !self
-                .hierarchy_path
-                .ends_with(&format!("/{}/", self.id.as_str()))
-        {
+        let segments = direction_path(&self.hierarchy_path)?;
+        if segments[0] != self.org_id.as_str() || segments.last() != Some(&self.id.as_str()) {
             return Err(OrgDomainError::InvalidHierarchyPath(
                 self.hierarchy_path.clone(),
             ));
         }
-        if self.parent_id.as_ref() == Some(&self.id) || has_duplicate_segment(&self.hierarchy_path)
-        {
+        let parent = (segments.len() > 2).then(|| segments[segments.len() - 2]);
+        if self.parent_id.as_ref().map(PrefixedUlid::as_str) != parent {
             return Err(OrgDomainError::InvalidDirectionParentage(
                 self.id.to_string(),
             ));
@@ -271,20 +266,21 @@ pub fn compute_hierarchy_path(
     parent: Option<&RefDirection>,
     node_id: &PrefixedUlid,
 ) -> Result<String, OrgDomainError> {
+    if node_id.prefix() != "dir" {
+        return Err(OrgDomainError::InvalidDirectionParentage(
+            node_id.to_string(),
+        ));
+    }
     match parent {
         None => Ok(format!("/{}/{}/", org_id.as_str(), node_id.as_str())),
         Some(p) => {
             if &p.org_id != org_id {
                 return Err(OrgDomainError::InvalidDirectionParentage(p.id.to_string()));
             }
-            if &p.id == node_id || contains_segment(&p.hierarchy_path, node_id.as_str()) {
+            p.validate()?;
+            if p.hierarchy_path.split('/').any(|id| id == node_id.as_str()) {
                 return Err(OrgDomainError::InvalidDirectionParentage(
                     node_id.to_string(),
-                ));
-            }
-            if !p.hierarchy_path.ends_with('/') {
-                return Err(OrgDomainError::InvalidHierarchyPath(
-                    p.hierarchy_path.clone(),
                 ));
             }
             Ok(format!("{}{}/", p.hierarchy_path, node_id.as_str()))
@@ -300,43 +296,41 @@ pub fn rebase_subtree_path(
     old_prefix: &str,
     new_prefix: &str,
 ) -> Result<String, OrgDomainError> {
-    if !old_prefix.ends_with('/') || !new_prefix.ends_with('/') {
-        return Err(OrgDomainError::InvalidHierarchyPath(
-            current_path.to_owned(),
-        ));
-    }
-    if new_prefix.starts_with(old_prefix) && new_prefix.len() > old_prefix.len() {
+    let old = direction_path(old_prefix)?;
+    let new = direction_path(new_prefix)?;
+    if old[0] != new[0] || old.last() != new.last() {
         return Err(OrgDomainError::InvalidDirectionParentage(
             new_prefix.to_owned(),
         ));
     }
-    let Some(suffix) = current_path.strip_prefix(old_prefix) else {
-        return Err(OrgDomainError::InvalidHierarchyPath(
-            current_path.to_owned(),
-        ));
-    };
+    let suffix = current_path
+        .strip_prefix(old_prefix)
+        .ok_or_else(|| OrgDomainError::InvalidHierarchyPath(current_path.to_owned()))?;
+    direction_path(current_path)?;
     let rebased = format!("{new_prefix}{suffix}");
-    if has_duplicate_segment(&rebased) {
-        return Err(OrgDomainError::InvalidDirectionParentage(rebased));
-    }
+    direction_path(&rebased)?;
     Ok(rebased)
 }
 
-fn contains_segment(path: &str, id: &str) -> bool {
-    path.split('/')
-        .filter(|segment| !segment.is_empty())
-        .any(|segment| segment == id)
-}
-
-fn has_duplicate_segment(path: &str) -> bool {
-    let segments: Vec<&str> = path
-        .split('/')
-        .filter(|segment| !segment.is_empty())
-        .collect();
-    segments
-        .iter()
-        .enumerate()
-        .any(|(index, segment)| segments[..index].iter().any(|earlier| earlier == segment))
+/// Valid paths have an organization, one or more distinct directions and both slashes.
+fn direction_path(path: &str) -> Result<Vec<&str>, OrgDomainError> {
+    let invalid = || OrgDomainError::InvalidHierarchyPath(path.to_owned());
+    let inner = path
+        .strip_prefix('/')
+        .and_then(|p| p.strip_suffix('/'))
+        .ok_or_else(invalid)?;
+    let segments: Vec<_> = inner.split('/').collect();
+    if segments.len() < 2 || OrgId::parse(segments[0]).is_err() {
+        return Err(invalid());
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for &segment in &segments[1..] {
+        PrefixedUlid::parse_with_prefix("dir", segment).map_err(|_| invalid())?;
+        if !seen.insert(segment) {
+            return Err(OrgDomainError::InvalidDirectionParentage(path.to_owned()));
+        }
+    }
+    Ok(segments)
 }
 
 #[cfg(test)]
@@ -382,6 +376,12 @@ mod tests {
                 node_b.as_str()
             )
         );
+        let foreign = old.replace(org_s, OrgId::from_parts(1, 0, 2).as_str());
+        assert!(rebase_subtree_path(&child, &old, &foreign).is_err());
+        assert!(rebase_subtree_path(&child, &old, &format!("/{org_s}/{node_c}/")).is_err());
+        let inconsistent = direction(&org, node_b.clone(), Some(node_c.clone()), child.clone());
+        assert!(inconsistent.validate().is_err());
+        assert!(compute_hierarchy_path(&org, Some(&inconsistent), &node_c).is_err());
         let cyclic_prefix = format!(
             "/{org_s}/{}/{}/{}/",
             node_a.as_str(),

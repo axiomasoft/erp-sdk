@@ -143,24 +143,23 @@ pub fn decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
     while i < bytes.len() {
         match bytes[i] {
             b'%' => {
-                if i + 2 >= bytes.len() {
-                    return Err(ProblemDetails::from_code(
-                        "axioma.validation.invalid_payload",
-                        format!("malformed percent-encoding in query key `{raw}`"),
-                    ));
-                }
-                let hi = hex_nibble(bytes[i + 1]).ok_or_else(|| {
+                let malformed = || {
                     ProblemDetails::from_code(
                         "axioma.validation.invalid_payload",
-                        format!("invalid percent-encoding hex in query key `{raw}`"),
+                        "malformed percent-encoding in query component",
                     )
-                })?;
-                let lo = hex_nibble(bytes[i + 2]).ok_or_else(|| {
-                    ProblemDetails::from_code(
-                        "axioma.validation.invalid_payload",
-                        format!("invalid percent-encoding hex in query key `{raw}`"),
-                    )
-                })?;
+                    .with_status(400)
+                };
+                let hi = bytes
+                    .get(i + 1)
+                    .copied()
+                    .and_then(hex_nibble)
+                    .ok_or_else(malformed)?;
+                let lo = bytes
+                    .get(i + 2)
+                    .copied()
+                    .and_then(hex_nibble)
+                    .ok_or_else(malformed)?;
                 out.push((hi << 4) | lo);
                 i += 3;
             }
@@ -177,8 +176,9 @@ pub fn decode_query_component(raw: &str) -> Result<String, ProblemDetails> {
     String::from_utf8(out).map_err(|_| {
         ProblemDetails::from_code(
             "axioma.validation.invalid_payload",
-            format!("non-UTF-8 percent-encoded query key `{raw}`"),
+            "non-UTF-8 percent-encoded query component",
         )
+        .with_status(400)
     })
 }
 

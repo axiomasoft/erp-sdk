@@ -8,7 +8,7 @@
 //! - Server-side `CAdES-BES -> CAdES-X Long Type 1` upgrade via [`SignatureUpgradePort`].
 
 use axioma_authz::human_actor_proof::{HumanActorProofVerifier, TrustedMfaEvidence};
-use axioma_core::{ActorKind, PrefixedUlid, ProblemDetails, TenantCtx, canonicalize_jcs_bytes};
+use axioma_core::{ActorKind, PrefixedUlid, ProblemDetails, TenantCtx};
 use axioma_ports::{
     CadesLevel, CustodyBlobRef, DetachedSignatureArtifact, DocumentSigningPort, DualDbSqlTx,
     FileCustodyPort, HumanActorProof, SIGNING_INTENT_MAX_TTL_SECONDS, SignatureUpgradePort,
@@ -17,7 +17,6 @@ use axioma_ports::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
-use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::application::work_store::ensure_mailbox_scope;
@@ -79,22 +78,6 @@ pub struct SplitSignatureOutcome {
     pub ocsp_embedded: bool,
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct IntentSigningBody<'a> {
-    intent_id: &'a PrefixedUlid,
-    org_id: &'a axioma_core::OrgId,
-    actor_id: &'a axioma_core::ActorId,
-    canonical_payload_jcs: &'a str,
-    payload_sha256_hex: &'a str,
-    metadata: &'a SigningDisplayMetadata,
-    issued_at_epoch_seconds: i64,
-    ttl_seconds: i64,
-    transport: SigningBridgeTransport,
-    sas_code: &'a str,
-    server_key_id: &'a str,
-}
-
 /// Orchestrates WYSIWYS [`SigningIntentEnvelope`] issuance, Ed25519 verification,
 /// single-use persistence in `edo_sign_challenge`, and server `CAdES-X Long Type 1` upgrade.
 pub struct SigningChallengeOrchestrator {
@@ -138,7 +121,7 @@ impl SigningChallengeOrchestrator {
         verifying_key: &VerifyingKey,
         intent: &SigningIntentEnvelope,
     ) -> Result<(), ProblemDetails> {
-        let body_bytes = canonical_intent_bytes(intent)?;
+        let body_bytes = intent.signing_bytes()?;
         let raw_sig = STANDARD
             .decode(&intent.server_ed25519_sig_base64)
             .map_err(|_| invalid("malformed base64 server Ed25519 signature"))?;
@@ -183,6 +166,12 @@ impl SigningChallengeOrchestrator {
         let challenge_id = PrefixedUlid::generate("chl").map_err(invalid)?;
         let intent_id = PrefixedUlid::generate("sig").map_err(invalid)?;
         let payload_sha256_hex = hex::encode(Sha256::digest(input.payload_bytes));
+        if input.payload_ref.0.strip_prefix("vault://sha256/") != Some(payload_sha256_hex.as_str())
+        {
+            return Err(invalid(
+                "payload_ref must identify the exact signed payload",
+            ));
+        }
         let sas_code = Self::derive_sas_code(&intent_id, &payload_sha256_hex);
 
         let mut intent = SigningIntentEnvelope {
@@ -199,7 +188,7 @@ impl SigningChallengeOrchestrator {
             server_key_id: self.server_key_id.clone(),
             server_ed25519_sig_base64: String::new(),
         };
-        let to_sign = canonical_intent_bytes(&intent)?;
+        let to_sign = intent.signing_bytes()?;
         let sig = self.signing_key.sign(&to_sign);
         intent.server_ed25519_sig_base64 = STANDARD.encode(sig.to_bytes());
         intent.validate(input.now_epoch_seconds)?;
@@ -267,14 +256,6 @@ impl SigningChallengeOrchestrator {
         }
         Self::verify_server_signature(&self.signing_key.verifying_key(), input.intent)?;
         input.intent.validate(input.now_epoch_seconds)?;
-        let bound_payload = hex::encode(Sha256::digest(
-            input.intent.canonical_payload_jcs.as_bytes(),
-        ));
-        if !bound_payload.eq_ignore_ascii_case(&input.intent.payload_sha256_hex) {
-            return Err(invalid(
-                "payload_sha256_hex is not the SHA-256 of canonical_payload_jcs",
-            ));
-        }
         input.intent.verify_sas_confirmation(input.sas_confirmed)?;
         HumanActorProofVerifier::verify(
             Some(input.human_proof),
@@ -285,60 +266,14 @@ impl SigningChallengeOrchestrator {
             input.now_epoch_seconds,
         )?;
 
-        let artifact: DetachedSignatureArtifact = signer
-            .sign_intent(
-                input.intent,
-                input.cert_thumbprint,
-                input.sas_confirmed,
-                input.human_proof,
+        if upgrader.is_none() && !input.allow_offline_bes {
+            return Err(ProblemDetails::from_code(
+                "axioma.signing.upgrade_required",
+                "server CAdES-X Long Type 1 upgrade port required for online signing",
             )
-            .await?;
-        if artifact.intent_id != input.intent.intent_id || !artifact.signature.detached {
-            return Err(invalid(
-                "signer returned unbound or non-detached signature artifact",
-            ));
+            .with_status(503));
         }
-
-        let (final_sig, tsp_ms, ocsp_embedded, final_state) = match upgrader {
-            Some(hook) => {
-                let upgraded = hook
-                    .upgrade_bes_to_xlt1(&SignatureUpgradeRequest {
-                        intent_id: input.intent.intent_id.clone(),
-                        original_payload_sha256_hex: input.intent.payload_sha256_hex.clone(),
-                        bes_signature: artifact.signature,
-                        target_level: CadesLevel::CadesXLongType1,
-                        tsa_url: input.tsa_url,
-                    })
-                    .await?;
-                if !upgraded.upgraded_signature.detached {
-                    return Err(invalid("upgraded signature must remain detached"));
-                }
-                (
-                    upgraded.upgraded_signature,
-                    Some(upgraded.trusted_tsp_gen_time_ms),
-                    upgraded.ocsp_embedded,
-                    "UPGRADED",
-                )
-            }
-            None if input.allow_offline_bes => (artifact.signature, None, false, "CONSUMED"),
-            None => {
-                return Err(ProblemDetails::from_code(
-                    "axioma.signing.upgrade_required",
-                    "server CAdES-X Long Type 1 upgrade port required for online signing",
-                )
-                .with_status(503));
-            }
-        };
-
-        let custody_receipt = custody
-            .put_immutable_blob(
-                &ctx.org_id,
-                &final_sig.der_bytes,
-                "application/pkcs7-signature",
-                input.intent.intent_id.as_str(),
-            )
-            .await?;
-
+        // Serialize competing attempts before invoking any external signing port.
         let org = ctx.org_id.as_str();
         let intent_id = input.intent.intent_id.as_str();
         tx.lock_entity(org, intent_id).await?;
@@ -359,6 +294,65 @@ impl SigningChallengeOrchestrator {
             .ok_or_else(|| conflict("signing challenge absent or already consumed"))?
             .s("id")?;
         let challenge_id = PrefixedUlid::parse(&challenge_id_str).map_err(invalid)?;
+
+        let artifact: DetachedSignatureArtifact = signer
+            .sign_intent(
+                input.intent,
+                input.cert_thumbprint,
+                input.sas_confirmed,
+                input.human_proof,
+            )
+            .await?;
+        if artifact.intent_id != input.intent.intent_id
+            || !artifact.signature.detached
+            || artifact.signature.der_bytes.is_empty()
+            || artifact.signature.level != CadesLevel::CadesBes
+            || artifact.signer_cert_thumbprint.is_empty()
+            || !artifact
+                .signer_cert_thumbprint
+                .eq_ignore_ascii_case(input.cert_thumbprint)
+        {
+            return Err(invalid(
+                "signer returned unbound or non-detached signature artifact",
+            ));
+        }
+
+        let (final_sig, tsp_ms, ocsp_embedded, final_state) = match upgrader {
+            Some(hook) => {
+                let upgraded = hook
+                    .upgrade_bes_to_xlt1(&SignatureUpgradeRequest {
+                        intent_id: input.intent.intent_id.clone(),
+                        original_payload_sha256_hex: input.intent.payload_sha256_hex.clone(),
+                        bes_signature: artifact.signature,
+                        target_level: CadesLevel::CadesXLongType1,
+                        tsa_url: input.tsa_url,
+                    })
+                    .await?;
+                if !upgraded.upgraded_signature.detached
+                    || upgraded.upgraded_signature.der_bytes.is_empty()
+                    || upgraded.upgraded_signature.level != CadesLevel::CadesXLongType1
+                    || !upgraded.ocsp_embedded
+                {
+                    return Err(invalid("expected a detached upgraded signature with OCSP"));
+                }
+                (
+                    upgraded.upgraded_signature,
+                    Some(upgraded.trusted_tsp_gen_time_ms),
+                    upgraded.ocsp_embedded,
+                    "UPGRADED",
+                )
+            }
+            None => (artifact.signature, None, false, "CONSUMED"),
+        };
+
+        let custody_receipt = custody
+            .put_immutable_blob(
+                &ctx.org_id,
+                &final_sig.der_bytes,
+                "application/pkcs7-signature",
+                input.intent.intent_id.as_str(),
+            )
+            .await?;
 
         let level_label = cades_level_label(final_sig.level);
         let consumed_at_ms = input.now_epoch_seconds.saturating_mul(1000);
@@ -390,23 +384,6 @@ impl SigningChallengeOrchestrator {
             ocsp_embedded,
         })
     }
-}
-
-fn canonical_intent_bytes(intent: &SigningIntentEnvelope) -> Result<Vec<u8>, ProblemDetails> {
-    let body = IntentSigningBody {
-        intent_id: &intent.intent_id,
-        org_id: &intent.org_id,
-        actor_id: &intent.actor_id,
-        canonical_payload_jcs: &intent.canonical_payload_jcs,
-        payload_sha256_hex: &intent.payload_sha256_hex,
-        metadata: &intent.metadata,
-        issued_at_epoch_seconds: intent.issued_at_epoch_seconds,
-        ttl_seconds: intent.ttl_seconds,
-        transport: intent.transport,
-        sas_code: &intent.sas_code,
-        server_key_id: &intent.server_key_id,
-    };
-    canonicalize_jcs_bytes(&body).map_err(invalid)
 }
 
 const fn cades_level_label(level: CadesLevel) -> &'static str {

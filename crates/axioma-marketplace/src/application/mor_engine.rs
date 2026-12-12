@@ -114,10 +114,11 @@ pub struct RegHubMoRBillingEngine {
     profiles: BTreeMap<String, VendorTaxProfile>,
     layers: BTreeMap<String, Vec<FeeLayerRecord>>,
     settlements: BTreeMap<String, VendorSettlementBalance>,
-    holdbacks: BTreeMap<PrefixedUlid, PayoutHoldbackRecord>,
+    holdbacks: BTreeMap<PrefixedUlid, (String, PayoutHoldbackRecord)>,
+    refunds: BTreeSet<PrefixedUlid>,
     quarter_ledgers: BTreeMap<String, Vec<SettledOrderEntry>>,
     closed_quarters: BTreeSet<String>,
-    next_seq: (i64, u64),
+    next_seq: i64,
 }
 
 impl RegHubMoRBillingEngine {
@@ -132,7 +133,8 @@ impl RegHubMoRBillingEngine {
             holdbacks: BTreeMap::new(),
             quarter_ledgers: BTreeMap::new(),
             closed_quarters: BTreeSet::new(),
-            next_seq: (1, 1),
+            next_seq: 1,
+            refunds: BTreeSet::new(),
         }
     }
 
@@ -162,7 +164,7 @@ impl RegHubMoRBillingEngine {
     pub fn release_mature_holdbacks(&mut self, as_of: BusinessDate) -> Vec<PrefixedUlid> {
         self.holdbacks
             .iter_mut()
-            .filter_map(|(oid, hb)| {
+            .filter_map(|(oid, (_, hb))| {
                 (hb.status == HoldbackStatus::Held && as_of >= hb.release_on).then(|| {
                     hb.status = HoldbackStatus::Released;
                     oid.clone()
@@ -173,11 +175,23 @@ impl RegHubMoRBillingEngine {
 
     fn vat_on(&self, minor: i64, tax: &dyn TaxCommissionPort) -> Result<Money, MoRBillingError> {
         let m = Money::new(minor, self.policy.currency)?;
-        Ok(tax.compute_commission_vat(
+        let result = tax.compute_commission_vat(
             m,
             self.policy.commission_vat.0,
             self.policy.commission_vat.1,
-        )?)
+        )?;
+        if result.currency != m.currency {
+            return Err(MoRBillingError::CurrencyMismatch(
+                m.currency,
+                result.currency,
+            ));
+        }
+        if result.minor < 0 || (minor == 0 && result.minor != 0) {
+            return Err(MoRBillingError::InvalidInput(
+                "inconsistent commission amount".into(),
+            ));
+        }
+        Ok(result)
     }
 
     /// Settles one order under `vendor_tax_id` cumulative threshold and agency-only VAT.
@@ -186,7 +200,13 @@ impl RegHubMoRBillingEngine {
         req: MoROrderRequest,
         tax: &dyn TaxCommissionPort,
     ) -> Result<MoROrderSettlement, MoRBillingError> {
-        let _org = &req.org_id;
+        let qtr = fiscal_quarter_of(req.order_date);
+        if self.closed_quarters.contains(&qtr) || self.holdbacks.contains_key(&req.order_id) {
+            return Err(MoRBillingError::InvalidInput(
+                "closed period or duplicate order".into(),
+            ));
+        }
+        let release_on = req.order_date.checked_add_days(self.policy.holdback.2)?;
         if req.vendor_tax_id.trim().is_empty() {
             return Err(MoRBillingError::InvalidInput("empty vendor_tax_id".into()));
         }
@@ -213,15 +233,27 @@ impl RegHubMoRBillingEngine {
             self.policy.holdback.1,
         )?
         .min(net_pre);
-        let settle =
+        if fee_d < 0 || hb_m < 0 {
+            return Err(MoRBillingError::InvalidInput(
+                "negative fee or holdback".into(),
+            ));
+        }
+        let mut settle =
             self.settlements
-                .entry(req.vendor_tax_id.clone())
-                .or_insert(VendorSettlementBalance {
+                .get(&req.vendor_tax_id)
+                .cloned()
+                .unwrap_or(VendorSettlementBalance {
                     balance_minor: 0,
                     doubtful_debt_minor: 0,
                     negative_since: None,
                 });
         let (_, net_pay, _) = settle.apply_payout_with_auto_offset(sub(net_pre, hb_m)?)?;
+        let holdback = Money::new(hb_m, self.policy.currency)?;
+        let net_payout = Money::new(net_pay, self.policy.currency)?;
+        let next_seq = add(self.next_seq, i64::from(fee_d > 0))?;
+
+        // All fallible calculations precede the in-memory commit.
+        self.settlements.insert(req.vendor_tax_id.clone(), settle);
         let prof = self
             .profiles
             .entry(req.vendor_tax_id.clone())
@@ -232,10 +264,9 @@ impl RegHubMoRBillingEngine {
                 fee_charged_cum_minor: 0,
             });
         (prof.ytd_gross_minor, prof.fee_charged_cum_minor) = (ytd, cum);
-        let qtr = fiscal_quarter_of(req.order_date);
         if fee_d > 0 {
-            let seq = self.next_seq.0;
-            self.next_seq.0 += 1;
+            let seq = self.next_seq;
+            self.next_seq = next_seq;
             self.layers
                 .entry(req.vendor_tax_id.clone())
                 .or_default()
@@ -249,14 +280,17 @@ impl RegHubMoRBillingEngine {
         }
         self.holdbacks.insert(
             req.order_id.clone(),
-            PayoutHoldbackRecord {
-                order_id: req.order_id.clone(),
-                holdback_minor: hb_m,
-                release_on: req.order_date.checked_add_days(self.policy.holdback.2)?,
-                receipt_uuid: req.receipt_uuid,
-                refund_link_id: None,
-                status: HoldbackStatus::Held,
-            },
+            (
+                req.vendor_tax_id.clone(),
+                PayoutHoldbackRecord {
+                    order_id: req.order_id.clone(),
+                    holdback_minor: hb_m,
+                    release_on,
+                    receipt_uuid: req.receipt_uuid,
+                    refund_link_id: None,
+                    status: HoldbackStatus::Held,
+                },
+            ),
         );
         self.quarter_ledgers
             .entry(qtr)
@@ -269,8 +303,8 @@ impl RegHubMoRBillingEngine {
             order_id: req.order_id,
             fee,
             commission_vat: vat,
-            holdback: Money::new(hb_m, self.policy.currency)?,
-            net_payout: Money::new(net_pay, self.policy.currency)?,
+            holdback,
+            net_payout,
             agency_tags: self.policy.agency_tags.clone(),
         })
     }
@@ -288,6 +322,26 @@ impl RegHubMoRBillingEngine {
                 req.refund_gross.currency,
             ));
         }
+        if self.refunds.contains(&req.refund_id) {
+            return Err(MoRBillingError::InvalidInput("duplicate refund".into()));
+        }
+        let ref_qtr = fiscal_quarter_of(req.refund_date);
+        if self.closed_quarters.contains(&ref_qtr) {
+            return Err(MoRBillingError::InvalidInput("closed refund period".into()));
+        }
+        let holdback = match &req.order_id {
+            None => None,
+            Some(id) => {
+                let (_, hb) = self
+                    .holdbacks
+                    .get_mut(id)
+                    .filter(|(owner, _)| owner == &req.vendor_tax_id)
+                    .ok_or_else(|| {
+                        MoRBillingError::InvalidInput("unknown order for vendor".into())
+                    })?;
+                (hb.status == HoldbackStatus::Held).then_some(hb)
+            }
+        };
         let prof = self
             .profiles
             .get_mut(&req.vendor_tax_id)
@@ -299,8 +353,7 @@ impl RegHubMoRBillingEngine {
             true,
             &self.policy,
         )?;
-        (prof.ytd_gross_minor, prof.fee_charged_cum_minor) = (ytd, cum);
-        let ref_qtr = fiscal_quarter_of(req.refund_date);
+        let mut pending = Vec::new();
         let (mut rem, mut vat_tot) = (fee_u, 0i64);
         let (mut unwound_layers, mut corrections) = (Vec::new(), Vec::new());
         let (closed, meta, cur, vrate) = (
@@ -310,27 +363,42 @@ impl RegHubMoRBillingEngine {
             self.policy.commission_vat,
         );
         if let Some(v_layers) = self.layers.get_mut(&req.vendor_tax_id) {
-            v_layers.sort_by_key(|a| std::cmp::Reverse(a.layer_seq));
-            for l in v_layers.iter_mut().filter(|l| l.remaining_fee_minor() > 0) {
+            // Layers are appended in sequence order. Stage only the touched suffix.
+            for l in v_layers
+                .iter_mut()
+                .rev()
+                .filter(|l| l.remaining_fee_minor() > 0)
+            {
                 if rem == 0 {
                     break;
                 }
                 let d = rem.min(l.remaining_fee_minor());
-                let vd = tax
-                    .compute_commission_vat(Money::new(d, cur)?, vrate.0, vrate.1)?
-                    .minor
-                    .min(l.remaining_vat_minor());
-                l.amounts.2 = add(l.amounts.2, d)?;
-                l.unwound_vat_minor = add(l.unwound_vat_minor, vd)?;
+                let cumulative = add(l.amounts.2, d)?;
+                // Round the cumulative amount, then take the delta. Closing a
+                // layer releases the exact remaining amount, including rounding.
+                let target = if cumulative == l.amounts.0 {
+                    l.amounts.1
+                } else {
+                    let calculated =
+                        tax.compute_commission_vat(Money::new(cumulative, cur)?, vrate.0, vrate.1)?;
+                    if calculated.currency != cur {
+                        return Err(MoRBillingError::CurrencyMismatch(cur, calculated.currency));
+                    }
+                    calculated.minor
+                };
+                if !(l.unwound_vat_minor..=l.amounts.1).contains(&target) {
+                    return Err(MoRBillingError::InvalidInput(
+                        "inconsistent cumulative amount".into(),
+                    ));
+                }
+                let vd = sub(target, l.unwound_vat_minor)?;
                 rem -= d;
                 vat_tot = add(vat_tot, vd)?;
                 unwound_layers.push((l.layer_seq, d));
                 if l.fiscal_quarter != ref_qtr || closed.contains(&l.fiscal_quarter) {
-                    let seq = self.next_seq.1;
-                    self.next_seq.1 += 1;
-                    let cid = PrefixedUlid::from_parts("doc", 1_700_000_000_000, 0, seq).map_err(
-                        |e| MoRBillingError::Store(RegHubStoreError::Backend(e.to_string())),
-                    )?;
+                    let cid = PrefixedUlid::generate("doc").map_err(|e| {
+                        MoRBillingError::Store(RegHubStoreError::Backend(e.to_string()))
+                    })?;
                     corrections.push(AgentFeeCorrection {
                         ids: (cid, l.ids.1.clone()),
                         layer_seq: l.layer_seq,
@@ -340,24 +408,38 @@ impl RegHubMoRBillingEngine {
                         reductions: (d, vd),
                     });
                 }
+                pending.push((l, cumulative, target));
             }
         }
-        let owed = sub(req.refund_gross.minor, fee_u)?;
-        let mut hb_abs = 0i64;
-        if let Some(ref oid) = req.order_id
-            && let Some(hb) = self.holdbacks.get_mut(oid)
-            && hb.status == HoldbackStatus::Held
-        {
-            hb_abs = hb.holdback_minor.min(owed);
-            hb.refund_link_id = Some(req.refund_id);
-            hb.status = HoldbackStatus::ClawedBack;
+        if rem != 0 {
+            return Err(MoRBillingError::InvalidInput("missing fee layers".into()));
         }
+        let owed = sub(req.refund_gross.minor, fee_u)?;
+        if owed < 0 {
+            return Err(MoRBillingError::InvalidInput("negative refund".into()));
+        }
+        let hb_abs = holdback
+            .as_ref()
+            .map_or(0, |hb| hb.holdback_minor.min(owed));
         let claw = sub(owed, hb_abs)?;
         let settle = self
             .settlements
             .get_mut(&req.vendor_tax_id)
             .ok_or_else(|| MoRBillingError::UnknownVendor(req.vendor_tax_id.clone()))?;
         settle.apply_clawback(claw, req.refund_date)?;
+        (prof.ytd_gross_minor, prof.fee_charged_cum_minor) = (ytd, cum);
+        for (layer, fee, total) in pending {
+            layer.amounts.2 = fee;
+            layer.unwound_vat_minor = total;
+        }
+        if let Some(hb) = holdback {
+            hb.holdback_minor -= hb_abs;
+            hb.refund_link_id = Some(req.refund_id.clone());
+            if hb.holdback_minor == 0 {
+                hb.status = HoldbackStatus::ClawedBack;
+            }
+        }
+        self.refunds.insert(req.refund_id);
         Ok(MoRRefundOutcome {
             unwound_totals: (fee_u, vat_tot),
             unwound_layers,
@@ -454,7 +536,7 @@ pub(crate) mod tests {
         let sale = eng.record_sale(order(2, 1, 1, "7700000001", 40, day)?, &tax)?;
         assert_eq!((sale.fee.minor, sale.commission_vat.minor), (6, 1));
         let mut vat_unwound = 0i64;
-        for (id, _) in [(3u64, 20i64), (4, 20)] {
+        for id in [3u64, 4] {
             vat_unwound += eng
                 .record_refund(
                     MoRRefundRequest {
@@ -475,6 +557,56 @@ pub(crate) mod tests {
             "unwound VAT {vat_unwound} exceeds charged VAT {charged}"
         );
         assert_eq!(vat_unwound, charged);
+        Ok(())
+    }
+
+    #[test]
+    fn small_refunds_reconcile_exactly_and_failed_operations_are_atomic()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let day = BusinessDate::new(2026, 6, 1)?;
+        let mut policy = default_policy()?;
+        policy.free_threshold_minor = 0;
+        let mut engine = RegHubMoRBillingEngine::new(policy);
+        let tax = RationalTaxCommissionAdapter;
+        let sale = order(1, 1, 1, "vendor", 40, day)?;
+        let posted = engine.record_sale(sale.clone(), &tax)?;
+        assert!(engine.record_sale(sale, &tax).is_err());
+        let request = |id| -> Result<_, Box<dyn std::error::Error>> {
+            Ok(MoRRefundRequest {
+                refund_id: PrefixedUlid::from_parts("doc", 9, 0, id)?,
+                order_id: Some(posted.order_id.clone()),
+                vendor_tax_id: "vendor".into(),
+                refund_gross: Money::new(10, CurrencyCode::RUB)?,
+                refund_date: day,
+            })
+        };
+        let before = engine.profile("vendor").cloned();
+        engine
+            .settlement_balance_mut("vendor")
+            .ok_or("balance")?
+            .balance_minor = i64::MIN;
+        assert!(engine.record_refund(request(1)?, &tax).is_err());
+        assert_eq!(engine.profile("vendor"), before.as_ref());
+        engine
+            .settlement_balance_mut("vendor")
+            .ok_or("balance")?
+            .balance_minor = 0;
+        let mut sums = (0, 0, 0);
+        for id in 1..=4 {
+            let result = engine.record_refund(request(id)?, &tax)?;
+            sums.0 += result.unwound_totals.0;
+            sums.1 += result.unwound_totals.1;
+            sums.2 += result.clawback.0;
+            assert!(engine.record_refund(request(id)?, &tax).is_err());
+        }
+        assert_eq!(
+            sums,
+            (
+                posted.fee.minor,
+                posted.commission_vat.minor,
+                posted.holdback.minor
+            )
+        );
         Ok(())
     }
 }

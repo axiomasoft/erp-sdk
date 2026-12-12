@@ -11,7 +11,12 @@ impl DualDbDdlCompiler {
             LogicalType::PrefixedUlid => (
                 "TEXT",
                 " COLLATE BINARY",
-                Some(format!("length({}) BETWEEN 30 AND 31", c.name)),
+                Some(format!(
+                    "length({0}) BETWEEN 30 AND 31 AND instr({0}, char(0)) = 0 AND \
+                     ({0} GLOB '[a-z][a-z][a-z]_[0-7]*' OR {0} GLOB '[a-z][a-z][a-z][a-z]_[0-7]*') \
+                     AND substr({0}, -27, 1) = '_' AND substr({0}, -26) NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'",
+                    c.name
+                )),
             ),
             LogicalType::MoneyMinorI64 | LogicalType::QtyMicroI64 | LogicalType::UnixEpochMsI64 => {
                 ("INTEGER", "", None)
@@ -149,6 +154,8 @@ impl DualDbDdlCompiler {
 
         out.push_str("\n) STRICT;\n");
         hooks.append_sqlite_after_table(t, &mut out);
+        parity::validate_sqlite_text_json_only(&out, t.name)?;
+        parity::validate_no_cascade_on_synced(t, &out)?;
         Ok(out)
     }
 
@@ -232,9 +239,9 @@ impl DualDbDdlCompiler {
                            AND (e.{vt} IS NULL OR NEW.{vf} < e.{vt}) \
                            AND (NEW.{vt} IS NULL OR e.{vf} < NEW.{vt})\
                        ) THEN RAISE(ABORT, 'ERR_TEMPORAL_OVERLAP: 23P01') END; END;\n\
-                     CREATE TRIGGER IF NOT EXISTS trg_sqlite_{n}_supersede_only BEFORE UPDATE ON {n} FOR EACH ROW \
+                     CREATE TRIGGER IF NOT EXISTS trg_sqlite_{n}_supersede_only_v2 BEFORE UPDATE ON {n} FOR EACH ROW \
                      WHEN OLD.superseded_by_id IS NOT NULL OR NEW.superseded_by_id IS NULL \
-                       OR NEW.superseded_at IS NULL OR {guards} \
+                       OR NEW.superseded_by_id = OLD.id OR NEW.superseded_at IS NULL OR {guards} \
                      BEGIN SELECT RAISE(ABORT, 'ERR_TEMPORAL_UPDATE_FORBIDDEN'); END;\n\
                      CREATE TRIGGER IF NOT EXISTS trg_sqlite_worm_{n}_del BEFORE DELETE ON {n} \
                      BEGIN SELECT RAISE(ABORT, 'ERR_WORM_IMMUTABLE'); END;\n",
@@ -248,11 +255,30 @@ impl DualDbDdlCompiler {
         }
 
         if t.rls.shared_nullable_org {
+            // A new name installs the stronger trigger even on a previously migrated DB.
+            // REPLACE may delete a conflicting row without running DELETE triggers.
+            let same_key = t
+                .primary_key
+                .iter()
+                .map(|column| format!("e.{column} IS NEW.{column}"))
+                .collect::<Vec<_>>()
+                .join(" AND ");
+            let delete_guard = if matches!(
+                t.mutability,
+                MutabilityPolicy::MutableTenant { allow_delete: true }
+            ) {
+                "OLD.org_id IS NULL"
+            } else {
+                "1"
+            };
             out.push_str(&format!(
-                "CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_upd BEFORE UPDATE ON {n} FOR EACH ROW \
+                "CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_upd_v2 BEFORE UPDATE ON {n} FOR EACH ROW \
                  WHEN OLD.org_id IS NULL OR NEW.org_id IS NOT OLD.org_id BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n\
-                 CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_del BEFORE DELETE ON {n} FOR EACH ROW \
-                 WHEN OLD.org_id IS NULL BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n",
+                 CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_del_v2 BEFORE DELETE ON {n} FOR EACH ROW \
+                 WHEN {delete_guard} BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n\
+                 CREATE TRIGGER IF NOT EXISTS trg_sqlite_shared_global_{n}_ins BEFORE INSERT ON {n} FOR EACH ROW \
+                 WHEN EXISTS (SELECT 1 FROM {n} e WHERE {same_key} AND (e.org_id IS NULL OR e.org_id IS NOT NEW.org_id)) \
+                 BEGIN SELECT RAISE(ABORT, 'ERR_SHARED_GLOBAL_ROW_IMMUTABLE'); END;\n",
                 n = t.name
             ));
         }

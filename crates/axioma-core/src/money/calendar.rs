@@ -34,7 +34,7 @@ impl BusinessDate {
 
     /// Shifts this calendar date by signed `days`.
     pub fn checked_add_days(self, days: i32) -> Result<Self, MoneyError> {
-        let span = jiff::Span::new().days(days);
+        let span = jiff::Span::new().try_days(days).map_err(bad_date)?;
         self.0.checked_add(span).map(Self).map_err(bad_date)
     }
     /// Returns UTC midnight Unix epoch milliseconds for this calendar date.
@@ -184,6 +184,8 @@ mod tests {
     #[test]
     fn day_before_year_zero_roundtrips_through_display_and_serde() {
         let first = BusinessDate::parse("0000-01-01").expect("year 0");
+        assert!(first.checked_add_days(i32::MAX).is_err());
+        assert!(first.checked_add_days(i32::MIN).is_err());
         let prev = first.checked_add_days(-1).expect("previous civil day");
         let text = prev.to_string();
         let parsed = BusinessDate::parse(&text)

@@ -77,7 +77,7 @@ impl PollCursorPhase {
                 Ok(())
             }
             Self::ArtifactReady { artifact_uri } => {
-                if !is_bounded_https_artifact_uri(artifact_uri) {
+                if !axioma_ports::egress::is_bounded_https_uri(artifact_uri) {
                     return Err(invalid_cursor(
                         "poll artifact URI must be a bounded HTTPS URL",
                     ));
@@ -379,29 +379,6 @@ fn validate_stream_keys(connector_key: &str, stream_key: &str) -> Result<(), Pro
         return Err(invalid_cursor("invalid poll connector_key or stream_key"));
     }
     Ok(())
-}
-
-/// `https://` plus a non-empty host, with no userinfo, whitespace, controls, or backslash.
-/// A bare `https://` prefix is not an artifact URL and must not reach egress.
-fn is_bounded_https_artifact_uri(uri: &str) -> bool {
-    if uri.len() > 2048 {
-        return false;
-    }
-    let Some(rest) = uri.strip_prefix("https://") else {
-        return false;
-    };
-    if rest.is_empty()
-        || rest
-            .bytes()
-            .any(|b| b <= 0x20 || b == 0x7f || b == b'\\' || b == b'@')
-    {
-        return false;
-    }
-    let host = match rest.split(['/', '?', '#']).next() {
-        Some(host) => host,
-        None => return false,
-    };
-    !host.is_empty() && !host.starts_with(':') && !host.starts_with('.')
 }
 
 fn invalid_cursor(detail: impl ToString) -> ProblemDetails {

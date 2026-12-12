@@ -3,9 +3,12 @@
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::UlidError;
+use super::{ULID_MAX_TIMESTAMP_MS, UlidError};
 
-struct MonotonicUlidState {
+/// Shared monotonic clock and entropy counter for live and simulated ULIDs.
+/// Use independent seeds for independent streams.
+#[derive(Debug, Clone, Default)]
+pub struct MonotonicUlidState {
     last_ms: Option<u64>,
     last_hi: u16,
     last_lo: u64,
@@ -20,13 +23,18 @@ impl MonotonicUlidState {
         }
     }
 
-    /// Returns the next `(timestamp, rand_hi, rand_lo)` triple. A new millisecond draws fresh
-    /// OS entropy so replicas sharing a PID (containers run as PID 1) and start time cannot emit
-    /// the same IDs; within one millisecond the 80-bit part is incremented for monotonicity.
-    /// Exhausting the 48-bit timestamp returns an error and leaves the previous id in place.
-    fn advance(&mut self, now_ms: u64) -> Result<(u64, u16, u64), UlidError> {
+    /// Draws fresh entropy only for a new millisecond. A stalled or regressing
+    /// clock increments the last 80-bit suffix. Errors leave the state intact.
+    pub fn advance(
+        &mut self,
+        now_ms: u64,
+        entropy: impl FnOnce() -> Result<(u16, u64), UlidError>,
+    ) -> Result<(u64, u16, u64), UlidError> {
+        if now_ms > ULID_MAX_TIMESTAMP_MS {
+            return Err(UlidError::TimestampOverflow(now_ms));
+        }
         if self.last_ms.is_none_or(|last| now_ms > last) {
-            let (hi, lo) = fresh_entropy()?;
+            let (hi, lo) = entropy()?;
             // Keep the top bit clear so at least 2^79 monotonic increments fit in one millisecond.
             self.last_hi = hi & 0x7FFF;
             self.last_lo = lo;
@@ -42,7 +50,7 @@ impl MonotonicUlidState {
         };
         let next_ts = if hi_carry {
             match timestamp.checked_add(1) {
-                Some(next) if next <= super::ULID_MAX_TIMESTAMP_MS => next,
+                Some(next) if next <= ULID_MAX_TIMESTAMP_MS => next,
                 _ => return Err(UlidError::TimestampOverflow(timestamp)),
             }
         } else {
@@ -70,18 +78,29 @@ static MONO_STATE: Mutex<MonotonicUlidState> = Mutex::new(MonotonicUlidState::ne
 pub(super) fn next_parts() -> Result<(u64, u16, u64), UlidError> {
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0u64, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
-        & 0x0000_FFFF_FFFF_FFFF;
+        .map_or(0u64, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
 
     MONO_STATE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .advance(now_ms)
+        .advance(now_ms, fresh_entropy)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clock_overflow_does_not_consume_entropy_or_change_state() -> Result<(), UlidError> {
+        let mut state = MonotonicUlidState::default();
+        state.advance(7, || Ok((3, u64::MAX)))?;
+        assert_eq!(
+            state.advance(1 << 48, || panic!("invalid clock")),
+            Err(UlidError::TimestampOverflow(1 << 48))
+        );
+        assert_eq!(state.advance(6, || panic!("regressed clock"))?, (7, 4, 0));
+        Ok(())
+    }
 
     #[test]
     fn entropy_overflow_does_not_wrap_the_48_bit_timestamp() {
@@ -91,11 +110,11 @@ mod tests {
             last_lo: u64::MAX,
         };
         assert!(
-            state.advance(0x0000_FFFF_FFFF_FFFF).is_err(),
+            state.advance(ULID_MAX_TIMESTAMP_MS, fresh_entropy).is_err(),
             "entropy overflow at the last 48-bit millisecond must not mint another id"
         );
         assert!(
-            state.advance(0x0000_FFFF_FFFF_FFFF).is_err(),
+            state.advance(ULID_MAX_TIMESTAMP_MS, fresh_entropy).is_err(),
             "a failed overflow must not reset the generator and reissue an old id"
         );
     }
@@ -104,8 +123,8 @@ mod tests {
     fn independent_generators_in_same_millisecond_do_not_collide() -> Result<(), UlidError> {
         // Two replicas with the same PID, start time and counter must still diverge.
         let now_ms = 1_767_225_600_000;
-        let a = MonotonicUlidState::new().advance(now_ms)?;
-        let b = MonotonicUlidState::new().advance(now_ms)?;
+        let a = MonotonicUlidState::new().advance(now_ms, fresh_entropy)?;
+        let b = MonotonicUlidState::new().advance(now_ms, fresh_entropy)?;
         assert_eq!(a.0, b.0);
         assert_ne!(
             (a.1, a.2),

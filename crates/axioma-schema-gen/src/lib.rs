@@ -20,13 +20,15 @@ pub use dual_db_ddl_generator::{
     validate_sqlite_text_json_only, validate_strict_namespace,
 };
 pub use rls_compiler::{
-    RlsCompiledArtifact, compile_all_pg19_migration, compile_all_pg19_migration_with_hooks,
-    compile_all_sqlite_migration, compile_all_sqlite_migration_with_hooks, compile_pg19_rls_block,
+    PG19_PREREQUISITES, RlsCompiledArtifact, compile_all_pg19_migration,
+    compile_all_pg19_migration_with_hooks, compile_all_sqlite_migration,
+    compile_all_sqlite_migration_with_hooks, compile_pg19_rls_block,
     compile_pg19_rls_block_with_hooks, compile_studio_branch_policy,
 };
 pub use schemas::{
     SchemaModule, SchemaRegistry, axioma_baseline_schema_registry, compose_axioma_baseline_specs,
     core::AxiomaCoreSchema,
+    core::archive::ArchiveSealSchema,
     core::banking::{AXIOMA_BANKING_TABLES, AxiomaBankingSchema},
     core::edo::{AXIOMA_EDO_TABLES, AxiomaEdoSchema},
     core::integrations::{AxiomaIntegrationsSchema, INTEGRATIONS_TABLES},

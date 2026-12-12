@@ -133,7 +133,7 @@ impl CatalogGuard {
         }
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
-            if smuggles_component(node) {
+            if smuggles_component(node) || has_ambiguous_actions(node) {
                 return Err(error(CatalogError::IllegalEdge));
             }
             let parent = node["component"]
@@ -178,11 +178,20 @@ fn smuggles_component(node: &Value) -> bool {
 }
 
 fn hides_component(value: &Value) -> bool {
-    match value {
-        Value::Array(items) => items.iter().any(hides_component),
-        Value::Object(map) => map.contains_key("component") || map.values().any(hides_component),
-        _ => false,
+    let mut pending = vec![value];
+    while let Some(item) = pending.pop() {
+        match item {
+            Value::Array(items) => pending.extend(items),
+            Value::Object(map) if map.contains_key("component") => return true,
+            Value::Object(map) => pending.extend(map.values()),
+            _ => {}
+        }
     }
+    false
+}
+
+fn has_ambiguous_actions(node: &Value) -> bool {
+    node.get("actions").is_some() && node["props"].get("actions").is_some()
 }
 
 fn problem(reason: &str, detail: String, hint: String) -> ProblemDetails {
@@ -335,6 +344,9 @@ impl CatalogGuard {
             }
             sections += usize::from(name == "AfSection");
             widgets += usize::from(!matches!(name, "AfPage" | "AfSection"));
+            if has_ambiguous_actions(node) {
+                return Err(invalid("Toolbar actions must be defined in one place"));
+            }
             let actions = node.get("actions").or_else(|| node["props"].get("actions"));
             if let Some(actions) = actions {
                 if name != "AfToolbar" {
@@ -388,6 +400,16 @@ mod tests {
                 .composition(std::slice::from_ref(&legal), None, 2, 1)
                 .is_ok()
         );
+        let ambiguous = json!({
+            "component": "AfPage",
+            "children": [{
+                "component": "AfToolbar",
+                "actions": [],
+                "props": {"actions": [{"emphasis": "primary"}, {"emphasis": "primary"}]}
+            }]
+        });
+        let err = guard.composition(&[ambiguous], None, 2, 1).unwrap_err();
+        assert!(err.detail.contains("one place"));
         let smuggled = json!({
             "component": "AfPage",
             "children": [{

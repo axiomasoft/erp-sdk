@@ -2,8 +2,14 @@ name: golden-tax
 
 on:
   pull_request:
+    paths: ['legacy/dart-v1/**', '.github/workflows/golden_tax.yaml']
   push:
+    paths: ['legacy/dart-v1/**', '.github/workflows/golden_tax.yaml']
     branches: [main, 'release/**']
+
+defaults:
+  run:
+    working-directory: legacy/dart-v1
 
 concurrency:
   group: golden-tax-${{ github.ref }}
@@ -40,19 +46,19 @@ jobs:
       - name: Property coverage and demo isolation
         run: python3 packages/axioma_tax/test/property/verify_lanes.py
       - name: Verify shrinking with deliberate defects
-        working-directory: packages/axioma_tax
+        working-directory: legacy/dart-v1/packages/axioma_tax
         run: python3 test/property/verify_shrinking.py
       - name: All 17 properties, value and command shrinking
-        working-directory: packages/axioma_tax
+        working-directory: legacy/dart-v1/packages/axioma_tax
         run: dart test test/property -r expanded
       - name: Golden SQLite
-        working-directory: packages/axioma_tax
+        working-directory: legacy/dart-v1/packages/axioma_tax
         env:
           DIALECT: sqlite
           AXIOMA_GOLDEN_OUTPUT: golden-sqlite.json
         run: dart test test/golden -r expanded
       - name: Golden PostgreSQL
-        working-directory: packages/axioma_tax
+        working-directory: legacy/dart-v1/packages/axioma_tax
         env:
           DIALECT: postgres
           AXIOMA_GOLDEN_OUTPUT: golden-postgres.json
@@ -60,5 +66,5 @@ jobs:
       - name: Compare canonical amounts and trace hashes
         run: cmp packages/axioma_tax/golden-sqlite.json packages/axioma_tax/golden-postgres.json
       - name: Reject deliberately corrupted amount and trace fixtures
-        working-directory: packages/axioma_tax
+        working-directory: legacy/dart-v1/packages/axioma_tax
         run: python3 test/golden/negative_check.py

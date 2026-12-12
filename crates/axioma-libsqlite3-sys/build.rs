@@ -244,7 +244,7 @@ fn main() {
         }
         ltc.compile("tomcrypt_axioma");
 
-        cfg.include(&dir)
+        cfg.include(dir)
             .include(&ltc_inc)
             .file(dir.join(sqlcipher_src::SOURCE_FILE))
             .define("SQLITE_HAS_CODEC", "1")

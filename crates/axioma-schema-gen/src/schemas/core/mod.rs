@@ -7,6 +7,7 @@
 //! - [`pinning_and_cas::BitemporalPackPinSchema`], [`pinning_and_cas::LeakFreeCasSchema`]
 //! - [`multi_country::MultiCountrySchema`]
 
+pub mod archive;
 pub mod banking;
 mod core_tables;
 pub mod edo;

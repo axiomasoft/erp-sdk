@@ -195,18 +195,30 @@ pub fn validate_plugin_ddl(ddl: &str, vendor: &str, slug: &str) -> Result<(), Sc
         {
             next += 1;
         }
-        let Some(raw_target) = tokens.get(next) else {
-            continue;
-        };
-        let target = raw_target.rsplit('.').next().unwrap_or(raw_target);
+        // Quoted identifiers and whitespace can split a qualified name
+        // into separate tokens. Only the default namespace is supported.
+        let mut target = tokens.get(next).copied().unwrap_or("");
+        if target == "public" && tokens.get(next + 1) == Some(&".") {
+            target = tokens.get(next + 2).copied().unwrap_or("");
+        } else if target == "public." {
+            target = tokens.get(next + 1).copied().unwrap_or("");
+        } else if target == "public" {
+            target = tokens
+                .get(next + 1)
+                .and_then(|t| t.strip_prefix('.'))
+                .unwrap_or("");
+        } else if let Some(unqualified) = target.strip_prefix("public.") {
+            target = unqualified;
+        }
         if target.starts_with("core_") || target.starts_with("atcp_") {
             return Err(SchemaGenError::InvalidTableSpec {
                 table: target.to_owned(),
                 detail: format!("plugin DDL is forbidden on core/atcp namespace table `{target}`"),
             });
         }
-        if !target.starts_with(&allowed_prefix)
-            && !matches!(target, "public" | "each" | "row" | "statement")
+        if !is_valid_sql_ident(target)
+            || !target.starts_with(&allowed_prefix)
+            || target.len() == allowed_prefix.len()
         {
             return Err(SchemaGenError::InvalidTableSpec {
                 table: target.to_owned(),
@@ -220,8 +232,12 @@ pub fn validate_plugin_ddl(ddl: &str, vendor: &str, slug: &str) -> Result<(), Sc
 fn introduces_relation_target(tokens: &[&str], idx: usize, tok: &str) -> bool {
     match tok {
         "table" | "truncate" | "references" | "into" | "join" => true,
-        "from" => idx > 0 && tokens[idx - 1] == "delete",
-        "update" => idx == 0 || tokens[idx - 1] != "on",
+        "from" => true,
+        "to" => idx > 0 && tokens[idx - 1] == "rename",
+        "update" => {
+            (idx == 0 || tokens[idx - 1] != "on")
+                && !matches!(tokens.get(idx + 1), Some(&"on" | &"of"))
+        }
         "on" => !matches!(
             tokens.get(idx + 1).copied(),
             Some("delete" | "update" | "conflict" | "commit")
@@ -242,7 +258,17 @@ mod tests {
             "widget",
         )
         .map_err(|e| e.to_string())?;
+        validate_plugin_ddl(
+            r#"CREATE TABLE "public"."plg_acme_widget_owned" (id TEXT)"#,
+            "acme",
+            "widget",
+        )
+        .map_err(|e| e.to_string())?;
         for bypass in [
+            r#"ALTER TABLE "public"."core_organization" ADD key TEXT;"#,
+            "ALTER TABLE other.plg_acme_widget_item ADD key TEXT;",
+            "ALTER TABLE plg_acme_widget_item RENAME TO core_organization;",
+            "CREATE TABLE plg_acme_widget_item AS SELECT * FROM core_organization;",
             "CREATE TABLE plg_acme_widget_item (\n  id TEXT NOT NULL,\n  org_id TEXT NOT NULL,\n  FOREIGN KEY (org_id) REFERENCES core_organization (id)\n);",
             "CREATE TABLE plg_acme_widget_item (\n  id TEXT NOT NULL,\n  org_id TEXT NOT NULL,\n  FOREIGN KEY (org_id) REFERENCES public.core_organization (id)\n);",
             "DELETE FROM core_organization;",

@@ -3,7 +3,7 @@
 use axioma_core::{
     BusinessDate, DocumentId, PrefixedUlid, ProblemDetails, TenantCtx, canonicalize_jcs_value,
 };
-use axioma_ports::{CustodyBlobRef, DualDbSqlTx, FileCustodyPort, SqlParam};
+use axioma_ports::{CustodyBlobRef, CustodyHoldMode, DualDbSqlTx, FileCustodyPort, SqlParam};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -37,7 +37,7 @@ pub struct WormSealRequest {
     pub period_end: BusinessDate,
     /// Optional event date for event-triggered retention rules.
     pub event_date: Option<BusinessDate>,
-    /// Artifacts to seal atomically.
+    /// Artifacts to record in a single manifest transaction.
     pub artifacts: Vec<SealArtifactInput>,
 }
 
@@ -75,6 +75,8 @@ pub struct WormSealResult {
 
 /// Seals `req.artifacts` into immutable WORM custody and records the manifest
 /// in `doc_archive_manifest` / `doc_archive_artifact` inside `db`.
+/// Custody writes are external to the database transaction. A retry reuses
+/// the same content-addressed blobs and must never shorten an existing hold.
 pub async fn seal_worm_document<T: DualDbSqlTx>(
     db: &mut T,
     custody: &dyn FileCustodyPort,
@@ -87,6 +89,13 @@ pub async fn seal_worm_document<T: DualDbSqlTx>(
         return Err(invalid(
             "at least one artifact is required for WORM sealing",
         ));
+    }
+    for artifact in &req.artifacts {
+        if artifact.filename.trim().is_empty() || artifact.bytes.is_empty() {
+            return Err(invalid(
+                "sealed artifact requires non-empty filename and bytes",
+            ));
+        }
     }
     db.verify_org(ctx).await?;
     let org = ctx.org_id.as_str();
@@ -118,11 +127,6 @@ pub async fn seal_worm_document<T: DualDbSqlTx>(
 
     let mut sealed = Vec::with_capacity(req.artifacts.len());
     for artifact in &req.artifacts {
-        if artifact.filename.trim().is_empty() || artifact.bytes.is_empty() {
-            return Err(invalid(
-                "sealed artifact requires non-empty filename and bytes",
-            ));
-        }
         let sha = hex::encode(Sha256::digest(&artifact.bytes));
         let idem_key = format!("worm-seal:{org}:{doc}:{sha}");
         let put = custody
@@ -133,9 +137,28 @@ pub async fn seal_worm_document<T: DualDbSqlTx>(
                 &idem_key,
             )
             .await?;
-        custody
+        if put.sha256_hex != sha
+            || put.blob_ref.0.strip_prefix("vault://sha256/") != Some(sha.as_str())
+            || put.size_bytes != artifact.bytes.len() as u64
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.storage.error",
+                "custody receipt does not match the submitted artifact",
+            ));
+        }
+        let hold = custody
             .apply_retention_hold(&ctx.org_id, &put.blob_ref, hold_mode, retain_until_secs)
             .await?;
+        if hold.blob_ref != put.blob_ref
+            || !hold.locked_http_423
+            || hold.retain_until_epoch_seconds < retain_until_secs
+            || (hold_mode == CustodyHoldMode::LegalHold && hold.mode != hold_mode)
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.storage.error",
+                "custody did not confirm the requested retention hold",
+            ));
+        }
         let artifact_id = PrefixedUlid::generate("art").map_err(invalid)?.to_string();
         sealed.push(SealedArtifactRecord {
             artifact_id,

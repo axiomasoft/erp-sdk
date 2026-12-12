@@ -101,19 +101,12 @@ impl LivePartnerEpochs {
                 self.engagement_epoch
             )));
         }
-        if let Some(pool_assign_ep) = self.pool_assignment_epoch
-            && expected_assignment_epoch != pool_assign_ep
+        if self.pool_assignment_epoch != Some(expected_assignment_epoch)
+            || self.pool_engagement_epoch != Some(expected_engagement_epoch)
         {
-            return Err(PartnerError::Revoked(format!(
-                "stale pool assignment_epoch {expected_assignment_epoch} != {pool_assign_ep}"
-            )));
-        }
-        if let Some(pool_eng_ep) = self.pool_engagement_epoch
-            && expected_engagement_epoch != pool_eng_ep
-        {
-            return Err(PartnerError::Revoked(format!(
-                "stale pool engagement_epoch {expected_engagement_epoch} != {pool_eng_ep}"
-            )));
+            return Err(PartnerError::Revoked(
+                "missing or stale assignment/engagement epoch in active pool".into(),
+            ));
         }
         Ok(())
     }

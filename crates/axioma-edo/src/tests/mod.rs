@@ -137,7 +137,8 @@ impl XsdValidator for NoopXsd {
     }
 }
 
-pub(super) struct StubSigner;
+#[derive(Default)]
+pub(super) struct StubSigner(std::sync::atomic::AtomicUsize);
 impl DocumentSigningPort for StubSigner {
     fn list_certificates<'a>(
         &'a self,
@@ -153,6 +154,7 @@ impl DocumentSigningPort for StubSigner {
         _proof: &'a HumanActorProof,
     ) -> BoxFuture<'a, Result<DetachedSignatureArtifact, ProblemDetails>> {
         Box::pin(async move {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             intent.verify_sas_confirmation(sas_confirmed)?;
             Ok(DetachedSignatureArtifact {
                 intent_id: intent.intent_id.clone(),

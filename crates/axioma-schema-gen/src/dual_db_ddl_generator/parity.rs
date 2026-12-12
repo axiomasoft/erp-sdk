@@ -296,6 +296,14 @@ fn json_valid_permits_jsonb(masked_lower: &str) -> bool {
             let after_ok = after >= bytes.len() || !is_sql_ident_byte(bytes[after]);
             if before_ok && after_ok {
                 let mut j = after;
+                if i > 0
+                    && matches!(
+                        (bytes[i - 1], bytes.get(j)),
+                        (b'"', Some(b'"')) | (b'`', Some(b'`')) | (b'[', Some(b']'))
+                    )
+                {
+                    j += 1;
+                }
                 while j < bytes.len() && bytes[j].is_ascii_whitespace() {
                     j += 1;
                 }
@@ -426,8 +434,8 @@ pub fn validate_parity_rules(t: &TableSpec) -> Result<(), SchemaGenError> {
             }
         }
         validate_pg18_compat(c.clause_pg, t.name)?;
-        if let Some(sq) = c.clause_sqlite {
-            validate_sqlite_text_json_only(sq, t.name)?;
+        if t.dialect_scope != DialectScope::PostgresOnly {
+            validate_sqlite_text_json_only(c.clause_sqlite.unwrap_or(c.clause_pg), t.name)?;
         }
     }
     let has_pii = t.columns.iter().any(|c| c.pii.is_some());
@@ -488,6 +496,25 @@ mod tests {
     }
 
     #[test]
+    fn fallback_sqlite_constraints_and_table_hooks_are_checked() {
+        use super::super::{DdlCompilerHooks, DualDbDdlCompiler};
+        let mut table = synced_table();
+        table.constraints.push(super::NamedConstraint::dual(
+            "bad",
+            "CHECK(json_valid(id, 8))",
+        ));
+        assert!(super::validate_parity_rules(&table).is_err());
+        table.constraints.clear();
+        struct Extra;
+        impl DdlCompilerHooks for Extra {
+            fn append_sqlite_table_constraints(&self, _: &TableSpec, sql: &mut String) {
+                sql.push_str(", CHECK(json_valid(id, 8))");
+            }
+        }
+        assert!(DualDbDdlCompiler::sqlite_table_with_hooks(&table, &Extra).is_err());
+    }
+
+    #[test]
     fn sqlite_json_gate_rejects_jsonb_casts_functions_and_binary_flags() -> Result<(), String> {
         let text_only = "CHECK (json_valid(payload) = 1)";
         validate_sqlite_text_json_only(text_only, "ref_parity_probe").map_err(|e| e.to_string())?;
@@ -497,6 +524,8 @@ mod tests {
             "CHECK ((payload::jsonb) IS NOT NULL)",
             "CHECK (jsonb_extract(payload, '$.a') IS NOT NULL)",
             "CHECK (json_valid(payload,8))",
+            r#"CHECK ("json_valid"(payload,8))"#,
+            "CHECK ([json_valid](payload,8))",
             "CHECK (json_valid(payload, 5))",
             "CHECK (json_valid(payload, 0x8))",
         ] {

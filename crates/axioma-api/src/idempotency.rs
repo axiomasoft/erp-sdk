@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use axioma_core::{CommandReceiptId, ProblemDetails, canonicalize_jcs_bytes, jcs_sha256_hex};
+use axioma_core::{CommandReceiptId, ProblemDetails, jcs_sha256_hex};
 use axioma_ports::CustodyBlobRef;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -137,13 +137,6 @@ pub fn compute_request_fingerprint(
         "q": query,
         "r": actor_role,
     });
-    let canonical = canonicalize_jcs_bytes(&tuple).map_err(|e| {
-        ProblemDetails::from_code("axioma.validation.invalid_json", e.to_string()).with_status(400)
-    })?;
-    let mut value_for_hash: Value = serde_json::from_slice(&canonical).map_err(|e| {
-        ProblemDetails::from_code("axioma.validation.invalid_json", e.to_string()).with_status(400)
-    })?;
-    let _ = &mut value_for_hash;
     let sha256_hex = jcs_sha256_hex(&tuple).map_err(|e| {
         ProblemDetails::from_code("axioma.validation.invalid_json", e.to_string()).with_status(400)
     })?;
@@ -174,7 +167,7 @@ mod tests {
             &q2,
             "admin",
         );
-        assert_eq!(f1.ok(), f2.ok());
+        assert_eq!(f1?, f2?);
         Ok(())
     }
 
@@ -212,8 +205,10 @@ mod tests {
             compute_request_fingerprint(&body, "POST", org, "/api/v1/items", &plain, "admin");
         let fp_encoded =
             compute_request_fingerprint(&body, "POST", org, "/api/v1/items", &encoded, "admin");
-        assert!(fp_plain.is_ok());
-        assert_eq!(fp_plain.ok(), fp_encoded.ok());
+        assert_eq!(fp_plain?, fp_encoded?);
+        let err = canonicalize_query_map(Some("q=private%FF")).unwrap_err();
+        assert_eq!(err.status, 400);
+        assert!(!err.detail.contains("private"));
         Ok(())
     }
 }

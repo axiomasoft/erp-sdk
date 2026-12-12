@@ -92,7 +92,17 @@ impl PiiScrubber {
     pub fn from_dictionary(dictionary: SessionDictionary) -> Result<Self, ProblemDetails> {
         let mut scrubber = Self::new(dictionary.session_id.clone(), &dictionary.known_literals)?;
         for (token, raw) in &dictionary.reverse_map {
-            scrubber.forward_map.insert(raw.clone(), token.clone());
+            if token.is_empty()
+                || scrubber
+                    .forward_map
+                    .insert(raw.clone(), token.clone())
+                    .is_some()
+            {
+                return Err(ProblemDetails::from_code(
+                    "axioma.validation.invalid_payload",
+                    "ambiguous PII session dictionary",
+                ));
+            }
         }
         scrubber.dictionary.reverse_map = dictionary.reverse_map;
         scrubber.dictionary.counters = dictionary.counters;
@@ -122,6 +132,11 @@ impl PiiScrubber {
         input: &str,
         detector: &dyn PiiPatternDetector,
     ) -> ScrubbedOutput {
+        let spans = self.detect(input, detector);
+        self.replace_spans(input, &spans)
+    }
+
+    fn detect(&self, input: &str, detector: &dyn PiiPatternDetector) -> Vec<DetectedPiiSpan> {
         let mut spans: Vec<DetectedPiiSpan> = detector.detect_spans(input);
         if let Some(ac) = &self.name_matcher {
             for m in ac.find_iter(input) {
@@ -132,35 +147,38 @@ impl PiiScrubber {
                 });
             }
         }
-        if spans.is_empty() {
-            return ScrubbedOutput {
-                text: input.to_owned(),
-                replacements: 0,
-            };
-        }
+        spans.retain(|span| {
+            span.start < span.end
+                && input.is_char_boundary(span.start)
+                && input.is_char_boundary(span.end)
+        });
         spans.sort_by(|a, b| a.start.cmp(&b.start).then_with(|| b.end.cmp(&a.end)));
+        // A detector and a dictionary literal can overlap. Redact their union
+        // so neither the tail nor the prefix of a sensitive span is exposed.
+        spans.dedup_by(|next, prev| {
+            if next.start >= prev.end {
+                return false;
+            }
+            prev.end = prev.end.max(next.end);
+            true
+        });
+        spans
+    }
 
+    fn replace_spans(&mut self, input: &str, spans: &[DetectedPiiSpan]) -> ScrubbedOutput {
         let mut out = String::with_capacity(input.len());
         let mut cursor = 0usize;
-        let mut replacements = 0usize;
         for span in spans {
-            if span.start < cursor || span.end > input.len() || span.start >= span.end {
-                continue;
-            }
-            if !input.is_char_boundary(span.start) || !input.is_char_boundary(span.end) {
-                continue;
-            }
             out.push_str(&input[cursor..span.start]);
             let raw = &input[span.start..span.end];
             let token = self.intern_token(span.tag_name, raw);
             out.push_str(&token);
             cursor = span.end;
-            replacements += 1;
         }
         out.push_str(&input[cursor..]);
         ScrubbedOutput {
             text: out,
-            replacements,
+            replacements: spans.len(),
         }
     }
 
@@ -175,33 +193,21 @@ impl PiiScrubber {
                 "cross-session PII token restore denied",
             ));
         }
-        let mut tokens: Vec<&str> = self
-            .dictionary
-            .reverse_map
-            .keys()
-            .map(String::as_str)
-            .filter(|token| !token.is_empty())
-            .collect();
-        tokens.sort_by(|left, right| right.len().cmp(&left.len()).then_with(|| left.cmp(right)));
-
-        let mut out = String::with_capacity(text.len());
-        let mut index = 0usize;
-        while index < text.len() {
-            let rest = &text[index..];
-            if let Some(token) = tokens.iter().copied().find(|token| rest.starts_with(token))
-                && let Some(raw) = self.dictionary.reverse_map.get(token)
-            {
-                out.push_str(raw);
-                index += token.len();
-                continue;
-            }
-            let Some(ch) = rest.chars().next() else {
-                break;
-            };
-            out.push(ch);
-            index += ch.len_utf8();
+        let reverse = &self.dictionary.reverse_map;
+        if reverse.is_empty() {
+            return Ok(text.to_owned());
         }
-        Ok(out)
+        let matcher = AhoCorasick::builder()
+            .match_kind(MatchKind::LeftmostLongest)
+            .build(reverse.keys())
+            .map_err(|_| {
+                ProblemDetails::from_code(
+                    "axioma.validation.invalid_payload",
+                    "invalid PII session dictionary",
+                )
+            })?;
+        let replacements: Vec<_> = reverse.values().collect();
+        Ok(matcher.replace_all(text, &replacements))
     }
 
     fn intern_token(&mut self, tag_name: &str, raw: &str) -> String {
@@ -263,9 +269,18 @@ impl<'a> StreamingPiiScrubber<'a> {
         if cut == 0 {
             return String::new();
         }
-        let head = self.pending[..cut].to_owned();
+        // Whitespace can occur inside a name. Inspect the buffered tail before
+        // committing any bytes, and keep a crossing span for the next chunk.
+        let spans = self.scrubber.detect(&self.pending, self.detector);
+        let count = spans.partition_point(|span| span.end <= cut);
+        if let Some(span) = spans.get(count) {
+            cut = cut.min(span.start);
+        }
+        let head = self
+            .scrubber
+            .replace_spans(&self.pending[..cut], &spans[..count]);
         self.pending.drain(..cut);
-        self.scrubber.scrub_with_detector(&head, self.detector).text
+        head.text
     }
 
     /// Flushes any remaining buffered tail at end-of-stream.
@@ -363,6 +378,31 @@ mod tests {
         assert_eq!(secret.text, "[Z_1]");
         assert_eq!(scrubber.restore(&session, "[M_1]")?, "[Z_1]");
         assert_eq!(scrubber.restore(&session, "[Z_1]")?, "SECRET");
+        Ok(())
+    }
+
+    #[test]
+    fn streaming_flush_never_splits_a_multiword_literal() -> Result<(), ProblemDetails> {
+        let id = SessionId::generate();
+        let mut scrubber = PiiScrubber::new(id.clone(), &["Alice Mercer".into()])?;
+        let input = format!("Привет Alice Mercer {}", "x".repeat(57));
+        let mut stream = StreamingPiiScrubber::new(&mut scrubber, &NoopPiiPatternDetector);
+        let mut out = stream.push_chunk(&input);
+        assert_eq!(out, "Привет ");
+        out.push_str(&stream.finish());
+        assert!(!out.contains("Alice") && !out.contains("Mercer"));
+        assert_eq!(scrubber.restore(&id, &out)?, input);
+        Ok(())
+    }
+
+    #[test]
+    fn overlapping_literal_and_detector_are_redacted_together() -> Result<(), ProblemDetails> {
+        let id = SessionId::generate();
+        let mut scrubber = PiiScrubber::new(id.clone(), &["ID 4111".into()])?;
+        let input = "ID 4111-1111-1111-1111";
+        let result = scrubber.scrub_with_detector(input, &TestCardDetector);
+        assert_eq!(result.text, "[PERSON_1]");
+        assert_eq!(scrubber.restore(&id, &result.text)?, input);
         Ok(())
     }
 }

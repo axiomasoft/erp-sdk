@@ -15,6 +15,10 @@
 mod error;
 pub use error::*;
 
+/// True when feature unification selected the alternative SQLCipher build.
+/// The standalone SQLite3MC opener must reject this incompatible file format.
+pub const USES_SQLCIPHER: bool = cfg!(feature = "fallback-sqlcipher");
+
 #[allow(unsafe_code, dead_code)]
 mod bindings {
     include!("bindgen_3_54_1.rs");

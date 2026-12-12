@@ -225,6 +225,8 @@ impl DualDbDdlCompiler {
         }
 
         if hooks.override_pg_rls(t, &mut out) {
+            parity::validate_pg18_compat(&out, t.name)?;
+            parity::validate_no_cascade_on_synced(t, &out)?;
             return Ok(out);
         }
 

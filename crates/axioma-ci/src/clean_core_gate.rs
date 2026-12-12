@@ -42,7 +42,14 @@ pub fn run_clean_core_gate_with_tokens(
         )));
     }
 
-    let pattern = format!(r"(?i)\b({})\b", banned_tokens.join("|"));
+    let pattern = format!(
+        r"(?i)\b({})\b",
+        banned_tokens
+            .iter()
+            .map(|token| regex::escape(token))
+            .collect::<Vec<_>>()
+            .join("|")
+    );
     let token_re = Regex::new(&pattern)
         .map_err(|e| CiError::Gate(format!("invalid clean-core token regex: {e}")))?;
     let include_re = Regex::new(r#"include_str!\(\s*"([^"]+)""#)
@@ -56,7 +63,12 @@ pub fn run_clean_core_gate_with_tokens(
             path: crates_dir.display().to_string(),
             source: e,
         })?
-        .filter_map(Result::ok)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|source| CiError::Io {
+            path: crates_dir.display().to_string(),
+            source,
+        })?
+        .into_iter()
         .map(|e| e.path())
         .filter(|p| p.is_dir())
         .collect();
@@ -93,7 +105,7 @@ pub fn run_clean_core_gate_with_tokens(
             axioma_files_checked += 1;
 
             // The Clean Core gate definition itself holds the banned token table.
-            if rel != "crates/axioma-ci/src/clean_core_gate.rs" {
+            if !banned_tokens.is_empty() && rel != "crates/axioma-ci/src/clean_core_gate.rs" {
                 check_axioma_tokens(&rel, &text, &token_re, &mut violations);
             }
             check_cross_crate_include(&crate_dir, file, &rel, &text, &include_re, &mut violations);

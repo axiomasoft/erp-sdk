@@ -57,6 +57,8 @@ impl DualDbSqlTx for MockDb {
 struct MockCustody {
     blobs: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
     holds: Arc<Mutex<Vec<(String, CustodyHoldMode, i64)>>>,
+    incorrect_size: bool,
+    unlocked: bool,
 }
 
 impl FileCustodyPort for MockCustody {
@@ -76,7 +78,7 @@ impl FileCustodyPort for MockCustody {
             Ok(CustodyPutReceipt {
                 blob_ref: CustodyBlobRef(key),
                 sha256_hex: sha,
-                size_bytes: bytes.len() as u64,
+                size_bytes: bytes.len() as u64 + u64::from(self.incorrect_size),
                 deduplicated: false,
             })
         })
@@ -115,7 +117,7 @@ impl FileCustodyPort for MockCustody {
                 blob_ref: blob_ref.clone(),
                 mode,
                 retain_until_epoch_seconds,
-                locked_http_423: true,
+                locked_http_423: !self.unlocked,
             })
         })
     }
@@ -216,6 +218,56 @@ async fn seal_worm_document_stores_manifest_and_applies_hold()
     assert_eq!(res.retain_until, Some(BusinessDate::new(2031, 12, 31)?));
     assert_eq!(res.artifacts.len(), 1);
     assert_eq!(db.executed.len(), 2);
+    Ok(())
+}
+
+#[tokio::test]
+async fn invalid_input_or_unconfirmed_custody_cannot_produce_a_manifest()
+-> Result<(), Box<dyn std::error::Error>> {
+    let ctx = test_ctx()?;
+    let mut db = MockDb::default();
+    let today = BusinessDate::new(2026, 4, 1)?;
+    let mut req = WormSealRequest {
+        document_id: DocumentId::generate(),
+        retention_rule: RetentionRule::OpenHold,
+        period_end: today,
+        event_date: None,
+        artifacts: vec![SealArtifactInput {
+            filename: "item.txt".into(),
+            bytes: vec![1],
+            content_type: "text/plain".into(),
+        }],
+    };
+    for incorrect_size in [true, false] {
+        let custody = MockCustody {
+            incorrect_size,
+            unlocked: !incorrect_size,
+            ..Default::default()
+        };
+        assert!(
+            seal_worm_document(&mut db, &custody, &ctx, req.clone(), today, 0)
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            custody.holds.lock().map_err(|_| "lock")?.len(),
+            usize::from(!incorrect_size)
+        );
+        assert!(db.executed.is_empty());
+    }
+
+    let custody = MockCustody::default();
+    req.artifacts.push(SealArtifactInput {
+        bytes: vec![],
+        ..req.artifacts[0].clone()
+    });
+    assert!(
+        seal_worm_document(&mut db, &custody, &ctx, req, today, 0)
+            .await
+            .is_err()
+    );
+    assert!(custody.blobs.lock().map_err(|_| "lock")?.is_empty());
+    assert!(db.executed.is_empty());
     Ok(())
 }
 

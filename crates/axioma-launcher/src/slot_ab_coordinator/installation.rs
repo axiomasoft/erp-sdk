@@ -84,15 +84,15 @@ pub(super) fn extract_verified_aup_to_slot(
             .take(declared.saturating_add(1))
             .read_to_end(&mut buf)
             .map_err(|e| LauncherError::Io(e.to_string()))?;
-        if buf.len() as u64 > declared {
+        if buf.len() as u64 != declared {
             return Err(TufVerifyError::ArchiveLimitExceeded(format!(
-                "entry `{}` inflated beyond its declared {declared} bytes",
+                "entry `{}` differs from its declared {declared} bytes",
                 rel.display()
             ))
             .into());
         }
         let entry_digest: [u8; 32] = Sha256::digest(&buf).into();
-        let mut out = File::create(&out_path).map_err(|e| LauncherError::Io(e.to_string()))?;
+        let mut out = File::create_new(&out_path).map_err(|e| LauncherError::Io(e.to_string()))?;
         out.write_all(&buf)
             .map_err(|e| LauncherError::Io(e.to_string()))?;
         #[cfg(unix)]

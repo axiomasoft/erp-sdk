@@ -71,3 +71,55 @@ pub trait EgressPort: Send + Sync {
         Box::pin(async { Ok(None) })
     }
 }
+
+/// Validates the shape of an HTTPS endpoint without rewriting its signed path
+/// or query. Destination allowlists and DNS checks belong to the egress adapter.
+#[cfg(feature = "https-uri")]
+#[must_use]
+pub fn is_bounded_https_uri(uri: &str) -> bool {
+    if uri.len() > 2048
+        || uri
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || c == '\\')
+    {
+        return false;
+    }
+    let Some(rest) = uri.strip_prefix("https://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.is_empty() || authority.contains('@') || authority.ends_with(':') {
+        return false;
+    }
+    url::Url::parse(uri).is_ok_and(|parsed| {
+        parsed
+            .host_str()
+            .is_some_and(|host| !host.starts_with('.') && !host.contains(".."))
+            && parsed.port() != Some(0)
+            && parsed.fragment().is_none()
+    })
+}
+
+#[cfg(all(test, feature = "https-uri"))]
+#[test]
+fn https_authority_is_parsed_separately_from_path_and_query() {
+    for uri in [
+        "https://example.org:443/a@b?mail=a@b",
+        "https://[2001:db8::1]:9443/file",
+    ] {
+        assert!(is_bounded_https_uri(uri), "{uri}");
+    }
+    for uri in [
+        "https://example.org:abc/",
+        "https://example.org:65536/",
+        "https://example.org:/",
+        "https://[bad",
+        "https:///host",
+        "https://@host",
+        "https://host/path#fragment",
+        "https://a..b/",
+        "https://example.org/\u{a0}file",
+    ] {
+        assert!(!is_bounded_https_uri(uri), "{uri}");
+    }
+}

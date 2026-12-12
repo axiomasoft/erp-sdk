@@ -8,11 +8,11 @@
 
 use std::io::{self, Read, Write};
 
-use axioma_core::canonicalize_jcs_bytes;
 use axioma_ports::{SigningBridgeTransport, SigningIntentEnvelope, is_valid_sas_code};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+
 use thiserror::Error;
 
 /// Maximum Native Messaging frame size (1 MiB Chrome/Firefox hard cap).
@@ -72,36 +72,13 @@ pub struct NativeSigningBridgeResponse {
     pub error: Option<String>,
 }
 
-/// Canonical signing payload signed by the server Ed25519 key for a [`SigningIntentEnvelope`].
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CanonicalIntentSignable<'a> {
-    intent_id: &'a str,
-    org_id: &'a str,
-    actor_id: &'a str,
-    payload_sha256_hex: &'a str,
-    issued_at_epoch_seconds: i64,
-    ttl_seconds: i64,
-    sas_code: &'a str,
-    server_key_id: &'a str,
-}
-
 /// Builds the deterministic RFC 8785 JCS bytes signed by the server Ed25519 key.
 pub fn canonical_intent_signing_bytes(
     envelope: &SigningIntentEnvelope,
 ) -> Result<Vec<u8>, WysiwysBridgeError> {
-    let signable = CanonicalIntentSignable {
-        intent_id: envelope.intent_id.as_str(),
-        org_id: envelope.org_id.as_str(),
-        actor_id: envelope.actor_id.as_str(),
-        payload_sha256_hex: &envelope.payload_sha256_hex,
-        issued_at_epoch_seconds: envelope.issued_at_epoch_seconds,
-        ttl_seconds: envelope.ttl_seconds,
-        sas_code: &envelope.sas_code,
-        server_key_id: &envelope.server_key_id,
-    };
-    canonicalize_jcs_bytes(&signable)
-        .map_err(|e| WysiwysBridgeError::InvalidIntent(format!("JCS canonicalization failed: {e}")))
+    envelope
+        .signing_bytes()
+        .map_err(|e| WysiwysBridgeError::InvalidIntent(e.detail))
 }
 
 /// Verifies a [`SigningIntentEnvelope`] fail-closed:
@@ -119,15 +96,9 @@ pub fn verify_signing_intent_envelope(
         .validate(now_epoch_seconds)
         .map_err(|p| WysiwysBridgeError::InvalidIntent(p.detail))?;
 
-    let computed_sha = hex::encode(Sha256::digest(envelope.canonical_payload_jcs.as_bytes()));
-    if !computed_sha.eq_ignore_ascii_case(&envelope.payload_sha256_hex) {
-        return Err(WysiwysBridgeError::InvalidIntent(
-            "payload_sha256_hex does not match canonical_payload_jcs".to_owned(),
-        ));
-    }
-
-    let sig_bytes = decode_base64_standard(&envelope.server_ed25519_sig_base64)
-        .map_err(WysiwysBridgeError::InvalidServerSignature)?;
+    let sig_bytes = STANDARD
+        .decode(&envelope.server_ed25519_sig_base64)
+        .map_err(|e| WysiwysBridgeError::InvalidServerSignature(e.to_string()))?;
     let sig_arr: [u8; 64] = sig_bytes.try_into().map_err(|_| {
         WysiwysBridgeError::InvalidServerSignature("expected 64-byte Ed25519 sig".into())
     })?;
@@ -141,7 +112,7 @@ pub fn verify_signing_intent_envelope(
         return Err(WysiwysBridgeError::SasMismatch);
     }
 
-    Ok(computed_sha)
+    Ok(envelope.payload_sha256_hex.clone())
 }
 
 /// Reads a single Chrome/Firefox Native Messaging frame (`[4B LE u32 length][UTF-8 JSON]`).
@@ -184,38 +155,6 @@ pub fn write_native_message<W: Write>(
         .map_err(|e: io::Error| WysiwysBridgeError::Framing(e.to_string()))
 }
 
-fn decode_base64_standard(input: &str) -> Result<Vec<u8>, String> {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
-    if clean.is_empty() || !clean.len().is_multiple_of(4) {
-        return Err("invalid base64 length".to_owned());
-    }
-    let mut out = Vec::with_capacity((clean.len() / 4) * 3);
-    let (chunks, _) = clean.as_chunks::<4>();
-    for chunk in chunks {
-        let mut vals = [0u8; 4];
-        let mut pad = 0usize;
-        for (idx, &b) in chunk.iter().enumerate() {
-            if b == b'=' {
-                pad += 1;
-                vals[idx] = 0;
-            } else if let Some(pos) = TABLE.iter().position(|&c| c == b) {
-                vals[idx] = u8::try_from(pos).unwrap_or(0);
-            } else {
-                return Err("invalid base64 character".to_owned());
-            }
-        }
-        out.push((vals[0] << 2) | (vals[1] >> 4));
-        if pad < 2 {
-            out.push((vals[1] << 4) | (vals[2] >> 2));
-        }
-        if pad < 1 {
-            out.push((vals[2] << 6) | vals[3]);
-        }
-    }
-    Ok(out)
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -227,29 +166,7 @@ mod tests {
 
     use super::*;
 
-    fn encode_base64_standard(data: &[u8]) -> String {
-        const TABLE: &[u8; 64] =
-            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut out = String::new();
-        for chunk in data.chunks(3) {
-            let b0 = chunk[0];
-            let b1 = *chunk.get(1).unwrap_or(&0);
-            let b2 = *chunk.get(2).unwrap_or(&0);
-            out.push(TABLE[usize::from(b0 >> 2)] as char);
-            out.push(TABLE[usize::from(((b0 & 0x03) << 4) | (b1 >> 4))] as char);
-            if chunk.len() > 1 {
-                out.push(TABLE[usize::from(((b1 & 0x0F) << 2) | (b2 >> 6))] as char);
-            } else {
-                out.push('=');
-            }
-            if chunk.len() > 2 {
-                out.push(TABLE[usize::from(b2 & 0x3F)] as char);
-            } else {
-                out.push('=');
-            }
-        }
-        out
-    }
+    use sha2::{Digest, Sha256};
 
     #[test]
     fn wysiwys_intent_verification_and_native_messaging_framing_roundtrip()
@@ -281,7 +198,7 @@ mod tests {
         };
         let signable = canonical_intent_signing_bytes(&env)?;
         let sig = sk.sign(&signable);
-        env.server_ed25519_sig_base64 = encode_base64_standard(&sig.to_bytes());
+        env.server_ed25519_sig_base64 = STANDARD.encode(sig.to_bytes());
 
         assert_eq!(
             verify_signing_intent_envelope(&env, "4829", &vk, 1_700_000_060)?,
@@ -292,6 +209,16 @@ mod tests {
             Err(WysiwysBridgeError::SasMismatch)
         ));
         assert!(verify_signing_intent_envelope(&env, "4829", &vk, 1_700_000_200).is_err());
+
+        let mut tampered = env.clone();
+        tampered.metadata.title = "Another document".to_owned();
+        assert!(matches!(
+            verify_signing_intent_envelope(&tampered, "4829", &vk, 1_700_000_060),
+            Err(WysiwysBridgeError::InvalidServerSignature(_))
+        ));
+        let mut tampered = env.clone();
+        tampered.transport = SigningBridgeTransport::LoopbackHttpFallback;
+        assert!(verify_signing_intent_envelope(&tampered, "4829", &vk, 1_700_000_060).is_err());
 
         let req = NativeSigningBridgeRequest::ConfirmIntent {
             envelope: Box::new(env),

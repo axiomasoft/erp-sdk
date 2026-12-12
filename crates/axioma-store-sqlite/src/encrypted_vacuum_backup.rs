@@ -16,7 +16,7 @@
 
 mod archive;
 mod create;
-pub use create::create_backup_archive;
+pub use create::{create_backup_archive, create_backup_archive_with_vault};
 mod restore;
 pub use restore::restore_and_verify_backup;
 pub use restore::restore_and_verify_backup_with_hook;
@@ -334,8 +334,13 @@ pub fn create_encrypted_vacuum_snapshot(
     {
         fs::create_dir_all(parent).map_err(|e| BackupError::Io(e.to_string()))?;
     }
-    if staging_bak_path.exists() {
-        fs::remove_file(staging_bak_path).map_err(|e| BackupError::Io(e.to_string()))?;
+    if staging_bak_path
+        .try_exists()
+        .map_err(|e| BackupError::Io(e.to_string()))?
+    {
+        return Err(BackupError::Io(
+            "snapshot destination already exists".into(),
+        ));
     }
 
     live_conn

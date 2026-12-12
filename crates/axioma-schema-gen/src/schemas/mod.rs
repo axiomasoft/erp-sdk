@@ -66,6 +66,7 @@ pub fn axioma_baseline_schema_registry() -> SchemaRegistry {
         .register(core::pinning_and_cas::BitemporalPackPinSchema)
         .register(core::pinning_and_cas::LeakFreeCasSchema)
         .register(core::integrations::AxiomaIntegrationsSchema)
+        .register(core::archive::ArchiveSealSchema)
         .register(core::edo::AxiomaEdoSchema)
         .register(core::banking::AxiomaBankingSchema);
     reg
@@ -94,6 +95,7 @@ mod tests {
                 "core.bitemporal_pack_pins",
                 "core.leak_free_cas",
                 "core.axioma_integrations",
+                "core.archive_seal",
                 "core.axioma_edo",
                 "core.axioma_banking",
             ]

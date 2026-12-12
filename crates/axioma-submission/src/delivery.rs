@@ -23,7 +23,7 @@ pub struct DeliveryEndpoint {
 impl DeliveryEndpoint {
     /// Validates HTTPS scheme and 64-hex-digit SPKI pin.
     pub fn validate(&self) -> Result<(), ProblemDetails> {
-        if !is_bounded_https_uri(&self.uri)
+        if !axioma_ports::egress::is_bounded_https_uri(&self.uri)
             || self.pin.len() != 64
             || !self.pin.bytes().all(|b| b.is_ascii_hexdigit())
         {
@@ -56,28 +56,6 @@ impl DeliveryEndpoint {
             tls_pin_sha256: Some(self.pin.clone()),
         })
     }
-}
-
-/// HTTPS URI with a non-empty host and no userinfo, whitespace, controls, or backslash.
-fn is_bounded_https_uri(uri: &str) -> bool {
-    if uri.len() > 2048 {
-        return false;
-    }
-    let Some(rest) = uri.strip_prefix("https://") else {
-        return false;
-    };
-    if rest.is_empty()
-        || rest
-            .bytes()
-            .any(|b| b <= 0x20 || b == 0x7f || b == b'\\' || b == b'@')
-    {
-        return false;
-    }
-    let host = match rest.split(['/', '?', '#']).next() {
-        Some(host) => host,
-        None => return false,
-    };
-    !host.is_empty() && !host.starts_with(':') && !host.starts_with('.')
 }
 
 #[cfg(test)]

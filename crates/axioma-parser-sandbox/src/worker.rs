@@ -141,94 +141,68 @@ pub fn resolve_schema_file(schema_dir: &Path, schema_id: &str) -> Result<PathBuf
     Ok(path)
 }
 
-/// Reads one schema file that must be a regular file inside `schema_dir`.
-///
-/// Symlinks are rejected: `std::fs::read` would follow them and validate against an XSD
-/// outside the granted directory.
-fn read_schema_file(schema_dir: &Path, schema_id: &str) -> Result<Vec<u8>, String> {
-    let path = resolve_schema_file(schema_dir, schema_id)?;
-    let meta = std::fs::symlink_metadata(&path).map_err(|e| {
-        format!(
-            "schema `{schema_id}` unreadable at `{}`: {e}",
-            path.display()
+/// Only open a regular file beneath the supplied schema directory. Use the
+/// same descriptor for validation and reading, even without procfs.
+fn read_schema_file(schema_dir: &Path, schema_id: &str) -> Result<Vec<u8>, ProblemDetails> {
+    use std::io::Read;
+    let invalid = |msg: &str| ProblemDetails::from_code("axioma.validation.invalid_payload", msg);
+    let unreadable =
+        || ProblemDetails::from_code("axioma.resource.not_found", "schema unavailable");
+    let path =
+        resolve_schema_file(schema_dir, schema_id).map_err(|_| invalid("invalid schema_id"))?;
+    #[cfg(unix)]
+    let file = {
+        use nix::fcntl::{OFlag, openat};
+        use nix::sys::stat::Mode;
+        let dir = std::fs::File::open(schema_dir).map_err(|_| unreadable())?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| invalid("invalid schema_id"))?;
+        let fd = openat(
+            &dir,
+            name,
+            OFlag::O_RDONLY | OFlag::O_NOFOLLOW | OFlag::O_NONBLOCK | OFlag::O_CLOEXEC,
+            Mode::empty(),
         )
-    })?;
-    if meta.file_type().is_symlink() {
-        return Err(format!(
-            "schema `{schema_id}` is a symlink and must stay inside the schema directory"
+        .map_err(|err| {
+            if err == nix::errno::Errno::ELOOP {
+                invalid("schema symlink is forbidden")
+            } else {
+                unreadable()
+            }
+        })?;
+        std::fs::File::from(fd)
+    };
+    #[cfg(not(unix))]
+    let file = {
+        let mut opts = std::fs::OpenOptions::new();
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            opts.custom_flags(0x0020_0000); // FILE_FLAG_OPEN_REPARSE_POINT
+        }
+        if !std::fs::symlink_metadata(&path)
+            .map_err(|_| unreadable())?
+            .is_file()
+        {
+            return Err(invalid("expected a regular schema file"));
+        }
+        opts.read(true).open(path).map_err(|_| unreadable())?
+    };
+    let meta = file.metadata().map_err(|_| unreadable())?;
+    if !meta.is_file() || meta.len() > MAX_IPC_FRAME_BYTES as u64 {
+        return Err(invalid(
+            "expected a regular schema within the IPC byte limit",
         ));
     }
-    let base = schema_dir.canonicalize().map_err(|e| {
-        format!(
-            "schema directory `{}` is not accessible: {e}",
-            schema_dir.display()
-        )
-    })?;
-    #[cfg(unix)]
-    {
-        use std::io::Read;
-        use std::os::fd::AsRawFd;
-        use std::os::unix::fs::OpenOptionsExt;
-        let mut file = std::fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_NOFOLLOW)
-            .open(&path)
-            .map_err(|e| {
-                if e.raw_os_error() == Some(libc::ELOOP) {
-                    format!(
-                        "schema `{schema_id}` is a symlink and must stay inside the schema directory"
-                    )
-                } else {
-                    format!(
-                        "schema `{schema_id}` unreadable at `{}`: {e}",
-                        path.display()
-                    )
-                }
-            })?;
-        let opened = std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
-            .or_else(|_| path.canonicalize())
-            .map_err(|e| {
-                format!(
-                    "schema `{schema_id}` unreadable at `{}`: {e}",
-                    path.display()
-                )
-            })?;
-        if !opened.starts_with(&base) {
-            return Err(format!(
-                "schema `{schema_id}` escapes schema directory `{}`",
-                base.display()
-            ));
-        }
-        let mut buf = Vec::new();
-        file.read_to_end(&mut buf).map_err(|e| {
-            format!(
-                "schema `{schema_id}` unreadable at `{}`: {e}",
-                path.display()
-            )
-        })?;
-        Ok(buf)
+    let mut bytes = Vec::new();
+    file.take(MAX_IPC_FRAME_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| unreadable())?;
+    if bytes.len() > MAX_IPC_FRAME_BYTES {
+        return Err(invalid("schema exceeds the IPC byte limit"));
     }
-    #[cfg(not(unix))]
-    {
-        let canon = path.canonicalize().map_err(|e| {
-            format!(
-                "schema `{schema_id}` unreadable at `{}`: {e}",
-                path.display()
-            )
-        })?;
-        if !canon.starts_with(&base) {
-            return Err(format!(
-                "schema `{schema_id}` escapes schema directory `{}`",
-                base.display()
-            ));
-        }
-        std::fs::read(&canon).map_err(|e| {
-            format!(
-                "schema `{schema_id}` unreadable at `{}`: {e}",
-                canon.display()
-            )
-        })
-    }
+    Ok(bytes)
 }
 
 /// Main worker entrypoint using the default `/schemas` schema directory.
@@ -355,14 +329,7 @@ pub(crate) fn dispatch_worker_request(
             } else {
                 match read_schema_file(schema_dir, &schema_id) {
                     Ok(b) => b,
-                    Err(e) => {
-                        let code = if e.contains("unreadable") || e.contains("not accessible") {
-                            "axioma.resource.not_found"
-                        } else {
-                            "axioma.validation.invalid_payload"
-                        };
-                        return err_response(code, e);
-                    }
+                    Err(e) => return err_response(&e.code, e.detail),
                 }
             };
             match Libxml2XsdValidator::validate_with_xsd_bytes(body, &xsd_bytes, &schema_id) {
@@ -533,6 +500,26 @@ mod schema_confinement_tests {
             "symlink escaped schema_dir: resp={resp:?} body={}",
             String::from_utf8_lossy(&body)
         );
+    }
+
+    #[test]
+    fn rejects_non_files_and_oversized_schemas_before_reading()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let temp = tempfile::tempdir()?;
+        std::fs::create_dir(temp.path().join("unreadable.xsd"))?;
+        std::fs::File::create(temp.path().join("large.xsd"))?
+            .set_len(MAX_IPC_FRAME_BYTES as u64 + 1)?;
+        for name in ["unreadable", "large", "unreadable:some"] {
+            assert_eq!(
+                read_schema_file(temp.path(), name).unwrap_err().code,
+                "axioma.validation.invalid_payload"
+            );
+        }
+        assert_eq!(
+            read_schema_file(temp.path(), "missing").unwrap_err().code,
+            "axioma.resource.not_found"
+        );
+        Ok(())
     }
 
     #[test]

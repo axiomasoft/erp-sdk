@@ -198,10 +198,6 @@ pub fn resolve_temporal_identity_across_merges(
             matched = Some(link);
         }
     }
-    if let Some(link) = matched {
-        return Ok(Some(link.internal_ulid.clone()));
-    }
-
     // 2. Follow one merge redirection only when the canonical link is in this organization
     // and the denormalized internal ULID matches that link. A mismatched ULID can name a
     // party owned by another tenant; do not return it.
@@ -213,7 +209,7 @@ pub fn resolve_temporal_identity_across_merges(
             && alias.alias_external_id == external_id
             && at_utc_ms >= alias.merged_at_utc_ms
         {
-            if matched_alias.is_some() {
+            if matched.is_some() || matched_alias.is_some() {
                 return Err(OrgDomainError::OverlappingTemporalIdentity {
                     external_id: external_id.to_owned(),
                     at_utc_ms,
@@ -223,10 +219,11 @@ pub fn resolve_temporal_identity_across_merges(
         }
     }
     let Some(alias) = matched_alias else {
-        return Ok(None);
+        return Ok(matched.map(|link| link.internal_ulid.clone()));
     };
     let canonical = links.iter().find(|link| {
         link.id == alias.canonical_link_id
+            && link.is_active_at(at_utc_ms)
             && link.org_id == alias.org_id
             && link.external_system == alias.external_system
             && link.entity_kind == alias.entity_kind
@@ -301,6 +298,38 @@ mod tests {
             merged_at_utc_ms: 10,
             created_at_utc_ms: 10,
         };
+        let mut finite = link.clone();
+        finite.valid_from = 15;
+        finite.valid_to = Some(25);
+        let redirect = alias(internal_a.clone());
+        let resolve = |at| {
+            resolve_temporal_identity_across_merges(
+                std::slice::from_ref(&finite),
+                std::slice::from_ref(&redirect),
+                &org_a,
+                &system,
+                "counterparty",
+                "RETIRED",
+                at,
+            )
+        };
+        assert!(resolve(14).is_err());
+        assert_eq!(resolve(15)?, Some(internal_a.clone()));
+        assert!(resolve(25).is_err());
+        let mut direct = finite.clone();
+        direct.external_id = "RETIRED".into();
+        assert!(matches!(
+            resolve_temporal_identity_across_merges(
+                &[link.clone(), direct],
+                &[redirect],
+                &org_a,
+                &system,
+                "counterparty",
+                "RETIRED",
+                20
+            ),
+            Err(OrgDomainError::OverlappingTemporalIdentity { .. })
+        ));
         let links = [link, foreign_link];
         let crossed = resolve_temporal_identity_across_merges(
             &links,
