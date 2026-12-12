@@ -11,10 +11,16 @@ cleanup() {
 trap cleanup EXIT
 cargo run --locked --quiet -p axioma-schema-gen --example pg19_baseline > "$baseline"
 container=$(docker run --network none --detach --rm -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19)
-for attempt in {1..60}; do
-  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
+ready=
+for _ in {1..60}; do
+  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then ready=1; break; fi
   sleep 1
 done
+if [[ -z "$ready" ]]; then
+  echo "postgres:19 did not accept connections within 60 seconds" >&2
+  docker logs "$container" >&2 || true
+  exit 1
+fi
 {
   cat <<'SQL'
 SET client_min_messages = warning;
@@ -25,7 +31,7 @@ CREATE ROLE axioma_ledger_guard;
 CREATE ROLE axioma_runtime;
 CREATE ROLE axioma_worker;
 SQL
-  for pass in 1 2; do
+  for _ in 1 2; do
     cat crates/axioma-schema-gen/sql/pg19_prerequisites.sql "$baseline"
   done
   cat crates/axioma-schema-gen/tests/pg19_assertions.sql
