@@ -4,7 +4,7 @@
 //! produce completely independent 64-hex CAS OIDs scoped under `t/{tenant_id}/<first2>/<cas_oid>`.
 
 use axioma_core::{PrefixedUlid, ProblemDetails};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;

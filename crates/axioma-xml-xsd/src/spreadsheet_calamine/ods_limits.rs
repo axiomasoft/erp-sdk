@@ -23,11 +23,11 @@ pub(super) fn prescreen_ods_limits(
         buf.clear();
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e) | Event::Empty(ref e)) => {
-                let tag = local_xml_name(e.name().as_ref())?;
+                let tag = local_xml_name(e.name().as_ref());
                 if tag == "table-row" {
                     let mut rep = 1usize;
                     for attr in e.attributes().flatten() {
-                        if local_xml_name(attr.key.as_ref())? == "number-rows-repeated"
+                        if local_xml_name(attr.key.as_ref()) == "number-rows-repeated"
                             && let Ok(v) = attr.normalized_value(quick_xml::XmlVersion::default())
                             && let Ok(n) = v.trim().parse::<usize>()
                         {
@@ -44,7 +44,7 @@ pub(super) fn prescreen_ods_limits(
                 } else if tag == "table-cell" || tag == "covered-table-cell" {
                     let mut rep = 1usize;
                     for attr in e.attributes().flatten() {
-                        if local_xml_name(attr.key.as_ref())? == "number-columns-repeated"
+                        if local_xml_name(attr.key.as_ref()) == "number-columns-repeated"
                             && let Ok(v) = attr.normalized_value(quick_xml::XmlVersion::default())
                             && let Ok(n) = v.trim().parse::<usize>()
                         {

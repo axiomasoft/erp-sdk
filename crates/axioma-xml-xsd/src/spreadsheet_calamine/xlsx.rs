@@ -67,7 +67,7 @@ pub(super) fn parse_xlsx_streaming_exact(
             buf.clear();
             match reader.read_event_into(&mut buf) {
                 Ok(Event::Start(ref e)) => {
-                    let tag = local_xml_name(e.name().as_ref())?;
+                    let tag = local_xml_name(e.name().as_ref());
                     match tag.as_str() {
                         "dimension" => {
                             check_xlsx_dimension_attr(
@@ -81,7 +81,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                         "row" => {
                             let mut explicit_r = None;
                             for attr in e.attributes().flatten() {
-                                if local_xml_name(attr.key.as_ref())? == "r" {
+                                if local_xml_name(attr.key.as_ref()) == "r" {
                                     let v = attr
                                         .normalized_value(quick_xml::XmlVersion::default())
                                         .map_err(|err| {
@@ -108,7 +108,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                             in_t = false;
                             let mut explicit_coord = None;
                             for attr in e.attributes().flatten() {
-                                let k = local_xml_name(attr.key.as_ref())?;
+                                let k = local_xml_name(attr.key.as_ref());
                                 let v = attr
                                     .normalized_value(quick_xml::XmlVersion::default())
                                     .map_err(|err| {
@@ -151,7 +151,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                     }
                 }
                 Ok(Event::Empty(ref e)) => {
-                    let tag = local_xml_name(e.name().as_ref())?;
+                    let tag = local_xml_name(e.name().as_ref());
                     if tag == "dimension" {
                         check_xlsx_dimension_attr(
                             e,
@@ -162,7 +162,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                         )?;
                     } else if tag == "mergeCell" {
                         for attr in e.attributes().flatten() {
-                            if local_xml_name(attr.key.as_ref())? == "ref" {
+                            if local_xml_name(attr.key.as_ref()) == "ref" {
                                 let v = attr
                                     .normalized_value(quick_xml::XmlVersion::default())
                                     .map_err(|err| {
@@ -184,7 +184,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                     } else if tag == "c" {
                         // Empty `<c r="..."/>` still occupies coordinate in sparse bounding check!
                         for attr in e.attributes().flatten() {
-                            if local_xml_name(attr.key.as_ref())? == "r" {
+                            if local_xml_name(attr.key.as_ref()) == "r" {
                                 let v = attr
                                     .normalized_value(quick_xml::XmlVersion::default())
                                     .map_err(|err| {
@@ -209,11 +209,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                     }
                 }
                 Ok(Event::Text(ref t)) if in_cell && (in_v || (in_is && in_t)) => {
-                    let raw_text = t.xml10_content().map_err(|e| {
-                        XmlXsdError::XmlMalformedOrEncoding(format!(
-                            "malformed XLSX cell text: {e}"
-                        ))
-                    })?;
+                    let raw_text = t.xml10_content();
                     let text = quick_xml::escape::unescape(&raw_text).map_err(|e| {
                         XmlXsdError::XmlMalformedOrEncoding(format!(
                             "malformed XLSX cell entity: {e}"
@@ -222,7 +218,7 @@ pub(super) fn parse_xlsx_streaming_exact(
                     cell_text_acc.push_str(&text);
                 }
                 Ok(Event::End(ref e)) => {
-                    let tag = local_xml_name(e.name().as_ref())?;
+                    let tag = local_xml_name(e.name().as_ref());
                     match tag.as_str() {
                         "v" => in_v = false,
                         "t" => in_t = false,

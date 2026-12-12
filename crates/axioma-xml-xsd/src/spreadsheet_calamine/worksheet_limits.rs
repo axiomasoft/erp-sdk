@@ -8,7 +8,7 @@ pub(super) fn check_xlsx_dimension_attr(
     max_cells: usize,
 ) -> Result<(), XmlXsdError> {
     for attr in e.attributes().flatten() {
-        if local_xml_name(attr.key.as_ref())? == "ref" {
+        if local_xml_name(attr.key.as_ref()) == "ref" {
             let val = attr
                 .normalized_value(quick_xml::XmlVersion::default())
                 .map_err(|err| {

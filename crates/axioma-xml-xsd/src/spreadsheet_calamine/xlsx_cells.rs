@@ -49,11 +49,10 @@ pub(super) fn parse_cell_range(range_ref: &str) -> Result<CellCoordRange, XmlXsd
     }
 }
 
-pub(super) fn local_xml_name(raw: &[u8]) -> Result<String, XmlXsdError> {
-    let s = std::str::from_utf8(raw).map_err(|e| {
-        XmlXsdError::XmlMalformedOrEncoding(format!("invalid UTF-8 XML name in spreadsheet: {e}"))
-    })?;
-    Ok(s.rsplit_once(':').map_or(s, |(_, local)| local).to_owned())
+pub(super) fn local_xml_name(raw: &str) -> String {
+    raw.rsplit_once(':')
+        .map_or(raw, |(_, local)| local)
+        .to_owned()
 }
 
 pub(super) fn read_zip_entry_text(
