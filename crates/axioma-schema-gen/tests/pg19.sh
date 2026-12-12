@@ -6,14 +6,15 @@ baseline=$(mktemp)
 container=
 cleanup() {
   rm -f "$baseline"
-  if [[ -n "$container" ]]; then docker rm -fv "$container" >/dev/null; fi
+  if [[ -n "$container" ]]; then docker rm -fv "$container" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
 cargo run --locked --quiet -p axioma-schema-gen --example pg19_baseline > "$baseline"
-container=$(docker run --network none --detach --rm -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19)
+container=$(docker run --network none --detach -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19)
 ready=
 for _ in {1..60}; do
-  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then ready=1; break; fi
+  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then ready=1; break; fi
+  if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null || true)" != "true" ]]; then break; fi
   sleep 1
 done
 if [[ -z "$ready" ]]; then

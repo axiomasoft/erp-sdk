@@ -89,10 +89,16 @@ fn grand_total_always_yields_one_row() -> TestResult {
     assert_eq!(total.groups[0].sums_i64["amount"], 110);
     assert_eq!(total.groups[0].sums_decimal["vat"], "10.04");
 
-    let empty = rollup_batches(&schema, &[], &plan(&[], &["amount"]))?;
+    let empty = rollup_batches(&schema, &[], &plan(&[], &["amount", "vat"]))?;
     assert_eq!((empty.total_rows, empty.group_count), (0, 1));
     assert_eq!(empty.groups[0].sums_i64["amount"], 0);
+    assert_eq!(empty.groups[0].sums_decimal["vat"], "0.00");
     assert_eq!(empty.groups[0].row_count, 0);
+
+    let zero_row_batch = RecordBatch::new_empty(Arc::clone(&schema));
+    let from_empty_batch =
+        rollup_batches(&schema, &[zero_row_batch], &plan(&[], &["amount", "vat"]))?;
+    assert_eq!(from_empty_batch.groups, empty.groups);
     Ok(())
 }
 
