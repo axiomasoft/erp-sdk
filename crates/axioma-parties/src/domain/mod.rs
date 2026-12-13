@@ -18,6 +18,8 @@ pub struct Party {
     /// Opaque PII vault reference.
     pub pii_subject_id: Option<PrefixedUlid>,
 }
+/// Default surrogate label prefix for a person party in the ledger.
+pub const PERSON_ALIAS_PREFIX: &str = "Person #";
 /// Longest public display or registered name accepted, in characters.
 pub const MAX_NAME_CHARS: usize = 512;
 /// Longest registered address accepted, in characters.
@@ -28,8 +30,14 @@ pub const MAX_TAX_STATUS_CHARS: usize = 64;
 pub const BRANCH_CODE_CHARS: usize = 9;
 
 impl Party {
-    /// Enforce ledger-safe public attributes.
+    /// Enforce ledger-safe public attributes with the platform alias `Person #<id>`.
     pub fn validate(&self) -> Result<(), ProblemDetails> {
+        self.validate_with_person_alias(PERSON_ALIAS_PREFIX)
+    }
+
+    /// Enforce ledger-safe public attributes; a person must be named exactly
+    /// `<alias_prefix><id>`, so products can brand the surrogate label.
+    pub fn validate_with_person_alias(&self, alias_prefix: &str) -> Result<(), ProblemDetails> {
         if !matches!(
             self.kind.as_str(),
             "org" | "sole_proprietor" | "person" | "tax_authority" | "foreign_org" | "folder"
@@ -39,7 +47,7 @@ impl Party {
             return Err(invalid("invalid business partner"));
         }
         if self.kind == "person"
-            && (self.pii_subject_id.is_none() || self.name != format!("Person #{}", self.id))
+            && (self.pii_subject_id.is_none() || self.name != format!("{alias_prefix}{}", self.id))
         {
             return Err(invalid("INV-PII-ZERO-LEDGER"));
         }
@@ -105,6 +113,28 @@ mod tests {
             address: None,
             tax_status: "STANDARD".to_owned(),
         }
+    }
+
+    #[test]
+    fn person_alias_prefix_is_exact() {
+        let id = PartyId::generate();
+        let person = |name: String| Party {
+            id: id.clone(),
+            kind: "person".to_owned(),
+            parent_id: None,
+            dedup_fingerprint: None,
+            name,
+            pii_subject_id: Some(PrefixedUlid::generate("sub").expect("prefix")),
+        };
+        assert!(person(format!("Person #{id}")).validate().is_ok());
+        assert!(person(format!("Client #{id}")).validate().is_err());
+        let branded = person(format!("Client #{id}"));
+        assert!(branded.validate_with_person_alias("Client #").is_ok());
+        assert!(
+            person(format!("Person #{id}"))
+                .validate_with_person_alias("Client #")
+                .is_err()
+        );
     }
 
     #[test]
