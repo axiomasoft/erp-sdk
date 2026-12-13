@@ -31,7 +31,8 @@ pub use kernel::{
 pub use outbox::{
     ClaimReceiptPg19Outcome, IdempotentClaimOutcome, OutboxCursor, PgBoundOutbox,
     PgCommandUnitOfWork, PgOutboxStore, batch_insert_outbox_chunked,
-    batch_insert_outbox_chunked_on_worker, begin_commit_cmd_receipt_pg19, claim_cmd_receipt_pg19,
+    batch_insert_outbox_chunked_on_worker, batch_insert_outbox_chunked_on_worker_with_roles,
+    batch_insert_outbox_chunked_with_roles, begin_commit_cmd_receipt_pg19, claim_cmd_receipt_pg19,
     claim_idempotency_lease_pg19, complete_cmd_receipt_cas_pg19, enqueue_outbox_event_on_conn,
     list_pending_outbox_dynamic, list_pending_outbox_with_cursor, mark_cmd_receipt_ambiguous_pg19,
     probe_cmd_receipt_pg19, record_cmd_receipt_wal_lsn_pg19, release_cmd_receipt_lease_pg19,

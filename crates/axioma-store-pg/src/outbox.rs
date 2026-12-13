@@ -28,7 +28,7 @@ use sqlx::pool::PoolConnection;
 use sqlx::{AssertSqlSafe, PgConnection, PgPool, Postgres, Row};
 use tokio::sync::Mutex;
 
-use crate::pool_factory::{PgStoreError, WorkerPool};
+use crate::pool_factory::{PgRoleBranding, PgStoreError, PoolProfile, WorkerPool};
 use crate::tenant_tx::{
     TenantPrologueCtx, begin_write_tx, capture_post_commit_wal_lsn_on_conn_impl, map_sqlx_error,
 };
@@ -270,13 +270,24 @@ pub async fn batch_insert_outbox_chunked(
     conn: &mut PgConnection,
     events: &[OutboxEvent],
 ) -> Result<usize, PgStoreError> {
+    batch_insert_outbox_chunked_with_roles(conn, events, &PgRoleBranding::axioma_default()).await
+}
+
+/// [`batch_insert_outbox_chunked`] for products that brand their PostgreSQL roles: the
+/// connection must run as `roles.worker_role` instead of the default `axioma_worker`.
+pub async fn batch_insert_outbox_chunked_with_roles(
+    conn: &mut PgConnection,
+    events: &[OutboxEvent],
+    roles: &PgRoleBranding,
+) -> Result<usize, PgStoreError> {
     let current_user: String = sqlx::query_scalar("SELECT current_user::text")
         .fetch_one(&mut *conn)
         .await
         .map_err(|e| PgStoreError::Backend(e.to_string()))?;
-    if current_user != crate::pool_factory::PoolProfile::BackgroundWorker.expected_role() {
+    let worker_role = roles.expected_role(PoolProfile::BackgroundWorker);
+    if current_user != worker_role {
         return Err(PgStoreError::InvalidPoolRole(format!(
-            "batch_insert_outbox_chunked requires isolated `axioma_worker` pool, got `{current_user}`"
+            "batch_insert_outbox_chunked requires isolated `{worker_role}` pool, got `{current_user}`"
         )));
     }
     if events.is_empty() {
@@ -326,8 +337,24 @@ pub async fn batch_insert_outbox_chunked_on_worker(
     prologue: &TenantPrologueCtx,
     events: &[OutboxEvent],
 ) -> Result<usize, PgStoreError> {
+    batch_insert_outbox_chunked_on_worker_with_roles(
+        worker_pool,
+        prologue,
+        events,
+        &PgRoleBranding::axioma_default(),
+    )
+    .await
+}
+
+/// [`batch_insert_outbox_chunked_on_worker`] for products with branded PostgreSQL roles.
+pub async fn batch_insert_outbox_chunked_on_worker_with_roles(
+    worker_pool: &WorkerPool,
+    prologue: &TenantPrologueCtx,
+    events: &[OutboxEvent],
+    roles: &PgRoleBranding,
+) -> Result<usize, PgStoreError> {
     let mut tx = begin_write_tx(worker_pool.pool(), prologue).await?;
-    match batch_insert_outbox_chunked(tx.conn(), events).await {
+    match batch_insert_outbox_chunked_with_roles(tx.conn(), events, roles).await {
         Ok(chunks) => {
             tx.commit().await?;
             Ok(chunks)
