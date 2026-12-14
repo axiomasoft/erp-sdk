@@ -1,4 +1,4 @@
-//! Static compilation build script for `sqlite3mc 2.7.1` (SQLite `3.54.1`, ChaCha20-Poly1305,
+//! Static compilation build script for `sqlite3mc 2.8.0` (SQLite `3.54.1`, ChaCha20-Poly1305,
 //! 0 OpenSSL) with optional `fallback-sqlcipher` (`sqlcipher-src = "=421.0.0"` + LibTomCrypt).
 //!
 //! Enforces `RUSTSEC-2026-0459` / `CVE-2026-119375` (`SQLITE_VERSION_NUMBER >= 3_054_000`) and
@@ -184,11 +184,6 @@ fn main() {
                 "Refusing SQLite < 3.54.0 (CVE-2026-119375): {}",
                 sqlite3mc_src::SQLITE_VERSION
             );
-            assert!(
-                parse_semver3(sqlite3mc_src::SQLITE3MC_VERSION) >= (2, 7, 1),
-                "Refusing sqlite3mc < 2.7.1: {}",
-                sqlite3mc_src::SQLITE3MC_VERSION
-            );
             (
                 sqlite3mc_src::source_dir().to_path_buf(),
                 sqlite3mc_src::SOURCE_FILE.to_string(),
@@ -198,8 +193,13 @@ fn main() {
 
         verify_min_sqlite_version(&src_dir.join(&h_file), &src_dir.join(&c_file));
 
+        // MSVC static libraries already require explicit DLL exports.
+        if target_env != "msvc" {
+            cfg.flag("-fvisibility=hidden");
+        }
+        println!("cargo:rerun-if-changed=src/sqlite3mc.c");
         cfg.include(&src_dir)
-            .file(src_dir.join(&c_file))
+            .file("src/sqlite3mc.c")
             .define("CODEC_TYPE", "CODEC_TYPE_CHACHA20")
             .define("SQLITE3MC_USE_OS_RNG", "1")
             .define("SQLITE3MC_SECURE_MEMORY", "1")

@@ -11,7 +11,7 @@ publish = false
 [features]
 default = ["modern_sqlite", "sqlite3mc"]
 modern_sqlite = []
-# Primary production profile: sqlite3mc 2.7.1 + SQLite 3.54.1 (ChaCha20-Poly1305, 0 OpenSSL)
+# Primary production profile: sqlite3mc 2.8.0 + SQLite 3.54.1 (ChaCha20-Poly1305, 0 OpenSSL)
 sqlite3mc = ["dep:sqlite3mc-src"]
 # Fallback profile (strictly per v2/05 §1.1 trigger): SQLCipher 4.21.0 + LibTomCrypt 1.18.2
 # Takes strict precedence over `sqlite3mc` in build.rs due to Cargo feature unification.
@@ -36,8 +36,11 @@ vtab = []
 [build-dependencies]
 cc = { version = "1.2", features = ["parallel"] }
 sha2 = { workspace = true }
-sqlite3mc-src = { version = "=207.1.0", optional = true }
+sqlite3mc-src = { workspace = true, optional = true }
 sqlcipher-src = { version = "=421.0.0", optional = true }
+
+[dev-dependencies]
+rusqlite = { workspace = true }
 
 [lints.rust]
 unsafe_code = "deny"

@@ -68,7 +68,7 @@ repository = "https://github.com/axiomasoft/erp-sdk"
 publish = false
 
 # -----------------------------------------------------------------------------
-# Single `links = "sqlite3"` Owner Patch (`sqlite3mc 2.7.1` over SQLite `3.54.1`)
+# Single `links = "sqlite3"` Owner Patch (`sqlite3mc 2.8.0` over SQLite `3.54.1`)
 # -----------------------------------------------------------------------------
 [patch.crates-io]
 libsqlite3-sys = { path = "crates/axioma-libsqlite3-sys" }
@@ -183,13 +183,13 @@ futures-util             = { version = "0.3", default-features = false, features
 tokio                    = { version = "1.43", default-features = false, features = ["rt", "rt-multi-thread", "macros", "sync", "time", "io-util", "net", "fs"] }
 tokio-util               = { version = "0.7", default-features = false, features = ["rt", "io"] }
 
-# Storage drivers (`PG 19 / sqlx 0.9.1`, `SQLite 3.54 / sqlite3mc 2.7.1`)
+# Storage drivers (`PG 19 / sqlx 0.9.1`, `SQLite 3.54 / sqlite3mc 2.8.0`)
 sqlx                     = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "tls-rustls"] }
 sea-query                = { version = "1.0.2", default-features = false, features = ["backend-postgres", "derive", "thread-safe"] }
 sea-query-sqlx           = { version = "0.9.1", default-features = false, features = ["sqlx-postgres"] }
 rusqlite                 = { version = "=0.43.0", default-features = false, features = ["functions", "vtab", "backup", "blob", "limits", "modern_sqlite", "cache"] }
 libsqlite3-sys           = { version = "=0.40.0", default-features = false }
-sqlite3mc-src            = { version = "=207.1.0", default-features = false }
+sqlite3mc-src            = { version = "=208.0.0", default-features = false }
 sqlcipher-src            = { version = "=421.0.0", default-features = false }
 
 # OS Keyrings & Sandbox Primitives

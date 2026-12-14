@@ -1,4 +1,4 @@
-//! Axioma Platform ERP SDK single `links = "sqlite3"` owner crate (`sqlite3mc 2.7.1` on SQLite `3.54.1`).
+//! Axioma Platform ERP SDK single `links = "sqlite3"` owner crate (`sqlite3mc 2.8.0` on SQLite `3.54.1`).
 //!
 //! Patched via `[patch.crates-io]` in root `Cargo.toml` so every workspace crate
 //! linking `rusqlite = "=0.43.0"` shares one statically compiled ChaCha20-Poly1305 SQLite3MC
