@@ -9,7 +9,7 @@
 //! - [`tenant_tx`]: 1-RTT 8-GUC [`TenantTx`] prologue + [`axioma_ports::DualDbSqlTx`].
 //! - [`outbox`]: Atomic `cmd_receipt` CAS + chunked transactional `sys_outbox` + [`PgCommandUnitOfWork`].
 //! - [`placement_router`]: Generic PG pod routing (`WAIT FOR LSN` standby fallback & L1 route cache).
-//! - [`sync`]: Late-locked `sync_tenant_seq` / `sync_entity_changelog` delta-pull & resumable CAS.
+//! - [`sync`]: Late-locked `sys_tenant_sync_seq` / `sync_entity_changelog` delta-pull & resumable CAS.
 
 #![forbid(unsafe_code)]
 
@@ -31,11 +31,14 @@ pub use kernel::{
 pub use outbox::{
     ClaimReceiptPg19Outcome, IdempotentClaimOutcome, OutboxCursor, PgBoundOutbox,
     PgCommandUnitOfWork, PgOutboxStore, batch_insert_outbox_chunked,
-    batch_insert_outbox_chunked_on_worker, begin_commit_cmd_receipt_pg19, claim_cmd_receipt_pg19,
-    claim_idempotency_lease_pg19, complete_cmd_receipt_cas_pg19, enqueue_outbox_event_on_conn,
-    list_pending_outbox_dynamic, list_pending_outbox_with_cursor, mark_cmd_receipt_ambiguous_pg19,
-    probe_cmd_receipt_pg19, record_cmd_receipt_wal_lsn_pg19, release_cmd_receipt_lease_pg19,
-    t07_safe_chunk_rows,
+    batch_insert_outbox_chunked_on_worker, begin_commit_cmd_receipt_pg19,
+    begin_commit_cmd_receipt_scoped_pg19, claim_cmd_receipt_pg19, claim_cmd_receipt_scoped_pg19,
+    claim_idempotency_lease_pg19, claim_idempotency_lease_scoped_pg19,
+    complete_cmd_receipt_cas_pg19, complete_cmd_receipt_cas_scoped_pg19,
+    compose_scoped_idempotency_key, enqueue_outbox_event_on_conn, list_pending_outbox_dynamic,
+    list_pending_outbox_with_cursor, mark_cmd_receipt_ambiguous_pg19, probe_cmd_receipt_pg19,
+    probe_cmd_receipt_scoped_pg19, record_cmd_receipt_wal_lsn_pg19, release_cmd_receipt_lease_pg19,
+    release_cmd_receipt_lease_scoped_pg19, t07_safe_chunk_rows,
 };
 pub use placement_router::{
     DEFAULT_WAIT_FOR_LSN_TIMEOUT_MS, PlacementFreezeState, PlacementLookupPort, PlacementRouter,
@@ -50,10 +53,10 @@ pub use sqlx::postgres::PgListener;
 pub use sync::{
     CAS_CHUNK_BYTES, CasHeadState, CasUploadMeta, DELTA_PULL_MAX_LIMIT, DeltaItem, DeltaPage,
     OfflineOutboxPushItem, OfflinePushOutcome, OfflineSyncOperation, PullCursor, ResumableCasStore,
-    SyncChangelogDraft, append_sync_changelog, assert_cloud_offline_allowed,
-    assert_offline_push_command_admissible, bump_tenant_sync_seq, commit_tenant_tx_with_sync_seq,
-    pull_tenant_deltas, push_outbox_t14_idempotent, validate_cas_blake3_hex, validate_cas_org_id,
-    validate_cas_upload_id, verify_cas_chunk_blake3,
+    SYNC_ENTITY_CHANGELOG_TABLE, SYNC_SEQUENCE_TABLE, SyncChangelogDraft, append_sync_changelog,
+    assert_cloud_offline_allowed, assert_offline_push_command_admissible, bump_tenant_sync_seq,
+    commit_tenant_tx_with_sync_seq, pull_tenant_deltas, push_outbox_t14_idempotent,
+    validate_cas_blake3_hex, validate_cas_org_id, validate_cas_upload_id, verify_cas_chunk_blake3,
 };
 pub use tenant_tx::{
     ERR_PLG_MODULE_EPOCH_STALE, MAX_OLTP_STATEMENT_TIMEOUT_MS, MIN_OLTP_STATEMENT_TIMEOUT_MS,

@@ -7,8 +7,13 @@ use crate::dual_db_ddl_generator::{
 };
 use crate::schemas::SchemaModule;
 
+/// Canonical per-org monotonic commit sequence table used by `axioma-store-pg` and `axioma-store-sqlite`.
+pub const SYNC_SEQUENCE_TABLE: &str = "sys_tenant_sync_seq";
+/// Canonical per-org entity changelog table used by `axioma-store-pg` (`pull_tenant_deltas`) and `axioma-store-sqlite`.
+pub const SYNC_ENTITY_CHANGELOG_TABLE: &str = "sync_entity_changelog";
+
 /// Server-side PostgreSQL sync table names (`FORCE RLS` + InitPlan scalar subquery).
-pub const PG_SYNC_TABLES: [&str; 7] = [
+pub const PG_SYNC_TABLES: [&str; 9] = [
     "sync_tenant_seq",
     "sync_devices",
     "sync_command_inbox",
@@ -16,6 +21,8 @@ pub const PG_SYNC_TABLES: [&str; 7] = [
     "sync_conflicts",
     "sync_snapshots",
     "sync_merkle_anchors",
+    SYNC_SEQUENCE_TABLE,
+    SYNC_ENTITY_CHANGELOG_TABLE,
 ];
 
 /// Client-side SQLite3MC `STRICT` sync table names.
@@ -293,6 +300,52 @@ pub fn pg_server_tables() -> Vec<TableSpec> {
             constraints: vec![NamedConstraint::dual(
                 "chk_sync_merkle_anchors_range",
                 "CHECK (to_chain_index >= from_chain_index)",
+            )],
+        },
+        // 8. Dual-DB per-org monotonic sync commit sequence (`axioma-store-pg` + `axioma-store-sqlite`)
+        TableSpec {
+            schema: "public",
+            name: SYNC_SEQUENCE_TABLE,
+            columns: vec![
+                req("org_id", T::CanonicalText),
+                req("last_commit_seq", T::UnixEpochMsI64)
+                    .with_default("0", "0")
+                    .with_check("last_commit_seq >= 0"),
+            ],
+            primary_key: vec!["org_id"],
+            mutability: mut_no_del,
+            rls: RlsConfig::tenant(),
+            indexes: vec![],
+            sync_class: SyncClass::ClassDLocalDerived,
+            dialect_scope: DialectScope::DualDb,
+            constraints: vec![],
+        },
+        // 9. Dual-DB JCS entity delta changelog (`TenantTx::commit` -> `pull_tenant_deltas`)
+        TableSpec {
+            schema: "public",
+            name: SYNC_ENTITY_CHANGELOG_TABLE,
+            columns: vec![
+                req("org_id", T::CanonicalText),
+                req("entity_table", T::CanonicalText),
+                req("id", T::CanonicalText),
+                req("server_commit_seq", T::UnixEpochMsI64),
+                req("op_kind", T::CanonicalText),
+                req("row_version", T::UnixEpochMsI64).with_check("row_version >= 1"),
+                req("payload_jcs", T::SignedJcsText),
+                req("updated_at_ms", T::UnixEpochMsI64),
+            ],
+            primary_key: vec!["org_id", "id"],
+            mutability: mut_no_del,
+            rls: RlsConfig::tenant(),
+            indexes: vec![ix(
+                "idx_sync_entity_changelog_cursor",
+                vec!["org_id", "server_commit_seq", "id"],
+            )],
+            sync_class: SyncClass::ClassDLocalDerived,
+            dialect_scope: DialectScope::DualDb,
+            constraints: vec![NamedConstraint::dual(
+                "chk_sync_entity_changelog_op_kind",
+                "CHECK (op_kind IN ('UPSERT', 'SUPERSEDE', 'TOMBSTONE_DRAFT', 'POSTED_SEAL'))",
             )],
         },
     ]

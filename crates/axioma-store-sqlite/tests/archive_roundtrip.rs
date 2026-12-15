@@ -32,6 +32,8 @@ async fn standalone_requires_sqlite3mc_and_retains_sealed_artifacts_across_resto
         correlation_id: CommandReceiptId::generate(),
         visible_direction_ids: "*".into(),
         read_sensitive: false,
+        operational_unit_id: None,
+        scope_attrs: Default::default(),
     };
     let dek = Zeroizing::new([12; 32]);
     let db = SqliteLifecycleHost::open(

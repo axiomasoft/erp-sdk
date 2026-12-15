@@ -34,7 +34,7 @@ pub struct AcquiringMatchRecord {
     pub fee_minor: i64,
     /// ISO 4217 currency code.
     pub currency_code: String,
-    /// Disposition (`RECONCILED` | `SUBSET_SUM_PROVISIONAL` | `DISCREPANCY_HOLD`).
+    /// Disposition (`RECONCILED` | `PROVISIONAL` | `SUBSET_SUM_PROVISIONAL` | `DISCREPANCY_HOLD`).
     pub status: String,
     /// Canonical JCS array of matched receipt/shift links.
     pub matched_links_jcs: String,
@@ -109,6 +109,13 @@ pub async fn save_acquiring_match(
                 .map(|l| (l.slip_id.as_str(), l.receipt_id.as_str()))
                 .collect();
             ("RECONCILED", encode_jcs(&pairs)?)
+        }
+        SettlementMatch::Provisional { links, .. } => {
+            let pairs: Vec<(&str, &str)> = links
+                .iter()
+                .map(|l| (l.slip_id.as_str(), l.receipt_id.as_str()))
+                .collect();
+            ("PROVISIONAL", encode_jcs(&pairs)?)
         }
         SettlementMatch::SubsetSumProvisional(shift_ids) => {
             let ids: Vec<&str> = shift_ids.iter().map(PrefixedUlid::as_str).collect();

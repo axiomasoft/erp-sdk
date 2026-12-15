@@ -32,6 +32,38 @@ impl RationalRate {
     pub const fn den(&self) -> i64 {
         self.den
     }
+
+    /// Returns an equivalent [`RationalRate`] reduced by `gcd(|num|, den)` with `den > 0`.
+    ///
+    /// Zero rates normalize to `0 / 1`.
+    #[must_use]
+    pub const fn reduced(self) -> Self {
+        if self.num == 0 {
+            return Self { num: 0, den: 1 };
+        }
+        let g = gcd_u128(self.num.unsigned_abs() as u128, self.den as u128);
+        let reduced_den = (self.den as u128 / g) as i64;
+        let reduced_num = if self.num == i64::MIN && g == 1 {
+            i64::MIN
+        } else if self.num < 0 {
+            -((self.num.unsigned_abs() as u128 / g) as i64)
+        } else {
+            (self.num as u128 / g) as i64
+        };
+        Self {
+            num: reduced_num,
+            den: reduced_den,
+        }
+    }
+}
+
+const fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        let rem = a % b;
+        a = b;
+        b = rem;
+    }
+    a
 }
 
 #[derive(Deserialize)]
@@ -162,4 +194,29 @@ fn div_round_half(num: i128, den: i128, tie_to_even: bool) -> Result<i128, Money
         (true, false) => -1,
     };
     q.checked_add(step).ok_or(MoneyError::Overflow)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rational_rate_reduced_canonicalizes_fractions() -> Result<(), MoneyError> {
+        let r = RationalRate::new(88, 100)?.reduced();
+        assert_eq!((r.num(), r.den()), (22, 25));
+        assert_eq!(r, RationalRate::new(22, 25)?.reduced());
+
+        let zero = RationalRate::new(0, 100)?.reduced();
+        assert_eq!((zero.num(), zero.den()), (0, 1));
+
+        let neg = RationalRate::new(-88, 100)?.reduced();
+        assert_eq!((neg.num(), neg.den()), (-22, 25));
+
+        let min_even = RationalRate::new(i64::MIN, 2)?.reduced();
+        assert_eq!((min_even.num(), min_even.den()), (i64::MIN / 2, 1));
+
+        let min_coprime = RationalRate::new(i64::MIN, 3)?.reduced();
+        assert_eq!((min_coprime.num(), min_coprime.den()), (i64::MIN, 3));
+        Ok(())
+    }
 }

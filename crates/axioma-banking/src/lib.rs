@@ -19,7 +19,7 @@ pub mod webhook_verifier;
 
 pub use acquiring::reconciliation_engine::{
     AcquiringReconciliationEngine, FiscalReceipt, MatchReferences, MatchRule, ReceiptLink,
-    RegistryEvidence, SettlementMatch,
+    ReconciliationPolicy, RegistryEvidence, SettlementMatch,
 };
 pub use acquiring::subset_sum_solver::{ShiftCandidate, SubsetMatch, SubsetSumShiftSolver};
 pub use dedup::{

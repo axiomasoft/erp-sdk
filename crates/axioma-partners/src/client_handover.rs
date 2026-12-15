@@ -223,6 +223,8 @@ impl<R: PartnerHandoverRepository, S: HandoverTarifflerSnapshotProvider + ?Sized
             let issued_at = format_unix_rfc3339(req.now_secs)?;
             let expires_at = format_unix_rfc3339(grace_until_secs)?;
             let params = AxlicIssueParams {
+                product_code: snapshot.payload.product_code.clone(),
+                edition: snapshot.payload.edition.clone(),
                 envelope_id: envelope_id.clone(),
                 previous_envelope_seq: record.old_engagement_epoch.max(0),
                 issued_at,
@@ -235,6 +237,10 @@ impl<R: PartnerHandoverRepository, S: HandoverTarifflerSnapshotProvider + ?Sized
                 warn_before_days: 7,
                 monotonic_clock_anchor_epoch_sec: req.now_secs,
                 hw_binding: None,
+                hub_identity_pub_key: None,
+                online_lease_until: None,
+                activation_hold_until: None,
+                rebind_lineage_parent: None,
                 channels: vec!["stable".to_owned()],
                 updates_until: expires_at,
                 law_watch_deltas_enabled: true,

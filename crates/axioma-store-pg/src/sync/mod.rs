@@ -7,9 +7,10 @@ pub mod resumable_cas;
 pub use axioma_ports::OfflineSyncOperation;
 pub use delta_pull_and_outbox::{
     DELTA_PULL_MAX_LIMIT, DeltaItem, DeltaPage, OfflineOutboxPushItem, OfflinePushOutcome,
-    PullCursor, SyncChangelogDraft, append_sync_changelog, assert_cloud_offline_allowed,
-    assert_offline_push_command_admissible, bump_tenant_sync_seq, commit_tenant_tx_with_sync_seq,
-    pull_tenant_deltas, push_outbox_t14_idempotent,
+    PullCursor, SYNC_ENTITY_CHANGELOG_TABLE, SYNC_SEQUENCE_TABLE, SyncChangelogDraft,
+    append_sync_changelog, assert_cloud_offline_allowed, assert_offline_push_command_admissible,
+    bump_tenant_sync_seq, commit_tenant_tx_with_sync_seq, pull_tenant_deltas,
+    push_outbox_t14_idempotent,
 };
 pub use resumable_cas::{
     CAS_CHUNK_BYTES, CasHeadState, CasUploadMeta, ResumableCasStore, validate_cas_blake3_hex,

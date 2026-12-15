@@ -64,6 +64,7 @@ pub use render::{DocumentRenderPort, PdfArtifact, PdfRenderRequest, TabularExpor
 pub use retention_keyring::{
     ExternalRetentionKeyringPort, RetentionKeyringError, SubjectKeySlotRef,
 };
+pub use scenario::{ScenarioSpec, ScenarioStep, StepSemantics};
 pub use signing::{
     CadesLevel, CmsSignature, DetachedSignatureArtifact, DocumentSigningPort,
     MandateVerificationRequest, MandateVerificationVerdict, MandateVerifierPort,

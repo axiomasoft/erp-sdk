@@ -98,6 +98,8 @@ async fn approval_guard_binds_human_actor_and_payload() -> Result<(), Box<dyn st
         correlation_id: CommandReceiptId::parse("cmd_01J00000000000000000000001")?,
         visible_direction_ids: "*".to_owned(),
         read_sensitive: false,
+        operational_unit_id: None,
+        scope_attrs: Default::default(),
     };
     let payload = json!({"doc": "inv-1"});
     let proof = HumanActorProof {

@@ -949,6 +949,8 @@ version = "0.2.0"
 dependencies = [
  "axioma-core",
  "axioma-ports",
+ "axioma-schema-gen",
+ "axioma-testkit",
  "blake3",
  "hex",
  "hmac",

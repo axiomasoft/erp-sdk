@@ -35,7 +35,7 @@ pub const PLATFORM_PROBLEM_CODES: &[ProblemCodeSpec] = platform_catalog! {
         "Sibling token replayed", "Request a fresh sibling launch.";
     "auth.unauthenticated" => "auth:unauthenticated", 401, PermissionFailure, false,
         "Authentication Required",
-        "Supply a valid OAuth 2.1 Bearer token, X-Sibling-Token (TTL <= 45s), or X-Axioma-Wire-Signature.";
+        "Supply a valid OAuth 2.1 Bearer token, X-Axioma-Sibling-Token / X-Sibling-Token (TTL <= 45s), or X-Axioma-Wire-Signature.";
     "auth.permission_denied" => "auth:permission-denied", 403, PermissionFailure, false,
         "Permission Denied by PDP",
         "Inspect decisionRef via /api/v1/personas/decisions/{decisionRef}/explain or switch active persona.";
@@ -66,6 +66,9 @@ pub const PLATFORM_PROBLEM_CODES: &[ProblemCodeSpec] = platform_catalog! {
     "license.clock_rollback_detected" => "license:clock-rollback-detected", 403, PermissionFailure, false,
         "License Clock Rollback or Tamper Detected",
         "Synchronize system clock via NTP and re-verify signed .axlic envelope.";
+    "license.product_mismatch" => "license:product-mismatch", 403, PermissionFailure, false,
+        "License Product Code Mismatch",
+        "Present a signed .axlic envelope whose productCode matches this product.";
     "sys.fenced_reconciliation" => "sys:fenced-reconciliation", 423, ConflictFailure, false,
         "Database Fenced for Reconciliation",
         "Complete authority anchor reconciliation before resuming mutations.";

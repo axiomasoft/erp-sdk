@@ -8,12 +8,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use axioma_licensing::{
-    AXLIC_SCHEMA_JSON, AxlicIssueParams, AxlicIssuerService, EnvelopeSeqOutcome, FundingMode,
-    InstanceContour, LeaseMode, PlaneCQuotasV1, TarifflerSnapshotPayloadV1, TksSubmissionProvider,
-    TrustedKeyRing, axlic_issuer::sign_payload_value_as_axlic, decode_ed25519_verifying_key_b64,
-    evaluate_envelope_seq, parse_and_verify_axlic,
+    AXLIC_PAYLOAD_SCHEMA_V1, AXLIC_PAYLOAD_SCHEMA_V1_1, AXLIC_SCHEMA_JSON, AxlicIssueParams,
+    AxlicIssuerService, AxlicVerifyOptions, EnvelopeSeqOutcome, ExtraQuotaValue, FundingMode,
+    InstanceContour, LeaseMode, OrgQuotaCandidate, PlaneCQuotasV1, TarifflerSignedSnapshotV1,
+    TarifflerSnapshotPayloadV1, ThreePlaneEvaluator, TksSubmissionProvider, TrustedKeyRing,
+    axlic_issuer::sign_payload_value_as_axlic, decode_ed25519_verifying_key_b64,
+    evaluate_envelope_seq, parse_and_verify_axlic, parse_and_verify_axlic_for_product,
+    parse_and_verify_axlic_with_options, select_active_orgs_under_optional_quota,
 };
-use ed25519_dalek::SigningKey;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as B64_STANDARD;
+use ed25519_dalek::{Signer as _, SigningKey};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -214,6 +219,8 @@ fn axlic_issuer_service_verifies_tariffler_snapshot_and_signs_jcs() -> Result<()
         &trf_sk,
         TarifflerSnapshotPayloadV1 {
             schema: "entitlement.snapshot.v1".to_owned(),
+            product_code: None,
+            edition: None,
             account_id: "ten_01JEC9M4R8W2X7K5N3P6Q1V8YZ".to_owned(),
             assignment_revision_id: "trf_rev_01JEC9N8Z1A2B3C4D5E6F7G8H9".to_owned(),
             policy_epoch: 15,
@@ -228,16 +235,22 @@ fn axlic_issuer_service_verifies_tariffler_snapshot_and_signs_jcs() -> Result<()
             )])),
             airgap_local_ai_ed25519_pub: None,
             quotas: PlaneCQuotasV1 {
-                max_active_orgs: 5,
-                max_concurrent_seats: 10,
+                max_active_orgs: Some(5),
+                max_concurrent_seats: Some(10),
+                max_active_venues: None,
                 max_storage_bytes: "10737418240".to_owned(),
                 monthly_ai_credits_minor: "500000".to_owned(),
+                extra_quotas: BTreeMap::new(),
             },
+            scope_key: None,
+            scope_attrs: None,
         },
     )
     .map_err(|e| e.to_string())?;
 
     let params = AxlicIssueParams {
+        product_code: None,
+        edition: None,
         envelope_id: "ext_01JEC9P0A4B8C2D6E1F5G9H3JM".to_owned(),
         previous_envelope_seq: 11,
         issued_at: "2026-12-03T18:00:00Z".to_owned(),
@@ -250,6 +263,10 @@ fn axlic_issuer_service_verifies_tariffler_snapshot_and_signs_jcs() -> Result<()
         warn_before_days: 14,
         monotonic_clock_anchor_epoch_sec: 1_796_320_800,
         hw_binding: None,
+        hub_identity_pub_key: None,
+        online_lease_until: None,
+        activation_hold_until: None,
+        rebind_lineage_parent: None,
         channels: vec!["ru-federal-2026+".to_owned()],
         updates_until: "2027-12-03T23:59:59Z".to_owned(),
         law_watch_deltas_enabled: true,
@@ -317,5 +334,288 @@ fn tariffler_policy_epoch_monotonicity_and_local_hw_probe_roundtrip() -> Result<
             "unchanged host traits must match 5/5: {verdict:?}"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn axlic_v1_1_enforces_product_code_supports_snake_case_tariffler_and_v1_1_extensions()
+-> Result<(), String> {
+    let trf_sk = SigningKey::from_bytes(&[0x33u8; 32]);
+    let mut trf_ring = TrustedKeyRing::empty();
+    trf_ring.insert("trf-v11-key", trf_sk.verifying_key());
+
+    let hub_sk = SigningKey::from_bytes(&[0x66u8; 32]);
+    let hub_pub_b64 = B64_STANDARD.encode(hub_sk.verifying_key().to_bytes());
+    let airgap_sk = SigningKey::from_bytes(&[0x77u8; 32]);
+    let airgap_pub_b64 = B64_STANDARD.encode(airgap_sk.verifying_key().to_bytes());
+
+    let cp_sk = test_signing_key();
+    let issuer = AxlicIssuerService::new(TEST_KEY_ID, cp_sk, trf_ring);
+    let mut cp_ring = test_key_ring()?;
+    cp_ring.insert(TEST_KEY_ID, issuer.issuer_verifying_key());
+
+    // Simulate Tariffler SignedSnapshot PHP snake_case export with unlimited quotas (null),
+    // max_active_venues, extra_quotas, product_code, edition, scope_key, scope_attrs, and metering fields.
+    let trf_payload_val = json!({
+        "schema": "entitlement.snapshot.v1",
+        "space_id": "spc_01JEC9M4R8W2X7K5N3P6Q1V8YZ",
+        "subject": {
+            "namespace": "tenant",
+            "type": "account",
+            "external_id": "ten_01JEC9M4R8W2X7K5N3P6Q1V8YZ"
+        },
+        "assignment_revision_id": "trf_rev_01JEC9N8Z1A2B3C4D5E6F7G8H9",
+        "policy_epoch": 21,
+        "funding_mode": "direct",
+        "active_slots": [
+            "app:venue_core",
+            "mod:kiosk_ordering"
+        ],
+        "issued_at": "2026-12-15T10:00:00.000000Z",
+        "expires_at": "2027-12-15T23:59:59.000000Z",
+        "features": {
+            "app:venue_core": { "outcome": "allow" }
+        },
+        "quotas": {
+            "max_active_orgs": null,
+            "max_concurrent_seats": 16,
+            "max_active_venues": 5,
+            "max_storage_bytes": "53687091200",
+            "monthly_ai_credits_minor": "250000",
+            "occupied_seats": 4,
+            "extra_quotas": {
+                "max_kiosks": 24,
+                "max_daily_labels": "1000000",
+                "unrestricted_menu_items": null
+            },
+            "storage_gauge": {
+                "max_storage_bytes": "53687091200",
+                "used_storage_bytes": "1024"
+            }
+        },
+        "policy_content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "slot_paid_through": {
+            "mod:kiosk_ordering": "2027-12"
+        },
+        "metadata": {
+            "airgap_local_ai_ed25519_pub": airgap_pub_b64
+        },
+        "product_code": "product_alpha",
+        "edition": "pro",
+        "scope_key": "venue:ven_01JEC9M4R8W2X7K5N3P6Q1V8YZ",
+        "scope_attrs": {
+            "region": "eu-central"
+        }
+    });
+    let trf_canonical =
+        axioma_core::canonicalize_jcs_string(&trf_payload_val).map_err(|e| e.to_string())?;
+    let trf_sig_b64 = B64_STANDARD.encode(trf_sk.sign(trf_canonical.as_bytes()).to_bytes());
+    let trf_snapshot_json = json!({
+        "schema": "entitlement.snapshot.v1",
+        "algorithm": "Ed25519",
+        "canonicalization": "rfc8785-jcs",
+        "key_id": "trf-v11-key",
+        "canonical_json": trf_canonical,
+        "signature": trf_sig_b64,
+        "policy_content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "merkle_root": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merkle_proofs": {},
+        "payload": trf_payload_val
+    });
+
+    let snapshot: TarifflerSignedSnapshotV1 =
+        serde_json::from_value(trf_snapshot_json).map_err(|e| e.to_string())?;
+    assert_eq!(
+        snapshot.payload.product_code.as_deref(),
+        Some("product_alpha")
+    );
+    assert_eq!(snapshot.payload.edition.as_deref(), Some("pro"));
+    assert_eq!(snapshot.payload.quotas.max_active_orgs, None);
+    assert_eq!(snapshot.payload.quotas.max_concurrent_seats, Some(16));
+    assert_eq!(snapshot.payload.quotas.max_active_venues, Some(5));
+    assert_eq!(
+        snapshot.payload.quotas.extra_quotas.get("max_kiosks"),
+        Some(&Some(ExtraQuotaValue::SafeInt(24)))
+    );
+
+    let params = AxlicIssueParams {
+        product_code: None, // Inherited cleanly from Tariffler snapshot
+        edition: None,
+        envelope_id: "ext_01JEC9P0A4B8C2D6E1F5G9H3JN".to_owned(),
+        previous_envelope_seq: 0,
+        issued_at: "2026-12-15T10:05:00Z".to_owned(),
+        contour: InstanceContour::VenueFleet,
+        instance_id: Some("inst_01JEC9Q7K1M4N8P2R6S9T3V5WX".to_owned()),
+        lease_mode: LeaseMode::MonthlyCloudSlice,
+        expires_at: Some("2027-12-15T23:59:59Z".to_owned()),
+        paid_through_period: Some("2027-12".to_owned()),
+        grace_days: 14,
+        warn_before_days: 14,
+        monotonic_clock_anchor_epoch_sec: 1_797_329_100,
+        hw_binding: None,
+        hub_identity_pub_key: Some(hub_pub_b64.clone()),
+        online_lease_until: Some("2026-12-22T10:05:00Z".to_owned()),
+        activation_hold_until: Some("2026-12-18T10:05:00Z".to_owned()),
+        rebind_lineage_parent: Some("inst_01JEC9Q7K1M4N8P2R6S9T3V5WY".to_owned()),
+        channels: vec![],
+        updates_until: "2027-12-15T23:59:59Z".to_owned(),
+        law_watch_deltas_enabled: false,
+        tks_submission_provider: TksSubmissionProvider::OfflineXmlPdf417Only,
+        tks_submission_orgs_quota: 0,
+    };
+
+    let compiled = issuer
+        .compile_and_sign(&snapshot, &params)
+        .map_err(|e| e.to_string())?;
+    assert_eq!(compiled.envelope.payload.schema, AXLIC_PAYLOAD_SCHEMA_V1_1);
+    assert_eq!(
+        compiled.envelope.payload.product_code.as_deref(),
+        Some("product_alpha")
+    );
+    assert_eq!(compiled.envelope.payload.edition.as_deref(), Some("pro"));
+    assert_eq!(
+        compiled.envelope.payload.plane_a_instance.contour,
+        InstanceContour::VenueFleet
+    );
+
+    // 1. Accepting own productCode ("product_alpha") succeeds:
+    let verified_own =
+        parse_and_verify_axlic_for_product(&compiled.envelope_jcs, &cp_ring, None, "product_alpha")
+            .map_err(|e| e.to_string())?;
+    let verdict =
+        ThreePlaneEvaluator::evaluate(&verified_own.envelope.payload, 1_797_329_200, None, None)
+            .map_err(|e| e.to_string())?;
+    assert_eq!(
+        verdict.plane_a.hub_identity_pub_key.as_deref(),
+        Some(hub_pub_b64.as_str())
+    );
+    assert!(verdict.plane_a.online_lease_until_epoch_secs.is_some());
+    assert!(verdict.plane_a.activation_hold_until_epoch_secs.is_some());
+    assert_eq!(
+        verdict.plane_a.rebind_lineage_parent.as_deref(),
+        Some("inst_01JEC9Q7K1M4N8P2R6S9T3V5WY")
+    );
+    assert_eq!(verdict.plane_c.max_active_orgs, None);
+    assert_eq!(verdict.plane_c.max_active_venues, Some(5));
+    assert_eq!(
+        verdict.plane_c.scope_key.as_deref(),
+        Some("venue:ven_01JEC9M4R8W2X7K5N3P6Q1V8YZ")
+    );
+    let (active, over) = select_active_orgs_under_optional_quota(
+        &[
+            OrgQuotaCandidate {
+                org_id: "org_1".to_owned(),
+                quota_rank: 1,
+                created_at_secs: 1,
+                has_open_close_run: false,
+            },
+            OrgQuotaCandidate {
+                org_id: "org_2".to_owned(),
+                quota_rank: 2,
+                created_at_secs: 2,
+                has_open_close_run: false,
+            },
+        ],
+        verdict.plane_c.max_active_orgs,
+    );
+    assert_eq!(active.len(), 2);
+    assert!(over.is_empty());
+
+    // 2. Rejecting foreign productCode ("product_beta") fails closed with 403 axioma.license.product_mismatch:
+    let foreign_err =
+        parse_and_verify_axlic_for_product(&compiled.envelope_jcs, &cp_ring, None, "product_beta")
+            .err()
+            .ok_or_else(|| "foreign productCode must fail closed".to_owned())?;
+    assert_eq!(foreign_err.status, 403);
+    assert_eq!(foreign_err.code, "axioma.license.product_mismatch");
+
+    // 3. Rejects legacy v1 lacking productCode unless explicit opt-in is enabled:
+    let examples = load_schema_examples()?;
+    let legacy_raw =
+        axioma_core::canonicalize_jcs_string(&examples[0]).map_err(|e| e.to_string())?;
+    let legacy_rejected = parse_and_verify_axlic_with_options(
+        &legacy_raw,
+        &cp_ring,
+        None,
+        AxlicVerifyOptions::for_product("product_alpha"),
+    )
+    .err()
+    .ok_or_else(|| "legacy v1 without productCode must fail strict v1.1 check".to_owned())?;
+    assert_eq!(legacy_rejected.status, 403);
+
+    let legacy_ok = parse_and_verify_axlic_with_options(
+        &legacy_raw,
+        &cp_ring,
+        None,
+        AxlicVerifyOptions::for_product_with_legacy_v1("product_alpha"),
+    )
+    .map_err(|e| e.to_string())?;
+    assert_eq!(legacy_ok.envelope.payload.schema, AXLIC_PAYLOAD_SCHEMA_V1);
+
+    // 4. Post-deserialization in-memory mutation of snake_case snapshot still fails closed:
+    let mut tampered_snapshot = snapshot;
+    tampered_snapshot.payload.policy_epoch = 999;
+    let tamper_err = issuer
+        .compile_and_sign(&tampered_snapshot, &params)
+        .err()
+        .ok_or_else(|| "mutated snake_case snapshot must fail".to_owned())?;
+    assert_eq!(tamper_err.status, 403);
+
+    // 5. KioskPos contour with deliveryChannel wire key (v1.1 interoperability) verifies cleanly:
+    let kiosk_payload = json!({
+        "schema": "axioma.entitlement.envelope.v1.1",
+        "productCode": "product_alpha",
+        "envelopeId": "ext_01JEC9P0A4B8C2D6E1F5G9H3JP",
+        "envelopeSeq": 2,
+        "accountId": "ten_01JEC9M4R8W2X7K5N3P6Q1V8YZ",
+        "issuedAt": "2026-12-15T10:00:00Z",
+        "planeAInstance": {
+            "contour": "kiosk_pos",
+            "instanceId": "inst_01JEC9Q7K1M4N8P2R6S9T3V5WX",
+            "leaseMode": "monthly_cloud_slice",
+            "expiresAt": "2027-12-15T23:59:59Z",
+            "graceDays": 14,
+            "warnBeforeDays": 14,
+            "monotonicClockAnchorEpochSec": 1_797_328_800i64,
+            "hwBinding": null
+        },
+        "planeBRegcontent": {
+            "channels": [],
+            "updatesUntil": "2027-12-15T23:59:59Z",
+            "lawWatchDeltasEnabled": false,
+            "deliveryChannel": "fiscal_cloud",
+            "tksSubmissionOrgsQuota": 0,
+            "stalePackReadWriteAllowed": true
+        },
+        "planeCTariffler": {
+            "assignmentRevisionId": "trf_rev_01JEC9N8Z1A2B3C4D5E6F7G8H9",
+            "tarifflerPolicyEpoch": 7,
+            "fundingMode": "direct",
+            "activeSlots": ["mod:pos_kiosk"],
+            "airgapLocalAiEd25519Pub": null,
+            "quotas": {
+                "maxActiveOrgs": null,
+                "maxConcurrentSeats": 8,
+                "maxStorageBytes": "0",
+                "monthlyAiCreditsMinor": "0",
+                "productLimits": { "maxVenues": 2 }
+            }
+        }
+    });
+    let kiosk_env =
+        sign_payload_value_as_axlic(TEST_KEY_ID, &test_signing_key(), &kiosk_payload, &cp_ring)
+            .map_err(|e| e.to_string())?;
+    let verified_kiosk = parse_and_verify_axlic_for_product(
+        &kiosk_env.envelope_jcs,
+        &cp_ring,
+        None,
+        "product_alpha",
+    )
+    .map_err(|e| e.to_string())?;
+    assert_eq!(
+        verified_kiosk.envelope.payload.plane_a_instance.contour,
+        InstanceContour::KioskPos
+    );
+
     Ok(())
 }

@@ -4,6 +4,9 @@
 
 use axioma_core::{ProblemDetails, canonicalize_jcs_string};
 use axioma_ports::OfflineSyncOperation;
+pub use axioma_schema_gen::schemas::core::sync::{
+    SYNC_ENTITY_CHANGELOG_TABLE, SYNC_SEQUENCE_TABLE,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, Row};
 
@@ -425,4 +428,15 @@ pub fn assert_cloud_offline_allowed(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod sync_schema_parity_tests {
+    use super::*;
+
+    #[test]
+    fn sync_table_names_match_schema_gen_single_source() {
+        assert_eq!(SYNC_SEQUENCE_TABLE, "sys_tenant_sync_seq");
+        assert_eq!(SYNC_ENTITY_CHANGELOG_TABLE, "sync_entity_changelog");
+    }
 }

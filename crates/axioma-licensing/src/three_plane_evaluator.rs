@@ -8,7 +8,8 @@ use axioma_core::{ProblemDetails, ProblemViolation};
 use serde::{Deserialize, Serialize};
 
 use crate::envelope_codec::{
-    EnvelopePayloadV1, InstanceContour, LeaseMode, parse_iso_utc_epoch_secs,
+    EnvelopePayloadV1, ExtraQuotaValue, InstanceContour, LeaseMode,
+    decode_ed25519_verifying_key_b64, parse_iso_utc_epoch_secs,
 };
 use crate::envelope_types::DELIVERY_CHANNEL_OFFLINE_ONLY;
 use crate::hw_quorum_shamir::{HwQuorumVerdict, HwTraitKind, verify_hw_quorum};
@@ -33,7 +34,17 @@ pub fn select_active_orgs_under_quota(
     candidates: &[OrgQuotaCandidate],
     max_active_orgs: u32,
 ) -> (BTreeSet<String>, BTreeSet<String>) {
-    let limit = usize::try_from(max_active_orgs).unwrap_or(usize::MAX);
+    select_active_orgs_under_optional_quota(candidates, Some(max_active_orgs))
+}
+
+/// Evaluates deterministic active vs over-quota organizations supporting unlimited (`None`) quotas.
+/// When `max_active_orgs` is `None`, every candidate organization remains active.
+#[must_use]
+pub fn select_active_orgs_under_optional_quota(
+    candidates: &[OrgQuotaCandidate],
+    max_active_orgs: Option<u32>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let limit = max_active_orgs.map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
     let mut active = BTreeSet::new();
     let mut over_quota = BTreeSet::new();
 
@@ -82,6 +93,18 @@ pub struct PlaneAVerdict {
     pub warn_from_epoch_secs: Option<i64>,
     /// Optional `YYYY-MM` statutory completion horizon.
     pub paid_through_period: Option<String>,
+    /// Optional paired LAN Hub Ed25519 verifying key in standard Base64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hub_identity_pub_key: Option<String>,
+    /// Optional online/LAN seat lease deadline in Unix epoch seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub online_lease_until_epoch_secs: Option<i64>,
+    /// Optional activation hold deadline in Unix epoch seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activation_hold_until_epoch_secs: Option<i64>,
+    /// Optional parent `inst_...` ULID establishing hardware-rebind lineage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rebind_lineage_parent: Option<String>,
     /// Hardware quorum match count (if bound).
     pub hw_matched_count: Option<usize>,
     /// `true` when `< 3/5` hardware traits matched (`HW_DRIFT`).
@@ -117,14 +140,26 @@ pub struct PlaneCVerdict {
     pub active_slots: BTreeSet<String>,
     /// Per-slot `YYYY-MM` statutory completion horizon.
     pub slot_paid_through: BTreeMap<String, String>,
-    /// `maxActiveOrgs`.
-    pub max_active_orgs: u32,
-    /// `maxConcurrentSeats`.
-    pub max_concurrent_seats: u32,
+    /// `maxActiveOrgs` (`None` = unlimited).
+    pub max_active_orgs: Option<u32>,
+    /// `maxConcurrentSeats` (`None` = unlimited).
+    pub max_concurrent_seats: Option<u32>,
+    /// Optional `maxActiveVenues` (`None` = omitted or unlimited).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_active_venues: Option<u32>,
     /// `maxStorageBytes`.
     pub max_storage_bytes: i64,
     /// `monthlyAiCreditsMinor`.
     pub monthly_ai_credits_minor: i64,
+    /// Extensible per-product quotas (`extraQuotas`, alias `productLimits`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub extra_quotas: BTreeMap<String, Option<ExtraQuotaValue>>,
+    /// Optional sub-account operational unit scope key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_key: Option<String>,
+    /// Optional scope attributes qualifying `scope_key`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub scope_attrs: BTreeMap<String, String>,
 }
 
 /// Combined 3-plane evaluation output.
@@ -173,6 +208,20 @@ impl ThreePlaneEvaluator {
                 ),
             ));
         }
+
+        if let Some(ref pk) = pa.hub_identity_pub_key {
+            let _ = decode_ed25519_verifying_key_b64(pk)?;
+        }
+        let online_lease_until_epoch_secs = pa
+            .online_lease_until
+            .as_deref()
+            .map(parse_iso_utc_epoch_secs)
+            .transpose()?;
+        let activation_hold_until_epoch_secs = pa
+            .activation_hold_until
+            .as_deref()
+            .map(parse_iso_utc_epoch_secs)
+            .transpose()?;
 
         let (hw_matched_count, hw_drift, hw_mismatched_traits) = if let Some(ref hw) = pa.hw_binding
         {
@@ -252,6 +301,10 @@ impl ThreePlaneEvaluator {
                 grace_until_epoch_secs,
                 warn_from_epoch_secs,
                 paid_through_period: pa.paid_through_period.clone(),
+                hub_identity_pub_key: pa.hub_identity_pub_key.clone(),
+                online_lease_until_epoch_secs,
+                activation_hold_until_epoch_secs,
+                rebind_lineage_parent: pa.rebind_lineage_parent.clone(),
                 hw_matched_count,
                 hw_drift,
                 hw_mismatched_traits,
@@ -269,8 +322,12 @@ impl ThreePlaneEvaluator {
                 slot_paid_through: pc.slot_paid_through.clone().unwrap_or_default(),
                 max_active_orgs: pc.quotas.max_active_orgs,
                 max_concurrent_seats: pc.quotas.max_concurrent_seats,
+                max_active_venues: pc.quotas.max_active_venues,
                 max_storage_bytes,
                 monthly_ai_credits_minor,
+                extra_quotas: pc.quotas.extra_quotas.clone(),
+                scope_key: pc.scope_key.clone(),
+                scope_attrs: pc.scope_attrs.clone().unwrap_or_default(),
             },
         })
     }

@@ -55,6 +55,27 @@ pub enum IdempotentClaimOutcome {
     AlreadyInProgress,
 }
 
+/// Composes the effective `cmd_receipt.idempotency_key` for an optional sub-organization
+/// `scope_key` (e.g. `actor_id` or `operational_unit_id`).
+///
+/// When `scope_key` is `None` or empty, returns `idempotency_key` verbatim for full org-level
+/// backwards compatibility. When non-empty, encodes `scope_key` with ASCII unit separator `\x1f`
+/// (banned from raw HTTP `Idempotency-Key` headers) so concurrent actors/units never collide.
+pub fn compose_scoped_idempotency_key(
+    scope_key: Option<&str>,
+    idempotency_key: &str,
+) -> Result<String, PgStoreError> {
+    let Some(scope) = scope_key.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(idempotency_key.to_owned());
+    };
+    if scope.contains('\0') || scope.contains('\x1f') {
+        return Err(PgStoreError::AdmissionLimitOverrideRejected(
+            "idempotency scope_key contains forbidden control bytes".to_owned(),
+        ));
+    }
+    Ok(format!("scope:{scope}\x1f{idempotency_key}"))
+}
+
 /// Read-only Barrier 6 idempotency probe against PostgreSQL `public.cmd_receipt`.
 ///
 /// Returns `Ok(None)` if no receipt exists yet, `Err(PgStoreError::IdempotencyPayloadMismatch)`
@@ -97,6 +118,18 @@ pub async fn probe_cmd_receipt_pg19(
         result_json: row.get("result_json"),
         commit_wal_lsn: row.get("commit_wal_lsn"),
     }))
+}
+
+/// Scoped variant of [`probe_cmd_receipt_pg19`] applying optional `scope_key` (`None` = org-level).
+pub async fn probe_cmd_receipt_scoped_pg19(
+    conn: &mut PgConnection,
+    org_id: &str,
+    scope_key: Option<&str>,
+    idempotency_key: &str,
+    payload_sha256: &str,
+) -> Result<Option<ClaimReceiptPg19Outcome>, PgStoreError> {
+    let scoped = compose_scoped_idempotency_key(scope_key, idempotency_key)?;
+    probe_cmd_receipt_pg19(conn, org_id, &scoped, payload_sha256).await
 }
 
 /// Releases an `IN_PROGRESS` TX1 lease on pre-dispatch failure by expiring its lease window
@@ -162,10 +195,32 @@ pub async fn begin_commit_cmd_receipt_pg19(
     Ok(r.get("id"))
 }
 
+/// Scoped variant of [`complete_cmd_receipt_cas_pg19`].
+pub async fn complete_cmd_receipt_cas_scoped_pg19(
+    conn: &mut PgConnection,
+    org_id: &str,
+    scope_key: Option<&str>,
+    idempotency_key: &str,
+    expected_lease_token: &str,
+    status_code: i32,
+    result_jcs: &str,
+) -> Result<String, PgStoreError> {
+    let scoped = compose_scoped_idempotency_key(scope_key, idempotency_key)?;
+    complete_cmd_receipt_cas_pg19(
+        conn,
+        org_id,
+        &scoped,
+        expected_lease_token,
+        status_code,
+        result_jcs,
+    )
+    .await
+}
+
 /// PG 19 native T14 (`ON CONFLICT (org_id, idempotency_key) DO SELECT FOR UPDATE`).
 ///
 /// Same-fingerprint conflicts return the locked row (`is_new = false`); payload hash
-/// mismatches return `Err(PgStoreError::IdempotencyPayloadMismatch)` (`409`).
+/// mismatches return `Err(PgStoreError::IdempotencyPayloadMismatch)` (`422`).
 #[allow(clippy::too_many_arguments)]
 pub async fn claim_cmd_receipt_pg19(
     conn: &mut PgConnection,
@@ -217,6 +272,33 @@ pub async fn claim_cmd_receipt_pg19(
         result_json: row.get("result_json"),
         commit_wal_lsn: row.get("commit_wal_lsn"),
     })
+}
+
+/// Scoped variant of [`claim_cmd_receipt_pg19`] applying optional `scope_key` (`None` = org-level).
+#[allow(clippy::too_many_arguments)]
+pub async fn claim_cmd_receipt_scoped_pg19(
+    conn: &mut PgConnection,
+    receipt_id: &str,
+    org_id: &str,
+    scope_key: Option<&str>,
+    command_type: &str,
+    idempotency_key: &str,
+    payload_sha256: &str,
+    lease_token: &str,
+    lease_until_epoch_secs: i64,
+) -> Result<ClaimReceiptPg19Outcome, PgStoreError> {
+    let scoped = compose_scoped_idempotency_key(scope_key, idempotency_key)?;
+    claim_cmd_receipt_pg19(
+        conn,
+        receipt_id,
+        org_id,
+        command_type,
+        &scoped,
+        payload_sha256,
+        lease_token,
+        lease_until_epoch_secs,
+    )
+    .await
 }
 
 /// TX1 claim / expired-lease takeover using PG 19 T14 `DO SELECT FOR UPDATE` inside `conn`.
@@ -288,6 +370,55 @@ pub async fn claim_idempotency_lease_pg19(
         }
         _ => Ok(IdempotentClaimOutcome::AlreadyInProgress),
     }
+}
+
+/// Scoped TX1 claim / expired-lease takeover applying optional `scope_key` (`None` = org-level).
+#[allow(clippy::too_many_arguments)]
+pub async fn claim_idempotency_lease_scoped_pg19(
+    conn: &mut PgConnection,
+    org_id: &str,
+    scope_key: Option<&str>,
+    command_type: &str,
+    idempotency_key: &str,
+    payload_sha256: &str,
+    now_epoch_secs: i64,
+    lease_ttl_secs: i64,
+) -> Result<IdempotentClaimOutcome, PgStoreError> {
+    let scoped = compose_scoped_idempotency_key(scope_key, idempotency_key)?;
+    claim_idempotency_lease_pg19(
+        conn,
+        org_id,
+        command_type,
+        &scoped,
+        payload_sha256,
+        now_epoch_secs,
+        lease_ttl_secs,
+    )
+    .await
+}
+
+/// Scoped variant of [`release_cmd_receipt_lease_pg19`].
+pub async fn release_cmd_receipt_lease_scoped_pg19(
+    conn: &mut PgConnection,
+    org_id: &str,
+    scope_key: Option<&str>,
+    idempotency_key: &str,
+    expected_lease_token: &str,
+) -> Result<bool, PgStoreError> {
+    let scoped = compose_scoped_idempotency_key(scope_key, idempotency_key)?;
+    release_cmd_receipt_lease_pg19(conn, org_id, &scoped, expected_lease_token).await
+}
+
+/// Scoped variant of [`begin_commit_cmd_receipt_pg19`].
+pub async fn begin_commit_cmd_receipt_scoped_pg19(
+    conn: &mut PgConnection,
+    org_id: &str,
+    scope_key: Option<&str>,
+    idempotency_key: &str,
+    expected_lease_token: &str,
+) -> Result<String, PgStoreError> {
+    let scoped = compose_scoped_idempotency_key(scope_key, idempotency_key)?;
+    begin_commit_cmd_receipt_pg19(conn, org_id, &scoped, expected_lease_token).await
 }
 
 /// TX2 CAS verification & receipt completion on the same transaction connection.

@@ -240,11 +240,20 @@ pub fn validate_slot(slot: &str) -> Result<(), ProblemDetails> {
             "Use a registered semantic slot.".into(),
         ));
     }
+    if matches!(
+        slot,
+        "nav.sidebar.after" | "dashboard.top" | "header.actions" | "#ext_fields" | "#plugin_tabs"
+    ) {
+        return Ok(());
+    }
     let parts: Vec<_> = slot.split('.').collect();
-    if matches!(slot, "nav.sidebar.after" | "dashboard.top")
-        || matches!(parts.as_slice(), ["doc", kind, "header", "right"] | ["doc", kind, "tabs"] |
-            ["doc", kind, "footer", "summary"] if !kind.is_empty() && kind.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
-    {
+    let is_valid_seg = |s: &&str| {
+        !s.is_empty()
+            && s.as_bytes()[0].is_ascii_lowercase()
+            && s.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    };
+    if (3..=6).contains(&parts.len()) && parts.iter().all(is_valid_seg) {
         Ok(())
     } else {
         Err(invalid(format!("Unregistered semantic slot {slot}")))

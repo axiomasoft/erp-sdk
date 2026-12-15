@@ -106,11 +106,15 @@ mod tests {
         let sq = compile_all_sqlite_migration(&specs)?;
         assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.core_organization"));
         assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.sync_changelog"));
+        assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.sys_tenant_sync_seq"));
+        assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.sync_entity_changelog"));
         assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.edo_envelope"));
         assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.bank_connection"));
         assert!(pg.contains("CREATE TABLE IF NOT EXISTS public.integ_webhook_receipt"));
         assert!(sq.contains("CREATE TABLE IF NOT EXISTS core_organization"));
         assert!(sq.contains("CREATE TABLE IF NOT EXISTS sync_state"));
+        assert!(sq.contains("CREATE TABLE IF NOT EXISTS sys_tenant_sync_seq"));
+        assert!(sq.contains("CREATE TABLE IF NOT EXISTS sync_entity_changelog"));
         assert!(sq.contains("STRICT;"));
         Ok(())
     }

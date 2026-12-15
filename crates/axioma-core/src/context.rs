@@ -1,6 +1,6 @@
 //! Execution context (`TenantCtx`), `UnitOfWork`, and bounded monotonic `RingBuffer` for WS resume.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
@@ -49,6 +49,12 @@ pub struct TenantCtx {
     /// Defaults fail-closed to `false`.
     #[serde(default)]
     pub read_sensitive: bool,
+    /// Optional sub-organization operational unit scope (e.g. venue, warehouse, POS branch).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operational_unit_id: Option<String>,
+    /// Optional additive product/unit scoping attributes (`venue_id`, `seller_org_id`, etc.).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub scope_attrs: BTreeMap<String, String>,
 }
 
 /// Pure storage-agnostic unit-of-work transaction boundary (`0` SQL/runtime deps).
@@ -121,5 +127,42 @@ impl<T: Clone> RingBuffer<T> {
             .map(|(_, item)| item.clone())
             .collect();
         RingBufferResume::Resumed(missed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tenant_ctx_operational_unit_and_scope_attrs_are_additive()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let minimal_json = serde_json::json!({
+            "tenantId": "ten_01J00000000000000000000001",
+            "orgId": "org_01J00000000000000000000001",
+            "actorId": "usr_01J00000000000000000000001",
+            "actorKind": "human",
+            "sessionId": "ses_01J00000000000000000000001",
+            "activeRoleId": "operator",
+            "policyEpoch": 1,
+            "staffEpoch": 1,
+            "correlationId": "cmd_01J00000000000000000000001"
+        });
+        let mut ctx: TenantCtx = serde_json::from_value(minimal_json)?;
+        assert_eq!(ctx.operational_unit_id, None);
+        assert!(ctx.scope_attrs.is_empty());
+
+        let serialized_min = serde_json::to_value(&ctx)?;
+        assert!(serialized_min.get("operationalUnitId").is_none());
+        assert!(serialized_min.get("scopeAttrs").is_none());
+
+        ctx.operational_unit_id = Some("ven_01J00000000000000000000001".to_owned());
+        ctx.scope_attrs.insert(
+            "seller_org_id".to_owned(),
+            "org_01J00000000000000000000002".to_owned(),
+        );
+        let roundtrip: TenantCtx = serde_json::from_value(serde_json::to_value(&ctx)?)?;
+        assert_eq!(roundtrip, ctx);
+        Ok(())
     }
 }

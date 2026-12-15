@@ -32,12 +32,14 @@ pub use credit_lease::{
     CreditSettleRequest, Tx1LeaseBinding, compute_operation_key_uuidv5,
 };
 pub use envelope_codec::{
-    AXLIC_SCHEMA_JSON, AxiomaEntitlementEnvelopeV1, AxlicSchemaValidator, EnvelopePayloadV1,
-    EnvelopeSeqOutcome, FundingMode, HwBindingV1, InstanceContour, LeaseMode, PlaneAInstanceV1,
-    PlaneBRegcontentV1, PlaneCQuotasV1, PlaneCTarifflerV1, TksSubmissionProvider, TrustedKeyRing,
-    VerifiedAxlicEnvelope, compile_axlic_schema_validator, decode_ed25519_verifying_key_b64,
-    evaluate_envelope_seq, evaluate_tariffler_policy_epoch, parse_and_verify_axlic,
-    parse_iso_utc_epoch_secs,
+    AXLIC_PAYLOAD_SCHEMA_V1, AXLIC_PAYLOAD_SCHEMA_V1_1, AXLIC_SCHEMA_JSON,
+    AxiomaEntitlementEnvelopeV1, AxlicSchemaValidator, AxlicVerifyOptions, EnvelopePayloadV1,
+    EnvelopeSeqOutcome, ExtraQuotaValue, FundingMode, HwBindingV1, InstanceContour, LeaseMode,
+    PlaneAInstanceV1, PlaneBRegcontentV1, PlaneCQuotasV1, PlaneCTarifflerV1, TksSubmissionProvider,
+    TrustedKeyRing, VerifiedAxlicEnvelope, compile_axlic_schema_validator,
+    decode_ed25519_verifying_key_b64, evaluate_envelope_seq, evaluate_tariffler_policy_epoch,
+    parse_and_verify_axlic, parse_and_verify_axlic_for_product,
+    parse_and_verify_axlic_with_options, parse_iso_utc_epoch_secs,
 };
 pub use envelope_types::DELIVERY_CHANNEL_OFFLINE_ONLY;
 pub use hw_probe::{build_hw_binding_from_traits, parse_hw_traits_json, probe_local_hw_traits};
@@ -58,7 +60,7 @@ pub use state_machine::{
 };
 pub use three_plane_evaluator::{
     OrgQuotaCandidate, PlaneAVerdict, PlaneBVerdict, PlaneCVerdict, ThreePlaneEvaluator,
-    ThreePlaneVerdict, select_active_orgs_under_quota,
+    ThreePlaneVerdict, select_active_orgs_under_optional_quota, select_active_orgs_under_quota,
 };
 
 /// Crate identifier.

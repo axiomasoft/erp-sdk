@@ -257,6 +257,15 @@
         "$ref": "#/$defs/moduleLinkExtensionSpec"
       }
     },
+    "scopeKey": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Optional operational-unit / sub-org scope binding for multi-unit products."
+    },
     "scenarios": {
       "type": "array",
       "items": {
@@ -1116,7 +1125,7 @@
         },
         "slot": {
           "type": "string",
-          "pattern": "^(doc\\.[a-z0-9_]+\\.(header\\.right|tabs|footer\\.summary)|nav\\.sidebar\\.after|dashboard\\.top|#ext_fields|#plugin_tabs|header\\.actions)$"
+          "pattern": "^((#ext_fields|#plugin_tabs|header\\.actions|nav\\.sidebar\\.after|dashboard\\.top)|[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){2,5})$"
         },
         "ui_nodes": {
           "type": "array",
@@ -1182,7 +1191,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(#ext_fields|#plugin_tabs|header\\.actions|doc\\.[a-z0-9_]+\\.(header\\.right|tabs|footer\\.summary)|nav\\.sidebar\\.after|dashboard\\.top)$"
+            "pattern": "^((#ext_fields|#plugin_tabs|header\\.actions|nav\\.sidebar\\.after|dashboard\\.top)|[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){2,5})$"
           }
         },
         "ui_nodes": {
@@ -1253,6 +1262,14 @@
                 ],
                 "default": "compensable",
                 "description": "Saga taxonomy: compensable steps appear before the pivot and require `compensateTool`; retriable steps appear after the pivot and cannot be rolled back (`aiForbidden=false` enforced across all scenario tools)."
+              },
+              "semantics": {
+                "enum": [
+                  "compensable",
+                  "pivot",
+                  "retriable"
+                ],
+                "description": "Canonical alias aligned with `axioma-ports::ScenarioStep::semantics`."
               },
               "tool": {
                 "type": "string",

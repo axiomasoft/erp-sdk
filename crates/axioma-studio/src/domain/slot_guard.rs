@@ -58,6 +58,7 @@ pub fn validate_semantic_slot_transition(
             )
             .with_status(422));
         }
+        crate::domain::catalog_guard::validate_slot(&spec.slot_name)?;
         if spec.lifecycle == SemanticSlotLifecycle::Deprecated
             && spec.deprecated_since_version.is_none()
         {

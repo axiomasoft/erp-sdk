@@ -1,5 +1,6 @@
 //! Codec, JSON Schema Draft 2020-12 validation, RFC 8785 JCS canonicalization,
-//! `PureEdDSA Ed25519` verification, and monotonic `envelopeSeq` checking for `.axlic`.
+//! `PureEdDSA Ed25519` verification, `productCode` isolation, and monotonic `envelopeSeq`
+//! checking for `.axlic` (`v1` & `v1.1`).
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -17,12 +18,13 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 pub use crate::envelope_types::{
-    AxiomaEntitlementEnvelopeV1, EnvelopePayloadV1, FundingMode, HwBindingV1, InstanceContour,
-    LeaseMode, PlaneAInstanceV1, PlaneBRegcontentV1, PlaneCQuotasV1, PlaneCTarifflerV1,
-    TksSubmissionProvider, VerifiedAxlicEnvelope,
+    AXLIC_PAYLOAD_SCHEMA_V1, AXLIC_PAYLOAD_SCHEMA_V1_1, AxiomaEntitlementEnvelopeV1,
+    EnvelopePayloadV1, ExtraQuotaValue, FundingMode, HwBindingV1, InstanceContour, LeaseMode,
+    PlaneAInstanceV1, PlaneBRegcontentV1, PlaneCQuotasV1, PlaneCTarifflerV1, TksSubmissionProvider,
+    VerifiedAxlicEnvelope,
 };
 
-/// Embedded canonical JSON Schema Draft 2020-12 for `AxiomaEntitlementEnvelope v1`.
+/// Embedded canonical JSON Schema Draft 2020-12 for `AxiomaEntitlementEnvelope v1 / v1.1`.
 pub const AXLIC_SCHEMA_JSON: &str =
     include_str!("../schemas/axioma-entitlement-envelope.v1.schema.json");
 
@@ -30,6 +32,46 @@ pub const AXLIC_SCHEMA_JSON: &str =
 pub type AxlicSchemaValidator = Validator;
 
 static EMBEDDED_SCHEMA_VALIDATOR: OnceLock<Result<Validator, String>> = OnceLock::new();
+
+/// Policy controlling `.axlic` `productCode` verification and legacy `v1` compatibility.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AxlicVerifyOptions<'a> {
+    /// Expected `payload.productCode` enforced against verified `.axlic` claims (`403` on mismatch).
+    pub expected_product_code: Option<&'a str>,
+    /// Explicit opt-in allowing legacy `"axioma.entitlement.envelope.v1"` envelopes omitting `productCode`.
+    /// Never bypasses mandatory `productCode` on `"axioma.entitlement.envelope.v1.1"`.
+    pub allow_legacy_v1_without_product_code: bool,
+}
+
+impl<'a> AxlicVerifyOptions<'a> {
+    /// Strict `.axlic` v1.1 verification requiring exact match with `expected_product_code`.
+    #[must_use]
+    pub const fn for_product(expected_product_code: &'a str) -> Self {
+        Self {
+            expected_product_code: Some(expected_product_code),
+            allow_legacy_v1_without_product_code: false,
+        }
+    }
+
+    /// Transitional `.axlic` verification requiring `expected_product_code` on `v1.1` while also
+    /// permitting signed legacy `"axioma.entitlement.envelope.v1"` envelopes lacking `productCode`.
+    #[must_use]
+    pub const fn for_product_with_legacy_v1(expected_product_code: &'a str) -> Self {
+        Self {
+            expected_product_code: Some(expected_product_code),
+            allow_legacy_v1_without_product_code: true,
+        }
+    }
+
+    /// Legacy unscoped mode retaining pre-`v1.1` compatibility without product pinning.
+    #[must_use]
+    pub const fn legacy_v1_unscoped() -> Self {
+        Self {
+            expected_product_code: None,
+            allow_legacy_v1_without_product_code: true,
+        }
+    }
+}
 
 /// Compiles a Draft 2020-12 JSON Schema [`Validator`] from JSON text.
 pub fn compile_axlic_schema_validator(schema_json: &str) -> Result<Validator, ProblemDetails> {
@@ -205,12 +247,60 @@ fn tamper_problem(reason_code: &str, detail: impl Into<String>) -> ProblemDetail
     )
 }
 
-/// Validates JSON syntax (`scan_json_strict`), Draft 2020-12 schema, RFC 8785 JCS of `payload`,
-/// and detached `PureEdDSA Ed25519` signature against `ring`.
+fn product_mismatch_problem(expected: &str, actual: &str) -> ProblemDetails {
+    ProblemDetails::from_code(
+        "axioma.license.product_mismatch",
+        format!("PRODUCT_MISMATCH: .axlic productCode `{actual}` does not match `{expected}`"),
+    )
+    .with_status(403)
+    .with_violations(vec![ProblemViolation {
+        field: "productCode".to_owned(),
+        code: "PRODUCT_MISMATCH".to_owned(),
+        message: format!(
+            "Envelope issued for product `{actual}` cannot be applied to `{expected}`."
+        ),
+    }])
+}
+
+/// Legacy compatibility entrypoint equivalent to
+/// [`parse_and_verify_axlic_with_options`] with [`AxlicVerifyOptions::legacy_v1_unscoped`].
 pub fn parse_and_verify_axlic(
     raw_json: &str,
     ring: &TrustedKeyRing,
     custom_validator: Option<&Validator>,
+) -> Result<VerifiedAxlicEnvelope, ProblemDetails> {
+    parse_and_verify_axlic_with_options(
+        raw_json,
+        ring,
+        custom_validator,
+        AxlicVerifyOptions::legacy_v1_unscoped(),
+    )
+}
+
+/// Validates and verifies a `.axlic` envelope strictly against `expected_product_code`
+/// (rejecting legacy `v1` envelopes omitting `productCode` and rejecting foreign `productCode` with `403`).
+pub fn parse_and_verify_axlic_for_product(
+    raw_json: &str,
+    ring: &TrustedKeyRing,
+    custom_validator: Option<&Validator>,
+    expected_product_code: &str,
+) -> Result<VerifiedAxlicEnvelope, ProblemDetails> {
+    parse_and_verify_axlic_with_options(
+        raw_json,
+        ring,
+        custom_validator,
+        AxlicVerifyOptions::for_product(expected_product_code),
+    )
+}
+
+/// Validates JSON syntax (`scan_json_strict`), Draft 2020-12 schema, RFC 8785 JCS of `payload`,
+/// detached `PureEdDSA Ed25519` signature against `ring`, `productCode` isolation policy, and
+/// field bounds across `v1` and `v1.1` envelopes.
+pub fn parse_and_verify_axlic_with_options(
+    raw_json: &str,
+    ring: &TrustedKeyRing,
+    custom_validator: Option<&Validator>,
+    options: AxlicVerifyOptions<'_>,
 ) -> Result<VerifiedAxlicEnvelope, ProblemDetails> {
     scan_json_strict(raw_json.as_bytes()).map_err(map_lexical_json_err)?;
     let root: Value = serde_json::from_str(raw_json).map_err(|e| {
@@ -283,31 +373,8 @@ pub fn parse_and_verify_axlic(
             )
         })?;
 
-    // Validate timestamps & integer quota strings parse cleanly.
-    let _ = parse_iso_utc_epoch_secs(&envelope.payload.issued_at)?;
-    let _ = parse_iso_utc_epoch_secs(&envelope.payload.plane_b_regcontent.updates_until)?;
-    if let Some(ref exp) = envelope.payload.plane_a_instance.expires_at {
-        let _ = parse_iso_utc_epoch_secs(exp)?;
-    }
-    let _ = envelope
-        .payload
-        .plane_c_tariffler
-        .quotas
-        .max_storage_bytes
-        .parse::<i64>()
-        .map_err(|_| tamper_problem("TAMPER_FAIL_CLOSED", "invalid maxStorageBytes i64 string"))?;
-    let _ = envelope
-        .payload
-        .plane_c_tariffler
-        .quotas
-        .monthly_ai_credits_minor
-        .parse::<i64>()
-        .map_err(|_| {
-            tamper_problem(
-                "TAMPER_FAIL_CLOSED",
-                "invalid monthlyAiCreditsMinor i64 string",
-            )
-        })?;
+    verify_product_code(&envelope.payload, options)?;
+    validate_payload_bounds(&envelope.payload)?;
 
     let envelope_jcs = canonicalize_jcs_string(&root).map_err(|e| {
         tamper_problem(
@@ -322,6 +389,77 @@ pub fn parse_and_verify_axlic(
         payload_sha256_hex,
         envelope_jcs,
     })
+}
+
+fn verify_product_code(
+    payload: &EnvelopePayloadV1,
+    options: AxlicVerifyOptions<'_>,
+) -> Result<(), ProblemDetails> {
+    match (&payload.product_code, options.expected_product_code) {
+        (None, _)
+            if payload.schema == AXLIC_PAYLOAD_SCHEMA_V1
+                && options.allow_legacy_v1_without_product_code =>
+        {
+            Ok(())
+        }
+        (None, _) => Err(tamper_problem(
+            "MISSING_PRODUCT_CODE",
+            "TAMPER_FAIL_CLOSED: .axlic payload missing productCode (legacy v1 opt-in disabled)",
+        )),
+        (Some(actual), Some(expected)) if actual != expected => {
+            Err(product_mismatch_problem(expected, actual))
+        }
+        (Some(_), _) => Ok(()),
+    }
+}
+
+fn validate_payload_bounds(payload: &EnvelopePayloadV1) -> Result<(), ProblemDetails> {
+    let _ = parse_iso_utc_epoch_secs(&payload.issued_at)?;
+    let _ = parse_iso_utc_epoch_secs(&payload.plane_b_regcontent.updates_until)?;
+    if let Some(ref exp) = payload.plane_a_instance.expires_at {
+        let _ = parse_iso_utc_epoch_secs(exp)?;
+    }
+    if let Some(ref lease_until) = payload.plane_a_instance.online_lease_until {
+        let _ = parse_iso_utc_epoch_secs(lease_until)?;
+    }
+    if let Some(ref hold_until) = payload.plane_a_instance.activation_hold_until {
+        let _ = parse_iso_utc_epoch_secs(hold_until)?;
+    }
+    if let Some(ref hub_pk) = payload.plane_a_instance.hub_identity_pub_key {
+        let _ = decode_ed25519_verifying_key_b64(hub_pk)?;
+    }
+    let quotas = &payload.plane_c_tariffler.quotas;
+    let storage = quotas
+        .max_storage_bytes
+        .parse::<i64>()
+        .map_err(|_| tamper_problem("TAMPER_FAIL_CLOSED", "invalid maxStorageBytes i64 string"))?;
+    if storage < 0 {
+        return Err(tamper_problem(
+            "TAMPER_FAIL_CLOSED",
+            "maxStorageBytes must be non-negative",
+        ));
+    }
+    let credits = quotas
+        .monthly_ai_credits_minor
+        .parse::<i64>()
+        .map_err(|_| {
+            tamper_problem(
+                "TAMPER_FAIL_CLOSED",
+                "invalid monthlyAiCreditsMinor i64 string",
+            )
+        })?;
+    if credits < 0 {
+        return Err(tamper_problem(
+            "TAMPER_FAIL_CLOSED",
+            "monthlyAiCreditsMinor must be non-negative",
+        ));
+    }
+    for (key, maybe_val) in &quotas.extra_quotas {
+        if let Some(val) = maybe_val {
+            let _ = val.validate(key)?;
+        }
+    }
+    Ok(())
 }
 
 /// Result of comparing incoming `envelopeSeq` against stored account/instance sequence.

@@ -125,6 +125,21 @@ extend:
             .code,
         "axioma.studio.xpath_patch_forbidden"
     );
+    for aligned_slot in [
+        "#ext_fields",
+        "#plugin_tabs",
+        "header.actions",
+        "invoice.header.actions",
+        "invoice.toolbar.primary",
+        "doc.waybill.header.right",
+    ] {
+        validate_slot(aligned_slot)?;
+    }
+    let ir_schema: Value = serde_json::from_str(IR_SCHEMA)?;
+    let scenario_val = &ir_schema["examples"][0]["scenarios"][0];
+    let scenario = axioma_ports::ScenarioSpec::from_ir_value(scenario_val)?;
+    assert_eq!(scenario.scenario_code, "close_monthly_waybills_saga");
+    assert_eq!(scenario.steps.len(), 1);
     Ok(())
 }
 

@@ -247,7 +247,7 @@ impl SchemaModule for AxiomaBankingSchema {
                     req("fee_minor", T::MoneyMinorI64)
                         .with_check("fee_minor BETWEEN 0 AND 999999999999999"),
                     req("status", T::CanonicalText).with_check(
-                        "status IN ('RECONCILED','SUBSET_SUM_PROVISIONAL','DISCREPANCY_HOLD')",
+                        "status IN ('RECONCILED','PROVISIONAL','SUBSET_SUM_PROVISIONAL','DISCREPANCY_HOLD')",
                     ),
                     req("matched_links_jcs", T::SignedJcsText),
                     req("created_at_ms", T::UnixEpochMsI64),

@@ -145,8 +145,8 @@ pub enum PgStoreError {
     #[error("WORM immutability violation (SQLSTATE 55000): {0}")]
     WormImmutable(String),
 
-    /// Idempotency-Key reused with a different request payload SHA-256 (`409`).
-    #[error("idempotency payload hash mismatch (409)")]
+    /// Idempotency-Key reused with a different request payload SHA-256 (`422`).
+    #[error("idempotency payload hash mismatch (422)")]
     IdempotencyPayloadMismatch,
 
     /// Idempotent command is already in flight or ambiguous (`409`).
@@ -263,7 +263,7 @@ impl PgStoreError {
                 "axioma.idempotency.fingerprint_mismatch",
                 "Idempotency-Key reused with different payload_sha256 in PG 19 T14 cmd_receipt",
             )
-            .with_status(409),
+            .with_status(422),
             Self::IdempotencyInProgress(msg) => {
                 ProblemDetails::from_code("axioma.idempotency.command_in_progress", msg.clone())
             }
@@ -430,6 +430,18 @@ impl DataPlanePoolFactory {
 #[cfg(test)]
 mod problem_details_tests {
     use super::PgStoreError;
+
+    #[test]
+    fn idempotency_payload_mismatch_maps_to_422() {
+        let problem = PgStoreError::IdempotencyPayloadMismatch.to_problem_details();
+        assert_eq!(problem.status, 422);
+        assert_eq!(problem.code, "axioma.idempotency.fingerprint_mismatch");
+        assert!(
+            PgStoreError::IdempotencyPayloadMismatch
+                .to_string()
+                .contains("422")
+        );
+    }
 
     #[test]
     fn backend_errors_do_not_leak_driver_text_to_clients() {

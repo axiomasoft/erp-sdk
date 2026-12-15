@@ -256,5 +256,7 @@ pub(super) fn sample_ctx() -> Result<TenantCtx, Box<dyn std::error::Error>> {
         correlation_id: CommandReceiptId::parse("cmd_01J00000000000000000000001")?,
         visible_direction_ids: "*".to_owned(),
         read_sensitive: false,
+        operational_unit_id: None,
+        scope_attrs: Default::default(),
     })
 }

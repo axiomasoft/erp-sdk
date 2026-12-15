@@ -121,6 +121,10 @@ pub fn canonicalize_query_map(
 }
 
 /// Computes the canonical 6-component `{b,m,o,p,q,r}` SHA-256 request fingerprint.
+///
+/// Historically callers passed `actor_role` into `r`, whereas HTTP boundary middleware supplies
+/// path parameters and verified disclosure context in `r` via
+/// [`compute_request_fingerprint_with_params`]. Both share the identical `{b,m,o,p,q,r}` JCS preimage.
 pub fn compute_request_fingerprint(
     body: &Value,
     method: &str,
@@ -129,13 +133,33 @@ pub fn compute_request_fingerprint(
     query: &BTreeMap<String, Vec<String>>,
     actor_role: &str,
 ) -> Result<RequestTupleFingerprint, ProblemDetails> {
+    compute_request_fingerprint_with_params(
+        body,
+        method,
+        org_id,
+        route_template,
+        query,
+        &actor_role,
+    )
+}
+
+/// Computes the canonical 6-component `{b,m,o,p,q,r}` SHA-256 request fingerprint with an
+/// arbitrary JCS-serializable `r` component (such as route path parameters + actor/disclosure map).
+pub fn compute_request_fingerprint_with_params<R: Serialize>(
+    body: &Value,
+    method: &str,
+    org_id: &str,
+    route_template: &str,
+    query: &BTreeMap<String, Vec<String>>,
+    route_context: &R,
+) -> Result<RequestTupleFingerprint, ProblemDetails> {
     let tuple = serde_json::json!({
         "b": body,
         "m": method,
         "o": org_id,
         "p": route_template,
         "q": query,
-        "r": actor_role,
+        "r": route_context,
     });
     let sha256_hex = jcs_sha256_hex(&tuple).map_err(|e| {
         ProblemDetails::from_code("axioma.validation.invalid_json", e.to_string()).with_status(400)
@@ -209,6 +233,32 @@ mod tests {
         let err = canonicalize_query_map(Some("q=private%FF")).unwrap_err();
         assert_eq!(err.status, 400);
         assert!(!err.detail.contains("private"));
+
+        let params_a = BTreeMap::from([
+            ("id".to_owned(), "doc_01J00000000000000000000001".to_owned()),
+            ("role".to_owned(), "cashier".to_owned()),
+        ]);
+        let params_b = BTreeMap::from([
+            ("id".to_owned(), "doc_01J00000000000000000000002".to_owned()),
+            ("role".to_owned(), "cashier".to_owned()),
+        ]);
+        let fp_a = compute_request_fingerprint_with_params(
+            &body,
+            "POST",
+            org,
+            "/api/v1/docs/{id}",
+            &plain,
+            &params_a,
+        )?;
+        let fp_b = compute_request_fingerprint_with_params(
+            &body,
+            "POST",
+            org,
+            "/api/v1/docs/{id}",
+            &plain,
+            &params_b,
+        )?;
+        assert_ne!(fp_a, fp_b);
         Ok(())
     }
 }

@@ -17,7 +17,8 @@ pub mod ws;
 pub use idempotency::{
     DEFAULT_LEASE_TTL_SECONDS, IN_PROGRESS_RETRY_AFTER_SECONDS, IdempotencyProbeSeam,
     ReplayProbeResult, RequestTupleFingerprint, StoredReceiptOutcome, StreamingArtifactDescriptor,
-    canonicalize_query_map, compute_request_fingerprint, validate_idempotency_key,
+    canonicalize_query_map, compute_request_fingerprint, compute_request_fingerprint_with_params,
+    validate_idempotency_key,
 };
 pub use mcp::{
     McpJsonRpcRequest, McpJsonRpcResponse, McpToolDispatchSeam, mcp_method_not_allowed_response,

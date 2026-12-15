@@ -128,11 +128,38 @@ pub struct ReceiptLink {
     pub rule: MatchRule,
 }
 
+/// Policy controlling whether weak amount-only shift matches ([`MatchRule::ShiftAmount`])
+/// may auto-settle as [`SettlementMatch::Reconciled`] or must remain [`SettlementMatch::Provisional`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReconciliationPolicy {
+    /// Legacy behavior: `MatchRule::ShiftAmount` links settle directly as `Reconciled`.
+    AllowShiftAmountAutoReconcile,
+    /// Strict evidence policy: any slip matched solely by `MatchRule::ShiftAmount`
+    /// yields [`SettlementMatch::Provisional`] awaiting operator confirmation.
+    StrictKeysForAutoReconcile,
+}
+
+impl ReconciliationPolicy {
+    /// Returns [`ReconciliationPolicy::StrictKeysForAutoReconcile`].
+    #[must_use]
+    pub const fn strict_keys_for_auto_reconcile() -> Self {
+        Self::StrictKeysForAutoReconcile
+    }
+}
+
 /// Reconciliation disposition for a settled bank credit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SettlementMatch {
     /// All slips linked exclusively and total net equals the bank settlement credit.
     Reconciled {
+        /// Durable statement entry identifier.
+        settlement_tx_id: PrefixedUlid,
+        /// Unique receipt links in registry order.
+        links: Vec<ReceiptLink>,
+    },
+    /// All slips linked exclusively, but at least one link relies solely on [`MatchRule::ShiftAmount`]
+    /// under [`ReconciliationPolicy::StrictKeysForAutoReconcile`].
+    Provisional {
         /// Durable statement entry identifier.
         settlement_tx_id: PrefixedUlid,
         /// Unique receipt links in registry order.
@@ -222,6 +249,23 @@ impl AcquiringReconciliationEngine {
         receipts: &[FiscalReceipt],
         shifts: &[ShiftCandidate],
     ) -> Result<SettlementMatch, AcquiringError> {
+        Self::reconcile_with_policy(
+            credit,
+            registry,
+            receipts,
+            shifts,
+            ReconciliationPolicy::AllowShiftAmountAutoReconcile,
+        )
+    }
+
+    /// Reconciles a settled statement credit using an explicit [`ReconciliationPolicy`].
+    pub fn reconcile_with_policy(
+        credit: &NormalizedStatementRow,
+        registry: Option<&RegistryEvidence<'_>>,
+        receipts: &[FiscalReceipt],
+        shifts: &[ShiftCandidate],
+        policy: ReconciliationPolicy,
+    ) -> Result<SettlementMatch, AcquiringError> {
         if credit.expired
             || !credit.needs_posting()
             || !credit.entry.is_credit
@@ -262,6 +306,15 @@ impl AcquiringReconciliationEngine {
         }
         let links = Self::match_receipts(evidence, receipts)?;
         Ok(match links.into_iter().collect::<Option<Vec<_>>>() {
+            Some(links)
+                if policy == ReconciliationPolicy::StrictKeysForAutoReconcile
+                    && links.iter().any(|l| l.rule == MatchRule::ShiftAmount) =>
+            {
+                SettlementMatch::Provisional {
+                    settlement_tx_id: credit.id.clone(),
+                    links,
+                }
+            }
             Some(links) => SettlementMatch::Reconciled {
                 settlement_tx_id: credit.id.clone(),
                 links,
@@ -379,6 +432,102 @@ mod tests {
         assert_eq!(
             AcquiringReconciliationEngine::reconcile(credit, None, &[], &shifts)?,
             SettlementMatch::SubsetSumProvisional(vec![id(4)?, id(5)?])
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn strict_policy_keeps_shift_amount_only_match_provisional()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let ccy = CurrencyCode::parse("XTS")?;
+        let amount = |minor| Money::new(minor, ccy);
+        let id = |n| PrefixedUlid::from_parts("doc", 0, 0, n);
+        let date = BusinessDate::parse("2026-03-02")?;
+        let scope = StatementScope {
+            org: OrgId::from_parts(0, 0, 1),
+            account: id(1)?,
+        };
+        let entry = NormalizedStatementEntry {
+            external_entry_id: "settlement-shift-only".into(),
+            provider_tx_id_mutable: false,
+            rail_code: Some("card_acquiring".into()),
+            rail_reference: None,
+            rrn: None,
+            status: StatementEntryStatus::PostedSettled,
+            booking_date: date,
+            amount: amount(25000)?,
+            is_credit: true,
+            counterparty_name: String::new(),
+            counterparty_tax_id: None,
+            counterparty_account: None,
+            purpose: String::new(),
+            occurrence_seq: 0,
+            country_ext_jcs: None,
+        };
+        let tx = id(10)?;
+        let rows = StatementDedup::merge(&scope, &[], &[entry], || tx.clone())?;
+        let credit = rows.first().ok_or("missing settled row")?;
+        let slip = AcquiringSlipItem {
+            slip_id: "slip-1".into(),
+            rail_code: "card".into(),
+            gross_amount: amount(25000)?,
+            fee_amount: amount(0)?,
+            tax_rate_nano: 0,
+            network_id: None,
+            rrn: None,
+            authorization_code: None,
+            terminal_id: Some("TERM-1".into()),
+            shift_ref: Some("SH-1".into()),
+        };
+        let registry = AcquiringSlipBatch {
+            settlement_date: date,
+            slips: vec![slip],
+        };
+        let refs = BTreeMap::new();
+        let evidence = RegistryEvidence {
+            scope: &scope,
+            registry: &registry,
+            references: &refs,
+        };
+        let receipt = FiscalReceipt {
+            scope: scope.clone(),
+            id: id(11)?,
+            date,
+            gross: amount(25000)?,
+            references: MatchReferences {
+                network_id: None,
+                rrn: None,
+                authorization: None,
+                terminal: Some("TERM-1".into()),
+                shift: Some("SH-1".into()),
+            },
+        };
+
+        let legacy = AcquiringReconciliationEngine::reconcile(
+            credit,
+            Some(&evidence),
+            std::slice::from_ref(&receipt),
+            &[],
+        )?;
+        assert!(matches!(legacy, SettlementMatch::Reconciled { .. }));
+
+        let strict = AcquiringReconciliationEngine::reconcile_with_policy(
+            credit,
+            Some(&evidence),
+            std::slice::from_ref(&receipt),
+            &[],
+            ReconciliationPolicy::strict_keys_for_auto_reconcile(),
+        )?;
+        assert_eq!(
+            strict,
+            SettlementMatch::Provisional {
+                settlement_tx_id: tx,
+                links: vec![ReceiptLink {
+                    slip_id: "slip-1".into(),
+                    receipt_id: id(11)?,
+                    rule: MatchRule::ShiftAmount,
+                }],
+            }
         );
         Ok(())
     }
