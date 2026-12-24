@@ -36,17 +36,66 @@ pub enum OperationLicenseClass {
     StandardCommercialMutation,
 }
 
+/// Version identifier of the baseline server-side admission rule registry.
+pub const ADMISSION_PROFILE_VERSION_V1: &str = "axioma.admission.v1";
+
+/// Entry point where an admission decision is enforced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AdmissionEntryPoint {
+    /// HTTP middleware / API barrier.
+    Http,
+    /// Transactional `CommandBus` execution gate.
+    CommandBus,
+    /// Local SQLite/desktop bridge command gate.
+    Bridge,
+}
+
+impl AdmissionEntryPoint {
+    /// Stable lowercase identifier for audit logs and comparison reports.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Http => "http",
+            Self::CommandBus => "command_bus",
+            Self::Bridge => "bridge",
+        }
+    }
+}
+
+/// Versioned binding between an operation and its legacy classification rule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OperationProfileRule {
+    /// Rule profile version (`ADMISSION_PROFILE_VERSION_V1` for the baseline registry).
+    pub profile_version: &'static str,
+    /// Entry point evaluated for this rule.
+    pub entry_point: AdmissionEntryPoint,
+    /// Canonical operation key (or `"METHOD path"` for HTTP).
+    pub operation_key: String,
+    /// Effective class selected by this profile version.
+    pub class: OperationLicenseClass,
+    /// Baseline class produced by the legacy classifier.
+    pub legacy_class: OperationLicenseClass,
+    /// `true` when matched by an explicit rule; `false` when produced by wildcard fallback.
+    pub matched_explicit_rule: bool,
+    /// Whether this class requires the `app:accounting` commercial slot in `Active`/`GraceFull`.
+    pub requires_app_accounting_slot: bool,
+}
+
 /// Authoritative server-side classification of HTTP route `(method, path)`.
 #[must_use]
 pub fn classify_http_operation(method: &str, path: &str) -> OperationLicenseClass {
+    classify_http_with_flag(method, path).0
+}
+
+fn classify_http_with_flag(method: &str, path: &str) -> (OperationLicenseClass, bool) {
     if path == "/api/v1/org/entitlements" && method.eq_ignore_ascii_case("GET") {
-        return OperationLicenseClass::EntitlementDiagnostics;
+        return (OperationLicenseClass::EntitlementDiagnostics, true);
     }
     if path == "/api/v1/org/entitlements/activate-axlic" && method.eq_ignore_ascii_case("POST") {
-        return OperationLicenseClass::LicenseActivation;
+        return (OperationLicenseClass::LicenseActivation, true);
     }
     if method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD") {
-        return OperationLicenseClass::ReadOrExport;
+        return (OperationLicenseClass::ReadOrExport, true);
     }
     if path.starts_with("/api/v1/reports/export/")
         || path == "/api/v1/reports/semantic/query"
@@ -56,7 +105,7 @@ pub fn classify_http_operation(method: &str, path: &str) -> OperationLicenseClas
         || path == "/api/v1/migration/mode/export-snapshot"
         || (path.starts_with("/api/v1/docs/primary/") && path.ends_with("/render-pdf"))
     {
-        return OperationLicenseClass::ReadOrExport;
+        return (OperationLicenseClass::ReadOrExport, true);
     }
     if path == "/api/v1/org/switch"
         || path == "/api/v1/personas/activate"
@@ -67,7 +116,7 @@ pub fn classify_http_operation(method: &str, path: &str) -> OperationLicenseClas
         || path == "/api/v1/authz/roles/clone"
         || path == "/api/v1/authz/roles/grant"
     {
-        return OperationLicenseClass::ControlPlaneNonCommercial;
+        return (OperationLicenseClass::ControlPlaneNonCommercial, true);
     }
     if path.ends_with("/red-storno")
         || path == "/api/v1/ledger/holding/eliminate"
@@ -81,42 +130,52 @@ pub fn classify_http_operation(method: &str, path: &str) -> OperationLicenseClas
         } else {
             None
         };
-        return OperationLicenseClass::StatutoryCompletion { slot_hint };
+        return (
+            OperationLicenseClass::StatutoryCompletion { slot_hint },
+            true,
+        );
     }
     if path == "/api/v1/tax/calculations/run" {
-        return OperationLicenseClass::InstalledPackTaxCalculation;
+        return (OperationLicenseClass::InstalledPackTaxCalculation, true);
     }
     if path == "/api/v1/tax/regcontent/apply-bundle"
         || path == "/api/v1/statutory/reports/submit"
         || (path.starts_with("/api/v1/tax/returns/") && path.ends_with("/submit"))
     {
-        return OperationLicenseClass::PlaneBCloudDownloadOrTks;
+        return (OperationLicenseClass::PlaneBCloudDownloadOrTks, true);
     }
     if path.starts_with("/api/v1/seams/construction/") {
-        return OperationLicenseClass::SlotScopedMutation {
-            required_slot: "conf:construction",
-        };
+        return (
+            OperationLicenseClass::SlotScopedMutation {
+                required_slot: "conf:construction",
+            },
+            true,
+        );
     }
-    OperationLicenseClass::StandardCommercialMutation
+    (OperationLicenseClass::StandardCommercialMutation, false)
 }
 
 /// Authoritative server-side classification of `CommandBus` `command_key`.
 #[must_use]
 pub fn classify_command_operation(command_key: &str) -> OperationLicenseClass {
+    classify_command_with_flag(command_key).0
+}
+
+fn classify_command_with_flag(command_key: &str) -> (OperationLicenseClass, bool) {
     match command_key {
-        "lic.envelope.override" => OperationLicenseClass::LicenseActivation,
+        "lic.envelope.override" => (OperationLicenseClass::LicenseActivation, true),
         "org.switch"
         | "personas.activate"
         | "personas.approvals.decide"
         | "authz.roles.clone"
         | "authz.roles.grant"
         | "agent.meter_window"
-        | "authority.claim_dr_writer" => OperationLicenseClass::ControlPlaneNonCommercial,
+        | "authority.claim_dr_writer" => (OperationLicenseClass::ControlPlaneNonCommercial, true),
         "reports.export_xlsx"
         | "agent.record_tool_result"
         | "reports.render_pdf"
         | "migration.mode.export_snapshot"
-        | "doc.archive.export_93nk" => OperationLicenseClass::ReadOrExport,
+        | "doc.archive.export_93nk" => (OperationLicenseClass::ReadOrExport, true),
         "ledger.red_storno"
         | "ledger.entry.reverse"
         | "ledger.month_close.run"
@@ -125,54 +184,122 @@ pub fn classify_command_operation(command_key: &str) -> OperationLicenseClass {
         | "tax.compile_return"
         | "tax.bfo.generate"
         | "tax.bfo.seal_year"
-        | "doc.primary.ukd_correction" => {
-            OperationLicenseClass::StatutoryCompletion { slot_hint: None }
-        }
-        "ledger.holding.consolidate" => OperationLicenseClass::StatutoryCompletion {
-            slot_hint: Some("conf:holding_vgo"),
-        },
-        "tax.calculation.run" => OperationLicenseClass::InstalledPackTaxCalculation,
+        | "doc.primary.ukd_correction" => (
+            OperationLicenseClass::StatutoryCompletion { slot_hint: None },
+            true,
+        ),
+        "ledger.holding.consolidate" => (
+            OperationLicenseClass::StatutoryCompletion {
+                slot_hint: Some("conf:holding_vgo"),
+            },
+            true,
+        ),
+        "tax.calculation.run" => (OperationLicenseClass::InstalledPackTaxCalculation, true),
         "tax.regcontent.apply_bundle"
         | "tax.regcontent.download"
         | "statutory.submit_report"
-        | "tax.declaration.sign_submit" => OperationLicenseClass::PlaneBCloudDownloadOrTks,
-        k if k.starts_with("catering.") => OperationLicenseClass::SlotScopedMutation {
-            required_slot: "conf:resto",
-        },
-        k if k.starts_with("construction.") || k.starts_with("seams.construction.") => {
+        | "tax.declaration.sign_submit" => (OperationLicenseClass::PlaneBCloudDownloadOrTks, true),
+        k if k.starts_with("catering.") => (
+            OperationLicenseClass::SlotScopedMutation {
+                required_slot: "conf:resto",
+            },
+            true,
+        ),
+        k if k.starts_with("construction.") || k.starts_with("seams.construction.") => (
             OperationLicenseClass::SlotScopedMutation {
                 required_slot: "conf:construction",
-            }
-        }
-        k if k.starts_with("stock.") || k.starts_with("inventory.") => {
+            },
+            true,
+        ),
+        k if k.starts_with("stock.") || k.starts_with("inventory.") => (
             OperationLicenseClass::SlotScopedMutation {
                 required_slot: "conf:trade_warehouse",
-            }
-        }
-        k if k.starts_with("sellers.") || k.starts_with("marketplaces.") => {
+            },
+            true,
+        ),
+        k if k.starts_with("sellers.") || k.starts_with("marketplaces.") => (
             OperationLicenseClass::SlotScopedMutation {
                 required_slot: "conf:marketplace_sellers",
-            }
-        }
+            },
+            true,
+        ),
         "hr.staffing_slot.create"
         | "hr.order.hire"
         | "hr.order.terminate"
         | "payroll.run.calculate"
         | "payroll.run.post"
         | "payroll.npd.confirm_receipt"
-        | "payroll.zup.import_reflection" => OperationLicenseClass::StandardCommercialMutation,
-        k if k.starts_with("payroll.") || k.starts_with("hr.") => {
+        | "payroll.zup.import_reflection" => {
+            (OperationLicenseClass::StandardCommercialMutation, true)
+        }
+        k if k.starts_with("payroll.") || k.starts_with("hr.") => (
             OperationLicenseClass::SlotScopedMutation {
                 required_slot: "conf:payroll_zup",
-            }
-        }
-        k if k.starts_with("ai.") || k.starts_with("controllm.") => {
+            },
+            true,
+        ),
+        k if k.starts_with("ai.") || k.starts_with("controllm.") => (
             OperationLicenseClass::SlotScopedMutation {
                 required_slot: "addon:ai_autopilot",
-            }
-        }
-        _ => OperationLicenseClass::StandardCommercialMutation,
+            },
+            true,
+        ),
+        _ => (OperationLicenseClass::StandardCommercialMutation, false),
     }
+}
+
+/// Returns `true` when `command_key` matches an explicit rule rather than the wildcard fallback.
+#[must_use]
+pub fn is_known_command_key(command_key: &str) -> bool {
+    classify_command_with_flag(command_key).1
+}
+
+/// Returns `true` when `(method, path)` matches an explicit HTTP rule rather than the wildcard fallback.
+#[must_use]
+pub fn is_known_http_operation(method: &str, path: &str) -> bool {
+    classify_http_with_flag(method, path).1
+}
+
+/// Resolves the versioned admission profile rule for a `CommandBus` or `Bridge` command key.
+#[must_use]
+pub fn resolve_command_profile_rule(
+    entry_point: AdmissionEntryPoint,
+    command_key: &str,
+) -> OperationProfileRule {
+    let (legacy_class, matched_explicit_rule) = classify_command_with_flag(command_key);
+    OperationProfileRule {
+        profile_version: ADMISSION_PROFILE_VERSION_V1,
+        entry_point,
+        operation_key: command_key.to_owned(),
+        class: legacy_class,
+        legacy_class,
+        matched_explicit_rule,
+        requires_app_accounting_slot: class_requires_app_accounting(legacy_class),
+    }
+}
+
+/// Resolves the versioned admission profile rule for an HTTP `(method, path)`.
+#[must_use]
+pub fn resolve_http_profile_rule(method: &str, path: &str) -> OperationProfileRule {
+    let (legacy_class, matched_explicit_rule) = classify_http_with_flag(method, path);
+    OperationProfileRule {
+        profile_version: ADMISSION_PROFILE_VERSION_V1,
+        entry_point: AdmissionEntryPoint::Http,
+        operation_key: format!("{} {path}", method.to_ascii_uppercase()),
+        class: legacy_class,
+        legacy_class,
+        matched_explicit_rule,
+        requires_app_accounting_slot: class_requires_app_accounting(legacy_class),
+    }
+}
+
+const fn class_requires_app_accounting(class: OperationLicenseClass) -> bool {
+    matches!(
+        class,
+        OperationLicenseClass::StandardCommercialMutation
+            | OperationLicenseClass::InstalledPackTaxCalculation
+            | OperationLicenseClass::StatutoryCompletion { slot_hint: None }
+    )
 }
 
 /// Select the payroll write class and derived setting from the same verified slot set.

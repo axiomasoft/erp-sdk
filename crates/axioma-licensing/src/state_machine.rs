@@ -4,6 +4,10 @@
 //! RFC 9457 `402` vs `403` separation (`INV-BILL-2`).
 
 mod admission;
+pub use admission::{
+    AdmissionComparisonRequest, AdmissionMismatch, CandidateClassification,
+    EntryPointAdmissionDecision, ThreeEntryAdmissionComparison,
+};
 
 use std::collections::BTreeMap;
 
