@@ -34,9 +34,30 @@ pub enum MoneyError {
     /// Currency code is not a 3-character uppercase ASCII ISO 4217 code.
     #[error("invalid ISO 4217 currency code `{0}`")]
     InvalidCurrency(String),
-    /// Currency decimal scale is not a supported ISO 4217 scale (`0`, `2`, or `3`).
-    #[error("unsupported ISO 4217 currency scale `{0}` (expected 0, 2, or 3)")]
+    /// Currency decimal scale is not a supported ISO 4217 scale (`0`, `2`, `3`, or `4`).
+    #[error("unsupported ISO 4217 currency scale `{0}` (expected 0, 2, 3, or 4)")]
     InvalidCurrencyScale(u8),
+    /// Currency code is absent from the closed ISO 4217 scale catalog.
+    #[error("unknown ISO 4217 currency scale for code `{0}`")]
+    UnknownCurrencyScale(CurrencyCode),
+    /// User-entered amount string was empty or whitespace-only (distinct from `"0"`).
+    #[error("monetary input must not be empty (distinct from zero)")]
+    EmptyAmount,
+    /// User-entered amount contains more fractional digits than the currency scale allows.
+    #[error("amount `{raw}` has {got} fractional digits, exceeding {currency} scale {scale}")]
+    ExcessFractionDigits {
+        /// Original user input preserved for correction.
+        raw: String,
+        /// Target currency.
+        currency: CurrencyCode,
+        /// Maximum fractional digits allowed by the currency scale.
+        scale: u8,
+        /// Number of fractional digits supplied.
+        got: usize,
+    },
+    /// User-entered decimal amount string failed syntax validation.
+    #[error("invalid decimal monetary amount `{0}`")]
+    InvalidDecimalAmount(String),
     /// Minor units exceed the safe monetary invariant ceiling `±999_999_999_999_999`.
     #[error("monetary minor units {0} exceed safe money ceiling ±{MAX_SAFE_MONEY_MINOR}")]
     AmountOutOfRange(i64),
@@ -121,10 +142,15 @@ impl CurrencyCode {
         &self.0
     }
 
-    /// Returns the ISO 4217 minor-unit decimal scale for this currency.
+    /// Returns the legacy ISO 4217 minor-unit decimal scale for this currency.
     #[must_use]
     pub const fn scale(self) -> CurrencyScale {
         CurrencyScale::for_currency(self)
+    }
+
+    /// Resolves the ISO 4217 minor-unit decimal scale strictly from the closed catalog.
+    pub const fn try_scale(self) -> Result<CurrencyScale, MoneyError> {
+        CurrencyScale::try_for_currency(self)
     }
 
     /// Returns the 3-character ASCII string slice.
@@ -233,6 +259,104 @@ impl Money {
             self.currency,
         )
     }
+    /// Parses a user-entered amount in **major** currency units using `.` or `,` as the decimal
+    /// separator and applying the currency's strict ISO 4217 scale without rounding.
+    ///
+    /// Rejects unknown currencies before parsing, distinguishes empty input
+    /// ([`MoneyError::EmptyAmount`]) from zero (`"0"`), rejects excess fractional digits
+    /// ([`MoneyError::ExcessFractionDigits`]), and enforces [`MAX_SAFE_MONEY_MINOR`].
+    pub fn parse_major(raw: &str, currency: CurrencyCode) -> Result<Self, MoneyError> {
+        let scale = CurrencyScale::try_for_currency(currency)?;
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Err(MoneyError::EmptyAmount);
+        }
+        let invalid = || MoneyError::InvalidDecimalAmount(raw.to_owned());
+        let (negative, unsigned) = if let Some(rest) = trimmed.strip_prefix('-') {
+            (true, rest)
+        } else if let Some(rest) = trimmed.strip_prefix('+') {
+            (false, rest)
+        } else {
+            (false, trimmed)
+        };
+        let (whole, frac) = match unsigned.split_once(['.', ',']) {
+            Some((w, f)) => {
+                if f.is_empty() || f.contains(['.', ',']) {
+                    return Err(invalid());
+                }
+                (w, f)
+            }
+            None => (unsigned, ""),
+        };
+        if whole.is_empty()
+            || !whole.bytes().all(|b| b.is_ascii_digit())
+            || !frac.bytes().all(|b| b.is_ascii_digit())
+        {
+            return Err(invalid());
+        }
+        let decimals = usize::from(scale.decimals());
+        if frac.len() > decimals {
+            return Err(MoneyError::ExcessFractionDigits {
+                raw: raw.to_owned(),
+                currency,
+                scale: scale.decimals(),
+                got: frac.len(),
+            });
+        }
+        let whole_val: i128 = whole.parse().map_err(|_| MoneyError::Overflow)?;
+        let scaled_whole = whole_val
+            .checked_mul(scale.minor_units_per_major())
+            .ok_or(MoneyError::Overflow)?;
+        let mut frac_val: i128 = 0;
+        for byte in frac.bytes() {
+            frac_val = frac_val
+                .checked_mul(10)
+                .and_then(|v| v.checked_add(i128::from(byte - b'0')))
+                .ok_or(MoneyError::Overflow)?;
+        }
+        for _ in frac.len()..decimals {
+            frac_val = frac_val.checked_mul(10).ok_or(MoneyError::Overflow)?;
+        }
+        let abs_minor = scaled_whole
+            .checked_add(frac_val)
+            .ok_or(MoneyError::Overflow)?;
+        if negative && abs_minor == 0 {
+            return Err(invalid());
+        }
+        let signed = if negative {
+            abs_minor.checked_neg().ok_or(MoneyError::Overflow)?
+        } else {
+            abs_minor
+        };
+        let minor = i64::try_from(signed).map_err(|_| MoneyError::Overflow)?;
+        Self::new(minor, currency)
+    }
+
+    /// Parses an optional user-entered major-unit amount, returning `Ok(None)` for empty or
+    /// whitespace-only input and `Ok(Some(Money::zero(currency)))` for `"0"`.
+    pub fn parse_major_optional(
+        raw: &str,
+        currency: CurrencyCode,
+    ) -> Result<Option<Self>, MoneyError> {
+        CurrencyScale::try_for_currency(currency)?;
+        if raw.trim().is_empty() {
+            return Ok(None);
+        }
+        Self::parse_major(raw, currency).map(Some)
+    }
+
+    /// Parses a canonical signed **minor**-unit integer string (`0` or `-?[1-9][0-9]*`),
+    /// validating the currency against the closed scale catalog and enforcing
+    /// [`MAX_SAFE_MONEY_MINOR`].
+    pub fn parse_minor_str(raw: &str, currency: CurrencyCode) -> Result<Self, MoneyError> {
+        Self::try_from(WireMoney::parse_minor_str(raw, currency)?)
+    }
+
+    /// Formats this amount in major currency units using the currency's strict ISO 4217 scale.
+    pub fn format_major(self, decimal_sep: char) -> Result<String, MoneyError> {
+        WireMoney::from(self).format_major(decimal_sep)
+    }
+
     /// Converts this amount into `target_currency` using `rate` (`target major / source major`)
     /// and an explicit [`RoundingMode`], enforcing [`MAX_SAFE_MONEY_MINOR`] on the result.
     pub fn convert_fx(
@@ -254,6 +378,37 @@ impl Money {
         let policy = RoundingPolicy::for_currency(mode, self.currency);
         let minor = apply_rational_rate_with_policy(self.minor, rate, policy)?;
         Self::new(minor, self.currency)
+    }
+}
+
+impl WireMoney {
+    /// Parses a canonical signed **minor**-unit integer string (`0` or `-?[1-9][0-9]*`) across
+    /// the full `i64` range (for report totals), validating the currency against the closed scale
+    /// catalog.
+    pub fn parse_minor_str(raw: &str, currency: CurrencyCode) -> Result<Self, MoneyError> {
+        CurrencyScale::try_for_currency(currency)?;
+        validate_canonical_int_string(raw)?;
+        let minor = raw.parse::<i64>().map_err(|_| MoneyError::Overflow)?;
+        Ok(Self::new(minor, currency))
+    }
+
+    /// Formats exact minor units in major currency units using the currency's strict ISO 4217
+    /// scale, rejecting unknown currency codes instead of defaulting to two decimals.
+    pub fn format_major(self, decimal_sep: char) -> Result<String, MoneyError> {
+        let scale = CurrencyScale::try_for_currency(self.currency)?;
+        let decimals = usize::from(scale.decimals());
+        let sign = if self.minor < 0 { "-" } else { "" };
+        let abs_str = self.minor.unsigned_abs().to_string();
+        if decimals == 0 {
+            return Ok(format!("{sign}{abs_str}"));
+        }
+        if abs_str.len() <= decimals {
+            Ok(format!("{sign}0{decimal_sep}{abs_str:0>decimals$}"))
+        } else {
+            let split = abs_str.len() - decimals;
+            let (whole, frac) = abs_str.split_at(split);
+            Ok(format!("{sign}{whole}{decimal_sep}{frac}"))
+        }
     }
 }
 
@@ -321,6 +476,241 @@ mod tests {
             ),
             Err(MoneyError::NonPositiveDenominator(-5))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn h2_separates_major_input_from_service_minor_and_empty_from_zero() -> Result<(), MoneyError> {
+        let rub_100 = Money::parse_major("100", CurrencyCode::RUB)?;
+        assert_eq!(rub_100, Money::new(10_000, CurrencyCode::RUB)?);
+        let wire_json = serde_json::to_string(&rub_100)
+            .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?;
+        assert_eq!(wire_json, r#"{"currency":"RUB","minor":"10000"}"#);
+
+        assert_eq!(
+            Money::parse_major("100,01", CurrencyCode::RUB)?,
+            Money::new(10_001, CurrencyCode::RUB)?
+        );
+        assert_eq!(
+            Money::parse_major("100.01", CurrencyCode::RUB)?,
+            Money::new(10_001, CurrencyCode::RUB)?
+        );
+
+        let service_100 = Money::parse_minor_str("100", CurrencyCode::RUB)?;
+        assert_eq!(service_100.minor, 100);
+        assert_eq!(service_100.format_major(',')?, "1,00");
+
+        assert_eq!(
+            Money::parse_major("", CurrencyCode::RUB),
+            Err(MoneyError::EmptyAmount)
+        );
+        assert_eq!(
+            Money::parse_major("   ", CurrencyCode::RUB),
+            Err(MoneyError::EmptyAmount)
+        );
+        assert_eq!(Money::parse_major_optional("", CurrencyCode::RUB)?, None);
+        assert_eq!(
+            Money::parse_major("0", CurrencyCode::RUB)?,
+            Money::zero(CurrencyCode::RUB)
+        );
+        assert_eq!(
+            Money::parse_major_optional("0", CurrencyCode::RUB)?,
+            Some(Money::zero(CurrencyCode::RUB))
+        );
+
+        let unknown = CurrencyCode::parse("ZZZ")?;
+        assert_eq!(
+            Money::parse_major_optional("", unknown),
+            Err(MoneyError::UnknownCurrencyScale(unknown))
+        );
+
+        assert_eq!(
+            Money::parse_major("100,001", CurrencyCode::RUB),
+            Err(MoneyError::ExcessFractionDigits {
+                raw: "100,001".to_owned(),
+                currency: CurrencyCode::RUB,
+                scale: 2,
+                got: 3,
+            })
+        );
+        assert_eq!(
+            Money::parse_major("100,5", CurrencyCode::JPY),
+            Err(MoneyError::ExcessFractionDigits {
+                raw: "100,5".to_owned(),
+                currency: CurrencyCode::JPY,
+                scale: 0,
+                got: 1,
+            })
+        );
+        for bad in ["1,2.3", "100,", ",5", "-", "+", "-0", "-0,00", "100 RUB"] {
+            assert_eq!(
+                Money::parse_major(bad, CurrencyCode::RUB),
+                Err(MoneyError::InvalidDecimalAmount(bad.to_owned())),
+                "must reject `{bad}`"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn h3_formats_closed_catalog_scales_and_rejects_unknown_number_and_neg_zero()
+    -> Result<(), MoneyError> {
+        let cases = [
+            ("JPY", "12345"),
+            ("UYI", "12345"),
+            ("RUB", "123,45"),
+            ("KWD", "12,345"),
+            ("CLF", "1,2345"),
+            ("UYW", "1,2345"),
+        ];
+        for (raw_ccy, expected) in cases {
+            let ccy = CurrencyCode::parse(raw_ccy)?;
+            let wire = WireMoney::parse_minor_str("12345", ccy)?;
+            assert_eq!(wire.format_major(',')?, expected, "scale for {raw_ccy}");
+        }
+        assert_eq!(
+            Money::parse_major("1,2345", CurrencyCode::parse("CLF")?)?.minor,
+            12_345
+        );
+        assert_eq!(
+            Money::parse_major("1,2345", CurrencyCode::parse("UYW")?)?.minor,
+            12_345
+        );
+
+        let unknown = CurrencyCode::parse("ZZZ")?;
+        assert_eq!(
+            WireMoney::parse_minor_str("12345", unknown),
+            Err(MoneyError::UnknownCurrencyScale(unknown))
+        );
+        assert_eq!(
+            Money::parse_major("12345", unknown),
+            Err(MoneyError::UnknownCurrencyScale(unknown))
+        );
+        assert_eq!(
+            WireMoney::new(12_345, unknown).format_major(','),
+            Err(MoneyError::UnknownCurrencyScale(unknown))
+        );
+
+        assert!(
+            serde_json::from_str::<WireMoney>(r#"{"minor":12345,"currency":"RUB"}"#).is_err(),
+            "JSON numeric minor must be rejected"
+        );
+        assert!(
+            serde_json::from_str::<Money>(r#"{"minor":12345,"currency":"RUB"}"#).is_err(),
+            "JSON numeric minor must be rejected for Money"
+        );
+        assert!(
+            serde_json::from_str::<WireMoney>(r#"{"minor":"-0","currency":"RUB"}"#).is_err(),
+            "negative zero string must be rejected on wire"
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("-0", CurrencyCode::RUB),
+            Err(MoneyError::InvalidIntegerString("-0".to_owned()))
+        );
+        assert_eq!(
+            Money::parse_minor_str("-0", CurrencyCode::RUB),
+            Err(MoneyError::InvalidIntegerString("-0".to_owned()))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn h4_separates_report_i64_total_from_money_ceiling_and_balances_storno()
+    -> Result<(), MoneyError> {
+        use crate::domain::money_allocation::MoneyAllocation;
+
+        let report_raw = "9007199254740993";
+        let report_wire = WireMoney::parse_minor_str(report_raw, CurrencyCode::RUB)?;
+        assert_eq!(report_wire.minor, 9_007_199_254_740_993);
+        let json = serde_json::to_string(&report_wire)
+            .map_err(|e| MoneyError::InvalidIntegerString(e.to_string()))?;
+        assert_eq!(json, r#"{"currency":"RUB","minor":"9007199254740993"}"#);
+        let decoded: WireMoney = serde_json::from_str(&json)
+            .map_err(|e| MoneyError::InvalidIntegerString(e.to_string()))?;
+        assert_eq!(decoded, report_wire);
+        assert_eq!(decoded.format_major(',')?, "90071992547409,93");
+        assert_eq!(
+            Money::try_from(report_wire),
+            Err(MoneyError::AmountOutOfRange(9_007_199_254_740_993))
+        );
+
+        // Canonical integer grammar is independent of i64 representability.
+        validate_canonical_int_string("9223372036854775808")?;
+        validate_canonical_int_string("-9223372036854775809")?;
+        assert_eq!(
+            WireMoney::parse_minor_str("9223372036854775808", CurrencyCode::RUB),
+            Err(MoneyError::Overflow)
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("-9223372036854775809", CurrencyCode::RUB),
+            Err(MoneyError::Overflow)
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("-9223372036854775808", CurrencyCode::RUB)?
+                .format_major(',')?,
+            "-92233720368547758,08"
+        );
+
+        // Money operation bounds ±999_999_999_999_999 and one unit beyond.
+        assert_eq!(
+            Money::parse_minor_str("999999999999999", CurrencyCode::RUB)?.minor,
+            MAX_SAFE_MONEY_MINOR
+        );
+        assert_eq!(
+            Money::parse_minor_str("-999999999999999", CurrencyCode::RUB)?.minor,
+            -MAX_SAFE_MONEY_MINOR
+        );
+        assert_eq!(
+            Money::parse_minor_str("1000000000000000", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(1_000_000_000_000_000))
+        );
+        assert_eq!(
+            Money::parse_minor_str("-1000000000000000", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(-1_000_000_000_000_000))
+        );
+        assert_eq!(
+            Money::parse_major("9999999999999,99", CurrencyCode::RUB)?.minor,
+            MAX_SAFE_MONEY_MINOR
+        );
+        assert_eq!(
+            Money::parse_major("-9999999999999,99", CurrencyCode::RUB)?.minor,
+            -MAX_SAFE_MONEY_MINOR
+        );
+        assert_eq!(
+            Money::parse_major("10000000000000,00", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(1_000_000_000_000_000))
+        );
+        assert_eq!(
+            Money::parse_major("-10000000000000,00", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(-1_000_000_000_000_000))
+        );
+
+        // ±1 kopek across 3 equal buckets under every ordering permutation.
+        let permutations = [
+            [("line_a", 1), ("line_b", 1), ("line_c", 1)],
+            [("line_a", 1), ("line_c", 1), ("line_b", 1)],
+            [("line_b", 1), ("line_a", 1), ("line_c", 1)],
+            [("line_b", 1), ("line_c", 1), ("line_a", 1)],
+            [("line_c", 1), ("line_a", 1), ("line_b", 1)],
+            [("line_c", 1), ("line_b", 1), ("line_a", 1)],
+        ];
+        for buckets in permutations {
+            let pos = MoneyAllocation::allocate_keyed(Money::new(1, CurrencyCode::RUB)?, &buckets)
+                .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?;
+            let neg = MoneyAllocation::allocate_keyed(Money::new(-1, CurrencyCode::RUB)?, &buckets)
+                .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?;
+            assert_eq!(pos["line_a"].minor, 1);
+            assert_eq!(pos["line_b"].minor, 0);
+            assert_eq!(pos["line_c"].minor, 0);
+            assert_eq!(neg["line_a"].minor, -1);
+            assert_eq!(neg["line_b"].minor, 0);
+            assert_eq!(neg["line_c"].minor, 0);
+            assert_eq!(pos.values().map(|m| m.minor).sum::<i64>(), 1);
+            assert_eq!(neg.values().map(|m| m.minor).sum::<i64>(), -1);
+            for key in ["line_a", "line_b", "line_c"] {
+                assert_eq!(pos[key].checked_add(neg[key])?.minor, 0);
+            }
+        }
         Ok(())
     }
 }
