@@ -12,7 +12,7 @@ mod wire;
 
 pub use calendar::{BusinessDate, DateRange, OrgTimeZone};
 pub use fx::{FX_RATE_MAX_SCALED, FX_RATE_SCALE, FxRate, convert_fx_i128, mul_ratio_i128};
-pub use quantity::{QtyMicro, QtyScaled11};
+pub use quantity::{QtyError, QtyMicro, QtyScaled11};
 pub use rate::{
     RationalRate, RoundingMode, apply_rational_rate, apply_rational_rate_with_policy, div_rounded,
     div_rounded_with_policy,
