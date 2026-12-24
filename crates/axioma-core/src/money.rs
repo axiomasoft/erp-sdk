@@ -272,7 +272,7 @@ impl Money {
             return Err(MoneyError::EmptyAmount);
         }
         let invalid = || MoneyError::InvalidDecimalAmount(raw.to_owned());
-        let (negative, unsigned) = if let Some(rest) = trimmed.strip_prefix('-') {
+        let (negative, unsigned) = if let Some(rest) = trimmed.strip_prefix(['-', '\u{2212}']) {
             (true, rest)
         } else if let Some(rest) = trimmed.strip_prefix('+') {
             (false, rest)
@@ -365,9 +365,10 @@ impl Money {
         rate: FxRate,
         mode: RoundingMode,
     ) -> Result<Self, MoneyError> {
-        let policy = RoundingPolicy::for_currency(mode, target_currency);
-        let converted =
-            convert_fx_i128(i128::from(self.minor), self.currency.scale(), rate, policy)?;
+        let source_scale = CurrencyScale::try_for_currency(self.currency)?;
+        let target_scale = CurrencyScale::try_for_currency(target_currency)?;
+        let policy = RoundingPolicy::new(mode, target_scale);
+        let converted = convert_fx_i128(i128::from(self.minor), source_scale, rate, policy)?;
         let minor = i64::try_from(converted).map_err(|_| MoneyError::Overflow)?;
         Self::new(minor, target_currency)
     }
@@ -375,7 +376,8 @@ impl Money {
     /// Applies an exact [`RationalRate`] (e.g. a tax rate) and rounds at this currency's ISO 4217
     /// scale, so [`RoundingMode::WholeUnitHalfUp`] yields whole `JPY`, `USD` or `BHD` units.
     pub fn apply_rate(self, rate: RationalRate, mode: RoundingMode) -> Result<Self, MoneyError> {
-        let policy = RoundingPolicy::for_currency(mode, self.currency);
+        let scale = CurrencyScale::try_for_currency(self.currency)?;
+        let policy = RoundingPolicy::new(mode, scale);
         let minor = apply_rational_rate_with_policy(self.minor, rate, policy)?;
         Self::new(minor, self.currency)
     }

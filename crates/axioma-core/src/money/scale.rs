@@ -231,4 +231,208 @@ mod tests {
         );
         Ok(())
     }
+
+    #[test]
+    fn t02_o2_normalizes_major_input_signs_empty_precision_and_retry() -> Result<(), MoneyError> {
+        use crate::money::{Money, WireMoney};
+
+        // O2: "100" and "100,00" in RUB -> 10_000 minor units and "100,00" formatted.
+        let from_int = Money::parse_major("100", CurrencyCode::RUB)?;
+        let from_comma = Money::parse_major("100,00", CurrencyCode::RUB)?;
+        let from_dot = Money::parse_major("100.00", CurrencyCode::RUB)?;
+        assert_eq!(from_int, from_comma);
+        assert_eq!(from_int, from_dot);
+        assert_eq!(from_int.minor, 10_000);
+        assert_eq!(from_int.format_major(',')?, "100,00");
+
+        // O2: Unicode minus U+2212 ("−1,25") and ASCII minus ("-1,25") both yield -125 minor units.
+        let neg_unicode = Money::parse_major("\u{2212}1,25", CurrencyCode::RUB)?;
+        let neg_ascii = Money::parse_major("-1,25", CurrencyCode::RUB)?;
+        assert_eq!(neg_unicode, neg_ascii);
+        assert_eq!(neg_unicode.minor, -125);
+        assert_eq!(neg_unicode.format_major(',')?, "-1,25");
+
+        // O2: zero vs empty vs optional empty.
+        assert_eq!(Money::parse_major("0", CurrencyCode::RUB)?.minor, 0);
+        assert_eq!(
+            Money::parse_major_optional("0", CurrencyCode::RUB)?,
+            Some(Money::zero(CurrencyCode::RUB))
+        );
+        assert_eq!(
+            Money::parse_major("", CurrencyCode::RUB),
+            Err(MoneyError::EmptyAmount)
+        );
+        assert_eq!(
+            Money::parse_major("   ", CurrencyCode::RUB),
+            Err(MoneyError::EmptyAmount)
+        );
+        assert_eq!(Money::parse_major_optional("", CurrencyCode::RUB)?, None);
+
+        // O2: excess fractional digits ("1,005" in RUB) rejected without rounding; retry succeeds.
+        let raw_bad = "1,005";
+        assert_eq!(
+            Money::parse_major(raw_bad, CurrencyCode::RUB),
+            Err(MoneyError::ExcessFractionDigits {
+                raw: raw_bad.to_owned(),
+                currency: CurrencyCode::RUB,
+                scale: 2,
+                got: 3,
+            })
+        );
+        let retried = Money::parse_major("1,00", CurrencyCode::RUB)?;
+        assert_eq!(retried.minor, 100);
+
+        // O2: extra/duplicate signs and negative zero rejected.
+        for bad in [
+            "--1,25",
+            "\u{2212}-1,25",
+            "-\u{2212}1,25",
+            "\u{2212}\u{2212}1,25",
+            "++1,25",
+            "+-1,25",
+            "-+1,25",
+            "-0",
+            "\u{2212}0",
+            "\u{2212}0,00",
+        ] {
+            assert_eq!(
+                Money::parse_major(bad, CurrencyCode::RUB),
+                Err(MoneyError::InvalidDecimalAmount(bad.to_owned())),
+                "must reject `{bad}`"
+            );
+        }
+
+        // O2: service field carries minor units explicitly (100 kopeks = 1,00 RUB).
+        let service = Money::parse_minor_str("100", CurrencyCode::RUB)?;
+        assert_eq!(service.minor, 100);
+        assert_eq!(service.format_major(',')?, "1,00");
+        assert_eq!(WireMoney::from(service).format_major(',')?, "1,00");
+        Ok(())
+    }
+
+    #[test]
+    fn t02_o3_rejects_unknown_and_missing_currency_without_eur_fallback() -> Result<(), MoneyError>
+    {
+        use crate::money::{FxRate, Money, RationalRate, WireMoney};
+
+        // O3: supported scales from closed catalog iso4217.finbridge.v0.3.0.
+        assert_eq!(Money::parse_major("100", CurrencyCode::JPY)?.minor, 100);
+        assert_eq!(Money::parse_major("1,234", CurrencyCode::KWD)?.minor, 1_234);
+
+        // O3: CLF, UYW (scale 4) and UYI (scale 0) match iso4217.finbridge.v0.3.0
+        // (values.tsv marks them blocked pending legacy 4f8a044b08d4 scale-2 agreement).
+        let clf = CurrencyCode::parse("CLF")?;
+        let uyw = CurrencyCode::parse("UYW")?;
+        let uyi = CurrencyCode::parse("UYI")?;
+        assert_eq!(Money::parse_major("1,2345", clf)?.minor, 12_345);
+        assert_eq!(Money::parse_major("1,2345", uyw)?.minor, 12_345);
+        assert_eq!(Money::parse_major("12345", uyi)?.minor, 12_345);
+        assert_eq!(clf.try_scale()?, CurrencyScale::Four);
+        assert_eq!(uyw.try_scale()?, CurrencyScale::Four);
+        assert_eq!(uyi.try_scale()?, CurrencyScale::Zero);
+
+        // O3: missing/empty currency fails without EUR fallback.
+        assert_eq!(
+            CurrencyScale::try_for_code(""),
+            Err(MoneyError::InvalidCurrency(String::new()))
+        );
+        assert_eq!(
+            CurrencyCode::parse(""),
+            Err(MoneyError::InvalidCurrency(String::new()))
+        );
+
+        // O3: unknown ZZZ fails across parsing, formatting, FX conversion and rate application.
+        let zzz = CurrencyCode::parse("ZZZ")?;
+        assert_eq!(
+            Money::parse_major("100", zzz),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            Money::parse_minor_str("100", zzz),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            WireMoney::new(100, zzz).format_major(','),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        let rub = Money::new(10_000, CurrencyCode::RUB)?;
+        let bad_ccy = Money::new(10_000, zzz)?;
+        assert_eq!(
+            rub.convert_fx(zzz, FxRate::ONE, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            bad_ccy.convert_fx(CurrencyCode::RUB, FxRate::ONE, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            bad_ccy.apply_rate(RationalRate::new(20, 100)?, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+
+        // Retry with valid currency succeeds without substituting EUR.
+        let recovered = rub.convert_fx(CurrencyCode::KWD, FxRate::ONE, RoundingMode::HalfUp)?;
+        assert_eq!(recovered.currency, CurrencyCode::KWD);
+        assert_eq!(recovered.minor, 100_000);
+        assert_eq!(recovered.format_major(',')?, "100,000");
+
+        // Two distinct documents (A and B) with stable line IDs remain isolated across rejected
+        // edit and successful retry after JSON round-trip.
+        let mut docs = std::collections::BTreeMap::from([
+            (
+                "doc_a",
+                std::collections::BTreeMap::from([
+                    (
+                        "a1",
+                        WireMoney::from(Money::parse_major("100", CurrencyCode::RUB)?),
+                    ),
+                    (
+                        "a2",
+                        WireMoney::from(Money::parse_major("240", CurrencyCode::RUB)?),
+                    ),
+                ]),
+            ),
+            (
+                "doc_b",
+                std::collections::BTreeMap::from([
+                    (
+                        "b1",
+                        WireMoney::from(Money::parse_major("7", CurrencyCode::RUB)?),
+                    ),
+                    (
+                        "b2",
+                        WireMoney::from(Money::parse_major("8", CurrencyCode::RUB)?),
+                    ),
+                ]),
+            ),
+        ]);
+        let before = serde_json::to_string(&docs)
+            .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?;
+        assert!(Money::parse_major("1,005", CurrencyCode::RUB).is_err());
+        assert!(Money::parse_major("100", zzz).is_err());
+        assert_eq!(
+            serde_json::to_string(&docs)
+                .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?,
+            before
+        );
+        if let Some(doc_a) = docs.get_mut("doc_a") {
+            doc_a.insert(
+                "a2",
+                WireMoney::from(Money::parse_major("100,00", CurrencyCode::RUB)?),
+            );
+        }
+        let round_tripped: std::collections::BTreeMap<
+            String,
+            std::collections::BTreeMap<String, WireMoney>,
+        > = serde_json::from_str(
+            &serde_json::to_string(&docs)
+                .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?,
+        )
+        .map_err(|e| MoneyError::InvalidDecimalAmount(e.to_string()))?;
+        assert_eq!(round_tripped["doc_a"]["a1"].minor, 10_000);
+        assert_eq!(round_tripped["doc_a"]["a2"].minor, 10_000);
+        assert_eq!(round_tripped["doc_b"]["b1"].minor, 700);
+        assert_eq!(round_tripped["doc_b"]["b2"].minor, 800);
+        Ok(())
+    }
 }
