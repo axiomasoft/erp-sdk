@@ -1,0 +1,189 @@
+{
+  "contractVersion": "2.0.0",
+  "sdkVersion": "0.2.0-dev",
+  "schemaVersion": 1,
+  "profiles": [
+    "v1-legacy",
+    "v1-transitional",
+    "v2-canonical"
+  ],
+  "defaultRollbackProfile": "v1-legacy",
+  "registeredPlatformAliasOwners": [
+    "aifina"
+  ],
+  "errorResolutionPolicy": {
+    "canonicalOwner": "axioma",
+    "registeredProductCatalogs": [
+      {
+        "owner": "aifina",
+        "urnPrefix": "urn:aifina:problem:",
+        "source": "aifina/crates/aifina-core/src/problem/product_catalog.rs",
+        "entryCount": 16,
+        "platformAliasRule": "aifina.<suffix> resolves to axioma.<suffix> in PLATFORM_PROBLEM_CODES when suffix matches (aifina/crates/aifina-core/src/problem.rs:65-71)"
+      }
+    ],
+    "unknownOwnerPolicy": "preserve_code_and_attach_correlation_id_no_prefix_rewrite",
+    "unknownOwnerStatus": 500,
+    "unknownOwnerRetryable": false,
+    "platformCatalogCount": 46
+  },
+  "fieldMappings": {
+    "ProblemDetails": [
+      { "canonical": "type", "legacy": "problem_type", "required": true, "source": "crates/axioma-core/src/problem.rs:68-69" },
+      { "canonical": "title", "legacy": "title", "required": true, "source": "crates/axioma-core/src/problem.rs:71" },
+      { "canonical": "status", "legacy": "status", "required": true, "source": "crates/axioma-core/src/problem.rs:73" },
+      { "canonical": "detail", "legacy": "detail", "required": true, "source": "crates/axioma-core/src/problem.rs:75" },
+      { "canonical": "instance", "legacy": "instance", "required": false, "source": "crates/axioma-core/src/problem.rs:78" },
+      { "canonical": "code", "legacy": "code", "required": true, "source": "crates/axioma-core/src/problem.rs:80" },
+      { "canonical": "category", "legacy": "category", "required": true, "source": "crates/axioma-core/src/problem.rs:82" },
+      { "canonical": "retryable", "legacy": "retryable", "required": true, "source": "crates/axioma-core/src/problem.rs:84" },
+      { "canonical": "ownerActionRequired", "legacy": "owner_action_required", "required": true, "source": "crates/axioma-core/src/problem.rs:86" },
+      { "canonical": "hint", "legacy": "hint", "required": false, "source": "crates/axioma-core/src/problem.rs:89" },
+      { "canonical": "sameKey", "legacy": "same_key", "required": true, "source": "crates/axioma-core/src/problem.rs:91" },
+      { "canonical": "correlationId", "legacy": "correlation_id", "required": false, "source": "crates/axioma-core/src/problem.rs:94" },
+      { "canonical": "decisionRef", "legacy": "decision_ref", "required": false, "source": "crates/axioma-core/src/problem.rs:97" },
+      { "canonical": "violations", "legacy": "violations", "required": false, "source": "crates/axioma-core/src/problem.rs:100" }
+    ],
+    "TenantCtx": [
+      { "canonical": "tenantId", "legacy": "tenant_id", "required": true, "source": "crates/axioma-core/src/context.rs:27" },
+      { "canonical": "orgId", "legacy": "org_id", "required": true, "source": "crates/axioma-core/src/context.rs:29" },
+      { "canonical": "actorId", "legacy": "actor_id", "required": true, "source": "crates/axioma-core/src/context.rs:31" },
+      { "canonical": "correlationId", "legacy": "correlation_id", "required": true, "source": "crates/axioma-core/src/context.rs:43" }
+    ],
+    "ResponseMeta": [
+      { "canonical": "requestId", "legacy": "request_id", "required": true, "source": "crates/axioma-api/src/wire.rs:22" },
+      { "canonical": "cmdReceiptId", "legacy": "cmd_receipt_id", "required": false, "source": "crates/axioma-api/src/wire.rs:25" },
+      { "canonical": "idempotencyReplayed", "legacy": "idempotency_replayed", "required": true, "source": "crates/axioma-api/src/wire.rs:27" },
+      { "canonical": "policyEpoch", "legacy": "policy_epoch", "required": true, "source": "crates/axioma-api/src/wire.rs:29" },
+      { "canonical": "nextCursor", "legacy": "next_cursor", "required": false, "source": "crates/axioma-api/src/wire.rs:31" }
+    ]
+  },
+  "observedDiscrepancies": [
+    {
+      "repo": "packages/erp-sdk",
+      "location": "crates/axioma-core/src/problem.rs:262-272",
+      "finding": "Legacy lookup_platform_problem_spec strips any prefix before '.' instead of restricting to registeredPlatformAliasOwners; kept for backward compatibility until consumers migrate to resolve_problem_for_owner."
+    },
+    {
+      "repo": "packages/erp-sdk",
+      "location": "crates/axioma-api/src/wire.rs:15",
+      "finding": "STATIC_JCS_PROBLEM_500 emits category='infra' instead of 'infra_failure' and omits ownerActionRequired and sameKey."
+    },
+    {
+      "repo": "packages/erp-sdk",
+      "location": "crates/axioma-api/src/wire.rs:123",
+      "finding": "Emits unregistered code axioma.validation.invalid_json (catalog has axioma.validation.invalid_payload)."
+    },
+    {
+      "repo": "packages/erp-sdk",
+      "location": "crates/axioma-api/src/idempotency.rs:88",
+      "finding": "Emits unregistered code axioma.idempotency.invalid_key (catalog has axioma.idempotency.key_missing)."
+    },
+    {
+      "repo": "aifina",
+      "location": "contracts/openapi/aifina-v1.openapi.json#ProblemDetailsDto",
+      "finding": "OpenAPI schema omits ownerActionRequired, sameKey, correlationId, decisionRef, instance, and violations."
+    },
+    {
+      "repo": "airesto",
+      "location": "crates/airesto-api/src/lib.rs:466-474",
+      "finding": "Overrides HTTP status to 422 for axioma.validation.invalid_payload (catalog default 400) and 503 for axioma.infra.upstream_unavailable (catalog default 502)."
+    },
+    {
+      "repo": "airesto",
+      "location": "contracts/studio/errors.json",
+      "finding": "Lists unregistered code axioma.state.conflict (not present in PLATFORM_PROBLEM_CODES)."
+    },
+    {
+      "repo": "airesto",
+      "location": "crates/airesto-api/src/channel_intake.rs:80,207",
+      "finding": "Emits unregistered codes axioma.validation.non_canonical_jcs and axioma.auth.invalid_signature."
+    }
+  ],
+  "examples": {
+    "legacy_v1_valid": {
+      "profile": "v1-transitional",
+      "input": {
+        "problem_type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "owner_action_required": false,
+        "same_key": false,
+        "correlation_id": "cmd_01J00000000000000000000001"
+      },
+      "expectedOutcome": "accepted_normalized_to_canonical"
+    },
+    "canonical_v2_valid": {
+      "profile": "v2-canonical",
+      "input": {
+        "type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "ownerActionRequired": false,
+        "sameKey": false,
+        "correlationId": "cmd_01J00000000000000000000001"
+      },
+      "expectedOutcome": "accepted"
+    },
+    "mixed_alias_conflict": {
+      "profile": "v1-transitional",
+      "input": {
+        "problem_type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "owner_action_required": false,
+        "same_key": false,
+        "correlation_id": "cmd_01J00000000000000000000001",
+        "correlationId": "cmd_01J00000000000000000000002"
+      },
+      "expectedStatus": 422,
+      "expectedPaths": [
+        "$.correlationId",
+        "$.correlation_id"
+      ],
+      "expectedSourceUnchanged": true
+    },
+    "unknown_required_field": {
+      "profile": "v1-transitional",
+      "input": {
+        "type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "ownerActionRequired": false,
+        "sameKey": false,
+        "correlationId": "cmd_01J00000000000000000000001",
+        "unexpectedRequired": "x"
+      },
+      "expectedStatus": 422,
+      "expectedPaths": [
+        "$.unexpectedRequired"
+      ],
+      "expectedSourceUnchanged": true
+    },
+    "unknown_owner_error": {
+      "code": "unknown_owner.auth.permission_denied",
+      "expectedCode": "unknown_owner.auth.permission_denied",
+      "expectedType": "urn:axioma:problem:unknown:unknown_owner:auth:permission_denied",
+      "expectedStatus": 500,
+      "expectedRetryable": false,
+      "expectedPrefixRewritten": false,
+      "expectedCorrelationIdPrefix": "cmd_"
+    }
+  }
+}

@@ -26,6 +26,7 @@ pub mod problem;
 pub mod redacted;
 pub mod search;
 pub mod ulid;
+pub mod wire_contract;
 
 pub use context::{ActorKind, RingBuffer, RingBufferResume, TenantCtx, UnitOfWork};
 pub use domain::money_allocation::{
@@ -54,6 +55,12 @@ pub use ulid::{
     ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
     OrgId, PartyId, PaymentId, PrefixedUlid, SECRET_TOKEN_BYTES, SecretToken, SecretTokenError,
     SessionId, StockId, TenantId, UlidError,
+};
+pub use wire_contract::{
+    CONTEXT_WIRE_ALIASES, DecodeError, FieldAlias, PROBLEM_WIRE_ALIASES,
+    REGISTERED_PLATFORM_ALIAS_OWNERS, RESPONSE_META_WIRE_ALIASES, WIRE_CONTRACT_VERSION,
+    WireContractVersion, decode_problem_envelope, decode_versioned_object,
+    resolve_problem_for_owner,
 };
 
 /// Crate identifier.

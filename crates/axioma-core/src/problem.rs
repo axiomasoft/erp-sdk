@@ -271,10 +271,8 @@ pub fn lookup_platform_problem_spec(code: &str) -> Option<&'static ProblemCodeSp
     None
 }
 
-/// Looks up a registered [`ProblemCodeSpec`] across registered product catalogs and
-/// [`PLATFORM_PROBLEM_CODES`].
-#[must_use]
-pub fn lookup_problem_spec(code: &str) -> Option<&'static ProblemCodeSpec> {
+/// Looks up an exact code match across dynamically registered product catalogs only.
+pub(crate) fn lookup_extra_catalog_exact(code: &str) -> Option<&'static ProblemCodeSpec> {
     if let Ok(guard) = extra_catalogs().read() {
         for catalog in guard.iter() {
             if let Some(spec) = catalog.iter().find(|spec| spec.code == code) {
@@ -282,7 +280,14 @@ pub fn lookup_problem_spec(code: &str) -> Option<&'static ProblemCodeSpec> {
             }
         }
     }
-    lookup_platform_problem_spec(code)
+    None
+}
+
+/// Looks up a registered [`ProblemCodeSpec`] across registered product catalogs and
+/// [`PLATFORM_PROBLEM_CODES`].
+#[must_use]
+pub fn lookup_problem_spec(code: &str) -> Option<&'static ProblemCodeSpec> {
+    lookup_extra_catalog_exact(code).or_else(|| lookup_platform_problem_spec(code))
 }
 
 #[cfg(test)]
