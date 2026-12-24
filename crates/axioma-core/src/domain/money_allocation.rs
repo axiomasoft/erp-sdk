@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use thiserror::Error;
 
-use crate::money::{Money, MoneyError};
+use crate::money::{CurrencyCode, Money, MoneyError, WireMoney};
 
 /// Errors produced by [`MoneyAllocation`] operations.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -166,6 +166,31 @@ impl MoneyAllocation {
         }
         Ok(result)
     }
+
+    /// Accumulates validated line amounts into a wide report total ([`WireMoney`], full `i64`
+    /// range) separately from the per-line ceiling check. Rejects currency mismatches, invalid
+    /// lines, and `i64` overflow without truncation.
+    pub fn sum_wide_i64(
+        currency: CurrencyCode,
+        lines: &[Money],
+    ) -> Result<WireMoney, AllocationError> {
+        let mut total: i128 = 0;
+        for &line in lines {
+            if line.currency != currency {
+                return Err(AllocationError::Money(MoneyError::CurrencyMismatch {
+                    left: currency,
+                    right: line.currency,
+                }));
+            }
+            Money::new(line.minor, line.currency)?;
+            total = total
+                .checked_add(i128::from(line.minor))
+                .ok_or(AllocationError::Money(MoneyError::Overflow))?;
+        }
+        let minor =
+            i64::try_from(total).map_err(|_| AllocationError::Money(MoneyError::Overflow))?;
+        Ok(WireMoney::new(minor, currency))
+    }
 }
 
 fn hamilton_distribute<F>(
@@ -256,6 +281,137 @@ mod tests {
         let max = Money::new(MAX_GL_MINOR, CurrencyCode::EUR)?;
         let parts = MoneyAllocation::allocate_indexed(max, &[7, 13, 29])?;
         assert_eq!(parts.iter().map(|p| p.minor).sum::<i64>(), MAX_GL_MINOR);
+        Ok(())
+    }
+
+    #[test]
+    fn t03b_o5_separates_line_ceiling_from_wide_total_and_rejects_overflow()
+    -> Result<(), AllocationError> {
+        // Two valid lines of 600_000_000_000_000 kopeks each (each <= MAX_GL_MINOR).
+        let line_a = Money::new(600_000_000_000_000, CurrencyCode::RUB)?;
+        let line_b = Money::new(600_000_000_000_000, CurrencyCode::RUB)?;
+
+        // Narrow accumulator rejects sum exceeding single-line ceiling without truncation.
+        assert_eq!(
+            line_a.checked_add(line_b),
+            Err(MoneyError::AmountOutOfRange(1_200_000_000_000_000))
+        );
+
+        // Wide report total keeps exact 1_200_000_000_000_000 minor units across full i64.
+        let wide = MoneyAllocation::sum_wide_i64(CurrencyCode::RUB, &[line_a, line_b])?;
+        assert_eq!(wide.minor, 1_200_000_000_000_000);
+        assert_eq!(wide.currency, CurrencyCode::RUB);
+        assert_eq!(wide.format_major(',')?, "12000000000000,00");
+        assert_eq!(
+            Money::try_from(wide),
+            Err(MoneyError::AmountOutOfRange(1_200_000_000_000_000))
+        );
+
+        // Single-line bounds from values.tsv (O5).
+        assert_eq!(
+            Money::parse_major("9999999999999,99", CurrencyCode::RUB)?.minor,
+            999_999_999_999_999
+        );
+        assert_eq!(
+            Money::parse_major("-9999999999999,99", CurrencyCode::RUB)?.minor,
+            -999_999_999_999_999
+        );
+        assert_eq!(
+            Money::parse_major("10000000000000", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(1_000_000_000_000_000))
+        );
+        assert_eq!(
+            Money::parse_major("-10000000000000", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(-1_000_000_000_000_000))
+        );
+        assert_eq!(
+            Money::parse_major("90071992547409,93", CurrencyCode::RUB),
+            Err(MoneyError::AmountOutOfRange(9_007_199_254_740_993))
+        );
+
+        // Wide report bounds from values.tsv (O5), including i64::MAX / i64::MIN and one beyond.
+        assert_eq!(
+            WireMoney::parse_minor_str("9007199254740993", CurrencyCode::RUB)?.minor,
+            9_007_199_254_740_993
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("9223372036854775807", CurrencyCode::RUB)?.minor,
+            i64::MAX
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("-9223372036854775808", CurrencyCode::RUB)?.minor,
+            i64::MIN
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("9223372036854775808", CurrencyCode::RUB),
+            Err(MoneyError::Overflow)
+        );
+        assert_eq!(
+            WireMoney::parse_minor_str("-9223372036854775809", CurrencyCode::RUB),
+            Err(MoneyError::Overflow)
+        );
+
+        // sum_wide_i64 rejects currency mismatch and i64 overflow (no number emitted).
+        let usd = Money::new(100, CurrencyCode::USD)?;
+        assert_eq!(
+            MoneyAllocation::sum_wide_i64(CurrencyCode::RUB, &[line_a, usd]),
+            Err(AllocationError::Money(MoneyError::CurrencyMismatch {
+                left: CurrencyCode::RUB,
+                right: CurrencyCode::USD,
+            }))
+        );
+        let max_line = Money::new(MAX_GL_MINOR, CurrencyCode::RUB)?;
+        let too_many_max = vec![max_line; 9_224];
+        assert_eq!(
+            MoneyAllocation::sum_wide_i64(CurrencyCode::RUB, &too_many_max),
+            Err(AllocationError::Money(MoneyError::Overflow))
+        );
+
+        // Two distinct documents: narrow failure leaves prior totals untouched; wide succeeds for A
+        // without changing B.
+        let mut docs = BTreeMap::from([
+            ("doc_a", WireMoney::new(100_000, CurrencyCode::RUB)),
+            ("doc_b", WireMoney::new(1_500, CurrencyCode::RUB)),
+        ]);
+        let before = docs.clone();
+        assert!(line_a.checked_add(line_b).is_err());
+        assert_eq!(docs, before);
+        if let Some(a_total) = docs.get_mut("doc_a") {
+            *a_total = MoneyAllocation::sum_wide_i64(CurrencyCode::RUB, &[line_a, line_b])?;
+        }
+        assert_eq!(docs["doc_a"].minor, 1_200_000_000_000_000);
+        assert_eq!(docs["doc_b"].minor, 1_500);
+        Ok(())
+    }
+
+    #[test]
+    fn t03b_o6_equal_weights_remainder_is_key_stable_for_both_signs() -> Result<(), AllocationError>
+    {
+        let orders = [
+            [("c", 1), ("b", 1), ("a", 1)],
+            [("b", 1), ("a", 1), ("c", 1)],
+            [("a", 1), ("b", 1), ("c", 1)],
+            [("a", 1), ("c", 1), ("b", 1)],
+            [("b", 1), ("c", 1), ("a", 1)],
+            [("c", 1), ("a", 1), ("b", 1)],
+        ];
+        let pos_one = Money::new(1, CurrencyCode::RUB)?;
+        let neg_one = Money::new(-1, CurrencyCode::RUB)?;
+        for weights in orders {
+            let pos = MoneyAllocation::allocate_keyed(pos_one, &weights)?;
+            let neg = MoneyAllocation::allocate_keyed(neg_one, &weights)?;
+            assert_eq!(pos["a"].minor, 1);
+            assert_eq!(pos["b"].minor, 0);
+            assert_eq!(pos["c"].minor, 0);
+            assert_eq!(neg["a"].minor, -1);
+            assert_eq!(neg["b"].minor, 0);
+            assert_eq!(neg["c"].minor, 0);
+            assert_eq!(pos.values().map(|m| m.minor).sum::<i64>(), 1);
+            assert_eq!(neg.values().map(|m| m.minor).sum::<i64>(), -1);
+            for key in ["a", "b", "c"] {
+                assert_eq!(pos[key].checked_add(neg[key])?.minor, 0);
+            }
+        }
         Ok(())
     }
 }
