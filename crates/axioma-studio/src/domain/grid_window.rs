@@ -1,4 +1,5 @@
 //! Bounded row windows and sparse seek anchors for a virtualized grid.
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::ops::Deref;
 
@@ -16,6 +17,187 @@ use std::{fmt, marker::PhantomData};
 pub const MAX_WINDOW_ROWS: usize = 512;
 /// UiSchemaV2 AfDataGrid column limit.
 pub const MAX_GRID_COLUMNS: usize = 200;
+/// Current version of the null-vs-empty string encoding inside `GridCursor.sort_key`.
+pub const SORT_KEY_ENCODING_V1: u8 = 1;
+
+const SORT_KEY_V1_NULL: &str = "v1:n";
+const SORT_KEY_V1_PRESENT_PREFIX: &str = "v1:p:";
+
+/// Value sort direction. Tie-breaking by `ulid` is always ascending.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SortDirection {
+    /// Ascending sort values.
+    #[default]
+    Asc,
+    /// Descending sort values.
+    Desc,
+}
+
+/// Explicit placement of missing (`NULL`) sort values.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NullsPlacement {
+    /// Missing values sort before present values.
+    First,
+    /// Missing values sort after present values.
+    #[default]
+    Last,
+}
+
+/// Distinguishes an absent (`NULL`) sort value from an empty string (`""`).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind", content = "value")]
+pub enum GridSortValue {
+    /// Value is absent (`NULL`).
+    Null,
+    /// Value is present; `Present("")` is distinct from `Null`.
+    Present(String),
+}
+
+impl GridSortValue {
+    /// Encode with version 1 tags (`"v1:n"` for null, `"v1:p:<value>"` for present).
+    pub fn encode_v1(&self) -> String {
+        match self {
+            Self::Null => SORT_KEY_V1_NULL.to_owned(),
+            Self::Present(value) => format!("{SORT_KEY_V1_PRESENT_PREFIX}{value}"),
+        }
+    }
+
+    /// Decode a version 1 sort key token without confusing null and empty string.
+    pub fn decode_v1(raw: &str) -> Result<Self, &'static str> {
+        if raw == SORT_KEY_V1_NULL {
+            Ok(Self::Null)
+        } else if let Some(value) = raw.strip_prefix(SORT_KEY_V1_PRESENT_PREFIX) {
+            Ok(Self::Present(value.to_owned()))
+        } else {
+            Err("unsupported sort key encoding")
+        }
+    }
+
+    /// Encode with an explicit encoding version.
+    pub fn encode(&self, version: u8) -> Result<String, &'static str> {
+        match version {
+            SORT_KEY_ENCODING_V1 => Ok(self.encode_v1()),
+            _ => Err("unsupported sort key encoding version"),
+        }
+    }
+
+    /// Decode with an explicit encoding version.
+    pub fn decode(version: u8, raw: &str) -> Result<Self, &'static str> {
+        match version {
+            SORT_KEY_ENCODING_V1 => Self::decode_v1(raw),
+            _ => Err("unsupported sort key encoding version"),
+        }
+    }
+}
+
+/// Versioned ordering rule for a grid snapshot.
+/// Server normalization defines the bytewise order of present values; ties break by `ulid ASC`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GridSortSpec {
+    /// Sort value direction.
+    pub direction: SortDirection,
+    /// Explicit placement of missing (`NULL`) sort values.
+    pub nulls: NullsPlacement,
+    /// Sort-key encoding version used inside `GridCursor.sort_key`.
+    pub encoding_version: u8,
+}
+
+impl Default for GridSortSpec {
+    fn default() -> Self {
+        Self::asc_nulls_last()
+    }
+}
+
+impl GridSortSpec {
+    /// Ascending values with missing values last and `ulid` ascending.
+    pub const fn asc_nulls_last() -> Self {
+        Self {
+            direction: SortDirection::Asc,
+            nulls: NullsPlacement::Last,
+            encoding_version: SORT_KEY_ENCODING_V1,
+        }
+    }
+
+    /// Descending values with missing values last and `ulid` ascending.
+    pub const fn desc_nulls_last() -> Self {
+        Self {
+            direction: SortDirection::Desc,
+            nulls: NullsPlacement::Last,
+            encoding_version: SORT_KEY_ENCODING_V1,
+        }
+    }
+
+    /// Compare two decoded sort values under this direction and null placement.
+    pub fn cmp_sort_values(&self, left: &GridSortValue, right: &GridSortValue) -> Ordering {
+        match (left, right) {
+            (GridSortValue::Null, GridSortValue::Null) => Ordering::Equal,
+            (GridSortValue::Null, GridSortValue::Present(_)) => match self.nulls {
+                NullsPlacement::First => Ordering::Less,
+                NullsPlacement::Last => Ordering::Greater,
+            },
+            (GridSortValue::Present(_), GridSortValue::Null) => match self.nulls {
+                NullsPlacement::First => Ordering::Greater,
+                NullsPlacement::Last => Ordering::Less,
+            },
+            (GridSortValue::Present(a), GridSortValue::Present(b)) => match self.direction {
+                SortDirection::Asc => a.cmp(b),
+                SortDirection::Desc => b.cmp(a),
+            },
+        }
+    }
+
+    /// Compare two cursors under this spec, decoding versioned sort keys first.
+    pub fn cmp_cursors(
+        &self,
+        left: &GridCursor,
+        right: &GridCursor,
+    ) -> Result<Ordering, &'static str> {
+        let lv = GridSortValue::decode(self.encoding_version, &left.sort_key)?;
+        let rv = GridSortValue::decode(self.encoding_version, &right.sort_key)?;
+        Ok(self
+            .cmp_sort_values(&lv, &rv)
+            .then_with(|| left.ulid.cmp(&right.ulid)))
+    }
+
+    /// Validate bounds, versioned sort keys, strict ordering, and exclusive continuation cursor.
+    pub fn validate_fields(
+        &self,
+        fields: &GridWindowFields,
+        after: Option<&GridCursor>,
+    ) -> Result<(), &'static str> {
+        validate_window_bounds(fields)?;
+        if fields.snapshot.pinned_watermark < 0 {
+            return Err("invalid snapshot or keyset order");
+        }
+        if let Some(prev) = after {
+            GridSortValue::decode(self.encoding_version, &prev.sort_key)?;
+        }
+        for row in &fields.rows {
+            GridSortValue::decode(self.encoding_version, &row.key.sort_key)?;
+        }
+        if let (Some(prev), Some(first)) = (after, fields.rows.first())
+            && self.cmp_cursors(prev, &first.key)? != Ordering::Less
+        {
+            return Err("window overlaps continuation cursor");
+        }
+        for pair in fields.rows.windows(2) {
+            if self.cmp_cursors(&pair[0].key, &pair[1].key)? != Ordering::Less {
+                return Err("invalid snapshot or keyset order");
+            }
+        }
+        if fields
+            .cursor
+            .as_ref()
+            .is_some_and(|c| Some(c) != fields.rows.last().map(|r| &r.key))
+        {
+            return Err("invalid snapshot or keyset order");
+        }
+        Ok(())
+    }
+}
 
 /// Composite row order, including a stable tie breaker.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -115,6 +297,29 @@ fn bounded_sequence<'de, D: Deserializer<'de>, T: Deserialize<'de>, const MAX: u
     d.deserialize_seq(Bounded::<T, MAX>(PhantomData))
 }
 
+fn validate_window_bounds(fields: &GridWindowFields) -> Result<(), &'static str> {
+    if fields.rows.len() > MAX_WINDOW_ROWS
+        || fields.pinned_footer_rows.len() > 2
+        || fields
+            .rows
+            .iter()
+            .map(|r| &r.cells)
+            .chain(&fields.pinned_footer_rows)
+            .any(|cells| cells.len() > MAX_GRID_COLUMNS)
+    {
+        return Err("grid window exceeds its row or column bound");
+    }
+    Ok(())
+}
+
+fn parse_cursor_token(token: &str) -> Result<GridCursor, &'static str> {
+    let (value, id) = token.rsplit_once('|').ok_or("invalid query cursor")?;
+    Ok(GridCursor {
+        sort_key: value.to_owned(),
+        ulid: PrefixedUlid::parse(id).map_err(|_| "invalid row identifier")?,
+    })
+}
+
 /// Validated window. Construction and deserialization enforce identical limits.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "GridWindowFields")]
@@ -124,17 +329,7 @@ impl TryFrom<GridWindowFields> for GridWindowDto {
     type Error = &'static str;
 
     fn try_from(fields: GridWindowFields) -> Result<Self, Self::Error> {
-        if fields.rows.len() > MAX_WINDOW_ROWS
-            || fields.pinned_footer_rows.len() > 2
-            || fields
-                .rows
-                .iter()
-                .map(|r| &r.cells)
-                .chain(&fields.pinned_footer_rows)
-                .any(|cells| cells.len() > MAX_GRID_COLUMNS)
-        {
-            return Err("grid window exceeds its row or column bound");
-        }
+        validate_window_bounds(&fields)?;
         if fields.snapshot.pinned_watermark < 0
             || fields.rows.windows(2).any(|p| p[0].key >= p[1].key)
             || fields
@@ -166,13 +361,7 @@ impl GridWindowDto {
         let cursor = page
             .next_cursor
             .as_deref()
-            .map(|token| {
-                let (value, id) = token.rsplit_once('|').ok_or("invalid query cursor")?;
-                Ok::<_, &'static str>(GridCursor {
-                    sort_key: value.to_owned(),
-                    ulid: PrefixedUlid::parse(id).map_err(|_| "invalid row identifier")?,
-                })
-            })
+            .map(parse_cursor_token)
             .transpose()?;
         GridWindowFields {
             snapshot,
@@ -191,38 +380,196 @@ impl Deref for GridWindowDto {
     }
 }
 
+/// Validated window bound to an explicit sort direction, null placement, and key encoding version.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OrderedGridWindow {
+    sort: GridSortSpec,
+    fields: GridWindowFields,
+}
+
+impl OrderedGridWindow {
+    /// Validate raw window fields against an explicit sort spec and optional exclusive cursor.
+    pub fn try_new(
+        sort: GridSortSpec,
+        fields: GridWindowFields,
+        after: Option<&GridCursor>,
+    ) -> Result<Self, &'static str> {
+        sort.validate_fields(&fields, after)?;
+        Ok(Self { sort, fields })
+    }
+
+    /// Bind a SemanticQuery page to a pinned snapshot and explicit sort spec.
+    pub fn from_query_page(
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        after: Option<&GridCursor>,
+        page: QueryPage,
+        pinned_footer_rows: Vec<BTreeMap<String, GridCell>>,
+    ) -> Result<Self, &'static str> {
+        if page
+            .data
+            .as_array()
+            .is_none_or(|rows| rows.len() > MAX_WINDOW_ROWS)
+        {
+            return Err("invalid query page size");
+        }
+        let cursor = page
+            .next_cursor
+            .as_deref()
+            .map(parse_cursor_token)
+            .transpose()?;
+        Self::try_new(
+            sort,
+            GridWindowFields {
+                snapshot,
+                rows: serde_json::from_value(page.data).map_err(|_| "invalid grid row")?,
+                cursor,
+                pinned_footer_rows,
+            },
+            after,
+        )
+    }
+
+    /// Decode wire JSON and validate against the caller's sort spec and continuation cursor.
+    pub fn decode_json(
+        bytes: &[u8],
+        sort: GridSortSpec,
+        after: Option<&GridCursor>,
+    ) -> Result<Self, &'static str> {
+        let fields: GridWindowFields =
+            serde_json::from_slice(bytes).map_err(|_| "invalid grid window json")?;
+        Self::try_new(sort, fields, after)
+    }
+
+    /// Active sort specification for this window.
+    pub const fn sort(&self) -> GridSortSpec {
+        self.sort
+    }
+
+    /// Consume into raw fields.
+    pub fn into_fields(self) -> GridWindowFields {
+        self.fields
+    }
+
+    /// Convert to the legacy bytewise-ascending DTO when the rows satisfy its invariant.
+    pub fn to_legacy_dto(self) -> Result<GridWindowDto, &'static str> {
+        self.fields.try_into()
+    }
+}
+
+impl Deref for OrderedGridWindow {
+    type Target = GridWindowFields;
+    fn deref(&self) -> &Self::Target {
+        &self.fields
+    }
+}
+
 /// Sparse row-offset to exclusive keyset anchors for a single query snapshot.
 pub struct SeekIndex {
     snapshot: GridSnapshot,
+    sort: Option<GridSortSpec>,
+    disabled: bool,
     anchors: BTreeMap<u32, GridCursor>,
 }
 
 impl SeekIndex {
-    /// Start indexing an empty snapshot.
+    /// Start indexing an empty snapshot using legacy bytewise ascending order.
     pub fn new(snapshot: GridSnapshot) -> Self {
         Self {
             snapshot,
+            sort: None,
+            disabled: false,
             anchors: BTreeMap::new(),
         }
     }
 
-    /// Cache the next page's position after this window.
-    pub fn record(&mut self, start: u32, window: &GridWindowDto) -> Result<(), &'static str> {
-        if window.snapshot != self.snapshot {
-            return Err("stale grid window");
+    /// Start indexing an empty snapshot bound to an explicit sort specification.
+    pub fn new_ordered(snapshot: GridSnapshot, sort: GridSortSpec) -> Self {
+        Self {
+            snapshot,
+            sort: Some(sort),
+            disabled: false,
+            anchors: BTreeMap::new(),
         }
-        if let Some(cursor) = &window.cursor {
+    }
+
+    /// Disable the index after a gap or ordering error and drop cached anchors.
+    pub fn disable(&mut self) {
+        self.disabled = true;
+        self.anchors.clear();
+    }
+
+    /// Whether the index has been disabled and callers must fall back to cursor traversal.
+    pub const fn is_disabled(&self) -> bool {
+        self.disabled
+    }
+
+    fn insert_anchor(
+        &mut self,
+        start: u32,
+        row_len: usize,
+        cursor: Option<&GridCursor>,
+    ) -> Result<(), &'static str> {
+        if let Some(cursor) = cursor {
             let end = start
-                .checked_add(u32::try_from(window.rows.len()).map_err(|_| "invalid row count")?)
+                .checked_add(u32::try_from(row_len).map_err(|_| "invalid row count")?)
                 .ok_or("row offset overflow")?;
             self.anchors.insert(end, cursor.clone());
         }
         Ok(())
     }
 
+    /// Cache the next page's position after this window.
+    pub fn record(&mut self, start: u32, window: &GridWindowDto) -> Result<(), &'static str> {
+        if self.disabled {
+            return Err("seek index disabled");
+        }
+        if self.sort.is_some() {
+            return Err("sort order mismatch");
+        }
+        if window.snapshot != self.snapshot {
+            return Err("stale grid window");
+        }
+        self.insert_anchor(start, window.rows.len(), window.cursor.as_ref())
+    }
+
+    /// Cache the next page's position after an explicitly ordered window.
+    pub fn record_ordered(
+        &mut self,
+        start: u32,
+        window: &OrderedGridWindow,
+    ) -> Result<(), &'static str> {
+        if self.disabled {
+            return Err("seek index disabled");
+        }
+        if window.snapshot != self.snapshot {
+            return Err("stale grid window");
+        }
+        if self.sort != Some(window.sort) {
+            return Err("sort order mismatch");
+        }
+        self.insert_anchor(start, window.rows.len(), window.cursor.as_ref())
+    }
+
     /// Closest cached starting point at or before the requested offset.
     pub fn at_or_before(&self, snapshot: GridSnapshot, offset: u32) -> Option<(u32, &GridCursor)> {
-        if snapshot != self.snapshot {
+        if self.disabled || self.sort.is_some() || snapshot != self.snapshot {
+            return None;
+        }
+        self.anchors
+            .range(..=offset)
+            .next_back()
+            .map(|(pos, cursor)| (*pos, cursor))
+    }
+
+    /// Closest cached starting point at or before `offset` for the matching snapshot and sort.
+    pub fn at_or_before_ordered(
+        &self,
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        offset: u32,
+    ) -> Option<(u32, &GridCursor)> {
+        if self.disabled || self.sort != Some(sort) || snapshot != self.snapshot {
             return None;
         }
         self.anchors
@@ -285,5 +632,336 @@ impl SelectionSummaryDto {
             min: min.map(money),
             max: max.map(money),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn row_ulid(n: u64) -> PrefixedUlid {
+        PrefixedUlid::from_parts("row", 0, 0, n).expect("valid row ulid")
+    }
+
+    fn key_label(n: u64) -> String {
+        format!("{n:05}")
+    }
+
+    fn o16_rows() -> Vec<GridRow> {
+        (1_u64..=10_000)
+            .map(|i| {
+                let value = if i <= 81 {
+                    GridSortValue::Present("1".to_owned())
+                } else if i <= 9_998 {
+                    GridSortValue::Present("2".to_owned())
+                } else {
+                    GridSortValue::Null
+                };
+                GridRow {
+                    key: GridCursor {
+                        sort_key: value.encode_v1(),
+                        ulid: row_ulid(i),
+                    },
+                    cells: BTreeMap::from([("label".to_owned(), GridCell::Text(key_label(i)))]),
+                }
+            })
+            .collect()
+    }
+
+    fn paginate_sorted(
+        mut dataset: Vec<GridRow>,
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        page_size: usize,
+    ) -> Result<Vec<String>, &'static str> {
+        dataset.sort_by(|a, b| sort.cmp_cursors(&a.key, &b.key).expect("valid sort keys"));
+        let mut collected = Vec::with_capacity(dataset.len());
+        let mut seen = BTreeSet::new();
+        let mut after: Option<GridCursor> = None;
+        let mut offset: u32 = 0;
+        let mut seek = SeekIndex::new_ordered(snapshot, sort);
+
+        loop {
+            let start = match &after {
+                None => 0,
+                Some(prev) => dataset
+                    .iter()
+                    .position(|r| sort.cmp_cursors(prev, &r.key).expect("valid") == Ordering::Less)
+                    .unwrap_or(dataset.len()),
+            };
+            let end = (start + page_size).min(dataset.len());
+            let slice = dataset[start..end].to_vec();
+            let next_cursor = if end < dataset.len() {
+                slice
+                    .last()
+                    .map(|r| format!("{}|{}", r.key.sort_key, r.key.ulid))
+            } else {
+                None
+            };
+            let page = QueryPage {
+                data: serde_json::to_value(&slice).expect("serialize slice"),
+                next_cursor,
+            };
+            let window =
+                OrderedGridWindow::from_query_page(snapshot, sort, after.as_ref(), page, vec![])?;
+            seek.record_ordered(offset, &window)?;
+            for row in &window.rows {
+                assert!(
+                    seen.insert(row.key.ulid.clone()),
+                    "duplicate row on boundary"
+                );
+                let Some(GridCell::Text(label)) = row.cells.get("label") else {
+                    panic!("missing label cell");
+                };
+                collected.push(label.clone());
+            }
+            offset = offset
+                .checked_add(window.rows.len() as u32)
+                .expect("offset");
+            let Some(next) = window.cursor.clone() else {
+                break;
+            };
+            after = Some(next);
+        }
+
+        assert_eq!(seen.len(), dataset.len());
+        assert_eq!(collected.len(), dataset.len());
+        Ok(collected)
+    }
+
+    #[test]
+    fn t12a_o16_asc_and_desc_boundaries_80_81_8001_9999_10000() {
+        let snapshot = GridSnapshot {
+            query_epoch: 1,
+            pinned_watermark: 100,
+        };
+        let dataset = o16_rows();
+
+        let asc = paginate_sorted(
+            dataset.clone(),
+            snapshot,
+            GridSortSpec::asc_nulls_last(),
+            80,
+        )
+        .expect("asc pagination");
+        for pos in [1usize, 80, 81, 8001, 9998, 9999, 10_000] {
+            assert_eq!(asc[pos - 1], key_label(pos as u64), "asc pos {pos}");
+        }
+
+        let desc = paginate_sorted(dataset, snapshot, GridSortSpec::desc_nulls_last(), 80)
+            .expect("desc pagination");
+        assert_eq!(desc[0], "00082");
+        assert_eq!(desc[79], "00161");
+        assert_eq!(desc[80], "00162");
+        assert_eq!(desc[9916], "09998");
+        assert_eq!(desc[9917], "00001");
+        assert_eq!(desc[9997], "00081");
+        assert_eq!(desc[9998], "09999");
+        assert_eq!(desc[9999], "10000");
+    }
+
+    #[test]
+    fn t12a_distinguishes_empty_string_from_null_and_rejects_bad_version() {
+        let null_val = GridSortValue::Null;
+        let empty_val = GridSortValue::Present(String::new());
+        let pipe_val = GridSortValue::Present("a|b".to_owned());
+
+        assert_ne!(null_val.encode_v1(), empty_val.encode_v1());
+        assert_eq!(
+            GridSortValue::decode_v1(&null_val.encode_v1()),
+            Ok(null_val.clone())
+        );
+        assert_eq!(
+            GridSortValue::decode_v1(&empty_val.encode_v1()),
+            Ok(empty_val.clone())
+        );
+        assert_eq!(
+            GridSortValue::decode_v1(&pipe_val.encode_v1()),
+            Ok(pipe_val.clone())
+        );
+        assert!(GridSortValue::decode_v1("1").is_err());
+        assert!(GridSortValue::decode_v1("v2:p:1").is_err());
+        assert!(null_val.encode(2).is_err());
+        assert!(GridSortValue::decode(2, "v1:n").is_err());
+
+        let token = format!("{}|{}", pipe_val.encode_v1(), row_ulid(7));
+        let parsed = parse_cursor_token(&token).expect("pipe token");
+        assert_eq!(
+            GridSortValue::decode_v1(&parsed.sort_key),
+            Ok(GridSortValue::Present("a|b".to_owned()))
+        );
+
+        let one = GridSortValue::Present("1".to_owned());
+        let last = GridSortSpec::asc_nulls_last();
+        assert_eq!(last.cmp_sort_values(&empty_val, &one), Ordering::Less);
+        assert_eq!(last.cmp_sort_values(&one, &null_val), Ordering::Less);
+
+        let first = GridSortSpec {
+            nulls: NullsPlacement::First,
+            ..last
+        };
+        assert_eq!(first.cmp_sort_values(&null_val, &empty_val), Ordering::Less);
+        assert_eq!(first.cmp_sort_values(&empty_val, &one), Ordering::Less);
+
+        let snapshot = GridSnapshot {
+            query_epoch: 2,
+            pinned_watermark: 10,
+        };
+        let bad_single = QueryPage {
+            data: serde_json::to_value([GridRow {
+                key: GridCursor {
+                    sort_key: "raw-unversioned".to_owned(),
+                    ulid: row_ulid(1),
+                },
+                cells: BTreeMap::new(),
+            }])
+            .expect("json"),
+            next_cursor: None,
+        };
+        assert!(
+            OrderedGridWindow::from_query_page(snapshot, last, None, bad_single, vec![]).is_err()
+        );
+
+        let bad_after = GridCursor {
+            sort_key: "v2:n".to_owned(),
+            ulid: row_ulid(1),
+        };
+        let empty_page = QueryPage {
+            data: serde_json::json!([]),
+            next_cursor: None,
+        };
+        assert!(
+            OrderedGridWindow::from_query_page(
+                snapshot,
+                last,
+                Some(&bad_after),
+                empty_page,
+                vec![]
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn t12a_two_docs_boundary_rejection_fallback_and_legacy_adapter() {
+        let snapshot = GridSnapshot {
+            query_epoch: 3,
+            pinned_watermark: 55,
+        };
+        let make_row = |id: u64, val: GridSortValue| GridRow {
+            key: GridCursor {
+                sort_key: val.encode_v1(),
+                ulid: row_ulid(id),
+            },
+            cells: BTreeMap::from([("doc".to_owned(), GridCell::Text(key_label(id)))]),
+        };
+        let doc_a = make_row(101, GridSortValue::Present("1".to_owned()));
+        let doc_b = make_row(202, GridSortValue::Present("2".to_owned()));
+
+        let asc = GridSortSpec::asc_nulls_last();
+        let desc = GridSortSpec::desc_nulls_last();
+
+        let asc_win = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![doc_a.clone(), doc_b.clone()],
+                cursor: Some(doc_b.key.clone()),
+                pinned_footer_rows: vec![],
+            },
+            None,
+        )
+        .expect("asc window");
+        assert_eq!(
+            asc_win.rows.iter().map(|r| &r.key.ulid).collect::<Vec<_>>(),
+            vec![&doc_a.key.ulid, &doc_b.key.ulid]
+        );
+
+        let desc_win = OrderedGridWindow::try_new(
+            desc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![doc_b.clone(), doc_a.clone()],
+                cursor: Some(doc_a.key.clone()),
+                pinned_footer_rows: vec![],
+            },
+            None,
+        )
+        .expect("desc window");
+        assert_eq!(
+            desc_win
+                .rows
+                .iter()
+                .map(|r| &r.key.ulid)
+                .collect::<Vec<_>>(),
+            vec![&doc_b.key.ulid, &doc_a.key.ulid]
+        );
+        assert!(desc_win.clone().to_legacy_dto().is_err());
+
+        // Overlapping continuation cursor (duplicate boundary row) must fail.
+        let overlap = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![doc_a.clone(), doc_b.clone()],
+                cursor: None,
+                pinned_footer_rows: vec![],
+            },
+            Some(&doc_a.key),
+        );
+        assert_eq!(overlap.err(), Some("window overlaps continuation cursor"));
+
+        // Legacy adapter compatibility check on identical ascending input.
+        let legacy = GridWindowDto::from_query_page(
+            snapshot,
+            QueryPage {
+                data: serde_json::to_value([doc_a.clone(), doc_b.clone()]).expect("json"),
+                next_cursor: Some(format!("{}|{}", doc_b.key.sort_key, doc_b.key.ulid)),
+            },
+            vec![],
+        )
+        .expect("legacy dto");
+        assert_eq!(asc_win.to_legacy_dto().expect("convert to legacy"), legacy);
+
+        // Direction change invalidates SeekIndex; gap disables index and forces cursor retry.
+        let mut seek = SeekIndex::new_ordered(snapshot, asc);
+        assert!(seek.record_ordered(0, &desc_win).is_err());
+        assert_eq!(seek.at_or_before_ordered(snapshot, desc, 10), None);
+        let first_win = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![doc_a.clone()],
+                cursor: Some(doc_a.key.clone()),
+                pinned_footer_rows: vec![],
+            },
+            None,
+        )
+        .expect("first win");
+        seek.record_ordered(0, &first_win).expect("record");
+        assert_eq!(
+            seek.at_or_before_ordered(snapshot, asc, 1),
+            Some((1, &doc_a.key))
+        );
+
+        // Simulate detected gap: disable index and repeat strictly by cursor on the same snapshot.
+        seek.disable();
+        assert!(seek.is_disabled());
+        assert_eq!(seek.at_or_before_ordered(snapshot, asc, 1), None);
+        assert!(seek.record_ordered(1, &first_win).is_err());
+
+        let retry = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![doc_b.clone()],
+                cursor: None,
+                pinned_footer_rows: vec![],
+            },
+            Some(&doc_a.key),
+        )
+        .expect("retry by cursor");
+        assert_eq!(retry.rows, vec![doc_b]);
     }
 }
