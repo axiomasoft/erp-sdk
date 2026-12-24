@@ -1,6 +1,6 @@
 //! Bounded row windows and sparse seek anchors for a virtualized grid.
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Deref;
 
 use axioma_core::{
@@ -794,10 +794,401 @@ impl SelectionSummaryDto {
     }
 }
 
+/// Logical scope bound to a summary total so clients never confuse page, selection, and export.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum SummaryScope {
+    /// Explicitly selected row keys.
+    SelectedKeys {
+        /// Expected number of selected amounts.
+        expected_count: u32,
+    },
+    /// Currently visible page window.
+    CurrentPage {
+        /// Expected number of rows in the active page.
+        expected_count: u32,
+    },
+    /// All rows matching the active filter on a pinned snapshot, minus explicit exclusions.
+    FilteredSnapshot {
+        /// Pinned snapshot bound to the filter.
+        snapshot: GridSnapshot,
+        /// Expected number of included amounts after exclusions.
+        expected_count: u32,
+        /// Row keys excluded from the "all matching filter" selection.
+        excluded_keys: Vec<PrefixedUlid>,
+    },
+    /// Complete authorized export assembled on one pinned snapshot.
+    AuthorizedExport {
+        /// Pinned snapshot validated across every export chunk.
+        snapshot: GridSnapshot,
+        /// Expected number of authorized exported rows.
+        expected_count: u32,
+    },
+}
+
+impl SummaryScope {
+    /// Control count declared for this scope.
+    pub const fn expected_count(&self) -> u32 {
+        match self {
+            Self::SelectedKeys { expected_count }
+            | Self::CurrentPage { expected_count }
+            | Self::FilteredSnapshot { expected_count, .. }
+            | Self::AuthorizedExport { expected_count, .. } => *expected_count,
+        }
+    }
+
+    /// Snapshot pinned by this scope, when required.
+    pub const fn pinned_snapshot(&self) -> Option<GridSnapshot> {
+        match self {
+            Self::SelectedKeys { .. } | Self::CurrentPage { .. } => None,
+            Self::FilteredSnapshot { snapshot, .. } | Self::AuthorizedExport { snapshot, .. } => {
+                Some(*snapshot)
+            }
+        }
+    }
+}
+
+/// Scoped, snapshot-bound monetary summary with explicit rounding and empty-vs-zero flag.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScopedSummaryDto {
+    /// Scope describing which rows contributed to `summary`.
+    pub scope: SummaryScope,
+    /// Snapshot at which the summary was computed.
+    pub snapshot: GridSnapshot,
+    /// Currency of every included amount.
+    pub currency: CurrencyCode,
+    /// Declared rounding rule used for `summary.average`.
+    pub rounding: RoundingMode,
+    /// `false` for an empty set (no data); `true` even when `summary.sum` is zero.
+    pub has_data: bool,
+    /// Underlying exact numeric summary (`i128` accumulator, `i64` report wire range).
+    pub summary: SelectionSummaryDto,
+}
+
+impl ScopedSummaryDto {
+    /// Compute and verify a scoped summary against `snapshot` and `scope.expected_count()`.
+    pub fn calculate(
+        scope: SummaryScope,
+        snapshot: GridSnapshot,
+        currency: CurrencyCode,
+        values: impl IntoIterator<Item = WireMoney>,
+    ) -> Result<Self, &'static str> {
+        if let Some(pinned) = scope.pinned_snapshot()
+            && pinned != snapshot
+        {
+            return Err("summary snapshot mismatch");
+        }
+        let summary = SelectionSummaryDto::calculate(currency, values).map_err(|e| match e {
+            MoneyError::Overflow => "summary overflow",
+            MoneyError::CurrencyMismatch { .. } => "summary currency mismatch",
+            _ => "summary calculation error",
+        })?;
+        if summary.count != scope.expected_count() {
+            return Err("summary count mismatch");
+        }
+        Ok(Self {
+            scope,
+            snapshot,
+            currency,
+            rounding: RoundingMode::HalfUp,
+            has_data: summary.count > 0,
+            summary,
+        })
+    }
+
+    /// Compute separate summaries per currency code so mixed currencies are never summed together.
+    pub fn calculate_by_currency(
+        snapshot: GridSnapshot,
+        values: impl IntoIterator<Item = WireMoney>,
+    ) -> Result<BTreeMap<CurrencyCode, Self>, &'static str> {
+        let mut grouped: BTreeMap<CurrencyCode, Vec<WireMoney>> = BTreeMap::new();
+        for amount in values {
+            grouped.entry(amount.currency).or_default().push(amount);
+        }
+        let mut out = BTreeMap::new();
+        for (currency, items) in grouped {
+            let expected_count = u32::try_from(items.len()).map_err(|_| "summary overflow")?;
+            let dto = Self::calculate(
+                SummaryScope::SelectedKeys { expected_count },
+                snapshot,
+                currency,
+                items,
+            )?;
+            out.insert(currency, dto);
+        }
+        Ok(out)
+    }
+}
+
+/// "All matching filter" selection pinned to one snapshot with explicit excluded keys.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FilteredSelection {
+    snapshot: GridSnapshot,
+    excluded_keys: BTreeSet<PrefixedUlid>,
+}
+
+impl FilteredSelection {
+    /// Pin a filtered selection to `snapshot` and excluded row keys.
+    pub fn new(
+        snapshot: GridSnapshot,
+        excluded_keys: impl IntoIterator<Item = PrefixedUlid>,
+    ) -> Self {
+        Self {
+            snapshot,
+            excluded_keys: excluded_keys.into_iter().collect(),
+        }
+    }
+
+    /// Whether a snapshot or filter change requires explicit user reconfirmation.
+    pub fn requires_reconfirmation(&self, active_snapshot: GridSnapshot) -> bool {
+        self.snapshot != active_snapshot
+    }
+
+    /// Whether `key` belongs to the active selection.
+    pub fn includes(&self, key: &PrefixedUlid) -> bool {
+        !self.excluded_keys.contains(key)
+    }
+}
+
+/// Errors returned while verifying chunked authorized exports.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ExportError {
+    /// Caller lacks permission to start, continue, or finalize the export.
+    AccessRevoked,
+    /// Snapshot changed during export; partial data was dropped and full rebuild is required.
+    SnapshotExpired {
+        /// Original snapshot bound to the export.
+        expected: GridSnapshot,
+        /// Newly observed snapshot.
+        actual: GridSnapshot,
+    },
+    /// Scope or session lifecycle violation.
+    InvalidScope(&'static str),
+    /// Finalization attempted before reaching the expected authorized row count.
+    IncompleteExport {
+        /// Rows received so far.
+        exported_count: u32,
+        /// Expected authorized rows.
+        expected_count: u32,
+    },
+    /// Final summary check failed.
+    SummaryMismatch(&'static str),
+    /// Currency or arithmetic error.
+    Money(MoneyError),
+}
+
+/// Observable lifecycle state of an [`AuthorizedExportSession`].
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ExportStatus {
+    /// Receiving validated chunks on the pinned snapshot.
+    InProgress {
+        /// Accepted unique row count so far.
+        exported_count: u32,
+    },
+    /// Complete export validated against snapshot, authorization, and control count.
+    Completed {
+        /// Final scoped summary of exported rows.
+        summary: ScopedSummaryDto,
+    },
+    /// Export closed after authorization loss; partial rows and prior totals were cleared.
+    ClosedRevoked {
+        /// Number of chunks accepted before revocation.
+        revoked_at_chunk: u32,
+        /// Confirms prior partial state and summary were wiped.
+        previous_summary_cleared: bool,
+    },
+    /// Snapshot changed mid-export; caller must rebuild on `new_snapshot`.
+    RestartRequired {
+        /// Expired snapshot.
+        old_snapshot: GridSnapshot,
+        /// Current snapshot observed on the rejected chunk.
+        new_snapshot: GridSnapshot,
+    },
+}
+
+/// Chunked export accumulator that checks authorization and snapshot version before every chunk.
+pub struct AuthorizedExportSession {
+    snapshot: GridSnapshot,
+    currency: CurrencyCode,
+    expected_count: u32,
+    seen_keys: BTreeSet<PrefixedUlid>,
+    values: Vec<WireMoney>,
+    chunks_accepted: u32,
+    closed: bool,
+    finalized: bool,
+    status: ExportStatus,
+}
+
+impl AuthorizedExportSession {
+    /// Start an export session after checking initial authorization.
+    pub fn start(
+        snapshot: GridSnapshot,
+        currency: CurrencyCode,
+        expected_count: u32,
+        authorized: bool,
+    ) -> Result<Self, ExportError> {
+        if !authorized {
+            return Err(ExportError::AccessRevoked);
+        }
+        Ok(Self {
+            snapshot,
+            currency,
+            expected_count,
+            seen_keys: BTreeSet::new(),
+            values: Vec::new(),
+            chunks_accepted: 0,
+            closed: false,
+            finalized: false,
+            status: ExportStatus::InProgress { exported_count: 0 },
+        })
+    }
+
+    fn revoke_and_clear(&mut self) {
+        self.seen_keys.clear();
+        self.values.clear();
+        self.closed = true;
+        self.finalized = false;
+        self.status = ExportStatus::ClosedRevoked {
+            revoked_at_chunk: self.chunks_accepted,
+            previous_summary_cleared: true,
+        };
+    }
+
+    fn expire_and_clear(&mut self, actual: GridSnapshot) {
+        self.seen_keys.clear();
+        self.values.clear();
+        self.closed = true;
+        self.finalized = false;
+        self.status = ExportStatus::RestartRequired {
+            old_snapshot: self.snapshot,
+            new_snapshot: actual,
+        };
+    }
+
+    /// Validate access, snapshot, currency, and uniqueness for one export chunk.
+    pub fn push_chunk(
+        &mut self,
+        chunk_snapshot: GridSnapshot,
+        authorized: bool,
+        rows: impl IntoIterator<Item = (PrefixedUlid, WireMoney)>,
+    ) -> Result<(), ExportError> {
+        if self.closed {
+            return Err(ExportError::AccessRevoked);
+        }
+        if self.finalized {
+            return Err(ExportError::InvalidScope("export already finalized"));
+        }
+        if !authorized {
+            self.revoke_and_clear();
+            return Err(ExportError::AccessRevoked);
+        }
+        if chunk_snapshot != self.snapshot {
+            self.expire_and_clear(chunk_snapshot);
+            return Err(ExportError::SnapshotExpired {
+                expected: self.snapshot,
+                actual: chunk_snapshot,
+            });
+        }
+        for (ulid, amount) in rows {
+            amount.minor_in(self.currency).map_err(ExportError::Money)?;
+            if !self.seen_keys.insert(ulid) {
+                return Err(ExportError::InvalidScope("duplicate row key in export"));
+            }
+            self.values.push(amount);
+            if self.values.len() > self.expected_count as usize {
+                return Err(ExportError::InvalidScope("export exceeds expected count"));
+            }
+        }
+        self.chunks_accepted = self.chunks_accepted.saturating_add(1);
+        let exported_count = u32::try_from(self.values.len())
+            .map_err(|_| ExportError::Money(MoneyError::Overflow))?;
+        self.status = ExportStatus::InProgress { exported_count };
+        Ok(())
+    }
+
+    /// Finalize the export only when authorized, on the pinned snapshot, and complete.
+    pub fn finish(
+        &mut self,
+        authorized: bool,
+        current_snapshot: GridSnapshot,
+    ) -> Result<ScopedSummaryDto, ExportError> {
+        if self.closed {
+            return Err(ExportError::AccessRevoked);
+        }
+        if self.finalized {
+            return Err(ExportError::InvalidScope("export already finalized"));
+        }
+        if !authorized {
+            self.revoke_and_clear();
+            return Err(ExportError::AccessRevoked);
+        }
+        if current_snapshot != self.snapshot {
+            self.expire_and_clear(current_snapshot);
+            return Err(ExportError::SnapshotExpired {
+                expected: self.snapshot,
+                actual: current_snapshot,
+            });
+        }
+        let exported_count = u32::try_from(self.values.len())
+            .map_err(|_| ExportError::Money(MoneyError::Overflow))?;
+        if exported_count != self.expected_count {
+            return Err(ExportError::IncompleteExport {
+                exported_count,
+                expected_count: self.expected_count,
+            });
+        }
+        let summary = ScopedSummaryDto::calculate(
+            SummaryScope::AuthorizedExport {
+                snapshot: self.snapshot,
+                expected_count: self.expected_count,
+            },
+            self.snapshot,
+            self.currency,
+            self.values.iter().copied(),
+        )
+        .map_err(ExportError::SummaryMismatch)?;
+        self.finalized = true;
+        self.status = ExportStatus::Completed {
+            summary: summary.clone(),
+        };
+        Ok(summary)
+    }
+
+    /// Start a fresh export session on a newer snapshot after expiration.
+    pub fn restart_on_snapshot(
+        new_snapshot: GridSnapshot,
+        currency: CurrencyCode,
+        new_expected_count: u32,
+        authorized: bool,
+    ) -> Result<Self, ExportError> {
+        Self::start(new_snapshot, currency, new_expected_count, authorized)
+    }
+
+    /// Current export status.
+    pub const fn status(&self) -> &ExportStatus {
+        &self.status
+    }
+
+    /// Number of currently retained unique rows (`0` after revocation or expiry).
+    pub fn exported_count(&self) -> usize {
+        self.values.len()
+    }
+
+    /// Exported row keys retained by this session (`empty` after revocation or expiry).
+    pub fn exported_keys(&self) -> &BTreeSet<PrefixedUlid> {
+        &self.seen_keys
+    }
+
+    /// Whether the export reached validated completion.
+    pub const fn is_completed(&self) -> bool {
+        self.finalized && !self.closed
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
 
     fn row_ulid(n: u64) -> PrefixedUlid {
         PrefixedUlid::from_parts("row", 0, 0, n).expect("valid row ulid")
@@ -1405,5 +1796,262 @@ mod tests {
         .expect("legacy win");
         legacy.record(0, &doc_a).expect("legacy record");
         assert_eq!(legacy.at_or_before(snap1, 1), Some((1, &million_key(0))));
+    }
+
+    #[test]
+    fn t14_o19_selection_page_export_and_mid_export_revocation() {
+        let rub = CurrencyCode::RUB;
+        let one_rub = WireMoney::new(100, rub);
+        let snap1 = GridSnapshot {
+            query_epoch: 1,
+            pinned_watermark: 1000,
+        };
+        let snap2 = GridSnapshot {
+            query_epoch: 2,
+            pinned_watermark: 1001,
+        };
+
+        // O19: from O16's 10,000 rows (1 RUB each), row 00001 is hidden by permissions.
+        let authorized_rows: Vec<(PrefixedUlid, WireMoney)> =
+            (2_u64..=10_000).map(|id| (row_ulid(id), one_rub)).collect();
+        assert_eq!(authorized_rows.len(), 9_999);
+        let hidden_key = row_ulid(1);
+
+        // Selected pair 00080 and 00081 -> 2 RUB.
+        let selected_summary = ScopedSummaryDto::calculate(
+            SummaryScope::SelectedKeys { expected_count: 2 },
+            snap1,
+            rub,
+            [one_rub, one_rub],
+        )
+        .expect("pair summary");
+        assert_eq!(selected_summary.summary.count, 2);
+        assert_eq!(selected_summary.summary.sum, WireMoney::new(200, rub));
+        assert_eq!(selected_summary.summary.average, Some(one_rub));
+        assert_eq!(selected_summary.summary.min, Some(one_rub));
+        assert_eq!(selected_summary.summary.max, Some(one_rub));
+        assert_eq!(selected_summary.rounding, RoundingMode::HalfUp);
+        assert!(selected_summary.has_data);
+
+        // First full authorized page of 80 rows (00002..=00081) -> 80 RUB.
+        let page_summary = ScopedSummaryDto::calculate(
+            SummaryScope::CurrentPage { expected_count: 80 },
+            snap1,
+            rub,
+            authorized_rows[..80].iter().map(|(_, m)| *m),
+        )
+        .expect("page summary");
+        assert_eq!(page_summary.summary.count, 80);
+        assert_eq!(page_summary.summary.sum, WireMoney::new(8_000, rub));
+
+        // Full authorized export of 9,999 rows in chunks of 80 -> 9,999 RUB, excluding 00001.
+        let mut export =
+            AuthorizedExportSession::start(snap1, rub, 9_999, true).expect("start export");
+        for chunk in authorized_rows.chunks(80) {
+            export
+                .push_chunk(snap1, true, chunk.iter().cloned())
+                .expect("push chunk");
+        }
+        assert!(!export.exported_keys().contains(&hidden_key));
+        let export_summary = export.finish(true, snap1).expect("finish export");
+        assert!(export.is_completed());
+        assert_eq!(export_summary.summary.count, 9_999);
+        assert_eq!(export_summary.summary.sum, WireMoney::new(999_900, rub));
+
+        // Access denied before start leaks nothing.
+        assert_eq!(
+            AuthorizedExportSession::start(snap1, rub, 9_999, false).err(),
+            Some(ExportError::AccessRevoked)
+        );
+
+        // Revocation mid-export clears partial rows and prior totals and blocks continuation.
+        let mut revoked_export =
+            AuthorizedExportSession::start(snap1, rub, 9_999, true).expect("start second export");
+        revoked_export
+            .push_chunk(snap1, true, authorized_rows[..80].iter().cloned())
+            .expect("first chunk");
+        assert_eq!(revoked_export.exported_count(), 80);
+        assert_eq!(
+            revoked_export.push_chunk(snap1, false, authorized_rows[80..160].iter().cloned()),
+            Err(ExportError::AccessRevoked)
+        );
+        assert!(!revoked_export.is_completed());
+        assert_eq!(revoked_export.exported_count(), 0);
+        assert!(revoked_export.exported_keys().is_empty());
+        assert_eq!(
+            revoked_export.status(),
+            &ExportStatus::ClosedRevoked {
+                revoked_at_chunk: 1,
+                previous_summary_cleared: true,
+            }
+        );
+        assert_eq!(
+            revoked_export.finish(true, snap1),
+            Err(ExportError::AccessRevoked)
+        );
+
+        // Snapshot expiry mid-export requires full rebuild on snap2.
+        let mut expired =
+            AuthorizedExportSession::start(snap1, rub, 2, true).expect("start expiring export");
+        expired
+            .push_chunk(snap1, true, authorized_rows[..1].iter().cloned())
+            .expect("chunk 1");
+        assert_eq!(
+            expired.push_chunk(snap2, true, authorized_rows[1..2].iter().cloned()),
+            Err(ExportError::SnapshotExpired {
+                expected: snap1,
+                actual: snap2,
+            })
+        );
+        assert_eq!(expired.exported_count(), 0);
+        assert_eq!(
+            expired.status(),
+            &ExportStatus::RestartRequired {
+                old_snapshot: snap1,
+                new_snapshot: snap2,
+            }
+        );
+        let mut rebuilt =
+            AuthorizedExportSession::restart_on_snapshot(snap2, rub, 2, true).expect("restart");
+        rebuilt
+            .push_chunk(snap2, true, authorized_rows[..2].iter().cloned())
+            .expect("rebuilt chunk");
+        let rebuilt_summary = rebuilt.finish(true, snap2).expect("finish rebuilt");
+        assert_eq!(rebuilt_summary.summary.sum, WireMoney::new(200, rub));
+    }
+
+    #[test]
+    fn t14_empty_vs_zero_wide_report_multi_currency_exclusions_and_negatives() {
+        let rub = CurrencyCode::RUB;
+        let eur = CurrencyCode::EUR;
+        let snap1 = GridSnapshot {
+            query_epoch: 5,
+            pinned_watermark: 200,
+        };
+        let snap2 = GridSnapshot {
+            query_epoch: 6,
+            pinned_watermark: 201,
+        };
+
+        // Empty selection vs real zero amount.
+        let empty = ScopedSummaryDto::calculate(
+            SummaryScope::SelectedKeys { expected_count: 0 },
+            snap1,
+            rub,
+            [],
+        )
+        .expect("empty summary");
+        assert!(!empty.has_data);
+        assert_eq!(empty.summary.count, 0);
+        assert_eq!(empty.summary.sum, WireMoney::new(0, rub));
+        assert_eq!(empty.summary.average, None);
+        assert_eq!(empty.summary.min, None);
+        assert_eq!(empty.summary.max, None);
+
+        let real_zero = ScopedSummaryDto::calculate(
+            SummaryScope::SelectedKeys { expected_count: 1 },
+            snap1,
+            rub,
+            [WireMoney::new(0, rub)],
+        )
+        .expect("real zero summary");
+        assert!(real_zero.has_data);
+        assert_eq!(real_zero.summary.average, Some(WireMoney::new(0, rub)));
+        assert_eq!(real_zero.summary.min, Some(WireMoney::new(0, rub)));
+        assert_eq!(real_zero.summary.max, Some(WireMoney::new(0, rub)));
+
+        // Wide report sum exceeding per-operation Money ceiling (2 * 600_000_000_000_000).
+        let big = WireMoney::new(600_000_000_000_000, rub);
+        let wide = ScopedSummaryDto::calculate(
+            SummaryScope::FilteredSnapshot {
+                snapshot: snap1,
+                expected_count: 2,
+                excluded_keys: vec![row_ulid(99)],
+            },
+            snap1,
+            rub,
+            [big, big],
+        )
+        .expect("wide report total");
+        assert_eq!(wide.summary.sum.minor, 1_200_000_000_000_000);
+
+        // Overflow beyond i64::MAX is explicitly rejected.
+        assert_eq!(
+            ScopedSummaryDto::calculate(
+                SummaryScope::SelectedKeys { expected_count: 2 },
+                snap1,
+                rub,
+                [WireMoney::new(i64::MAX, rub), WireMoney::new(1, rub)],
+            ),
+            Err("summary overflow")
+        );
+
+        // Per-currency separation and mixed-currency rejection.
+        let by_ccy = ScopedSummaryDto::calculate_by_currency(
+            snap1,
+            [WireMoney::new(100, rub), WireMoney::new(250, eur)],
+        )
+        .expect("by currency");
+        assert_eq!(by_ccy[&rub].summary.sum, WireMoney::new(100, rub));
+        assert_eq!(by_ccy[&eur].summary.sum, WireMoney::new(250, eur));
+        assert_eq!(
+            ScopedSummaryDto::calculate(
+                SummaryScope::SelectedKeys { expected_count: 2 },
+                snap1,
+                rub,
+                [WireMoney::new(100, rub), WireMoney::new(250, eur)],
+            ),
+            Err("summary currency mismatch")
+        );
+
+        // "All matching filter" pinned to snapshot with exclusions.
+        let excluded = row_ulid(42);
+        let selection = FilteredSelection::new(snap1, [excluded.clone()]);
+        assert!(!selection.includes(&excluded));
+        assert!(selection.includes(&row_ulid(43)));
+        assert!(!selection.requires_reconfirmation(snap1));
+        assert!(selection.requires_reconfirmation(snap2));
+
+        // Negative checks: count mismatch, duplicate key, incomplete finish, legacy parity.
+        assert_eq!(
+            ScopedSummaryDto::calculate(
+                SummaryScope::SelectedKeys { expected_count: 3 },
+                snap1,
+                rub,
+                [WireMoney::new(100, rub), WireMoney::new(100, rub)],
+            ),
+            Err("summary count mismatch")
+        );
+        let legacy = SelectionSummaryDto::calculate(
+            rub,
+            [WireMoney::new(100, rub), WireMoney::new(200, rub)],
+        )
+        .expect("legacy");
+        let scoped = ScopedSummaryDto::calculate(
+            SummaryScope::SelectedKeys { expected_count: 2 },
+            snap1,
+            rub,
+            [WireMoney::new(100, rub), WireMoney::new(200, rub)],
+        )
+        .expect("scoped");
+        assert_eq!(scoped.summary, legacy);
+
+        let mut dup_export =
+            AuthorizedExportSession::start(snap1, rub, 2, true).expect("dup export");
+        dup_export
+            .push_chunk(snap1, true, [(row_ulid(10), WireMoney::new(100, rub))])
+            .expect("first row");
+        assert_eq!(
+            dup_export.finish(true, snap1),
+            Err(ExportError::IncompleteExport {
+                exported_count: 1,
+                expected_count: 2,
+            })
+        );
+        assert!(!dup_export.is_completed());
+        assert_eq!(
+            dup_export.push_chunk(snap1, true, [(row_ulid(10), WireMoney::new(100, rub))]),
+            Err(ExportError::InvalidScope("duplicate row key in export"))
+        );
     }
 }
