@@ -8,12 +8,21 @@ pub use admission::seed_sqlite_org_authority_and_epoch;
 pub use admission::set_sqlite_effect_admission;
 pub use admission::set_sqlite_write_fence;
 mod snapshot;
+pub use snapshot::SQLITE_SNAPSHOT_BOUNDARY_VERSION;
+pub use snapshot::SqliteSnapshotError;
+pub use snapshot::SqliteSnapshotManifest;
+pub use snapshot::SqliteSnapshotStatus;
 pub use snapshot::SqliteSnapshotWithBoundary;
+pub use snapshot::SqliteVerifiedSnapshot;
+pub use snapshot::baseline_table_dependencies;
 pub use snapshot::canonical_json_columns;
 pub use snapshot::export_sqlite_snapshot_with_boundary;
+pub use snapshot::export_sqlite_snapshot_with_manifest;
+pub use snapshot::export_sqlite_snapshot_with_manifest_and_deps;
 pub use snapshot::export_sqlite_snapshot_with_sync_seq;
 pub use snapshot::read_sqlite_table_bucket_rows;
 pub use snapshot::read_sqlite_table_canonical_rows;
+pub use snapshot::validate_snapshot_manifest;
 
 use std::collections::{BTreeSet, HashSet};
 
