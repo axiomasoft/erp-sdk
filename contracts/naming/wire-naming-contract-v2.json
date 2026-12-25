@@ -2,12 +2,50 @@
   "contractVersion": "2.0.0",
   "sdkVersion": "0.2.0-dev",
   "schemaVersion": 1,
+  "wireCasing": "lowerCamelCase",
+  "wireCasingEvidence": [
+    "packages/erp-sdk@4f8a044b08d4:crates/axioma-core/src/problem.rs:64-100",
+    "packages/erp-sdk@4f8a044b08d4:crates/axioma-core/src/context.rs:23-56",
+    "packages/erp-sdk@4f8a044b08d4:crates/axioma-api/src/wire.rs:19-32",
+    "aifina@690b5348a3e2:crates/aifina-api/src/openapi.rs:10-28",
+    "aifina@690b5348a3e2:apps/aifina-web/src/transport/http.ts:35-37",
+    "aifina@690b5348a3e2:apps/aifina-web/src/embed/dealInvoices.ts:6,123,154",
+    "airesto@1fd8808ae5d5:crates/airesto-api/src/delivery_holds.rs:101"
+  ],
+  "snakeCaseDialectStatus": "unconfirmed_no_repo_producer",
+  "snakeCaseDialectNote": "Legacy snake_case keys in fieldMappings correspond to Rust struct field names only. No confirmed wire producer or consumer emitting snake_case ProblemDetails, TenantCtx, or ResponseMeta exists in erp-sdk@4f8a044b08d4, aifina@690b5348a3e2, or airesto@1fd8808ae5d5. They are accepted exclusively on v1-transitional.",
   "profiles": [
     "v1-legacy",
     "v1-transitional",
     "v2-canonical"
   ],
   "defaultRollbackProfile": "v1-legacy",
+  "extensionPolicy": {
+    "registeredProblemResponseExtensions": [
+      "reason"
+    ],
+    "registeredProblemResponseExtensionSources": {
+      "reason": "aifina@690b5348a3e2:crates/aifina-api/src/wire/mod.rs:202-214"
+    },
+    "profiles": {
+      "v1-legacy": {
+        "problemResponse": "preserve_allowlisted",
+        "command": "reject_unknown",
+        "wireCasing": "lowerCamelCase"
+      },
+      "v1-transitional": {
+        "problemResponse": "preserve_allowlisted",
+        "command": "reject_unknown",
+        "wireCasing": "lowerCamelCase_or_unconfirmed_snake_case_exclusive"
+      },
+      "v2-canonical": {
+        "problemResponse": "preserve_allowlisted",
+        "command": "reject_unknown",
+        "wireCasing": "lowerCamelCase"
+      }
+    },
+    "explicitPreserveAllMode": "ExtensionPolicy::PreserveAllUnknown (or decode_versioned_object with allow_optional_unknown=true) copies non-alias fields verbatim without silent drop while still rejecting alias conflicts and wrong-version casing."
+  },
   "registeredPlatformAliasOwners": [
     "aifina"
   ],
@@ -101,8 +139,65 @@
     }
   ],
   "examples": {
-    "legacy_v1_valid": {
+    "baseline_v1_camel_case_valid": {
+      "profile": "v1-legacy",
+      "source": "packages/erp-sdk@4f8a044b08d4 ProblemDetails::from_code serialized via serde_json",
+      "input": {
+        "type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "ownerActionRequired": false,
+        "sameKey": false,
+        "correlationId": "cmd_01J00000000000000000000001"
+      },
+      "expectedOutcome": "accepted_matches_baseline_serde_reader"
+    },
+    "aifina_problem_with_reason_extension": {
+      "profile": "v1-legacy",
+      "source": "aifina@690b5348a3e2:crates/aifina-api/src/wire/mod.rs:202-214,437-447",
+      "input": {
+        "type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "ownerActionRequired": false,
+        "sameKey": false,
+        "correlationId": "cmd_01J00000000000000000000001",
+        "reason": "finbridge_quarantine_non_empty"
+      },
+      "expectedOutcome": "accepted_reason_extension_preserved"
+    },
+    "canonical_with_optional_extension": {
       "profile": "v1-transitional",
+      "policy": "ExtensionPolicy::PreserveAllUnknown",
+      "input": {
+        "type": "urn:axioma:problem:auth:permission-denied",
+        "title": "Permission Denied by PDP",
+        "status": 403,
+        "detail": "denied",
+        "code": "axioma.auth.permission_denied",
+        "category": "permission_failure",
+        "retryable": false,
+        "ownerActionRequired": false,
+        "sameKey": false,
+        "correlationId": "cmd_01J00000000000000000000001",
+        "extension": {
+          "source": "partner",
+          "ticket": 42
+        }
+      },
+      "expectedOutcome": "accepted_extension_preserved_on_decode_and_retry"
+    },
+    "transitional_snake_case_alias_valid": {
+      "profile": "v1-transitional",
+      "dialectStatus": "unconfirmed_no_repo_producer",
       "input": {
         "problem_type": "urn:axioma:problem:auth:permission-denied",
         "title": "Permission Denied by PDP",
@@ -115,7 +210,7 @@
         "same_key": false,
         "correlation_id": "cmd_01J00000000000000000000001"
       },
-      "expectedOutcome": "accepted_normalized_to_canonical"
+      "expectedOutcome": "accepted_normalized_to_canonical_rejected_on_v1_legacy_and_v2_canonical"
     },
     "canonical_v2_valid": {
       "profile": "v2-canonical",

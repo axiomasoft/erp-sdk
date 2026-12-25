@@ -57,10 +57,11 @@ pub use ulid::{
     SessionId, StockId, TenantId, UlidError,
 };
 pub use wire_contract::{
-    CONTEXT_WIRE_ALIASES, DecodeError, FieldAlias, PROBLEM_WIRE_ALIASES,
-    REGISTERED_PLATFORM_ALIAS_OWNERS, RESPONSE_META_WIRE_ALIASES, WIRE_CONTRACT_VERSION,
-    WireContractVersion, decode_problem_envelope, decode_versioned_object,
-    resolve_problem_for_owner,
+    CONTEXT_WIRE_ALIASES, DecodeError, DecodedProblemEnvelope, ExtensionPolicy, FieldAlias,
+    PROBLEM_WIRE_ALIASES, REGISTERED_PLATFORM_ALIAS_OWNERS, REGISTERED_PROBLEM_RESPONSE_EXTENSIONS,
+    RESPONSE_META_WIRE_ALIASES, WIRE_CANONICAL_CASING, WIRE_CONTRACT_VERSION, WireContractVersion,
+    decode_problem_envelope, decode_problem_response, decode_problem_response_with_policy,
+    decode_versioned_object, decode_versioned_object_with_policy, resolve_problem_for_owner,
 };
 
 /// Crate identifier.

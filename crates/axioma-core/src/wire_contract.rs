@@ -13,17 +13,53 @@ use crate::ulid::CommandReceiptId;
 /// Version of the SDK wire field and error naming contract (`contracts/naming/wire-naming-contract-v2.json`).
 pub const WIRE_CONTRACT_VERSION: &str = "2.0.0";
 
+/// Canonical wire casing used by baseline `packages/erp-sdk` (`4f8a044b08d4`), `aifina`
+/// (`690b5348a3e2`), and `airesto` (`1fd8808ae5d5`).
+pub const WIRE_CANONICAL_CASING: &str = "lowerCamelCase";
+
 /// Owner prefixes explicitly registered to alias `PLATFORM_PROBLEM_CODES` (`axioma.<suffix>`).
 pub const REGISTERED_PLATFORM_ALIAS_OWNERS: &[&str] = &["aifina"];
+
+/// Optional top-level extension fields registered for RFC 9457 problem responses.
+///
+/// Verified source: `aifina/crates/aifina-api/src/wire/mod.rs:202-214` (`ResponseProblem::reason`).
+pub const REGISTERED_PROBLEM_RESPONSE_EXTENSIONS: &[&str] = &["reason"];
+
+/// Policy controlling unknown (non-alias-table) fields in versioned objects and responses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ExtensionPolicy {
+    /// Reject every field not present in the alias table (strict command / schema decode).
+    RejectUnknown,
+    /// Preserve only explicitly registered optional response extensions verbatim; reject all
+    /// other unknown fields (such as unknown required fields).
+    PreserveAllowlisted(&'static [&'static str]),
+    /// Preserve every unknown optional field verbatim while still enforcing alias-conflict and
+    /// version-casing rules.
+    PreserveAllUnknown,
+}
+
+/// Decoded RFC 9457 [`ProblemDetails`] envelope together with preserved optional response extensions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecodedProblemEnvelope {
+    /// Canonical decoded RFC 9457 problem details.
+    pub problem: ProblemDetails,
+    /// Optional response extension members preserved verbatim under the active [`ExtensionPolicy`].
+    pub extensions: Map<String, Value>,
+}
 
 /// Wire naming decoder profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WireContractVersion {
-    /// Strict legacy snake_case wire profile (kept for rollback / pre-migration readers).
+    /// Baseline v1 wire profile (`lowerCamelCase` + RFC 9457 `type`), matching `packages/erp-sdk`
+    /// `4f8a044b08d4`, `aifina` `690b5348a3e2`, and `airesto` `1fd8808ae5d5`. Kept as the rollback
+    /// profile; preserves registered response extensions (`reason`).
     V1Legacy,
-    /// Transitional adapter profile accepting either canonical OR legacy key, never both.
+    /// Transitional adapter profile accepting either canonical (`lowerCamelCase`) OR alternate
+    /// `snake_case` alias key (never both). Note: no confirmed `snake_case` wire producer exists
+    /// in the pinned repositories; `snake_case` aliases match Rust struct field names only.
     V1Transitional,
-    /// Strict canonical camelCase wire profile (RFC 8785 / SDK v2).
+    /// Strict canonical v2 wire profile (`lowerCamelCase` + RFC 9457 `type`). Rejects `snake_case`
+    /// alias keys; preserves registered response extensions (`reason`).
     V2Canonical,
 }
 
@@ -37,14 +73,39 @@ impl WireContractVersion {
             Self::V2Canonical => "v2-canonical",
         }
     }
+
+    /// Extension policy applied to RFC 9457 problem **responses** (`specs/contracts.md:21`).
+    #[must_use]
+    pub const fn response_extension_policy(self) -> ExtensionPolicy {
+        match self {
+            Self::V1Legacy | Self::V1Transitional | Self::V2Canonical => {
+                ExtensionPolicy::PreserveAllowlisted(REGISTERED_PROBLEM_RESPONSE_EXTENSIONS)
+            }
+        }
+    }
+
+    /// Extension policy applied to strict **commands** (`specs/contracts.md:21`).
+    #[must_use]
+    pub const fn command_extension_policy(self) -> ExtensionPolicy {
+        match self {
+            Self::V1Legacy | Self::V1Transitional | Self::V2Canonical => {
+                ExtensionPolicy::RejectUnknown
+            }
+        }
+    }
 }
 
-/// Mapping between one canonical JSON wire field name and its legacy wire name.
+/// Mapping between one canonical JSON wire field name and its alternate `snake_case` alias.
+///
+/// Baseline `packages/erp-sdk` (`4f8a044b08d4`), `aifina` (`690b5348a3e2`), and `airesto`
+/// (`1fd8808ae5d5`) already emit `canonical` (`lowerCamelCase` + RFC 9457 `type`). The `legacy`
+/// `snake_case` names correspond to Rust struct field names and have no confirmed wire producer;
+/// they are accepted only on [`WireContractVersion::V1Transitional`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FieldAlias {
-    /// Canonical JSON wire key (`camelCase`, or RFC 9457 `type`).
+    /// Canonical JSON wire key (`lowerCamelCase`, or RFC 9457 `type`).
     pub canonical: &'static str,
-    /// Legacy JSON wire key (`snake_case`, equal to `canonical` when unchanged).
+    /// Alternate `snake_case` key (equal to `canonical` when unchanged; Rust struct field name).
     pub legacy: &'static str,
     /// Whether the field is required in the target struct.
     pub required: bool,
@@ -284,13 +345,15 @@ impl DecodeError {
     }
 }
 
-/// Decodes a borrowed JSON object according to `version` and `aliases`, returning a fresh
-/// map keyed by canonical names. Never mutates `raw`.
-pub fn decode_versioned_object(
+/// Decodes a borrowed JSON object according to `version`, `aliases`, and `extension_policy`,
+/// returning a fresh map keyed by canonical names. Never mutates `raw` and never silently drops
+/// unknown fields: every non-alias field is either preserved verbatim or rejected with
+/// [`DecodeError::UnknownField`].
+pub fn decode_versioned_object_with_policy(
     version: WireContractVersion,
     raw: &Value,
     aliases: &[FieldAlias],
-    allow_optional_unknown: bool,
+    extension_policy: ExtensionPolicy,
 ) -> Result<Map<String, Value>, DecodeError> {
     let ver = version.as_str();
     let Some(obj) = raw.as_object() else {
@@ -314,15 +377,10 @@ pub fn decode_versioned_object(
             });
         }
 
+        // Baseline v1 (`4f8a044b08d4`) and v2 both emit lowerCamelCase + RFC 9457 `type`.
+        // Alternate `snake_case` alias keys are accepted only on `v1-transitional`.
         match version {
-            WireContractVersion::V1Legacy if has_can && distinct => {
-                return Err(DecodeError::WrongNamingForVersion {
-                    version: ver,
-                    path: format!("$.{}", alias.canonical),
-                    expected: alias.legacy,
-                });
-            }
-            WireContractVersion::V2Canonical if has_leg => {
+            WireContractVersion::V1Legacy | WireContractVersion::V2Canonical if has_leg => {
                 return Err(DecodeError::WrongNamingForVersion {
                     version: ver,
                     path: format!("$.{}", alias.legacy),
@@ -342,31 +400,41 @@ pub fn decode_versioned_object(
         out.insert(alias.canonical.to_owned(), obj[source_key].clone());
     }
 
-    if !allow_optional_unknown {
-        for key in obj.keys() {
-            let known = aliases
-                .iter()
-                .any(|a| a.canonical == key || a.legacy == key);
-            if !known {
+    for (key, value) in obj {
+        let known = aliases
+            .iter()
+            .any(|a| a.canonical == key || a.legacy == key);
+        if known {
+            continue;
+        }
+        match extension_policy {
+            ExtensionPolicy::RejectUnknown => {
                 return Err(DecodeError::UnknownField {
                     version: ver,
                     path: format!("$.{key}"),
                 });
+            }
+            ExtensionPolicy::PreserveAllowlisted(allowed) => {
+                if allowed.contains(&key.as_str()) {
+                    out.insert(key.clone(), value.clone());
+                } else {
+                    return Err(DecodeError::UnknownField {
+                        version: ver,
+                        path: format!("$.{key}"),
+                    });
+                }
+            }
+            ExtensionPolicy::PreserveAllUnknown => {
+                out.insert(key.clone(), value.clone());
             }
         }
     }
 
     for alias in aliases {
         if alias.required && !out.contains_key(alias.canonical) {
-            let expected_key = match version {
-                WireContractVersion::V1Legacy => alias.legacy,
-                WireContractVersion::V1Transitional | WireContractVersion::V2Canonical => {
-                    alias.canonical
-                }
-            };
             return Err(DecodeError::MissingRequiredField {
                 version: ver,
-                path: format!("$.{expected_key}"),
+                path: format!("$.{}", alias.canonical),
             });
         }
     }
@@ -374,21 +442,82 @@ pub fn decode_versioned_object(
     Ok(out)
 }
 
-/// Decodes a borrowed RFC 9457 [`ProblemDetails`] JSON object under `version`.
-/// Rejects conflicting aliases, wrong-version naming, and unknown fields without mutating `raw`.
-pub fn decode_problem_envelope(
+/// Decodes a borrowed JSON object according to `version` and `aliases`, returning a fresh
+/// map keyed by canonical names. Never mutates `raw`.
+///
+/// When `allow_optional_unknown` is `true`, unknown optional fields are preserved verbatim in the
+/// returned map (`ExtensionPolicy::PreserveAllUnknown`); when `false`, they are rejected with
+/// [`DecodeError::UnknownField`] (`ExtensionPolicy::RejectUnknown`).
+pub fn decode_versioned_object(
     version: WireContractVersion,
     raw: &Value,
-) -> Result<ProblemDetails, ProblemDetails> {
-    let normalized = decode_versioned_object(version, raw, PROBLEM_WIRE_ALIASES, false)
-        .map_err(DecodeError::into_problem)?;
-    serde_json::from_value(Value::Object(normalized)).map_err(|err| {
+    aliases: &[FieldAlias],
+    allow_optional_unknown: bool,
+) -> Result<Map<String, Value>, DecodeError> {
+    let policy = if allow_optional_unknown {
+        ExtensionPolicy::PreserveAllUnknown
+    } else {
+        ExtensionPolicy::RejectUnknown
+    };
+    decode_versioned_object_with_policy(version, raw, aliases, policy)
+}
+
+/// Decodes a borrowed RFC 9457 problem response under `version` and an explicit
+/// [`ExtensionPolicy`], returning both canonical [`ProblemDetails`] and any preserved optional
+/// extension members without mutating `raw` or silently dropping fields.
+pub fn decode_problem_response_with_policy(
+    version: WireContractVersion,
+    raw: &Value,
+    extension_policy: ExtensionPolicy,
+) -> Result<DecodedProblemEnvelope, ProblemDetails> {
+    let normalized =
+        decode_versioned_object_with_policy(version, raw, PROBLEM_WIRE_ALIASES, extension_policy)
+            .map_err(DecodeError::into_problem)?;
+
+    let mut core = Map::new();
+    let mut extensions = Map::new();
+    for (key, value) in normalized {
+        let is_core = PROBLEM_WIRE_ALIASES.iter().any(|a| a.canonical == key);
+        if is_core {
+            core.insert(key, value);
+        } else {
+            extensions.insert(key, value);
+        }
+    }
+
+    let problem: ProblemDetails = serde_json::from_value(Value::Object(core)).map_err(|err| {
         ProblemDetails::from_code(
             "axioma.validation.invalid_payload",
             format!("contract {}: invalid field value: {err}", version.as_str()),
         )
         .with_status(422)
+    })?;
+
+    Ok(DecodedProblemEnvelope {
+        problem,
+        extensions,
     })
+}
+
+/// Decodes a borrowed RFC 9457 problem response using `version.response_extension_policy()`,
+/// preserving registered optional response extensions (such as Aifina's `reason`) verbatim while
+/// rejecting unknown unregistered fields and conflicting aliases.
+pub fn decode_problem_response(
+    version: WireContractVersion,
+    raw: &Value,
+) -> Result<DecodedProblemEnvelope, ProblemDetails> {
+    decode_problem_response_with_policy(version, raw, version.response_extension_policy())
+}
+
+/// Strictly decodes a borrowed RFC 9457 [`ProblemDetails`] object with zero unknown fields
+/// (`ExtensionPolicy::RejectUnknown`). For responses that may carry optional extensions (such as
+/// Aifina's `reason`), use [`decode_problem_response`] or [`decode_problem_response_with_policy`].
+pub fn decode_problem_envelope(
+    version: WireContractVersion,
+    raw: &Value,
+) -> Result<ProblemDetails, ProblemDetails> {
+    decode_problem_response_with_policy(version, raw, ExtensionPolicy::RejectUnknown)
+        .map(|envelope| envelope.problem)
 }
 
 /// Resolves an error code strictly: exact match in registered product catalogs or
@@ -533,21 +662,184 @@ mod tests {
     }
 
     #[test]
-    fn rollback_v1_legacy_keeps_reading_legacy_and_rejects_v2_names() {
-        let legacy = legacy_problem_json();
-        let canonical = canonical_problem_json();
+    fn rollback_v1_legacy_reads_actual_baseline_camel_case_and_rejects_unconfirmed_snake_case() {
+        let baseline_problem = ProblemDetails::from_code("axioma.auth.permission_denied", "denied")
+            .with_correlation_id("cmd_01J00000000000000000000001");
+        // Real wire payload produced by baseline `axioma-core` (`4f8a044b08d4`).
+        let baseline_wire = serde_json::to_value(&baseline_problem).expect("serialize baseline");
+        assert!(baseline_wire.get("type").is_some());
+        assert!(baseline_wire.get("ownerActionRequired").is_some());
+        assert!(baseline_wire.get("sameKey").is_some());
+        assert!(baseline_wire.get("correlationId").is_some());
+        assert!(baseline_wire.get("problem_type").is_none());
 
-        assert!(decode_problem_envelope(WireContractVersion::V1Legacy, &legacy).is_ok());
-        let err = decode_problem_envelope(WireContractVersion::V1Legacy, &canonical)
-            .expect_err("v1-legacy must reject camelCase-only payload");
-        assert!(err.detail.contains("v1-legacy"));
-        assert!(err.detail.contains("$.type"));
+        // Compare against the existing baseline serde reader directly.
+        let baseline_reader: ProblemDetails =
+            serde_json::from_value(baseline_wire.clone()).expect("baseline serde reader");
+        assert_eq!(baseline_reader, baseline_problem);
 
-        assert!(decode_problem_envelope(WireContractVersion::V2Canonical, &canonical).is_ok());
-        let err_v2 = decode_problem_envelope(WireContractVersion::V2Canonical, &legacy)
-            .expect_err("v2-canonical must reject snake_case payload");
+        let rollback_decoded =
+            decode_problem_response(WireContractVersion::V1Legacy, &baseline_wire)
+                .expect("v1-legacy rollback profile must read actual baseline camelCase payload");
+        assert_eq!(rollback_decoded.problem, baseline_reader);
+        assert!(rollback_decoded.extensions.is_empty());
+
+        let v2_decoded = decode_problem_response(WireContractVersion::V2Canonical, &baseline_wire)
+            .expect("v2-canonical must read actual baseline camelCase payload");
+        assert_eq!(v2_decoded.problem, baseline_reader);
+
+        // Unconfirmed snake_case dialect has no producer in pinned repos and is rejected on
+        // both strict profiles (`v1-legacy` and `v2-canonical`), while transitional accepts it.
+        let snake_alias = legacy_problem_json();
+        let err_v1 = decode_problem_envelope(WireContractVersion::V1Legacy, &snake_alias)
+            .expect_err("v1-legacy must reject unconfirmed snake_case alias");
+        assert_eq!(err_v1.status, 422);
+        assert!(err_v1.detail.contains("v1-legacy"));
+        assert!(err_v1.detail.contains("$.problem_type"));
+
+        let err_v2 = decode_problem_envelope(WireContractVersion::V2Canonical, &snake_alias)
+            .expect_err("v2-canonical must reject snake_case alias");
+        assert_eq!(err_v2.status, 422);
         assert!(err_v2.detail.contains("v2-canonical"));
         assert!(err_v2.detail.contains("$.problem_type"));
+
+        let transitional_from_snake =
+            decode_problem_envelope(WireContractVersion::V1Transitional, &snake_alias)
+                .expect("v1-transitional accepts alternate snake_case alias alone");
+        let canonical_reader: ProblemDetails =
+            serde_json::from_value(canonical_problem_json()).expect("baseline serde reader");
+        assert_eq!(transitional_from_snake, canonical_reader);
+
+        // Conflict on rollback profile also fails clearly with both paths and preserves source.
+        let mut mixed = baseline_wire.clone();
+        mixed.as_object_mut().expect("object").insert(
+            "correlation_id".to_owned(),
+            json!("cmd_01J00000000000000000000002"),
+        );
+        let snapshot = mixed.clone();
+        let conflict = decode_problem_response(WireContractVersion::V1Legacy, &mixed)
+            .expect_err("v1-legacy must reject mixed aliases");
+        assert_eq!(conflict.status, 422);
+        assert!(conflict.detail.contains("v1-legacy"));
+        assert!(conflict.detail.contains("$.correlationId"));
+        assert!(conflict.detail.contains("$.correlation_id"));
+        assert_eq!(mixed, snapshot);
+    }
+
+    #[test]
+    fn response_extensions_are_preserved_across_decode_and_retry_without_silent_drop() {
+        // Real Aifina ResponseProblem extension (`aifina/crates/aifina-api/src/wire/mod.rs:202-214`).
+        let mut with_reason = canonical_problem_json();
+        with_reason
+            .as_object_mut()
+            .expect("object")
+            .insert("reason".to_owned(), json!("finbridge_quarantine_non_empty"));
+        let expected_problem =
+            decode_problem_envelope(WireContractVersion::V2Canonical, &canonical_problem_json())
+                .expect("baseline canonical");
+
+        for version in [
+            WireContractVersion::V1Legacy,
+            WireContractVersion::V1Transitional,
+            WireContractVersion::V2Canonical,
+        ] {
+            let first = decode_problem_response(version, &with_reason)
+                .expect("registered reason extension preserved");
+            let retry = decode_problem_response(version, &with_reason)
+                .expect("retry preserves registered reason extension");
+            assert_eq!(first, retry);
+            assert_eq!(first.problem, expected_problem);
+            assert_eq!(
+                first.extensions.get("reason"),
+                Some(&json!("finbridge_quarantine_non_empty"))
+            );
+        }
+
+        // Unregistered field stays rejected under default response policy and strict mode.
+        let mut with_unknown = canonical_problem_json();
+        with_unknown
+            .as_object_mut()
+            .expect("object")
+            .insert("unexpectedRequired".to_owned(), json!("x"));
+        let err = decode_problem_response(WireContractVersion::V1Transitional, &with_unknown)
+            .expect_err("unregistered field rejected under allowlist policy");
+        assert_eq!(err.status, 422);
+        assert!(err.detail.contains("v1-transitional"));
+        assert!(err.detail.contains("$.unexpectedRequired"));
+
+        // `allow_optional_unknown = true` preserves arbitrary extension verbatim (no silent drop).
+        let mut with_custom_ext = canonical_problem_json();
+        let ext_val = json!({"source": "partner", "ticket": 42});
+        with_custom_ext
+            .as_object_mut()
+            .expect("object")
+            .insert("extension".to_owned(), ext_val.clone());
+        let snapshot = with_custom_ext.clone();
+
+        let normalized = decode_versioned_object(
+            WireContractVersion::V1Transitional,
+            &with_custom_ext,
+            PROBLEM_WIRE_ALIASES,
+            true,
+        )
+        .expect("allow_optional_unknown preserves custom extension");
+        assert_eq!(normalized.get("extension"), Some(&ext_val));
+
+        let env_first = decode_problem_response_with_policy(
+            WireContractVersion::V1Transitional,
+            &with_custom_ext,
+            ExtensionPolicy::PreserveAllUnknown,
+        )
+        .expect("PreserveAllUnknown preserves extension");
+        let env_retry = decode_problem_response_with_policy(
+            WireContractVersion::V1Transitional,
+            &with_custom_ext,
+            ExtensionPolicy::PreserveAllUnknown,
+        )
+        .expect("retry preserves extension");
+        assert_eq!(env_first, env_retry);
+        assert_eq!(env_first.problem, expected_problem);
+        assert_eq!(env_first.extensions.get("extension"), Some(&ext_val));
+        assert_eq!(with_custom_ext, snapshot);
+
+        // Alias conflicts are still rejected even when extensions are allowed.
+        let mut ext_and_conflict = with_custom_ext.clone();
+        ext_and_conflict.as_object_mut().expect("object").insert(
+            "correlation_id".to_owned(),
+            json!("cmd_01J00000000000000000000002"),
+        );
+        let conflict_err = decode_problem_response_with_policy(
+            WireContractVersion::V1Transitional,
+            &ext_and_conflict,
+            ExtensionPolicy::PreserveAllUnknown,
+        )
+        .expect_err("conflict still rejected under PreserveAllUnknown");
+        assert_eq!(conflict_err.status, 422);
+        assert!(conflict_err.detail.contains("$.correlationId"));
+        assert!(conflict_err.detail.contains("$.correlation_id"));
+
+        // Strict `decode_problem_envelope` still refuses unknown fields instead of dropping them.
+        let strict_err = decode_problem_envelope(WireContractVersion::V1Transitional, &with_reason)
+            .expect_err("strict envelope decoder rejects non-ProblemDetails field");
+        assert_eq!(strict_err.status, 422);
+        assert!(strict_err.detail.contains("$.reason"));
+    }
+
+    #[test]
+    fn h7_transitional_preserves_reason_when_normalizing_snake_case_alias() {
+        let mut snake_with_reason = legacy_problem_json();
+        snake_with_reason
+            .as_object_mut()
+            .expect("object")
+            .insert("reason".to_owned(), json!("finbridge_quarantine_non_empty"));
+        let decoded =
+            decode_problem_response(WireContractVersion::V1Transitional, &snake_with_reason)
+                .expect("transitional normalizes snake_case and preserves reason");
+        assert_eq!(decoded.problem.code, "axioma.auth.permission_denied");
+        assert_eq!(
+            decoded.extensions.get("reason"),
+            Some(&json!("finbridge_quarantine_non_empty"))
+        );
     }
 
     #[test]
@@ -600,10 +892,28 @@ mod tests {
         let doc: Value = serde_json::from_str(&text).expect("parse naming contract JSON");
 
         assert_eq!(doc["contractVersion"], json!(WIRE_CONTRACT_VERSION));
+        assert_eq!(doc["wireCasing"], json!(WIRE_CANONICAL_CASING));
+        assert_eq!(doc["defaultRollbackProfile"], json!("v1-legacy"));
         assert_eq!(
             doc["registeredPlatformAliasOwners"],
             json!(REGISTERED_PLATFORM_ALIAS_OWNERS)
         );
+        assert_eq!(
+            doc["extensionPolicy"]["registeredProblemResponseExtensions"],
+            json!(REGISTERED_PROBLEM_RESPONSE_EXTENSIONS)
+        );
+        for version in [
+            WireContractVersion::V1Legacy,
+            WireContractVersion::V1Transitional,
+            WireContractVersion::V2Canonical,
+        ] {
+            let profile_policy = &doc["extensionPolicy"]["profiles"][version.as_str()];
+            assert_eq!(
+                profile_policy["problemResponse"],
+                json!("preserve_allowlisted")
+            );
+            assert_eq!(profile_policy["command"], json!("reject_unknown"));
+        }
 
         for (section, table) in [
             ("ProblemDetails", PROBLEM_WIRE_ALIASES),
