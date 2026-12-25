@@ -280,6 +280,198 @@ impl FormSession {
         self.cascade_gen
     }
 
+    pub(crate) fn currency(&self) -> CurrencyCode {
+        self.currency
+    }
+
+    /// Atomically remove a live row, updating column totals and advancing sequence and cascade generation.
+    pub(crate) fn remove_row(
+        &mut self,
+        op: PrefixedUlid,
+        row_id: &PrefixedUlid,
+    ) -> Result<EditReceipt, FormError> {
+        let Some(old_row) = self.rows.get(row_id) else {
+            return Err(FormError::InvalidRange);
+        };
+        let sequence = self
+            .sequence
+            .checked_add(1)
+            .ok_or(FormError::RevisionOverflow)?;
+        let generation = self
+            .cascade_gen
+            .checked_add(1)
+            .ok_or(FormError::RevisionOverflow)?;
+        let mut staged = HashMap::<String, i128>::new();
+        for (field, money) in old_row {
+            let minor = validate_money(*money, self.currency)?;
+            let sum = staged.entry(field.clone()).or_insert_with(|| {
+                i128::from(self.accumulators.total(field).map_or(0, |m| m.minor))
+            });
+            *sum -= i128::from(minor);
+        }
+        let totals = checked_totals(staged, self.currency)?;
+        self.rows.remove(row_id);
+        self.accumulators.totals.extend(totals);
+        self.sequence = sequence;
+        self.cascade_gen = generation;
+        self.ack_client_op_id = Some(op.clone());
+        Ok(EditReceipt {
+            sequence,
+            cascade_gen: generation,
+            ack_client_op_id: op,
+            patch: vec![],
+        })
+    }
+
+    /// Apply a single typed cell edit, preserving and checking its currency without string round-tripping.
+    pub(crate) fn apply_single_cell_checked(
+        &mut self,
+        op: PrefixedUlid,
+        row_id: &PrefixedUlid,
+        field: &str,
+        value: Money,
+        calculator: &impl DomainCalculator,
+    ) -> Result<EditReceipt, FormError> {
+        if field.is_empty() || !self.rows.contains_key(row_id) {
+            return Err(FormError::InvalidRange);
+        }
+        validate_money(value, self.currency)?;
+        let edits = CellEdits::from([((row_id.clone(), field.to_owned()), value)]);
+        let totals = self.proposed_totals(&edits)?;
+        let cone = self.dag.cone([field.to_owned()]);
+        let calculation = calculator.recalculate_t0(
+            &DocState {
+                rows: &self.rows,
+                edits: &edits,
+            },
+            &cone,
+            &AccumulatorView {
+                current: &self.accumulators,
+                proposed: &totals,
+            },
+        )?;
+        let generation = self
+            .cascade_gen
+            .checked_add(1)
+            .ok_or(FormError::RevisionOverflow)?;
+        self.commit(op, generation, edits, calculation)
+    }
+
+    /// Atomically restore a deleted row with an updated cell value and T0 recalculation.
+    /// Leaves committed rows, totals, sequence, and cascade generation untouched on any error.
+    pub(crate) fn restore_row_and_apply_t0(
+        &mut self,
+        op: PrefixedUlid,
+        row_id: PrefixedUlid,
+        snapshot: BTreeMap<String, Money>,
+        field: &str,
+        value: Money,
+        calculator: &impl DomainCalculator,
+    ) -> Result<EditReceipt, FormError> {
+        if field.is_empty() || self.rows.contains_key(&row_id) {
+            return Err(FormError::InvalidRange);
+        }
+        validate_money(value, self.currency)?;
+        for (col, money) in &snapshot {
+            if col.is_empty() {
+                return Err(FormError::InvalidRange);
+            }
+            validate_money(*money, self.currency)?;
+        }
+        let sequence = self
+            .sequence
+            .checked_add(1)
+            .ok_or(FormError::RevisionOverflow)?;
+        let generation = self
+            .cascade_gen
+            .checked_add(1)
+            .ok_or(FormError::RevisionOverflow)?;
+
+        // Compute proposed column totals including the restored snapshot with the edited field overridden.
+        let mut preview_totals = HashMap::<String, i128>::new();
+        for (col, money) in &snapshot {
+            let sum = preview_totals
+                .entry(col.clone())
+                .or_insert_with(|| i128::from(self.accumulators.total(col).map_or(0, |m| m.minor)));
+            *sum += i128::from(money.minor);
+        }
+        let old_target = snapshot.get(field).map_or(0, |m| m.minor);
+        let target_sum = preview_totals
+            .entry(field.to_owned())
+            .or_insert_with(|| i128::from(self.accumulators.total(field).map_or(0, |m| m.minor)));
+        *target_sum += i128::from(value.minor) - i128::from(old_target);
+        let proposed = checked_totals(preview_totals, self.currency)?;
+
+        let only_target = CellEdits::from([((row_id.clone(), field.to_owned()), value)]);
+        let cone = self.dag.cone([field.to_owned()]);
+        // Temporarily expose the snapshot so formulas can inspect sibling columns of the restored row,
+        // while keeping `doc.edited()` restricted strictly to the edited cell.
+        self.rows.insert(row_id.clone(), snapshot.clone());
+        let calc_result = calculator.recalculate_t0(
+            &DocState {
+                rows: &self.rows,
+                edits: &only_target,
+            },
+            &cone,
+            &AccumulatorView {
+                current: &self.accumulators,
+                proposed: &proposed,
+            },
+        );
+        self.rows.remove(&row_id);
+        let calculation = calc_result?;
+
+        for acc in calculation.accumulators.values() {
+            validate_money(*acc, self.currency)?;
+        }
+        let mut final_edits = CellEdits::new();
+        for (col, money) in snapshot {
+            final_edits.insert((row_id.clone(), col), money);
+        }
+        final_edits.insert((row_id.clone(), field.to_owned()), value);
+        final_edits.extend(calculation.patch);
+
+        let mut final_staged = HashMap::<String, i128>::new();
+        for ((id, col), new_val) in &final_edits {
+            let minor = validate_money(*new_val, self.currency)?;
+            let old = if id == &row_id {
+                0
+            } else {
+                let row = self.rows.get(id).ok_or(FormError::InvalidRange)?;
+                row.get(col).map_or(0, |v| v.minor)
+            };
+            let sum = final_staged
+                .entry(col.clone())
+                .or_insert_with(|| i128::from(self.accumulators.total(col).map_or(0, |m| m.minor)));
+            *sum += i128::from(minor) - i128::from(old);
+        }
+        let totals = checked_totals(final_staged, self.currency)?;
+
+        // Commit only after every validation and calculation succeeded.
+        let mut patch = Vec::with_capacity(final_edits.len());
+        for ((id, col), new_val) in final_edits {
+            let escaped = col.replace('~', "~0").replace('/', "~1");
+            patch.push(CellPatch::Add {
+                path: format!("/rows/{id}/{escaped}"),
+                value: new_val.into(),
+            });
+            self.rows.entry(id).or_default().insert(col, new_val);
+        }
+        self.accumulators.totals.extend(totals);
+        self.accumulators
+            .calculated
+            .extend(calculation.accumulators);
+        self.sequence = sequence;
+        self.cascade_gen = generation;
+        self.ack_client_op_id = Some(op.clone());
+        Ok(EditReceipt {
+            sequence,
+            cascade_gen: generation,
+            ack_client_op_id: op,
+            patch,
+        })
+    }
+
     /// Parse the full rectangle, evaluate its dirty cone, then commit all changes together.
     pub fn apply_t0_atomic(
         &mut self,

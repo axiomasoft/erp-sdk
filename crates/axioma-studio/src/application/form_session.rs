@@ -1,10 +1,10 @@
 //! Coordinate synchronous edits, delayed formula completions, and row conflicts on a form.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use axioma_core::{Money, PrefixedUlid};
+use axioma_core::{Money, MoneyError, PrefixedUlid};
 
 use crate::domain::form_session::{
-    EditReceipt, FormError, FormSession as SessionState, PasteTsvRange,
+    CellPatch, DocumentRows, EditReceipt, FormError, FormSession as SessionState, PasteTsvRange,
 };
 use crate::ports::domain_calculator::{Calculation, DomainCalculator};
 
@@ -86,17 +86,44 @@ pub enum ResolveOutcome {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-struct OpBinding {
-    row_id: PrefixedUlid,
-    field: String,
-    value: Money,
-    expected_revision: u32,
+enum OpKind {
+    Paste {
+        rows: Vec<PrefixedUlid>,
+        columns: Vec<String>,
+        tsv: String,
+    },
+    EditCell {
+        row_id: PrefixedUlid,
+        field: String,
+        value: Money,
+        expected_revision: u32,
+    },
+    DeleteRow {
+        row_id: PrefixedUlid,
+        expected_revision: u32,
+    },
+    ResolveConflict {
+        row_id: PrefixedUlid,
+        field: String,
+        observed_revision: u32,
+        choice: ConflictChoice,
+    },
 }
 
 #[derive(Clone, Debug)]
 struct CommittedOp {
-    binding: OpBinding,
+    binding: OpKind,
     receipt: EditReceipt,
+}
+
+#[derive(Clone, Debug)]
+enum RevisionDiff {
+    Initial(DocumentRows),
+    Changed {
+        cells: BTreeMap<(PrefixedUlid, String), Money>,
+        deleted_row: Option<PrefixedUlid>,
+        restored_row: Option<(PrefixedUlid, BTreeMap<String, Money>)>,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -112,12 +139,9 @@ pub struct FormSession<C> {
     state: SessionState,
     calculator: C,
     document_id: Option<PrefixedUlid>,
-    scale: Option<u8>,
-    revision_offset: u32,
     committed_ops: BTreeMap<PrefixedUlid, CommittedOp>,
-    deleted_rows: BTreeSet<PrefixedUlid>,
-    last_known_values: BTreeMap<(PrefixedUlid, String), Money>,
-    revision_values: BTreeMap<(u32, PrefixedUlid, String), Money>,
+    deleted_row_snapshots: BTreeMap<PrefixedUlid, BTreeMap<String, Money>>,
+    revision_history: BTreeMap<u32, RevisionDiff>,
     open_conflicts: BTreeMap<(PrefixedUlid, String), RowConflict>,
     saved_consent: Option<SavedConsent>,
 }
@@ -125,16 +149,18 @@ pub struct FormSession<C> {
 impl<C: DomainCalculator> FormSession<C> {
     /// Bind a validated document to its calculator.
     pub fn new(state: SessionState, calculator: C) -> Self {
+        let mut revision_history = BTreeMap::new();
+        revision_history.insert(
+            state.sequence(),
+            RevisionDiff::Initial(state.rows().clone()),
+        );
         Self {
             state,
             calculator,
             document_id: None,
-            scale: None,
-            revision_offset: 0,
             committed_ops: BTreeMap::new(),
-            deleted_rows: BTreeSet::new(),
-            last_known_values: BTreeMap::new(),
-            revision_values: BTreeMap::new(),
+            deleted_row_snapshots: BTreeMap::new(),
+            revision_history,
             open_conflicts: BTreeMap::new(),
             saved_consent: None,
         }
@@ -151,18 +177,40 @@ impl<C: DomainCalculator> FormSession<C> {
         &self.state
     }
 
-    /// Monotonic working revision including deletion transitions.
+    /// Monotonic working revision synchronized directly with domain state.
     pub fn current_revision(&self) -> u32 {
-        self.state.sequence().saturating_add(self.revision_offset)
+        self.state.sequence()
     }
 
-    /// Apply a complete paste as one revision.
+    /// Apply a complete paste as one revision, enforcing `op` idempotency across all session operations.
     pub fn paste(
         &mut self,
         op: PrefixedUlid,
         range: PasteTsvRange<'_>,
     ) -> Result<EditReceipt, FormError> {
-        self.state.apply_t0_atomic(op, range, &self.calculator)
+        let binding = OpKind::Paste {
+            rows: range.rows.to_vec(),
+            columns: range.columns.iter().map(|c| (*c).to_owned()).collect(),
+            tsv: range.tsv.to_owned(),
+        };
+        if let Some(existing) = self.committed_ops.get(&op) {
+            if existing.binding == binding {
+                return Ok(existing.receipt.clone());
+            }
+            return Err(FormError::InvalidRange);
+        }
+        let receipt = self
+            .state
+            .apply_t0_atomic(op.clone(), range, &self.calculator)?;
+        self.record_receipt_diff(&receipt, None, None);
+        self.committed_ops.insert(
+            op,
+            CommittedOp {
+                binding,
+                receipt: receipt.clone(),
+            },
+        );
+        Ok(receipt)
     }
 
     /// Publish an asynchronous result fenced to its input revision.
@@ -171,7 +219,9 @@ impl<C: DomainCalculator> FormSession<C> {
         generation: u32,
         result: Calculation,
     ) -> Result<EditReceipt, FormError> {
-        self.state.apply_t1(generation, result)
+        let receipt = self.state.apply_t1(generation, result)?;
+        self.record_receipt_diff(&receipt, None, None);
+        Ok(receipt)
     }
 
     /// Check whether an operation key was already committed before attempting a retry.
@@ -179,16 +229,13 @@ impl<C: DomainCalculator> FormSession<C> {
         self.committed_ops.get(op).map(|entry| &entry.receipt)
     }
 
-    /// Return `true` if `row_id` was marked deleted by another device or author.
+    /// Return `true` if `row_id` was deleted and is absent from the authoritative document state.
     pub fn is_row_deleted(&self, row_id: &PrefixedUlid) -> bool {
-        self.deleted_rows.contains(row_id)
+        self.deleted_row_snapshots.contains_key(row_id) && !self.state.rows().contains_key(row_id)
     }
 
-    /// Read the authoritative value for `(row_id, field)` respecting row deletions.
+    /// Read the authoritative value for `(row_id, field)` directly from committed domain state.
     pub fn live_value(&self, row_id: &PrefixedUlid, field: &str) -> Option<Money> {
-        if self.deleted_rows.contains(row_id) {
-            return None;
-        }
         self.state.rows().get(row_id)?.get(field).copied()
     }
 
@@ -224,7 +271,8 @@ impl<C: DomainCalculator> FormSession<C> {
         self.open_conflicts.get(&(row_id.clone(), field.to_owned()))
     }
 
-    /// Apply a single cell edit checked against `client_op_id` idempotency, row existence, and `expected_revision`.
+    /// Apply a single cell edit checked against `client_op_id` idempotency, currency, row existence,
+    /// and `expected_revision`.
     ///
     /// On a concurrent update or row deletion, returns [`EditOutcome::Conflict`] without advancing the
     /// revision, invalidates any prior consent, and never writes into a neighbor row.
@@ -236,7 +284,7 @@ impl<C: DomainCalculator> FormSession<C> {
         field: &str,
         value: Money,
     ) -> Result<EditOutcome, FormError> {
-        let binding = OpBinding {
+        let binding = OpKind::EditCell {
             row_id: row_id.clone(),
             field: field.to_owned(),
             value,
@@ -248,7 +296,11 @@ impl<C: DomainCalculator> FormSession<C> {
             }
             return Err(FormError::InvalidRange);
         }
-        if self.deleted_rows.contains(&row_id) {
+        self.validate_input_money(value)?;
+        if field.is_empty() {
+            return Err(FormError::InvalidRange);
+        }
+        if self.is_row_deleted(&row_id) {
             self.invalidate_consent();
             let conflict = self.open_row_deleted_conflict(row_id, field, expected_revision, value);
             return Ok(EditOutcome::Conflict(conflict));
@@ -260,15 +312,7 @@ impl<C: DomainCalculator> FormSession<C> {
         let current_value = row.get(field).copied();
         if expected_revision != current_rev {
             self.invalidate_consent();
-            let base_value = self
-                .revision_values
-                .get(&(expected_revision, row_id.clone(), field.to_owned()))
-                .or_else(|| {
-                    self.last_known_values
-                        .get(&(row_id.clone(), field.to_owned()))
-                })
-                .copied()
-                .or(current_value);
+            let base_value = self.value_at_revision(expected_revision, &row_id, field);
             let conflict = RowConflict {
                 document_id: self.document_id.clone(),
                 row_id: row_id.clone(),
@@ -278,7 +322,8 @@ impl<C: DomainCalculator> FormSession<C> {
                 kind: ConflictKind::ValueChanged {
                     base_value,
                     entered_value: value,
-                    current_value: current_value.unwrap_or_else(|| Money::zero(value.currency)),
+                    current_value: current_value
+                        .unwrap_or_else(|| Money::zero(self.state.currency())),
                 },
                 consent_valid: false,
                 requires_recalculation: true,
@@ -287,12 +332,14 @@ impl<C: DomainCalculator> FormSession<C> {
                 .insert((row_id, field.to_owned()), conflict.clone());
             return Ok(EditOutcome::Conflict(conflict));
         }
-        let mut receipt = self.commit_single_cell(op.clone(), &row_id, field, value)?;
-        receipt.sequence = self.current_revision();
-        self.last_known_values
-            .insert((row_id.clone(), field.to_owned()), value);
-        self.revision_values
-            .insert((receipt.sequence, row_id.clone(), field.to_owned()), value);
+        let receipt = self.state.apply_single_cell_checked(
+            op.clone(),
+            &row_id,
+            field,
+            value,
+            &self.calculator,
+        )?;
+        self.record_receipt_diff(&receipt, None, None);
         // If another user updates the same cell while a conflict is open, reopen it at the new revision
         // and keep consent invalidated rather than silently dropping the pending comparison.
         if let Some(existing) = self.open_conflicts.get_mut(&(row_id, field.to_owned())) {
@@ -327,7 +374,8 @@ impl<C: DomainCalculator> FormSession<C> {
         Ok(EditOutcome::Applied(receipt))
     }
 
-    /// Record a row deletion from another device/author, invalidating prior consent and reopening any conflict.
+    /// Record a row deletion from another device/author directly in domain state, updating column totals,
+    /// invalidating prior consent, and reopening any conflict on the deleted row.
     /// Never modifies any neighbor row.
     pub fn mark_row_deleted(
         &mut self,
@@ -335,45 +383,53 @@ impl<C: DomainCalculator> FormSession<C> {
         expected_revision: u32,
         row_id: PrefixedUlid,
     ) -> Result<u32, FormError> {
-        if !self.state.rows().contains_key(&row_id) {
+        let binding = OpKind::DeleteRow {
+            row_id: row_id.clone(),
+            expected_revision,
+        };
+        if let Some(existing) = self.committed_ops.get(&op) {
+            if existing.binding == binding {
+                return Ok(existing.receipt.sequence);
+            }
             return Err(FormError::InvalidRange);
         }
-        if self.deleted_rows.contains(&row_id) {
+        if self.is_row_deleted(&row_id) {
+            if expected_revision != self.current_revision() {
+                return Err(FormError::StaleCascade);
+            }
             return Ok(self.current_revision());
         }
+        let Some(old_row) = self.state.rows().get(&row_id).cloned() else {
+            return Err(FormError::InvalidRange);
+        };
         if expected_revision != self.current_revision() {
             return Err(FormError::StaleCascade);
         }
-        let snapshot: Vec<(String, Money)> = self
-            .state
-            .rows()
-            .get(&row_id)
-            .map(|r| r.iter().map(|(k, v)| (k.clone(), *v)).collect())
-            .unwrap_or_default();
-        for (field, money) in &snapshot {
-            self.last_known_values
-                .insert((row_id.clone(), field.clone()), *money);
-            self.revision_values
-                .insert((expected_revision, row_id.clone(), field.clone()), *money);
-        }
-        self.deleted_rows.insert(row_id.clone());
-        self.revision_offset = self
-            .revision_offset
-            .checked_add(1)
-            .ok_or(FormError::RevisionOverflow)?;
-        let new_rev = self.current_revision();
+        let receipt = self.state.remove_row(op.clone(), &row_id)?;
+        let new_rev = receipt.sequence;
+        self.deleted_row_snapshots.insert(row_id.clone(), old_row);
+        self.record_receipt_diff(&receipt, Some(row_id.clone()), None);
         self.invalidate_consent();
-        // Reopen any existing conflict on this row as RowDeleted with cleared consent.
-        for ((r, field), conflict) in self.open_conflicts.iter_mut() {
-            if *r == row_id {
-                let entered_value = match &conflict.kind {
-                    ConflictKind::ValueChanged { entered_value, .. }
-                    | ConflictKind::RowDeleted { entered_value, .. } => *entered_value,
-                };
-                let base_value = self
-                    .last_known_values
-                    .get(&(row_id.clone(), field.clone()))
-                    .copied();
+        // Reopen any existing conflict on this row as RowDeleted with cleared consent and exact base value.
+        let keys_to_reopen: Vec<(PrefixedUlid, String)> = self
+            .open_conflicts
+            .keys()
+            .filter(|(r, _)| *r == row_id)
+            .cloned()
+            .collect();
+        for key in keys_to_reopen {
+            let (base_value, entered_value) = match self.open_conflicts.get(&key) {
+                Some(conflict) => {
+                    let entered = match &conflict.kind {
+                        ConflictKind::ValueChanged { entered_value, .. }
+                        | ConflictKind::RowDeleted { entered_value, .. } => *entered_value,
+                    };
+                    let base = self.value_at_revision(conflict.expected_revision, &key.0, &key.1);
+                    (base, entered)
+                }
+                None => continue,
+            };
+            if let Some(conflict) = self.open_conflicts.get_mut(&key) {
                 conflict.current_revision = new_rev;
                 conflict.consent_valid = false;
                 conflict.requires_recalculation = true;
@@ -383,33 +439,15 @@ impl<C: DomainCalculator> FormSession<C> {
                 };
             }
         }
-        // Record the deletion op key as a synthetic receipt so retries can verify it.
-        let receipt = EditReceipt {
-            sequence: new_rev,
-            cascade_gen: self.state.cascade_gen(),
-            ack_client_op_id: op.clone(),
-            patch: vec![],
-        };
-        let fallback_currency = snapshot
-            .first()
-            .map_or(axioma_core::CurrencyCode::EUR, |(_, m)| m.currency);
-        self.committed_ops.insert(
-            op,
-            CommittedOp {
-                binding: OpBinding {
-                    row_id,
-                    field: "__row_deleted__".into(),
-                    value: Money::zero(fallback_currency),
-                    expected_revision,
-                },
-                receipt,
-            },
-        );
+        self.committed_ops
+            .insert(op, CommittedOp { binding, receipt });
         Ok(new_rev)
     }
 
     /// Resolve an open conflict against `observed_revision` with mandatory recalculation.
     ///
+    /// Checks `op` idempotency before inspecting open conflicts so retries return the original receipt.
+    /// Validates compatibility between `choice` and conflict kind, and restores deleted rows atomically.
     /// If the authoritative revision moved again before resolution, invalidates prior consent,
     /// leaves document rows unchanged, and returns [`ResolveOutcome::Reopened`].
     pub fn resolve_conflict(
@@ -420,6 +458,18 @@ impl<C: DomainCalculator> FormSession<C> {
         observed_revision: u32,
         choice: ConflictChoice,
     ) -> Result<ResolveOutcome, FormError> {
+        let binding = OpKind::ResolveConflict {
+            row_id: row_id.clone(),
+            field: field.to_owned(),
+            observed_revision,
+            choice: choice.clone(),
+        };
+        if let Some(existing) = self.committed_ops.get(&op) {
+            if existing.binding == binding {
+                return Ok(ResolveOutcome::Resolved(existing.receipt.clone()));
+            }
+            return Err(FormError::InvalidRange);
+        }
         let key = (row_id.clone(), field.to_owned());
         let Some(existing) = self.open_conflicts.get(&key).cloned() else {
             return Ok(ResolveOutcome::MissingConflict);
@@ -429,9 +479,11 @@ impl<C: DomainCalculator> FormSession<C> {
             ConflictKind::ValueChanged { entered_value, .. }
             | ConflictKind::RowDeleted { entered_value, .. } => *entered_value,
         };
+        self.validate_input_money(entered_value)?;
+        let is_deleted = self.is_row_deleted(&row_id);
         if observed_revision != current_rev || existing.current_revision != current_rev {
             self.invalidate_consent();
-            let updated = if self.deleted_rows.contains(&row_id) {
+            let updated = if is_deleted {
                 self.open_row_deleted_conflict(
                     row_id,
                     field,
@@ -441,11 +493,8 @@ impl<C: DomainCalculator> FormSession<C> {
             } else {
                 let current_value = self
                     .live_value(&row_id, field)
-                    .unwrap_or_else(|| Money::zero(entered_value.currency));
-                let base_value = match &existing.kind {
-                    ConflictKind::ValueChanged { base_value, .. }
-                    | ConflictKind::RowDeleted { base_value, .. } => *base_value,
-                };
+                    .unwrap_or_else(|| Money::zero(self.state.currency()));
+                let base_value = self.value_at_revision(existing.expected_revision, &row_id, field);
                 let c = RowConflict {
                     document_id: self.document_id.clone(),
                     row_id: row_id.clone(),
@@ -466,10 +515,10 @@ impl<C: DomainCalculator> FormSession<C> {
             return Ok(ResolveOutcome::Reopened(updated));
         }
 
-        let is_deleted = self.deleted_rows.contains(&row_id);
-        let receipt = match choice {
-            ConflictChoice::KeepEntered if is_deleted => {
+        let receipt = match (is_deleted, &choice) {
+            (true, ConflictChoice::KeepEntered | ConflictChoice::AcceptCurrent) => {
                 // Must choose RestoreDeletedRow or ConfirmDeletion explicitly; never touch a neighbor row.
+                self.invalidate_consent();
                 let c = self.open_row_deleted_conflict(
                     row_id,
                     field,
@@ -478,38 +527,77 @@ impl<C: DomainCalculator> FormSession<C> {
                 );
                 return Ok(ResolveOutcome::Reopened(c));
             }
-            ConflictChoice::KeepEntered => {
-                let mut r = self.commit_single_cell(op.clone(), &row_id, field, entered_value)?;
-                r.sequence = self.current_revision();
-                self.last_known_values.insert(key.clone(), entered_value);
-                r
-            }
-            ConflictChoice::AcceptCurrent if is_deleted => {
-                let c = self.open_row_deleted_conflict(
-                    row_id,
-                    field,
-                    existing.expected_revision,
-                    entered_value,
-                );
-                return Ok(ResolveOutcome::Reopened(c));
-            }
-            ConflictChoice::AcceptCurrent => {
+            (false, ConflictChoice::RestoreDeletedRow | ConflictChoice::ConfirmDeletion) => {
+                // Incompatible choice for a live-row value conflict; keep conflict open without mutating state.
+                self.invalidate_consent();
                 let current_value = self
                     .live_value(&row_id, field)
-                    .unwrap_or_else(|| Money::zero(entered_value.currency));
-                let mut r = self.commit_single_cell(op.clone(), &row_id, field, current_value)?;
-                r.sequence = self.current_revision();
-                self.last_known_values.insert(key.clone(), current_value);
+                    .unwrap_or_else(|| Money::zero(self.state.currency()));
+                let base_value = self.value_at_revision(existing.expected_revision, &row_id, field);
+                let c = RowConflict {
+                    document_id: self.document_id.clone(),
+                    row_id: row_id.clone(),
+                    field: field.to_owned(),
+                    expected_revision: existing.expected_revision,
+                    current_revision: current_rev,
+                    kind: ConflictKind::ValueChanged {
+                        base_value,
+                        entered_value,
+                        current_value,
+                    },
+                    consent_valid: false,
+                    requires_recalculation: true,
+                };
+                self.open_conflicts.insert(key, c.clone());
+                return Ok(ResolveOutcome::Reopened(c));
+            }
+            (false, ConflictChoice::KeepEntered) => {
+                let r = self.state.apply_single_cell_checked(
+                    op.clone(),
+                    &row_id,
+                    field,
+                    entered_value,
+                    &self.calculator,
+                )?;
+                self.record_receipt_diff(&r, None, None);
                 r
             }
-            ConflictChoice::RestoreDeletedRow => {
-                self.deleted_rows.remove(&row_id);
-                let mut r = self.commit_single_cell(op.clone(), &row_id, field, entered_value)?;
-                r.sequence = self.current_revision();
-                self.last_known_values.insert(key.clone(), entered_value);
+            (false, ConflictChoice::AcceptCurrent) => {
+                let current_value = self
+                    .live_value(&row_id, field)
+                    .ok_or(FormError::InvalidRange)?;
+                let r = self.state.apply_single_cell_checked(
+                    op.clone(),
+                    &row_id,
+                    field,
+                    current_value,
+                    &self.calculator,
+                )?;
+                self.record_receipt_diff(&r, None, None);
                 r
             }
-            ConflictChoice::ConfirmDeletion => {
+            (true, ConflictChoice::RestoreDeletedRow) => {
+                let snapshot = self
+                    .deleted_row_snapshots
+                    .get(&row_id)
+                    .cloned()
+                    .unwrap_or_default();
+                let r = self.state.restore_row_and_apply_t0(
+                    op.clone(),
+                    row_id.clone(),
+                    snapshot,
+                    field,
+                    entered_value,
+                    &self.calculator,
+                )?;
+                // Only publish the restoration after calculation and commit succeed.
+                self.deleted_row_snapshots.remove(&row_id);
+                let final_row = self.state.rows().get(&row_id).cloned().unwrap_or_default();
+                self.record_receipt_diff(&r, None, Some((row_id.clone(), final_row)));
+                self.reopen_sibling_conflicts_after_restore(&row_id, r.sequence);
+                r
+            }
+            (true, ConflictChoice::ConfirmDeletion) => {
                 self.invalidate_consent();
                 EditReceipt {
                     sequence: current_rev,
@@ -523,16 +611,121 @@ impl<C: DomainCalculator> FormSession<C> {
         self.committed_ops.insert(
             op,
             CommittedOp {
-                binding: OpBinding {
-                    row_id,
-                    field: field.to_owned(),
-                    value: entered_value,
-                    expected_revision: current_rev,
-                },
+                binding,
                 receipt: receipt.clone(),
             },
         );
         Ok(ResolveOutcome::Resolved(receipt))
+    }
+
+    fn validate_input_money(&self, value: Money) -> Result<(), FormError> {
+        Money::new(value.minor, value.currency)?;
+        let expected = self.state.currency();
+        if value.currency != expected {
+            return Err(MoneyError::CurrencyMismatch {
+                left: expected,
+                right: value.currency,
+            }
+            .into());
+        }
+        Ok(())
+    }
+
+    fn value_at_revision(
+        &self,
+        revision: u32,
+        row_id: &PrefixedUlid,
+        field: &str,
+    ) -> Option<Money> {
+        if !self.revision_history.contains_key(&revision) {
+            return None;
+        }
+        for (_, entry) in self.revision_history.range(..=revision).rev() {
+            match entry {
+                RevisionDiff::Initial(rows) => {
+                    return rows.get(row_id).and_then(|row| row.get(field)).copied();
+                }
+                RevisionDiff::Changed {
+                    cells,
+                    deleted_row,
+                    restored_row,
+                } => {
+                    if let Some(money) = cells.get(&(row_id.clone(), field.to_owned())) {
+                        return Some(*money);
+                    }
+                    if deleted_row.as_ref() == Some(row_id) {
+                        return None;
+                    }
+                    if let Some((restored_id, snapshot)) = restored_row
+                        && restored_id == row_id
+                    {
+                        return snapshot.get(field).copied();
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    fn record_receipt_diff(
+        &mut self,
+        receipt: &EditReceipt,
+        deleted_row: Option<PrefixedUlid>,
+        restored_row: Option<(PrefixedUlid, BTreeMap<String, Money>)>,
+    ) {
+        let mut cells = BTreeMap::new();
+        for patch in &receipt.patch {
+            let CellPatch::Add { path, .. } = patch;
+            if let Some((row_id, field)) = parse_cell_patch_path(path)
+                && let Some(money) = self.state.rows().get(&row_id).and_then(|r| r.get(&field))
+            {
+                cells.insert((row_id, field), *money);
+            }
+        }
+        self.revision_history.insert(
+            receipt.sequence,
+            RevisionDiff::Changed {
+                cells,
+                deleted_row,
+                restored_row,
+            },
+        );
+    }
+
+    fn reopen_sibling_conflicts_after_restore(&mut self, row_id: &PrefixedUlid, new_rev: u32) {
+        let sibling_keys: Vec<(PrefixedUlid, String)> = self
+            .open_conflicts
+            .keys()
+            .filter(|(r, _)| r == row_id)
+            .cloned()
+            .collect();
+        for key in sibling_keys {
+            let current_value = self
+                .live_value(&key.0, &key.1)
+                .unwrap_or_else(|| Money::zero(self.state.currency()));
+            let Some((expected_rev, entered_value)) =
+                self.open_conflicts.get(&key).map(|conflict| {
+                    let entered = match &conflict.kind {
+                        ConflictKind::ValueChanged { entered_value, .. }
+                        | ConflictKind::RowDeleted { entered_value, .. } => *entered_value,
+                    };
+                    (conflict.expected_revision, entered)
+                })
+            else {
+                continue;
+            };
+            let base_value = self.value_at_revision(expected_rev, &key.0, &key.1);
+            if let Some(conflict) = self.open_conflicts.get_mut(&key) {
+                conflict.current_revision = new_rev;
+                conflict.consent_valid = false;
+                conflict.requires_recalculation = true;
+                conflict.kind = ConflictKind::ValueChanged {
+                    base_value,
+                    entered_value,
+                    current_value,
+                };
+            }
+        }
     }
 
     fn invalidate_consent(&mut self) {
@@ -546,10 +739,7 @@ impl<C: DomainCalculator> FormSession<C> {
         expected_revision: u32,
         entered_value: Money,
     ) -> RowConflict {
-        let base_value = self
-            .last_known_values
-            .get(&(row_id.clone(), field.to_owned()))
-            .copied();
+        let base_value = self.value_at_revision(expected_revision, &row_id, field);
         let conflict = RowConflict {
             document_id: self.document_id.clone(),
             row_id: row_id.clone(),
@@ -567,55 +757,34 @@ impl<C: DomainCalculator> FormSession<C> {
             .insert((row_id, field.to_owned()), conflict.clone());
         conflict
     }
-
-    fn state_scale(&mut self) -> Result<u8, FormError> {
-        if let Some(scale) = self.scale {
-            return Ok(scale);
-        }
-        let value = serde_json::to_value(&self.state).map_err(|_| FormError::StateEncoding)?;
-        let scale = value
-            .get("scale")
-            .and_then(serde_json::Value::as_u64)
-            .and_then(|s| u8::try_from(s).ok())
-            .ok_or(FormError::StateEncoding)?;
-        self.scale = Some(scale);
-        Ok(scale)
-    }
-
-    fn commit_single_cell(
-        &mut self,
-        op: PrefixedUlid,
-        row_id: &PrefixedUlid,
-        field: &str,
-        value: Money,
-    ) -> Result<EditReceipt, FormError> {
-        let scale = self.state_scale()?;
-        let tsv = format_minor_decimal(value.minor, scale);
-        let rows = [row_id.clone()];
-        let columns = [field];
-        self.state.apply_t0_atomic(
-            op,
-            PasteTsvRange {
-                rows: &rows,
-                columns: &columns,
-                tsv: &tsv,
-            },
-            &self.calculator,
-        )
-    }
 }
 
-fn format_minor_decimal(minor: i64, scale: u8) -> String {
-    let neg = minor < 0;
-    let abs = minor.unsigned_abs();
-    let sign = if neg { "-" } else { "" };
-    if scale == 0 {
-        return format!("{sign}{abs}");
+fn parse_cell_patch_path(path: &str) -> Option<(PrefixedUlid, String)> {
+    let rest = path.strip_prefix("/rows/")?;
+    let (raw_id, raw_field) = rest.split_once('/')?;
+    let row_id = raw_id.parse::<PrefixedUlid>().ok()?;
+    Some((row_id, unescape_json_pointer(raw_field)))
+}
+
+fn unescape_json_pointer(token: &str) -> String {
+    let mut out = String::with_capacity(token.len());
+    let mut chars = token.chars();
+    while let Some(c) = chars.next() {
+        if c == '~' {
+            match chars.next() {
+                Some('0') => out.push('~'),
+                Some('1') => out.push('/'),
+                Some(other) => {
+                    out.push('~');
+                    out.push(other);
+                }
+                None => out.push('~'),
+            }
+        } else {
+            out.push(c);
+        }
     }
-    let divisor = 10u128.pow(u32::from(scale));
-    let whole = u128::from(abs) / divisor;
-    let frac = u128::from(abs) % divisor;
-    format!("{sign}{whole}.{frac:0width$}", width = usize::from(scale))
+    out
 }
 
 #[cfg(test)]
@@ -1092,6 +1261,641 @@ mod tests {
         assert_eq!(session.live_value(&target, "fee"), Some(eur(2405)?));
         assert_eq!(session.live_value(&neighbor, "price"), Some(eur(10000)?));
         assert_eq!(session.conflict_for(&target, "price"), None);
+        Ok(())
+    }
+
+    #[test]
+    fn c01_op_key_checked_across_paste_edit_delete_and_resolve() -> TestResult {
+        let (mut session, rows) = make_session(20, &[1, 2])?;
+        let r1 = rows[0].clone();
+        let r2 = rows[1].clone();
+
+        // Paste with op1 -> rev 1; exact replay returns original receipt without advancing revision.
+        let op_paste = id("cmd", 1)?;
+        let paste_receipt = session
+            .paste(
+                op_paste.clone(),
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "100.00\n200.00",
+                },
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        let paste_replay = session
+            .paste(
+                op_paste.clone(),
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "100.00\n200.00",
+                },
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        assert_eq!(paste_replay, paste_receipt);
+        assert_eq!(session.current_revision(), 1);
+        // Reusing op_paste for a different paste or edit/delete/resolve is rejected without effect.
+        assert_eq!(
+            session.paste(
+                op_paste.clone(),
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "999.00\n200.00",
+                },
+            ),
+            Err(FormError::InvalidRange)
+        );
+        assert_eq!(
+            session.mark_row_deleted(op_paste.clone(), 1, r1.clone()),
+            Err(FormError::InvalidRange)
+        );
+        assert_eq!(session.live_value(&r1, "price"), Some(eur(10000)?));
+
+        // Edit with op_edit -> rev 2; reusing op_edit for mark_row_deleted MUST fail without deleting r1.
+        let op_edit = id("cmd", 2)?;
+        let EditOutcome::Applied(edit_receipt) = session
+            .apply_edit_checked(op_edit.clone(), 1, r2.clone(), "price", eur(25000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Applied".into());
+        };
+        assert_eq!(edit_receipt.sequence, 2);
+        assert_eq!(
+            session.mark_row_deleted(op_edit.clone(), 2, r1.clone()),
+            Err(FormError::InvalidRange)
+        );
+        assert_eq!(session.lookup_operation(&op_edit), Some(&edit_receipt));
+        assert!(!session.is_row_deleted(&r1));
+        assert_eq!(session.current_revision(), 2);
+
+        // Delete r2 with op_del -> rev 3; exact replay returns 3; different row/rev fails.
+        let op_del = id("cmd", 3)?;
+        assert_eq!(
+            session.mark_row_deleted(op_del.clone(), 2, r2.clone()),
+            Ok(3)
+        );
+        assert_eq!(
+            session.mark_row_deleted(op_del.clone(), 2, r2.clone()),
+            Ok(3)
+        );
+        assert_eq!(
+            session.mark_row_deleted(op_del.clone(), 2, r1.clone()),
+            Err(FormError::InvalidRange)
+        );
+        assert_eq!(
+            session.mark_row_deleted(op_del.clone(), 3, r1.clone()),
+            Err(FormError::InvalidRange)
+        );
+        assert!(!session.is_row_deleted(&r1));
+
+        // Open conflict on deleted r2 and resolve with ConfirmDeletion using op_res.
+        let EditOutcome::Conflict(c) = session
+            .apply_edit_checked(id("cmd", 4)?, 2, r2.clone(), "price", eur(26000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected RowDeleted conflict".into());
+        };
+        assert_eq!(c.current_revision, 3);
+        let op_res = id("cmd", 5)?;
+        let ResolveOutcome::Resolved(res_receipt) = session
+            .resolve_conflict(
+                op_res.clone(),
+                r2.clone(),
+                "price",
+                3,
+                ConflictChoice::ConfirmDeletion,
+            )
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Resolved on ConfirmDeletion".into());
+        };
+        // Replaying the committed resolution AFTER open_conflicts removal returns the same receipt (not MissingConflict).
+        let replay_res = session
+            .resolve_conflict(
+                op_res.clone(),
+                r2.clone(),
+                "price",
+                3,
+                ConflictChoice::ConfirmDeletion,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        assert_eq!(replay_res, ResolveOutcome::Resolved(res_receipt.clone()));
+        // Reusing op_res with a different choice or row is rejected without side effect.
+        assert_eq!(
+            session.resolve_conflict(
+                op_res.clone(),
+                r2.clone(),
+                "price",
+                3,
+                ConflictChoice::RestoreDeletedRow,
+            ),
+            Err(FormError::InvalidRange)
+        );
+        assert_eq!(
+            session.apply_edit_checked(op_res, 3, r1.clone(), "price", eur(12300)?),
+            Err(FormError::InvalidRange)
+        );
+        assert!(session.is_row_deleted(&r2));
+        assert_eq!(session.live_value(&r1, "price"), Some(eur(10000)?));
+        assert_eq!(session.current_revision(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn c02_atomic_restore_failure_and_incompatible_choice_rejection() -> TestResult {
+        struct ToggleFailCalc {
+            fail: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        }
+        impl DomainCalculator for ToggleFailCalc {
+            fn recalculate_t0(
+                &self,
+                doc: &DocState<'_>,
+                cone: &[String],
+                accumulators: &AccumulatorView<'_>,
+            ) -> Result<Calculation, FormError> {
+                if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
+                    return Err(FormError::InvalidDecimal);
+                }
+                Fee.recalculate_t0(doc, cone, accumulators)
+            }
+        }
+
+        let fail = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let dag =
+            DirtyConeDag::new([("price".into(), "fee".into())]).map_err(|e| format!("{e:?}"))?;
+        let ids = [id("row", 1)?, id("row", 2)?];
+        let rows: DocumentRows = ids.iter().cloned().map(|r| (r, BTreeMap::new())).collect();
+        let state = SessionState::new(rows, CCY, 2, dag).map_err(|e| format!("{e:?}"))?;
+        let mut session = FormSession::new(state, ToggleFailCalc { fail: fail.clone() });
+        let r1 = ids[0].clone();
+        let r2 = ids[1].clone();
+
+        session
+            .paste(
+                id("cmd", 1)?,
+                PasteTsvRange {
+                    rows: &ids,
+                    columns: &["price"],
+                    tsv: "100.00\n200.00",
+                },
+            )
+            .map_err(|e| format!("{e:?}"))?;
+
+        // Live-row ValueChanged conflict rejects ConfirmDeletion and RestoreDeletedRow without closing conflict.
+        session
+            .apply_edit_checked(id("cmd", 2)?, 1, r2.clone(), "price", eur(30000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        session
+            .apply_edit_checked(id("cmd", 3)?, 1, r2.clone(), "price", eur(25000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        let bad_confirm = session
+            .resolve_conflict(
+                id("cmd", 4)?,
+                r2.clone(),
+                "price",
+                2,
+                ConflictChoice::ConfirmDeletion,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        assert!(matches!(
+            bad_confirm,
+            ResolveOutcome::Reopened(rc) if matches!(rc.kind, ConflictKind::ValueChanged { .. }) && !rc.consent_valid
+        ));
+        let bad_restore = session
+            .resolve_conflict(
+                id("cmd", 5)?,
+                r2.clone(),
+                "price",
+                2,
+                ConflictChoice::RestoreDeletedRow,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        assert!(matches!(
+            bad_restore,
+            ResolveOutcome::Reopened(rc) if matches!(rc.kind, ConflictKind::ValueChanged { .. }) && !rc.consent_valid
+        ));
+        assert!(session.conflict_for(&r2, "price").is_some());
+        assert_eq!(session.live_value(&r2, "price"), Some(eur(30000)?));
+        assert_eq!(session.current_revision(), 2);
+
+        // Delete r2 -> rev 3; fail calculator during RestoreDeletedRow -> row MUST stay deleted atomically.
+        assert_eq!(
+            session.mark_row_deleted(id("cmd", 6)?, 2, r2.clone()),
+            Ok(3)
+        );
+        assert_eq!(
+            session
+                .state()
+                .accumulators()
+                .total("price")
+                .map(|m| m.minor),
+            Some(10000)
+        );
+        fail.store(true, std::sync::atomic::Ordering::SeqCst);
+        let op_fail_restore = id("cmd", 7)?;
+        assert_eq!(
+            session.resolve_conflict(
+                op_fail_restore.clone(),
+                r2.clone(),
+                "price",
+                3,
+                ConflictChoice::RestoreDeletedRow,
+            ),
+            Err(FormError::InvalidDecimal)
+        );
+        assert!(session.is_row_deleted(&r2));
+        assert!(!session.state().rows().contains_key(&r2));
+        assert_eq!(session.live_value(&r2, "price"), None);
+        assert_eq!(session.current_revision(), 3);
+        assert_eq!(session.lookup_operation(&op_fail_restore), None);
+        assert!(session.conflict_for(&r2, "price").is_some());
+        assert_eq!(
+            session
+                .state()
+                .accumulators()
+                .total("price")
+                .map(|m| m.minor),
+            Some(10000)
+        );
+
+        // Overflow on RestoreDeletedRow also leaves row deleted and totals untouched.
+        fail.store(false, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(
+            session.apply_edit_checked(id("cmd", 8)?, 3, r1.clone(), "price", eur(MAX_GL_MINOR)?),
+            Ok(EditOutcome::Applied(EditReceipt {
+                sequence: 4,
+                cascade_gen: 4,
+                ack_client_op_id: id("cmd", 8)?,
+                patch: vec![
+                    crate::domain::form_session::CellPatch::Add {
+                        path: format!("/rows/{r1}/fee"),
+                        value: WireMoney::new(100_000_000_000_000, CCY),
+                    },
+                    crate::domain::form_session::CellPatch::Add {
+                        path: format!("/rows/{r1}/price"),
+                        value: WireMoney::new(MAX_GL_MINOR, CCY),
+                    },
+                ],
+            }))
+        );
+        // Refresh r2 conflict onto rev 4 and attempt restore -> overflow leaves r2 deleted.
+        let _ = session
+            .resolve_conflict(
+                id("cmd", 9)?,
+                r2.clone(),
+                "price",
+                3,
+                ConflictChoice::RestoreDeletedRow,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        assert_eq!(
+            session.resolve_conflict(
+                id("cmd", 10)?,
+                r2.clone(),
+                "price",
+                4,
+                ConflictChoice::RestoreDeletedRow,
+            ),
+            Err(FormError::Money(MoneyError::AmountOutOfRange(
+                MAX_GL_MINOR + 25000
+            )))
+        );
+        assert!(session.is_row_deleted(&r2));
+        assert!(!session.state().rows().contains_key(&r2));
+        assert_eq!(session.current_revision(), 4);
+
+        // Lower r1 back so restore succeeds; retry with same op returns exact receipt.
+        session
+            .apply_edit_checked(id("cmd", 11)?, 4, r1.clone(), "price", eur(10000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        let _ = session
+            .resolve_conflict(
+                id("cmd", 12)?,
+                r2.clone(),
+                "price",
+                4,
+                ConflictChoice::RestoreDeletedRow,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        let op_ok_restore = id("cmd", 13)?;
+        let ResolveOutcome::Resolved(ok_receipt) = session
+            .resolve_conflict(
+                op_ok_restore.clone(),
+                r2.clone(),
+                "price",
+                5,
+                ConflictChoice::RestoreDeletedRow,
+            )
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Resolved restore".into());
+        };
+        assert_eq!(ok_receipt.sequence, 6);
+        assert!(!session.is_row_deleted(&r2));
+        assert_eq!(session.live_value(&r2, "price"), Some(eur(25000)?));
+        assert_eq!(session.live_value(&r2, "fee"), Some(eur(2500)?));
+        assert_eq!(session.live_value(&r1, "price"), Some(eur(10000)?));
+        assert_eq!(
+            session
+                .state()
+                .accumulators()
+                .total("price")
+                .map(|m| m.minor),
+            Some(35000)
+        );
+        assert_eq!(
+            session.state().accumulators().total("fee").map(|m| m.minor),
+            Some(3500)
+        );
+        assert_eq!(
+            session.resolve_conflict(
+                op_ok_restore,
+                r2,
+                "price",
+                5,
+                ConflictChoice::RestoreDeletedRow,
+            ),
+            Ok(ResolveOutcome::Resolved(ok_receipt))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn c03_exact_base_value_across_paste_sibling_edit_resolve_and_delete() -> TestResult {
+        let (mut session, rows) = make_session(30, &[1, 2])?;
+        let r1 = rows[0].clone();
+        let r2 = rows[1].clone();
+
+        // Rev 1: initial paste sets r1=100.00, r2=240.00.
+        session
+            .paste(
+                id("cmd", 1)?,
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "100.00\n240.00",
+                },
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        // Rev 2: another author updates r2 to 300.00.
+        session
+            .apply_edit_checked(id("cmd", 2)?, 1, r2.clone(), "price", eur(30000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        // Local edit based on rev 1 MUST report base_value=240.00 (NOT 300.00!).
+        let EditOutcome::Conflict(c1) = session
+            .apply_edit_checked(id("cmd", 3)?, 1, r2.clone(), "price", eur(25000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Conflict".into());
+        };
+        assert_eq!(
+            c1.kind,
+            ConflictKind::ValueChanged {
+                base_value: Some(eur(24000)?),
+                entered_value: eur(25000)?,
+                current_value: eur(30000)?,
+            }
+        );
+
+        // Rev 3: sibling row r1 edited; stale edit on r2 based on rev 2 MUST report base_value=300.00.
+        session
+            .apply_edit_checked(id("cmd", 4)?, 2, r1.clone(), "price", eur(15000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        let EditOutcome::Conflict(c2) = session
+            .apply_edit_checked(id("cmd", 5)?, 2, r2.clone(), "price", eur(27000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Conflict".into());
+        };
+        assert_eq!(
+            c2.kind,
+            ConflictKind::ValueChanged {
+                base_value: Some(eur(30000)?),
+                entered_value: eur(27000)?,
+                current_value: eur(30000)?,
+            }
+        );
+
+        // Rev 4: resolve conflict on r2 with KeepEntered -> 270.00 (fee 27.00).
+        session
+            .resolve_conflict(
+                id("cmd", 6)?,
+                r2.clone(),
+                "price",
+                3,
+                ConflictChoice::KeepEntered,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        // Rev 5: edit r2 to 400.00; stale edit based on rev 4 sees base_value=270.00.
+        session
+            .apply_edit_checked(id("cmd", 7)?, 4, r2.clone(), "price", eur(40000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        let EditOutcome::Conflict(c3) = session
+            .apply_edit_checked(id("cmd", 8)?, 4, r2.clone(), "price", eur(35000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Conflict".into());
+        };
+        assert_eq!(
+            c3.kind,
+            ConflictKind::ValueChanged {
+                base_value: Some(eur(27000)?),
+                entered_value: eur(35000)?,
+                current_value: eur(40000)?,
+            }
+        );
+
+        // Unknown/unavailable base revision returns base_value=None (never fabricates current_value).
+        let EditOutcome::Conflict(c_unknown) = session
+            .apply_edit_checked(id("cmd", 9)?, 99, r2.clone(), "price", eur(36000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected Conflict on unknown base revision".into());
+        };
+        assert_eq!(
+            c_unknown.kind,
+            ConflictKind::ValueChanged {
+                base_value: None,
+                entered_value: eur(36000)?,
+                current_value: eur(40000)?,
+            }
+        );
+
+        // Rev 6: delete r2; existing conflict based on rev 0 (empty) keeps base_value=None,
+        // and conflict based on rev 1 keeps base_value=240.00.
+        let _ = session
+            .apply_edit_checked(id("cmd", 10)?, 1, r2.clone(), "price", eur(22000)?)
+            .map_err(|e| format!("{e:?}"))?;
+        assert_eq!(
+            session.mark_row_deleted(id("cmd", 11)?, 5, r2.clone()),
+            Ok(6)
+        );
+        assert_eq!(
+            session.conflict_for(&r2, "price").map(|c| &c.kind),
+            Some(&ConflictKind::RowDeleted {
+                base_value: Some(eur(24000)?),
+                entered_value: eur(22000)?,
+            })
+        );
+        // Edit based on rev 0 (before paste) against deleted row has base_value=None.
+        let EditOutcome::Conflict(c_rev0) = session
+            .apply_edit_checked(id("cmd", 12)?, 0, r2, "price", eur(11000)?)
+            .map_err(|e| format!("{e:?}"))?
+        else {
+            return Err("expected RowDeleted Conflict".into());
+        };
+        assert_eq!(
+            c_rev0.kind,
+            ConflictKind::RowDeleted {
+                base_value: None,
+                entered_value: eur(11000)?,
+            }
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn c04_foreign_currency_rejected_without_mutation() -> TestResult {
+        let (mut session, rows) = make_session(40, &[1, 2])?;
+        let r1 = rows[0].clone();
+        let r2 = rows[1].clone();
+        let usd = Money::new(24050, CurrencyCode::USD).map_err(|e| e.to_string())?;
+
+        session
+            .paste(
+                id("cmd", 1)?,
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "100.00\n200.00",
+                },
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        session.record_consent(r2.clone(), "price".into(), 1, eur(20000)?);
+
+        // Normal edit with USD rejected; EUR value, consent, and revision untouched.
+        assert_eq!(
+            session.apply_edit_checked(id("cmd", 2)?, 1, r2.clone(), "price", usd),
+            Err(FormError::Money(MoneyError::CurrencyMismatch {
+                left: CurrencyCode::EUR,
+                right: CurrencyCode::USD,
+            }))
+        );
+        assert_eq!(session.current_revision(), 1);
+        assert_eq!(session.live_value(&r2, "price"), Some(eur(20000)?));
+        assert!(session.has_valid_consent(&r2, "price"));
+        assert_eq!(session.lookup_operation(&id("cmd", 2)?), None);
+
+        // Stale-revision conflict attempt with USD also rejected without opening conflict or clearing consent.
+        assert_eq!(
+            session.apply_edit_checked(id("cmd", 3)?, 0, r2.clone(), "price", usd),
+            Err(FormError::Money(MoneyError::CurrencyMismatch {
+                left: CurrencyCode::EUR,
+                right: CurrencyCode::USD,
+            }))
+        );
+        assert_eq!(session.conflict_for(&r2, "price"), None);
+        assert!(session.has_valid_consent(&r2, "price"));
+
+        // Deleted-row edit attempt with USD also rejected without mutating neighbor row or revision.
+        assert_eq!(
+            session.mark_row_deleted(id("cmd", 4)?, 1, r2.clone()),
+            Ok(2)
+        );
+        assert_eq!(
+            session.apply_edit_checked(id("cmd", 5)?, 1, r2.clone(), "price", usd),
+            Err(FormError::Money(MoneyError::CurrencyMismatch {
+                left: CurrencyCode::EUR,
+                right: CurrencyCode::USD,
+            }))
+        );
+        assert_eq!(session.conflict_for(&r2, "price"), None);
+        assert_eq!(session.live_value(&r1, "price"), Some(eur(10000)?));
+        assert_eq!(session.current_revision(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn c05_domain_state_paste_totals_cascade_and_rollback_parity() -> TestResult {
+        let (mut session, rows) = make_session(50, &[1, 2])?;
+        let r1 = rows[0].clone();
+        let r2 = rows[1].clone();
+
+        // Parity check: old direct domain FormSession vs new application FormSession on identical input.
+        let dag_ref =
+            DirtyConeDag::new([("price".into(), "fee".into())]).map_err(|e| format!("{e:?}"))?;
+        let rows_ref: DocumentRows = rows.iter().cloned().map(|r| (r, BTreeMap::new())).collect();
+        let mut ref_state =
+            SessionState::new(rows_ref, CCY, 2, dag_ref).map_err(|e| format!("{e:?}"))?;
+        let op_seed = id("cmd", 1)?;
+        let r_old = ref_state
+            .apply_t0_atomic(
+                op_seed.clone(),
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "100.00\n200.00",
+                },
+                &Fee,
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        let r_new = session
+            .paste(
+                op_seed,
+                PasteTsvRange {
+                    rows: &rows,
+                    columns: &["price"],
+                    tsv: "100.00\n200.00",
+                },
+            )
+            .map_err(|e| format!("{e:?}"))?;
+        assert_eq!(r_old, r_new);
+        assert_eq!(ref_state.rows(), session.state().rows());
+        assert_eq!(ref_state.accumulators(), session.state().accumulators());
+        assert_eq!(ref_state.sequence(), session.current_revision());
+
+        let pre_delete_gen = session.state().cascade_gen();
+        // Delete r2 -> domain state().rows(), totals, sequence, and cascade_gen all stay aligned.
+        assert_eq!(
+            session.mark_row_deleted(id("cmd", 2)?, 1, r2.clone()),
+            Ok(2)
+        );
+        assert_eq!(session.current_revision(), session.state().sequence());
+        assert!(!session.state().rows().contains_key(&r2));
+        assert_eq!(session.live_value(&r2, "price"), None);
+        assert_eq!(
+            session
+                .state()
+                .accumulators()
+                .total("price")
+                .map(|m| m.minor),
+            Some(10000)
+        );
+        assert_eq!(
+            session.state().accumulators().total("fee").map(|m| m.minor),
+            Some(1000)
+        );
+        // Legacy paste into the deleted row is rejected consistently.
+        assert_eq!(
+            session.paste(
+                id("cmd", 3)?,
+                PasteTsvRange {
+                    rows: std::slice::from_ref(&r2),
+                    columns: &["price"],
+                    tsv: "50.00",
+                },
+            ),
+            Err(FormError::InvalidRange)
+        );
+        // Delayed cascade from before deletion is fenced as stale.
+        assert_eq!(
+            session.finish_cascade(pre_delete_gen, Calculation::default()),
+            Err(FormError::StaleCascade)
+        );
+        // Neighbor row accepted effect is completely preserved.
+        assert_eq!(session.live_value(&r1, "price"), Some(eur(10000)?));
+        assert_eq!(session.state().rows()[&r1]["fee"], eur(1000)?);
         Ok(())
     }
 }
