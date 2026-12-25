@@ -10,9 +10,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use axioma_core::ProblemDetails;
 use axioma_licensing::{
     AxlicIssueParams, AxlicIssuerService, BeginIssuanceDecision, CommitIssuedFields, FundingMode,
-    InMemoryIssuanceJournal, InstanceContour, IssuanceJournalStore, IssuanceReceipt,
+    HwBindingV1, InMemoryIssuanceJournal, InstanceContour, IssuanceJournalStore, IssuanceReceipt,
     IssuanceRequest, IssuanceStatus, LeaseMode, PlaneCQuotasV1, TarifflerSignedSnapshotV1,
     TarifflerSnapshotPayloadV1, TarifflerSnapshotProfile, TksSubmissionProvider, TrustedKeyRing,
+    decode_ed25519_verifying_key_b64,
 };
 use ed25519_dalek::SigningKey;
 
@@ -476,7 +477,7 @@ fn y4_conflict_preserves_expiry_pins_single_issuer_and_revocation_blocks_deliver
 }
 
 #[test]
-fn s04_live_pg19_uuid_revision_gap_fails_closed_under_strict_schema() -> Result<(), String> {
+fn s04_strict_schema_still_rejects_raw_uuid_revision_id() -> Result<(), String> {
     let raw_uuid_env = serde_json::json!({
         "algorithm": "Ed25519",
         "canonical_json": "{}",
@@ -512,25 +513,9 @@ fn s04_live_pg19_uuid_revision_gap_fails_closed_under_strict_schema() -> Result<
     })
     .to_string();
 
-    let snap_b_raw = match std::env::var("S04_PROOF_IN") {
-        Ok(path) if !path.is_empty() => {
-            let raw = std::fs::read_to_string(&path)
-                .map_err(|e| format!("failed to read S04 proof bundle {path}: {e}"))?;
-            let val: serde_json::Value =
-                serde_json::from_str(&raw).map_err(|e| format!("invalid S04 proof JSON: {e}"))?;
-            val["snapshot_b_raw_json"]
-                .as_str()
-                .ok_or_else(|| "missing snapshot_b_raw_json".to_owned())?
-                .to_owned()
-        }
-        _ => raw_uuid_env,
-    };
-
-    // Documented cross-repo gap: Tariffler PG19 emits UUID `assignment_revision_id`, while
-    // axioma-entitlement-envelope.v1.schema.json + axlic_issuer.rs strictly require trf_rev_<ULID>
-    // or <prefix>_<ULID>. Must fail closed without weakening the schema.
+    // Strict schema must never be weakened to accept raw PostgreSQL UUIDs on the wire.
     let err = TarifflerSignedSnapshotV1::from_json_with_profile(
-        &snap_b_raw,
+        &raw_uuid_env,
         TarifflerSnapshotProfile::TarifflerPhpExtendedV1,
     )
     .err()
@@ -540,5 +525,335 @@ fn s04_live_pg19_uuid_revision_gap_fails_closed_under_strict_schema() -> Result<
         "unexpected error for UUID revision ID: {}",
         err.detail
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires S04_PROOF_IN pointing to live PG19 S04 bundle from SignedSnapshotExporterS04PostgresTest"]
+fn s04_live_pg19_snapshot_b_and_a_verify_and_flow_through_issue_with_journal() -> Result<(), String>
+{
+    let path = std::env::var("S04_PROOF_IN")
+        .map_err(|_| "S04_PROOF_IN env var must point to live PG19 S04 bundle".to_owned())?;
+    let raw = std::fs::read_to_string(&path)
+        .map_err(|e| format!("failed to read S04 proof bundle {path}: {e}"))?;
+    let bundle: serde_json::Value =
+        serde_json::from_str(&raw).map_err(|e| format!("invalid S04 proof JSON: {e}"))?;
+
+    let key_id = bundle["key_id"]
+        .as_str()
+        .ok_or_else(|| "missing key_id".to_owned())?;
+    let pub_b64 = bundle["public_key_b64"]
+        .as_str()
+        .ok_or_else(|| "missing public_key_b64".to_owned())?;
+    let vk = decode_ed25519_verifying_key_b64(pub_b64)
+        .map_err(|e| format!("invalid public_key_b64: {e:?}"))?;
+
+    let snap_b_raw = bundle["snapshot_b_raw_json"]
+        .as_str()
+        .ok_or_else(|| "missing snapshot_b_raw_json".to_owned())?;
+    let snap_b_sha_expected = bundle["snapshot_b_raw_sha256"]
+        .as_str()
+        .ok_or_else(|| "missing snapshot_b_raw_sha256".to_owned())?;
+    let snap_b_expected = &bundle["snapshot_b_expected"];
+
+    let snap_b = TarifflerSignedSnapshotV1::from_json_with_profile(
+        snap_b_raw,
+        TarifflerSnapshotProfile::TarifflerPhpExtendedV1,
+    )
+    .map_err(|e| format!("strict Rust reader rejected live PG19 snapshot B: {e:?}"))?;
+    assert_eq!(snap_b.tariffler_key_id, key_id);
+    assert!(
+        snap_b
+            .payload
+            .assignment_revision_id
+            .starts_with("trf_rev_"),
+        "expected trf_rev_<ULID> wire revision id, got {}",
+        snap_b.payload.assignment_revision_id
+    );
+    assert_eq!(
+        snap_b.payload.assignment_revision_id,
+        snap_b_expected["assignment_revision_id"]
+            .as_str()
+            .ok_or_else(|| "missing expected revB".to_owned())?
+    );
+    assert_eq!(
+        snap_b.payload.policy_epoch,
+        snap_b_expected["policy_epoch"]
+            .as_i64()
+            .ok_or_else(|| "missing expected epochB".to_owned())?
+    );
+    assert_eq!(
+        snap_b.payload.quotas.max_concurrent_seats,
+        Some(1),
+        "live PG19 snapshot B must confirm exactly 1 seat in Rust reader"
+    );
+    assert_eq!(
+        snap_b.payload.product_code.as_deref(),
+        snap_b_expected["product_code"].as_str()
+    );
+    assert_eq!(
+        snap_b.payload.edition.as_deref(),
+        snap_b_expected["edition"].as_str()
+    );
+    assert_eq!(
+        snap_b.payload.scope_key.as_deref(),
+        snap_b_expected["scope_key"].as_str()
+    );
+    let expected_slots: std::collections::BTreeSet<String> = snap_b_expected["active_slots"]
+        .as_array()
+        .ok_or_else(|| "missing expected active_slots".to_owned())?
+        .iter()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(snap_b.payload.active_slots, expected_slots);
+
+    // Also verify historical snapshot A remains readable as 2 seats on its historical epoch.
+    let snap_a_raw = bundle["snapshot_a_historical_raw_json"]
+        .as_str()
+        .ok_or_else(|| "missing snapshot_a_historical_raw_json".to_owned())?;
+    let snap_a_expected = &bundle["snapshot_a_expected"];
+    let snap_a = TarifflerSignedSnapshotV1::from_json_with_profile(
+        snap_a_raw,
+        TarifflerSnapshotProfile::TarifflerPhpExtendedV1,
+    )
+    .map_err(|e| format!("strict Rust reader rejected historical PG19 snapshot A: {e:?}"))?;
+    assert_eq!(
+        snap_a.payload.policy_epoch,
+        snap_a_expected["policy_epoch"]
+            .as_i64()
+            .ok_or_else(|| "missing expected epochA".to_owned())?
+    );
+    assert_eq!(snap_a.payload.quotas.max_concurrent_seats, Some(2));
+    assert_eq!(
+        snap_a.payload.assignment_revision_id,
+        snap_a_expected["assignment_revision_id"]
+            .as_str()
+            .ok_or_else(|| "missing expected revA".to_owned())?
+    );
+
+    // Pass live PG19 snapshot B through AxlicIssuerService::issue_with_journal.
+    let mut trf_ring = TrustedKeyRing::empty();
+    trf_ring.insert(key_id, vk);
+    let issuer = AxlicIssuerService::new(
+        ISSUER_KEY_ID,
+        SigningKey::from_bytes(&ISSUER_SEED),
+        trf_ring,
+    );
+    let journal = InMemoryIssuanceJournal::new();
+    let request = base_request("op-s04-live-b");
+    let params = base_params("2027-12-01T00:00:00Z");
+
+    let outcome = issuer
+        .issue_with_journal(&journal, &request, &snap_b, &params)
+        .map_err(|e| format!("issue_with_journal rejected live PG19 snapshot B: {e:?}"))?;
+    assert!(!outcome.replayed);
+    assert_eq!(outcome.receipt.status, IssuanceStatus::Issued);
+    assert_eq!(
+        outcome.receipt.tariffler_snapshot_sha256, snap_b_sha_expected,
+        "S05 receipt must bind exact S04 live PG19 snapshot raw_sha256"
+    );
+    let env_sha = outcome
+        .receipt
+        .envelope_sha256
+        .clone()
+        .ok_or_else(|| "missing envelope_sha256".to_owned())?;
+    assert_ne!(outcome.receipt.tariffler_snapshot_sha256, env_sha);
+    let verified = outcome
+        .verified_envelope
+        .ok_or_else(|| "missing verified_envelope".to_owned())?;
+    assert_eq!(
+        verified
+            .envelope
+            .payload
+            .plane_c_tariffler
+            .quotas
+            .max_concurrent_seats,
+        Some(1)
+    );
+    assert_eq!(
+        verified
+            .envelope
+            .payload
+            .plane_c_tariffler
+            .assignment_revision_id,
+        snap_b.payload.assignment_revision_id
+    );
+    assert_eq!(
+        verified
+            .envelope
+            .payload
+            .plane_c_tariffler
+            .tariffler_policy_epoch,
+        snap_b.payload.policy_epoch
+    );
+    Ok(())
+}
+
+#[test]
+fn y4_fingerprint_conflicts_on_every_axlic_issue_param_in_issued_and_preparing()
+-> Result<(), String> {
+    let (issuer, trf_sk) = make_issuer(ISSUER_KEY_ID, ISSUER_SEED);
+    let snapshot_b = make_snapshot(&trf_sk, "trf_rev_01JEC9R2T5V8W1X4Y7Z0A3B6C9", 7, 1)
+        .map_err(|e| format!("{e:?}"))?;
+    let base = base_params("2027-12-01T00:00:00Z");
+
+    let sample_hw = HwBindingV1 {
+        install_salt_hex: "0123456789abcdef0123456789abcdef".to_owned(),
+        threshold_k: 3,
+        total_n: 5,
+        trait_digests: (1..=5)
+            .map(|i| format!("trait_{i}:sha256:{}", i.to_string().repeat(64)))
+            .collect(),
+    };
+
+    let mutations: Vec<(&str, AxlicIssueParams)> = vec![
+        ("issued_at", {
+            let mut p = base.clone();
+            p.issued_at = "2026-12-25T09:00:00Z".to_owned();
+            p
+        }),
+        ("grace_days", {
+            let mut p = base.clone();
+            p.grace_days = 30;
+            p
+        }),
+        ("warn_before_days", {
+            let mut p = base.clone();
+            p.warn_before_days = 21;
+            p
+        }),
+        ("monotonic_clock_anchor_epoch_sec", {
+            let mut p = base.clone();
+            p.monotonic_clock_anchor_epoch_sec += 60;
+            p
+        }),
+        ("hw_binding", {
+            let mut p = base.clone();
+            p.hw_binding = Some(sample_hw);
+            p
+        }),
+        ("hub_identity_pub_key", {
+            let mut p = base.clone();
+            p.hub_identity_pub_key =
+                Some("Cg4JsMkFiMzwcUqZ6pCJJeJBqaX47sWze8cVIYMxkF8=".to_owned());
+            p
+        }),
+        ("online_lease_until", {
+            let mut p = base.clone();
+            p.online_lease_until = Some("2027-01-15T00:00:00Z".to_owned());
+            p
+        }),
+        ("activation_hold_until", {
+            let mut p = base.clone();
+            p.activation_hold_until = Some("2027-01-31T00:00:00Z".to_owned());
+            p
+        }),
+        ("rebind_lineage_parent", {
+            let mut p = base.clone();
+            p.rebind_lineage_parent = Some("inst_01JEC9Q7K1M4N8P2R6S9T3V5WY".to_owned());
+            p
+        }),
+        ("channels", {
+            let mut p = base.clone();
+            p.channels = vec!["stable".to_owned()];
+            p
+        }),
+        ("law_watch_deltas_enabled", {
+            let mut p = base.clone();
+            p.law_watch_deltas_enabled = true;
+            p
+        }),
+        ("tks_submission_provider", {
+            let mut p = base.clone();
+            p.tks_submission_provider = TksSubmissionProvider::AstralOemPrimary;
+            p
+        }),
+        ("tks_submission_orgs_quota", {
+            let mut p = base.clone();
+            p.tks_submission_orgs_quota = 5;
+            p
+        }),
+    ];
+
+    // 1. In Issued state: every mutated field under the same operation_key must return conflict.
+    let issued_journal = InMemoryIssuanceJournal::new();
+    let req_issued = base_request("op-y4-fp-issued");
+    let first = issuer
+        .issue_with_journal(&issued_journal, &req_issued, &snapshot_b, &base)
+        .map_err(|e| format!("{e:?}"))?;
+    assert_eq!(first.receipt.status, IssuanceStatus::Issued);
+    for (field, mutated) in &mutations {
+        let err = issuer
+            .issue_with_journal(&issued_journal, &req_issued, &snapshot_b, mutated)
+            .err()
+            .ok_or_else(|| format!("expected conflict in Issued state when mutating `{field}`"))?;
+        assert_eq!(
+            err.code, "axioma.license.issuance_conflict",
+            "wrong error code for Issued mutation `{field}`"
+        );
+    }
+
+    // 2. In Preparing state (crash before commit): every mutated field must return conflict
+    //    without silently replacing the original request before commit.
+    let prep_store = FailOnceCommitStore::new(true);
+    let req_prep = base_request("op-y4-fp-preparing");
+    let crash = issuer
+        .issue_with_journal(&prep_store, &req_prep, &snapshot_b, &base)
+        .err()
+        .ok_or_else(|| "expected simulated crash before commit".to_owned())?;
+    assert_eq!(crash.code, "axioma.storage.unavailable");
+    for (field, mutated) in &mutations {
+        let err = issuer
+            .issue_with_journal(&prep_store, &req_prep, &snapshot_b, mutated)
+            .err()
+            .ok_or_else(|| {
+                format!("expected conflict in Preparing state when mutating `{field}`")
+            })?;
+        assert_eq!(
+            err.code, "axioma.license.issuance_conflict",
+            "wrong error code for Preparing mutation `{field}`"
+        );
+    }
+    // Original request still recovers cleanly after rejected conflicts.
+    let (expected_prep_fp, _) =
+        AxlicIssuerService::compute_issuance_request_fingerprint(&req_prep, &snapshot_b, &base)
+            .map_err(|e| format!("{e:?}"))?;
+    let recovered = issuer
+        .issue_with_journal(&prep_store, &req_prep, &snapshot_b, &base)
+        .map_err(|e| format!("original request recovery after conflicts failed: {e:?}"))?;
+    assert_eq!(recovered.receipt.status, IssuanceStatus::Issued);
+    assert_eq!(
+        recovered.receipt.request_fingerprint_sha256,
+        expected_prep_fp
+    );
+    assert_ne!(
+        recovered.receipt.request_fingerprint_sha256,
+        first.receipt.request_fingerprint_sha256
+    );
+
+    // 3. Corrupted committed row missing signed_envelope_jcs must fail closed with internal error.
+    let raw_json = issued_journal.export_json().map_err(|e| format!("{e:?}"))?;
+    let mut rows: serde_json::Value =
+        serde_json::from_str(&raw_json).map_err(|e| format!("{e}"))?;
+    let obj = rows
+        .as_array_mut()
+        .and_then(|arr| arr.first_mut())
+        .and_then(serde_json::Value::as_object_mut)
+        .ok_or_else(|| "expected exported journal record".to_owned())?;
+    assert!(
+        obj.contains_key("signedEnvelopeJcs"),
+        "expected camelCase signedEnvelopeJcs key in exported journal record"
+    );
+    obj.insert("signedEnvelopeJcs".to_owned(), serde_json::Value::Null);
+    let corrupt_journal = InMemoryIssuanceJournal::import_json(&rows.to_string())
+        .map_err(|e| format!("corrupt import failed: {e:?}"))?;
+    let corrupt_err = issuer
+        .issue_with_journal(&corrupt_journal, &req_issued, &snapshot_b, &base)
+        .err()
+        .ok_or_else(|| {
+            "expected error when committed record lacks signed_envelope_jcs".to_owned()
+        })?;
+    assert_eq!(corrupt_err.code, "axioma.internal.error");
+
     Ok(())
 }

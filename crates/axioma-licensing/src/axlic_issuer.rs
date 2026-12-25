@@ -2024,12 +2024,25 @@ impl AxlicIssuerService {
             "edition": params.edition,
             "envelopeId": params.envelope_id,
             "previousEnvelopeSeq": params.previous_envelope_seq,
+            "issuedAt": params.issued_at,
             "contour": params.contour,
             "instanceId": params.instance_id,
             "leaseMode": params.lease_mode,
             "expiresAt": params.expires_at,
             "paidThroughPeriod": params.paid_through_period,
+            "graceDays": params.grace_days,
+            "warnBeforeDays": params.warn_before_days,
+            "monotonicClockAnchorEpochSec": params.monotonic_clock_anchor_epoch_sec,
+            "hwBinding": params.hw_binding,
+            "hubIdentityPubKey": params.hub_identity_pub_key,
+            "onlineLeaseUntil": params.online_lease_until,
+            "activationHoldUntil": params.activation_hold_until,
+            "rebindLineageParent": params.rebind_lineage_parent,
+            "channels": params.channels,
             "updatesUntil": params.updates_until,
+            "lawWatchDeltasEnabled": params.law_watch_deltas_enabled,
+            "tksSubmissionProvider": params.tks_submission_provider.as_delivery_channel(),
+            "tksSubmissionOrgsQuota": params.tks_submission_orgs_quota,
         });
         let fp_bytes = canonicalize_jcs_bytes(&fp_input).map_err(|e| {
             ProblemDetails::from_code(
@@ -2127,26 +2140,31 @@ impl AxlicIssuerService {
                 ));
             }
             if !matches!(existing.status, IssuanceStatus::Preparing) {
-                let verified_envelope = match existing.signed_envelope_jcs.as_deref() {
-                    Some(jcs) => {
-                        let mut ring = TrustedKeyRing::empty();
-                        ring.insert(self.issuer_key_id.clone(), self.issuer_verifying_key());
-                        let eff_product = params
-                            .product_code
-                            .as_deref()
-                            .or(snapshot.payload.product_code.as_deref());
-                        let opts = match eff_product {
-                            Some(code) => AxlicVerifyOptions::for_product(code),
-                            None => AxlicVerifyOptions::legacy_v1_unscoped(),
-                        };
-                        Some(parse_and_verify_axlic_with_options(jcs, &ring, None, opts)?)
-                    }
-                    None => None,
+                let Some(jcs) = existing.signed_envelope_jcs.as_deref() else {
+                    return Err(ProblemDetails::from_code(
+                        "axioma.internal.error",
+                        format!(
+                            "committed issuance ({}, {}) is missing signed_envelope_jcs in journal",
+                            request.scope, request.operation_key
+                        ),
+                    ));
                 };
+                let mut ring = TrustedKeyRing::empty();
+                ring.insert(self.issuer_key_id.clone(), self.issuer_verifying_key());
+                let eff_product = params
+                    .product_code
+                    .as_deref()
+                    .or(snapshot.payload.product_code.as_deref());
+                let opts = match eff_product {
+                    Some(code) => AxlicVerifyOptions::for_product(code),
+                    None => AxlicVerifyOptions::legacy_v1_unscoped(),
+                };
+                let verified_envelope =
+                    parse_and_verify_axlic_with_options(jcs, &ring, None, opts)?;
                 return Ok(IssuanceOutcome {
                     receipt: existing,
                     replayed: true,
-                    verified_envelope,
+                    verified_envelope: Some(verified_envelope),
                 });
             }
         }
