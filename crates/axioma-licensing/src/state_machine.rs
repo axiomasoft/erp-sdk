@@ -5,8 +5,8 @@
 
 mod admission;
 pub use admission::{
-    AdmissionComparisonRequest, AdmissionMismatch, CandidateClassification,
-    EntryPointAdmissionDecision, ThreeEntryAdmissionComparison,
+    AdmissionComparisonRequest, AdmissionMismatch, AdmissionScope, CandidateClassification,
+    EntryPointAdmissionDecision, LegacyEntryPointSemantics, ThreeEntryAdmissionComparison,
 };
 
 use std::collections::BTreeMap;
