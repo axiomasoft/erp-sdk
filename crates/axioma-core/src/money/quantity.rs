@@ -28,6 +28,148 @@ pub enum QtyError {
     Overflow,
 }
 
+/// Decimal scale of an exact quantity bound to a unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QtyScale {
+    /// Primary document quantity scaled by `10^11`.
+    Scaled11,
+    /// Warehouse/stock quantity scaled by `10^6`.
+    Micro6,
+}
+
+impl QtyScale {
+    /// Number of decimal places represented by this scale.
+    #[must_use]
+    pub const fn decimals(self) -> u8 {
+        match self {
+            Self::Scaled11 => 11,
+            Self::Micro6 => 6,
+        }
+    }
+
+    /// Integer multiplier per whole unit (`10^11` or `10^6`).
+    #[must_use]
+    pub const fn factor(self) -> i128 {
+        match self {
+            Self::Scaled11 => QtyScaled11::SCALE,
+            Self::Micro6 => QtyMicro::SCALE as i128,
+        }
+    }
+}
+
+/// Quantity parse/conversion failure preserving the offending field path and raw input string.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("field `{field}` with input `{raw_input}`: {reason}")]
+pub struct QtyFieldError {
+    /// Field path where validation or conversion failed (e.g. `"lines[0].quantity"`).
+    pub field: String,
+    /// Original user or wire input preserved verbatim for correction.
+    pub raw_input: String,
+    /// Underlying exact quantity error.
+    #[source]
+    pub reason: QtyError,
+}
+
+impl QtyFieldError {
+    /// Builds a [`QtyFieldError`] preserving `field` and `raw_input` verbatim.
+    #[must_use]
+    pub fn new(field: impl Into<String>, raw_input: impl Into<String>, reason: QtyError) -> Self {
+        Self {
+            field: field.into(),
+            raw_input: raw_input.into(),
+            reason,
+        }
+    }
+}
+
+/// Exact integer quantity explicitly bound to a unit token and its source decimal scale.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BoundQty {
+    raw: i128,
+    unit: String,
+    source_scale: QtyScale,
+}
+
+impl BoundQty {
+    /// Binds a primary-document [`QtyScaled11`] value to a non-empty unit token.
+    pub fn new_scaled11(qty: QtyScaled11, unit: impl Into<String>) -> Result<Self, QtyError> {
+        let unit = Self::validate_unit(unit.into())?;
+        Ok(Self {
+            raw: qty.raw(),
+            unit,
+            source_scale: QtyScale::Scaled11,
+        })
+    }
+
+    /// Binds a warehouse [`QtyMicro`] value to a non-empty unit token.
+    pub fn new_micro(qty: QtyMicro, unit: impl Into<String>) -> Result<Self, QtyError> {
+        let unit = Self::validate_unit(unit.into())?;
+        Ok(Self {
+            raw: i128::from(qty.raw()),
+            unit,
+            source_scale: QtyScale::Micro6,
+        })
+    }
+
+    fn validate_unit(unit: String) -> Result<String, QtyError> {
+        if unit.is_empty() || unit.chars().any(char::is_whitespace) {
+            return Err(QtyError::InvalidDecimal);
+        }
+        Ok(unit)
+    }
+
+    /// Returns the raw integer in [`Self::source_scale`] units.
+    #[must_use]
+    pub const fn raw(&self) -> i128 {
+        self.raw
+    }
+
+    /// Returns the bound unit token.
+    #[must_use]
+    pub fn unit(&self) -> &str {
+        &self.unit
+    }
+
+    /// Returns the source decimal scale of [`Self::raw`].
+    #[must_use]
+    pub const fn source_scale(&self) -> QtyScale {
+        self.source_scale
+    }
+
+    /// Returns the quantity expressed exactly at scale `10^11`.
+    pub fn to_scaled11_exact(&self) -> Result<QtyScaled11, QtyError> {
+        match self.source_scale {
+            QtyScale::Scaled11 => Ok(QtyScaled11(self.raw)),
+            QtyScale::Micro6 => self
+                .raw
+                .checked_mul(QtyScaled11::TO_MICRO_DIVISOR)
+                .map(QtyScaled11)
+                .ok_or(QtyError::Overflow),
+        }
+    }
+
+    /// Converts to [`QtyMicro`] (`10^6`) without rounding or discarding remainder.
+    pub fn to_micro_exact(&self) -> Result<QtyMicro, QtyError> {
+        match self.source_scale {
+            QtyScale::Scaled11 => QtyScaled11(self.raw).to_micro_exact(),
+            QtyScale::Micro6 => i64::try_from(self.raw)
+                .map(QtyMicro)
+                .map_err(|_| QtyError::Overflow),
+        }
+    }
+
+    /// Converts to [`QtyMicro`] (`10^6`), preserving `field` and `raw_input` on failure.
+    pub fn to_micro_exact_for_field(
+        &self,
+        field: &str,
+        raw_input: &str,
+    ) -> Result<QtyMicro, QtyFieldError> {
+        self.to_micro_exact()
+            .map_err(|reason| QtyFieldError::new(field, raw_input, reason))
+    }
+}
+
 /// Primary document quantity scaled by `10^11` (`i128`), serialized strictly as a decimal string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct QtyScaled11(pub i128);
@@ -133,6 +275,36 @@ impl QtyScaled11 {
         i64::try_from(micro)
             .map(QtyMicro)
             .map_err(|_| QtyError::Overflow)
+    }
+
+    /// Converts to [`QtyMicro`] (`10^6`), preserving `field` and `raw_input` verbatim on failure.
+    pub fn to_micro_exact_for_field(
+        self,
+        field: &str,
+        raw_input: &str,
+    ) -> Result<QtyMicro, QtyFieldError> {
+        self.to_micro_exact()
+            .map_err(|reason| QtyFieldError::new(field, raw_input, reason))
+    }
+
+    /// Parses a canonical wire integer string at scale `10^11`, preserving `field` and `raw` on failure.
+    pub fn parse_canonical_for_field(raw: &str, field: &str) -> Result<Self, QtyFieldError> {
+        if raw.trim().is_empty() {
+            return Err(QtyFieldError::new(field, raw, QtyError::Empty));
+        }
+        validate_canonical_int_string(raw)
+            .map_err(|_| QtyFieldError::new(field, raw, QtyError::InvalidDecimal))?;
+        raw.parse::<i128>()
+            .map(Self)
+            .map_err(|_| QtyFieldError::new(field, raw, QtyError::Overflow))
+    }
+
+    /// Parses a decimal quantity string with unit token, preserving `field` and `raw` on failure.
+    pub fn parse_with_unit_for_field<'a>(
+        raw: &'a str,
+        field: &str,
+    ) -> Result<(Self, &'a str), QtyFieldError> {
+        Self::parse_with_unit(raw).map_err(|reason| QtyFieldError::new(field, raw, reason))
     }
 }
 impl Serialize for QtyScaled11 {
@@ -282,6 +454,177 @@ mod tests {
         assert_eq!(docs["doc_a"]["a1"], QtyMicro(12_500_000));
         assert_eq!(docs["doc_a"]["a2"], QtyMicro(12_500_000));
         assert_eq!(docs["doc_b"]["b1"], QtyMicro(2_000_000));
+        Ok(())
+    }
+
+    #[test]
+    fn h5_bound_quantity_exact_micro_and_field_error_preservation() -> Result<(), QtyFieldError> {
+        // 1,25 unit entered in order -> 125000000000 (scale 11) -> 1250000 (scale 6).
+        let (parsed_comma, unit_comma) =
+            QtyScaled11::parse_with_unit_for_field("1,25 шт", "lines[0].quantity")?;
+        let (parsed_dot, unit_dot) =
+            QtyScaled11::parse_with_unit_for_field("1.25 pcs", "lines[0].quantity")?;
+        assert_eq!(unit_comma, "шт");
+        assert_eq!(unit_dot, "pcs");
+        assert_eq!(parsed_comma.raw(), 125_000_000_000);
+        assert_eq!(parsed_dot, parsed_comma);
+
+        let bound = BoundQty::new_scaled11(parsed_comma, unit_comma)
+            .map_err(|reason| QtyFieldError::new("lines[0].quantity", "1,25 шт", reason))?;
+        assert_eq!(bound.unit(), "шт");
+        assert_eq!(bound.source_scale(), QtyScale::Scaled11);
+        assert_eq!(bound.source_scale().decimals(), 11);
+        assert_eq!(bound.source_scale().factor(), QtyScaled11::SCALE);
+        assert_eq!(bound.to_scaled11_exact(), Ok(QtyScaled11(125_000_000_000)));
+        let micro = bound.to_micro_exact_for_field("lines[0].quantity", "125000000000")?;
+        assert_eq!(micro, QtyMicro(1_250_000));
+        assert_eq!(
+            serde_json::to_string(&micro).map_err(|_| QtyFieldError::new(
+                "lines[0].quantity",
+                "1250000",
+                QtyError::InvalidDecimal,
+            ))?,
+            r#""1250000""#
+        );
+
+        // Wire canonical exact value matches legacy to_micro_exact().
+        let exact_wire =
+            QtyScaled11::parse_canonical_for_field("125000000000", "lines[0].quantity")?;
+        assert_eq!(exact_wire, parsed_comma);
+        assert_eq!(
+            serde_json::to_string(&exact_wire).map_err(|_| QtyFieldError::new(
+                "lines[0].quantity",
+                "125000000000",
+                QtyError::InvalidDecimal,
+            ))?,
+            r#""125000000000""#
+        );
+        assert_eq!(
+            exact_wire.to_micro_exact(),
+            exact_wire
+                .to_micro_exact_for_field("lines[0].quantity", "125000000000")
+                .map_err(|e| e.reason)
+        );
+
+        // Micro6 round-trip and exact up-scaling.
+        let bound_micro = BoundQty::new_micro(micro, "шт")
+            .map_err(|reason| QtyFieldError::new("lines[0].quantity", "1250000", reason))?;
+        assert_eq!(bound_micro.source_scale(), QtyScale::Micro6);
+        assert_eq!(bound_micro.source_scale().decimals(), 6);
+        assert_eq!(bound_micro.source_scale().factor(), 1_000_000);
+        assert_eq!(bound_micro.to_micro_exact(), Ok(micro));
+        assert_eq!(bound_micro.to_scaled11_exact(), Ok(exact_wire));
+
+        // H5 inexact value: "125000000001" is valid at scale 11, rejected for micro with field + raw input.
+        let inexact_wire =
+            QtyScaled11::parse_canonical_for_field("125000000001", "lines[0].quantity")?;
+        assert_eq!(inexact_wire.raw(), 125_000_000_001);
+        let inexact_bound = BoundQty::new_scaled11(inexact_wire, "шт")
+            .map_err(|reason| QtyFieldError::new("lines[0].quantity", "125000000001", reason))?;
+        assert_eq!(
+            inexact_bound.to_micro_exact_for_field("lines[0].quantity", "125000000001"),
+            Err(QtyFieldError::new(
+                "lines[0].quantity",
+                "125000000001",
+                QtyError::InexactMicro { remainder: 1 },
+            ))
+        );
+        assert_eq!(
+            inexact_wire.to_micro_exact_for_field("lines[1].quantity", "125000000001"),
+            Err(QtyFieldError::new(
+                "lines[1].quantity",
+                "125000000001",
+                QtyError::InexactMicro { remainder: 1 },
+            ))
+        );
+
+        // Negative inexact preserves sign of remainder, field, and raw input.
+        let neg_inexact =
+            QtyScaled11::parse_canonical_for_field("-125000000001", "lines[0].quantity")?;
+        assert_eq!(
+            neg_inexact.to_micro_exact_for_field("lines[0].quantity", "-125000000001"),
+            Err(QtyFieldError::new(
+                "lines[0].quantity",
+                "-125000000001",
+                QtyError::InexactMicro { remainder: -1 },
+            ))
+        );
+
+        // Invalid canonical wire strings and empty/whitespace units are rejected explicitly.
+        assert_eq!(
+            QtyScaled11::parse_canonical_for_field("", "lines[0].quantity"),
+            Err(QtyFieldError::new("lines[0].quantity", "", QtyError::Empty))
+        );
+        for bad in ["0125", "-0", "1.25", "125000000000 ", "abc"] {
+            assert_eq!(
+                QtyScaled11::parse_canonical_for_field(bad, "lines[0].quantity"),
+                Err(QtyFieldError::new(
+                    "lines[0].quantity",
+                    bad,
+                    QtyError::InvalidDecimal,
+                ))
+            );
+        }
+        assert_eq!(
+            BoundQty::new_scaled11(exact_wire, ""),
+            Err(QtyError::InvalidDecimal)
+        );
+        assert_eq!(
+            BoundQty::new_scaled11(exact_wire, "кг шт"),
+            Err(QtyError::InvalidDecimal)
+        );
+
+        // Simulated H5 order validation: quantity error and duplicate SKU fail separately with no partial state.
+        let validate_order =
+            |lines: &[(&str, &str, &str)]| -> Result<BTreeMap<String, QtyMicro>, (String, String)> {
+                let mut accepted = BTreeMap::new();
+                for (idx, (sku, qty_raw, unit)) in lines.iter().enumerate() {
+                    let qty_field = format!("lines[{idx}].quantity");
+                    let qty = QtyScaled11::parse_canonical_for_field(qty_raw, &qty_field)
+                        .map_err(|e| (e.field, format!("inexact_or_invalid:{}", e.raw_input)))?;
+                    let bound_line = BoundQty::new_scaled11(qty, *unit)
+                        .map_err(|_| (format!("lines[{idx}].unit"), (*unit).to_owned()))?;
+                    let micro_line = bound_line
+                        .to_micro_exact_for_field(&qty_field, qty_raw)
+                        .map_err(|e| (e.field, format!("inexact_micro:{}", e.raw_input)))?;
+                    if accepted.insert((*sku).to_owned(), micro_line).is_some() {
+                        return Err((
+                            format!("lines[{idx}].itemId"),
+                            format!("duplicate_sku:{sku}"),
+                        ));
+                    }
+                }
+                Ok(accepted)
+            };
+
+        let mut committed: BTreeMap<String, QtyMicro> = BTreeMap::new();
+        let before = committed.clone();
+        assert_eq!(
+            validate_order(&[("sku_a", "125000000001", "шт")]),
+            Err((
+                "lines[0].quantity".to_owned(),
+                "inexact_micro:125000000001".to_owned()
+            ))
+        );
+        assert_eq!(committed, before);
+        assert_eq!(
+            validate_order(&[
+                ("sku_a", "125000000000", "шт"),
+                ("sku_a", "125000000000", "шт"),
+            ]),
+            Err((
+                "lines[1].itemId".to_owned(),
+                "duplicate_sku:sku_a".to_owned()
+            ))
+        );
+        assert_eq!(committed, before);
+        committed = validate_order(&[
+            ("sku_a", "125000000000", "шт"),
+            ("sku_b", "200000000000", "шт"),
+        ])
+        .map_err(|(field, raw)| QtyFieldError::new(field, raw, QtyError::InvalidDecimal))?;
+        assert_eq!(committed["sku_a"], QtyMicro(1_250_000));
+        assert_eq!(committed["sku_b"], QtyMicro(2_000_000));
         Ok(())
     }
 }
