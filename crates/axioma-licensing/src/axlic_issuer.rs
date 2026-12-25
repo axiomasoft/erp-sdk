@@ -3,6 +3,7 @@
 //! `.axlic` (`v1` / `v1.1`) envelope (`Tariffler` never signs `.axlic` directly).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Mutex;
 
 use axioma_core::{
     LexicalJsonError, ProblemDetails, canonicalize_jcs_bytes, canonicalize_jcs_string,
@@ -1494,4 +1495,720 @@ pub fn sign_payload_value_as_axlic(
         None,
         AxlicVerifyOptions::legacy_v1_unscoped(),
     )
+}
+
+/// Lifecycle status of a durable license issuance record (`S05` / `Y4`).
+///
+/// Separates preparation, committed issuance, delivery, confirmed activation, and revocation
+/// so delivery is never treated as activation and revoked grants are never activated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IssuanceStatus {
+    /// Attempting to prepare and sign a license; not yet committed.
+    Preparing,
+    /// License envelope is durably committed in the single issuer's journal.
+    Issued,
+    /// Immutable issued envelope has been delivered to the recipient (not yet activated).
+    Delivered,
+    /// Recipient explicitly confirmed installation/activation of the issued envelope.
+    Activated,
+    /// Basis was revoked; historical receipt is retained and must never be delivered/activated.
+    Revoked,
+}
+
+impl IssuanceStatus {
+    /// Cabinet-visible Russian lifecycle label distinguishing preparation, issuance, and opening.
+    #[must_use]
+    pub const fn display_label(self) -> &'static str {
+        match self {
+            Self::Preparing => "Подготавливаем",
+            Self::Issued | Self::Delivered => "Выдано",
+            Self::Activated => "Можно открыть",
+            Self::Revoked => "Отозвано",
+        }
+    }
+
+    /// Returns `true` only after explicit recipient activation confirmation.
+    #[must_use]
+    pub const fn can_open(self) -> bool {
+        matches!(self, Self::Activated)
+    }
+
+    /// Returns `true` if the issuance has been revoked.
+    #[must_use]
+    pub const fn is_revoked(self) -> bool {
+        matches!(self, Self::Revoked)
+    }
+}
+
+/// Caller metadata binding an issuance attempt to a stable idempotency identity (`S05`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssuanceRequest {
+    /// Isolation scope (space / tenant / organization).
+    pub scope: String,
+    /// Issuance kind discriminator (e.g. `axlic_license`).
+    pub issue_kind: String,
+    /// Stable idempotency key for this issuance intent within `scope`.
+    pub operation_key: String,
+    /// Target recipient / installation identifier.
+    pub recipient_id: String,
+    /// RFC 3339 UTC timestamp when the attempt was initiated.
+    pub requested_at: String,
+}
+
+/// Committed immutable license fields written atomically when transitioning `Preparing -> Issued`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommitIssuedFields {
+    /// Issued `.axlic` envelope identifier.
+    pub envelope_id: String,
+    /// Monotonic `.axlic` envelope sequence number.
+    pub envelope_seq: i64,
+    /// Lowercase hex SHA-256 of the immutable canonical `.axlic` envelope JCS bytes.
+    pub envelope_sha256: String,
+    /// Immutable RFC 8785 JCS representation of the signed `.axlic` envelope.
+    pub signed_envelope_jcs: String,
+    /// Original committed license expiry (never extended on replay).
+    pub expires_at: Option<String>,
+    /// RFC 3339 UTC timestamp of the committed issuance.
+    pub issued_at: String,
+}
+
+/// Durable journal record linking a separate `S04` Tariffler snapshot receipt to the single
+/// Control Plane issuer's license receipt and separate recipient activation confirmation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssuanceReceipt {
+    /// Isolation scope (space / tenant / organization).
+    pub scope: String,
+    /// Issuance kind discriminator.
+    pub issue_kind: String,
+    /// Idempotency key within `scope`.
+    pub operation_key: String,
+    /// Lowercase hex SHA-256 fingerprint of the canonical request, snapshot receipt, and params.
+    pub request_fingerprint_sha256: String,
+    /// Pinned single-issuer key ID (a second issuer cannot take over this key).
+    pub issuer_key_id: String,
+    /// Target recipient / installation identifier.
+    pub recipient_id: String,
+    /// `Tariffler` assignment revision ID underpinning this issuance.
+    pub basis_revision_id: String,
+    /// `Tariffler` policy epoch underpinning this issuance.
+    pub policy_epoch: i64,
+    /// Current lifecycle state.
+    pub status: IssuanceStatus,
+    /// Lowercase hex SHA-256 of the separate `S04` Tariffler snapshot receipt.
+    pub tariffler_snapshot_sha256: String,
+    /// Issued `.axlic` envelope identifier (present once committed).
+    pub envelope_id: Option<String>,
+    /// Monotonic `.axlic` envelope sequence number (present once committed).
+    pub envelope_seq: Option<i64>,
+    /// Lowercase hex SHA-256 of the issuer's separate `.axlic` receipt (present once committed).
+    pub envelope_sha256: Option<String>,
+    /// Immutable signed `.axlic` envelope JCS bytes (present once committed).
+    pub signed_envelope_jcs: Option<String>,
+    /// Committed expiry timestamp (never extended on replay/conflict).
+    pub expires_at: Option<String>,
+    /// Timestamp when the attempt entered `Preparing`.
+    pub requested_at: String,
+    /// Timestamp when the license was committed (`Issued`).
+    pub issued_at: Option<String>,
+    /// Timestamp when the immutable license was first delivered (`Delivered`).
+    pub delivered_at: Option<String>,
+    /// Separate recipient installation confirmation receipt ID (`Activated`).
+    pub activation_receipt_id: Option<String>,
+    /// Timestamp when the recipient confirmed activation (`Activated`).
+    pub activated_at: Option<String>,
+    /// Timestamp when the issuance basis was revoked (`Revoked`).
+    pub revoked_at: Option<String>,
+    /// Reason recorded on revocation (`Revoked`).
+    pub revocation_reason: Option<String>,
+}
+
+impl IssuanceReceipt {
+    /// Cabinet-visible Russian label derived from `status`.
+    #[must_use]
+    pub const fn display_label(&self) -> &'static str {
+        self.status.display_label()
+    }
+
+    /// Returns `true` only when the recipient confirmed activation and the grant is not revoked.
+    #[must_use]
+    pub const fn can_open(&self) -> bool {
+        self.status.can_open()
+    }
+}
+
+/// Decision returned by [`IssuanceJournalStore::begin_or_lookup`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BeginIssuanceDecision {
+    /// No prior record existed; `preparing` was durably inserted.
+    Inserted(IssuanceReceipt),
+    /// A record already existed for `(scope, operation_key)`.
+    Existing(IssuanceReceipt),
+}
+
+/// Result of [`AxlicIssuerService::issue_with_journal`].
+#[derive(Debug, Clone)]
+pub struct IssuanceOutcome {
+    /// Authoritative durable journal receipt (new or recovered).
+    pub receipt: IssuanceReceipt,
+    /// `true` when recovered from an existing committed record without re-signing.
+    pub replayed: bool,
+    /// Verified `.axlic` envelope matching `receipt.signed_envelope_jcs` when committed.
+    pub verified_envelope: Option<VerifiedAxlicEnvelope>,
+}
+
+/// Atomic durable journal store contract for single-issuer license issuance (`S05`).
+pub trait IssuanceJournalStore: Send + Sync {
+    /// Atomically look up `(scope, operation_key)` or insert the `Preparing` record.
+    fn begin_or_lookup(
+        &self,
+        preparing: IssuanceReceipt,
+    ) -> Result<BeginIssuanceDecision, ProblemDetails>;
+
+    /// Atomically commit `Preparing -> Issued` for matching fingerprint and issuer key ID.
+    fn commit_issued(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        request_fingerprint_sha256: &str,
+        issuer_key_id: &str,
+        issued: CommitIssuedFields,
+    ) -> Result<IssuanceReceipt, ProblemDetails>;
+
+    /// Transition `Issued -> Delivered` or idempotently return an existing `Delivered`/`Activated` receipt.
+    fn mark_delivered(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        delivered_at: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails>;
+
+    /// Transition `Delivered -> Activated` using a separate recipient confirmation receipt ID.
+    fn confirm_activation(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        activation_receipt_id: &str,
+        activated_at: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails>;
+
+    /// Revoke an issuance while retaining its historical snapshot and envelope receipts verbatim.
+    fn revoke(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        revoked_at: &str,
+        reason: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails>;
+
+    /// Look up an issuance record by `(scope, operation_key)`.
+    fn get(
+        &self,
+        scope: &str,
+        operation_key: &str,
+    ) -> Result<Option<IssuanceReceipt>, ProblemDetails>;
+
+    /// List all issuance records inside `scope` in deterministic key order.
+    fn list_by_scope(&self, scope: &str) -> Result<Vec<IssuanceReceipt>, ProblemDetails>;
+}
+
+/// Serializable reference [`IssuanceJournalStore`] enforcing all `S05` / `Y4` invariants.
+///
+/// Supports `export_json` / `import_json` so restart recovery can be tested against a brand-new
+/// issuer and journal instance without mutating historical records.
+#[derive(Debug, Default)]
+pub struct InMemoryIssuanceJournal {
+    records: Mutex<BTreeMap<(String, String), IssuanceReceipt>>,
+}
+
+impl InMemoryIssuanceJournal {
+    /// Creates an empty journal.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Exports all journal records as deterministic canonical JSON.
+    pub fn export_json(&self) -> Result<String, ProblemDetails> {
+        let guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code(
+                "axioma.internal.error",
+                "issuance journal mutex poisoned during export",
+            )
+        })?;
+        let values: Vec<&IssuanceReceipt> = guard.values().collect();
+        canonicalize_jcs_string(&values).map_err(|e| {
+            ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!("failed to serialize issuance journal: {e}"),
+            )
+        })
+    }
+
+    /// Rehydrates a journal from JSON produced by [`Self::export_json`].
+    pub fn import_json(raw: &str) -> Result<Self, ProblemDetails> {
+        let values: Vec<IssuanceReceipt> = serde_json::from_str(raw).map_err(|e| {
+            ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!("failed to deserialize issuance journal: {e}"),
+            )
+        })?;
+        let mut map = BTreeMap::new();
+        for rec in values {
+            let key = (rec.scope.clone(), rec.operation_key.clone());
+            if map.insert(key, rec).is_some() {
+                return Err(ProblemDetails::from_code(
+                    "axioma.license.issuance_conflict",
+                    "duplicate (scope, operationKey) entry in issuance journal snapshot",
+                ));
+            }
+        }
+        Ok(Self {
+            records: Mutex::new(map),
+        })
+    }
+}
+
+impl IssuanceJournalStore for InMemoryIssuanceJournal {
+    fn begin_or_lookup(
+        &self,
+        preparing: IssuanceReceipt,
+    ) -> Result<BeginIssuanceDecision, ProblemDetails> {
+        let mut guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        let key = (preparing.scope.clone(), preparing.operation_key.clone());
+        if let Some(existing) = guard.get(&key) {
+            return Ok(BeginIssuanceDecision::Existing(existing.clone()));
+        }
+        guard.insert(key, preparing.clone());
+        Ok(BeginIssuanceDecision::Inserted(preparing))
+    }
+
+    fn commit_issued(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        request_fingerprint_sha256: &str,
+        issuer_key_id: &str,
+        issued: CommitIssuedFields,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        let mut guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        let key = (scope.to_owned(), operation_key.to_owned());
+        let Some(rec) = guard.get_mut(&key) else {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_not_found",
+                format!("no issuance record for ({scope}, {operation_key})"),
+            ));
+        };
+        if rec.issuer_key_id != issuer_key_id {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_conflict",
+                format!(
+                    "issuance ({scope}, {operation_key}) is pinned to issuer `{}` and cannot be taken over by `{issuer_key_id}`",
+                    rec.issuer_key_id
+                ),
+            ));
+        }
+        if rec.request_fingerprint_sha256 != request_fingerprint_sha256 {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_conflict",
+                format!(
+                    "issuance ({scope}, {operation_key}) fingerprint conflict on commit; original expiry and record preserved"
+                ),
+            ));
+        }
+        if rec.status.is_revoked() {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_revoked",
+                format!("issuance ({scope}, {operation_key}) was revoked before commit"),
+            ));
+        }
+        if !matches!(rec.status, IssuanceStatus::Preparing) {
+            return Ok(rec.clone());
+        }
+        rec.status = IssuanceStatus::Issued;
+        rec.envelope_id = Some(issued.envelope_id);
+        rec.envelope_seq = Some(issued.envelope_seq);
+        rec.envelope_sha256 = Some(issued.envelope_sha256);
+        rec.signed_envelope_jcs = Some(issued.signed_envelope_jcs);
+        rec.expires_at = issued.expires_at;
+        rec.issued_at = Some(issued.issued_at);
+        Ok(rec.clone())
+    }
+
+    fn mark_delivered(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        delivered_at: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        let mut guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        let key = (scope.to_owned(), operation_key.to_owned());
+        let Some(rec) = guard.get_mut(&key) else {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_not_found",
+                format!("no issuance record for ({scope}, {operation_key})"),
+            ));
+        };
+        match rec.status {
+            IssuanceStatus::Revoked => Err(ProblemDetails::from_code(
+                "axioma.license.issuance_revoked",
+                format!("issuance ({scope}, {operation_key}) is revoked and must not be delivered"),
+            )),
+            IssuanceStatus::Preparing => Err(ProblemDetails::from_code(
+                "axioma.license.issuance_not_committed",
+                format!("issuance ({scope}, {operation_key}) is not committed yet"),
+            )),
+            IssuanceStatus::Issued => {
+                rec.status = IssuanceStatus::Delivered;
+                rec.delivered_at = Some(delivered_at.to_owned());
+                Ok(rec.clone())
+            }
+            IssuanceStatus::Delivered | IssuanceStatus::Activated => Ok(rec.clone()),
+        }
+    }
+
+    fn confirm_activation(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        activation_receipt_id: &str,
+        activated_at: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        if activation_receipt_id.trim().is_empty() {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "activation_receipt_id must be non-empty",
+            ));
+        }
+        let mut guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        let key = (scope.to_owned(), operation_key.to_owned());
+        let Some(rec) = guard.get_mut(&key) else {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_not_found",
+                format!("no issuance record for ({scope}, {operation_key})"),
+            ));
+        };
+        match rec.status {
+            IssuanceStatus::Revoked => Err(ProblemDetails::from_code(
+                "axioma.license.issuance_revoked",
+                format!("issuance ({scope}, {operation_key}) is revoked and cannot be activated"),
+            )),
+            IssuanceStatus::Preparing | IssuanceStatus::Issued => Err(ProblemDetails::from_code(
+                "axioma.license.issuance_not_delivered",
+                format!(
+                    "issuance ({scope}, {operation_key}) must be delivered before activation confirmation"
+                ),
+            )),
+            IssuanceStatus::Delivered => {
+                rec.status = IssuanceStatus::Activated;
+                rec.activation_receipt_id = Some(activation_receipt_id.to_owned());
+                rec.activated_at = Some(activated_at.to_owned());
+                Ok(rec.clone())
+            }
+            IssuanceStatus::Activated => {
+                if rec.activation_receipt_id.as_deref() == Some(activation_receipt_id) {
+                    Ok(rec.clone())
+                } else {
+                    Err(ProblemDetails::from_code(
+                        "axioma.license.issuance_conflict",
+                        format!(
+                            "issuance ({scope}, {operation_key}) is already activated with a different receipt"
+                        ),
+                    ))
+                }
+            }
+        }
+    }
+
+    fn revoke(
+        &self,
+        scope: &str,
+        operation_key: &str,
+        revoked_at: &str,
+        reason: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        let mut guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        let key = (scope.to_owned(), operation_key.to_owned());
+        let Some(rec) = guard.get_mut(&key) else {
+            return Err(ProblemDetails::from_code(
+                "axioma.license.issuance_not_found",
+                format!("no issuance record for ({scope}, {operation_key})"),
+            ));
+        };
+        if !rec.status.is_revoked() {
+            rec.status = IssuanceStatus::Revoked;
+            rec.revoked_at = Some(revoked_at.to_owned());
+            rec.revocation_reason = Some(reason.to_owned());
+        }
+        Ok(rec.clone())
+    }
+
+    fn get(
+        &self,
+        scope: &str,
+        operation_key: &str,
+    ) -> Result<Option<IssuanceReceipt>, ProblemDetails> {
+        let guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        Ok(guard
+            .get(&(scope.to_owned(), operation_key.to_owned()))
+            .cloned())
+    }
+
+    fn list_by_scope(&self, scope: &str) -> Result<Vec<IssuanceReceipt>, ProblemDetails> {
+        let guard = self.records.lock().map_err(|_| {
+            ProblemDetails::from_code("axioma.internal.error", "issuance journal mutex poisoned")
+        })?;
+        Ok(guard
+            .values()
+            .filter(|rec| rec.scope == scope)
+            .cloned()
+            .collect())
+    }
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    hex::encode(digest)
+}
+
+impl AxlicIssuerService {
+    /// Returns the SHA-256 hex digest of the separate `S04` Tariffler snapshot receipt.
+    pub fn compute_tariffler_snapshot_sha256(
+        snapshot: &TarifflerSignedSnapshotV1,
+    ) -> Result<String, ProblemDetails> {
+        if let Some(ref wire) = snapshot.wire_signed
+            && let Some(ref raw_sha) = wire.raw_sha256
+        {
+            return Ok(raw_sha.clone());
+        }
+        let canonical = canonicalize_jcs_bytes(snapshot).map_err(|e| {
+            ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!("Tariffler snapshot JCS error: {e}"),
+            )
+        })?;
+        Ok(sha256_hex(&canonical))
+    }
+
+    /// Computes `(request_fingerprint_sha256, tariffler_snapshot_sha256)` over canonical JCS.
+    pub fn compute_issuance_request_fingerprint(
+        request: &IssuanceRequest,
+        snapshot: &TarifflerSignedSnapshotV1,
+        params: &AxlicIssueParams,
+    ) -> Result<(String, String), ProblemDetails> {
+        let snapshot_sha = Self::compute_tariffler_snapshot_sha256(snapshot)?;
+        let fp_input = json!({
+            "scope": request.scope,
+            "issueKind": request.issue_kind,
+            "operationKey": request.operation_key,
+            "recipientId": request.recipient_id,
+            "tarifflerSnapshotSha256": snapshot_sha,
+            "basisRevisionId": snapshot.payload.assignment_revision_id,
+            "policyEpoch": snapshot.payload.policy_epoch,
+            "productCode": params.product_code,
+            "edition": params.edition,
+            "envelopeId": params.envelope_id,
+            "previousEnvelopeSeq": params.previous_envelope_seq,
+            "contour": params.contour,
+            "instanceId": params.instance_id,
+            "leaseMode": params.lease_mode,
+            "expiresAt": params.expires_at,
+            "paidThroughPeriod": params.paid_through_period,
+            "updatesUntil": params.updates_until,
+        });
+        let fp_bytes = canonicalize_jcs_bytes(&fp_input).map_err(|e| {
+            ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!("issuance request fingerprint JCS error: {e}"),
+            )
+        })?;
+        Ok((sha256_hex(&fp_bytes), snapshot_sha))
+    }
+
+    /// Executes crash-recoverable single-issuer license issuance bound to `journal` (`S05` / `Y4`).
+    ///
+    /// - Same `(scope, operation_key)` + different body/basis/expiry → conflict (`axioma.license.issuance_conflict`),
+    ///   without mutating the existing record or extending its expiry.
+    /// - Different `issuer_key_id` for the same key → conflict (single issuer enforced).
+    /// - `Revoked` record → refused (`axioma.license.issuance_revoked`), never delivered/activated.
+    /// - `Preparing` record (crash before commit) → completes signing & commits the single record.
+    /// - `Issued`/`Delivered`/`Activated` (crash after commit or after delivery) → returns the
+    ///   existing immutable receipt without re-signing, bumping `envelopeSeq`, or extending expiry.
+    pub fn issue_with_journal(
+        &self,
+        journal: &dyn IssuanceJournalStore,
+        request: &IssuanceRequest,
+        snapshot: &TarifflerSignedSnapshotV1,
+        params: &AxlicIssueParams,
+    ) -> Result<IssuanceOutcome, ProblemDetails> {
+        if request.scope.trim().is_empty()
+            || request.issue_kind.trim().is_empty()
+            || request.operation_key.trim().is_empty()
+            || request.recipient_id.trim().is_empty()
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                "issuance request requires non-empty scope, issue_kind, operation_key, and recipient_id",
+            ));
+        }
+
+        let (request_fp, snapshot_sha) =
+            Self::compute_issuance_request_fingerprint(request, snapshot, params)?;
+        let preparing = IssuanceReceipt {
+            scope: request.scope.clone(),
+            issue_kind: request.issue_kind.clone(),
+            operation_key: request.operation_key.clone(),
+            request_fingerprint_sha256: request_fp.clone(),
+            issuer_key_id: self.issuer_key_id.clone(),
+            recipient_id: request.recipient_id.clone(),
+            basis_revision_id: snapshot.payload.assignment_revision_id.clone(),
+            policy_epoch: snapshot.payload.policy_epoch,
+            status: IssuanceStatus::Preparing,
+            tariffler_snapshot_sha256: snapshot_sha,
+            envelope_id: None,
+            envelope_seq: None,
+            envelope_sha256: None,
+            signed_envelope_jcs: None,
+            expires_at: params.expires_at.clone(),
+            requested_at: request.requested_at.clone(),
+            issued_at: None,
+            delivered_at: None,
+            activation_receipt_id: None,
+            activated_at: None,
+            revoked_at: None,
+            revocation_reason: None,
+        };
+
+        let decision = journal.begin_or_lookup(preparing)?;
+        if let BeginIssuanceDecision::Existing(existing) = decision {
+            if existing.issuer_key_id != self.issuer_key_id {
+                return Err(ProblemDetails::from_code(
+                    "axioma.license.issuance_conflict",
+                    format!(
+                        "issuance ({}, {}) is pinned to issuer `{}` and cannot be processed by second issuer `{}`",
+                        request.scope,
+                        request.operation_key,
+                        existing.issuer_key_id,
+                        self.issuer_key_id
+                    ),
+                ));
+            }
+            if existing.request_fingerprint_sha256 != request_fp {
+                return Err(ProblemDetails::from_code(
+                    "axioma.license.issuance_conflict",
+                    format!(
+                        "idempotency conflict for ({}, {}): request body/basis differs from existing record; expiry unchanged",
+                        request.scope, request.operation_key
+                    ),
+                ));
+            }
+            if existing.status.is_revoked() {
+                return Err(ProblemDetails::from_code(
+                    "axioma.license.issuance_revoked",
+                    format!(
+                        "issuance ({}, {}) is revoked and cannot be re-issued or activated as active",
+                        request.scope, request.operation_key
+                    ),
+                ));
+            }
+            if !matches!(existing.status, IssuanceStatus::Preparing) {
+                let verified_envelope = match existing.signed_envelope_jcs.as_deref() {
+                    Some(jcs) => {
+                        let mut ring = TrustedKeyRing::empty();
+                        ring.insert(self.issuer_key_id.clone(), self.issuer_verifying_key());
+                        let eff_product = params
+                            .product_code
+                            .as_deref()
+                            .or(snapshot.payload.product_code.as_deref());
+                        let opts = match eff_product {
+                            Some(code) => AxlicVerifyOptions::for_product(code),
+                            None => AxlicVerifyOptions::legacy_v1_unscoped(),
+                        };
+                        Some(parse_and_verify_axlic_with_options(jcs, &ring, None, opts)?)
+                    }
+                    None => None,
+                };
+                return Ok(IssuanceOutcome {
+                    receipt: existing,
+                    replayed: true,
+                    verified_envelope,
+                });
+            }
+        }
+
+        let verified = self.compile_and_sign(snapshot, params)?;
+        let envelope_sha256 = sha256_hex(verified.envelope_jcs.as_bytes());
+        let committed = journal.commit_issued(
+            &request.scope,
+            &request.operation_key,
+            &request_fp,
+            &self.issuer_key_id,
+            CommitIssuedFields {
+                envelope_id: verified.envelope.payload.envelope_id.clone(),
+                envelope_seq: verified.envelope.payload.envelope_seq,
+                envelope_sha256,
+                signed_envelope_jcs: verified.envelope_jcs.clone(),
+                expires_at: verified
+                    .envelope
+                    .payload
+                    .plane_a_instance
+                    .expires_at
+                    .clone(),
+                issued_at: verified.envelope.payload.issued_at.clone(),
+            },
+        )?;
+
+        Ok(IssuanceOutcome {
+            receipt: committed,
+            replayed: false,
+            verified_envelope: Some(verified),
+        })
+    }
+
+    /// Delivers a committed issuance receipt without marking it activated (`Issued -> Delivered`).
+    pub fn deliver_from_journal(
+        journal: &dyn IssuanceJournalStore,
+        scope: &str,
+        operation_key: &str,
+        delivered_at: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        journal.mark_delivered(scope, operation_key, delivered_at)
+    }
+
+    /// Records the separate recipient installation confirmation (`Delivered -> Activated`).
+    pub fn confirm_activation(
+        journal: &dyn IssuanceJournalStore,
+        scope: &str,
+        operation_key: &str,
+        activation_receipt_id: &str,
+        activated_at: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        journal.confirm_activation(scope, operation_key, activation_receipt_id, activated_at)
+    }
+
+    /// Marks an issuance revoked while keeping immutable historical receipts intact.
+    pub fn revoke_issuance(
+        journal: &dyn IssuanceJournalStore,
+        scope: &str,
+        operation_key: &str,
+        revoked_at: &str,
+        reason: &str,
+    ) -> Result<IssuanceReceipt, ProblemDetails> {
+        journal.revoke(scope, operation_key, revoked_at, reason)
+    }
 }

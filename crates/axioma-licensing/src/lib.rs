@@ -22,7 +22,9 @@ pub mod state_machine;
 pub mod three_plane_evaluator;
 
 pub use axlic_issuer::{
-    AxlicIssueParams, AxlicIssuerService, TarifflerSignedSnapshotV1, TarifflerSnapshotPayloadV1,
+    AxlicIssueParams, AxlicIssuerService, BeginIssuanceDecision, CommitIssuedFields,
+    InMemoryIssuanceJournal, IssuanceJournalStore, IssuanceOutcome, IssuanceReceipt,
+    IssuanceRequest, IssuanceStatus, TarifflerSignedSnapshotV1, TarifflerSnapshotPayloadV1,
     TarifflerSnapshotProfile,
 };
 pub use clock_guard::{
