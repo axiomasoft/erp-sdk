@@ -4,24 +4,120 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use axioma_core::{ProblemDetails, canonicalize_jcs_bytes, canonicalize_jcs_string};
+use axioma_core::{
+    LexicalJsonError, ProblemDetails, canonicalize_jcs_bytes, canonicalize_jcs_string,
+    scan_json_strict,
+};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64_STANDARD;
 use ed25519_dalek::{Signature, Signer as _, SigningKey};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
 use serde_json::{Map, Value, json};
+use sha2::{Digest as _, Sha256};
 
 use crate::envelope_codec::{
     AXLIC_PAYLOAD_SCHEMA_V1, AXLIC_PAYLOAD_SCHEMA_V1_1, AxiomaEntitlementEnvelopeV1,
     AxlicVerifyOptions, EnvelopePayloadV1, FundingMode, HwBindingV1, InstanceContour, LeaseMode,
     PlaneAInstanceV1, PlaneBRegcontentV1, PlaneCQuotasV1, PlaneCTarifflerV1, TksSubmissionProvider,
     TrustedKeyRing, VerifiedAxlicEnvelope, parse_and_verify_axlic_with_options,
+    parse_iso_utc_epoch_secs,
 };
+
+const SNAPSHOT_WIRE_SCHEMA_V1: &str = "entitlement.snapshot.v1";
+const MAX_SAFE_JCS_INT: u64 = 9_007_199_254_740_991;
+
+const CLOSED_ROOT_KEYS: &[&str] = &["tarifflerKeyId", "payload", "signatureEd25519"];
+const CLOSED_PAYLOAD_REQUIRED: &[&str] = &[
+    "schema",
+    "accountId",
+    "assignmentRevisionId",
+    "policyEpoch",
+    "fundingMode",
+    "activeSlots",
+    "quotas",
+];
+const CLOSED_PAYLOAD_OPTIONAL: &[&str] =
+    &["productCode", "slotPaidThrough", "airgapLocalAiEd25519Pub"];
+const CLOSED_QUOTAS_REQUIRED: &[&str] = &[
+    "maxActiveOrgs",
+    "maxConcurrentSeats",
+    "maxStorageBytes",
+    "monthlyAiCreditsMinor",
+];
+const CLOSED_QUOTAS_OPTIONAL: &[&str] = &["productLimits"];
+
+const EXTENDED_ROOT_KEYS: &[&str] = &[
+    "schema",
+    "algorithm",
+    "canonicalization",
+    "key_id",
+    "canonical_json",
+    "signature",
+    "policy_content_sha256",
+    "merkle_root",
+    "merkle_proofs",
+    "payload",
+];
+const EXTENDED_PAYLOAD_REQUIRED: &[&str] = &[
+    "schema",
+    "space_id",
+    "subject",
+    "assignment_revision_id",
+    "policy_epoch",
+    "funding_mode",
+    "active_slots",
+    "issued_at",
+    "expires_at",
+    "features",
+    "quotas",
+    "policy_content_sha256",
+];
+const EXTENDED_PAYLOAD_OPTIONAL: &[&str] = &[
+    "paid_through_period",
+    "slot_paid_through",
+    "metadata",
+    "product_code",
+    "edition",
+    "scope_key",
+    "scope_attrs",
+    "airgap_local_ai_ed25519_pub",
+];
+const EXTENDED_SUBJECT_KEYS: &[&str] = &["external_id", "namespace", "type"];
+const EXTENDED_MIRRORED_METADATA_FIELDS: &[&str] =
+    &["product_code", "edition", "scope_key", "scope_attrs"];
+
+/// Explicit wire profile selector for Plane C `Tariffler` signed entitlement snapshots (`S03a`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TarifflerSnapshotProfile {
+    /// Closed `Paritone` v1 camelCase envelope (`spec/v1/entitlement-snapshot.v1.json`).
+    ParitoneClosedV1,
+    /// Extended `Tariffler` PHP snake_case commercial envelope.
+    TarifflerPhpExtendedV1,
+}
+
+impl TarifflerSnapshotProfile {
+    /// Canonical specification profile identifier.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ParitoneClosedV1 => "paritone_closed_v1",
+            Self::TarifflerPhpExtendedV1 => "tariffler_php_extended_v1",
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 struct WireSignedPayload {
+    profile: TarifflerSnapshotProfile,
+    raw_bytes: Option<String>,
+    raw_sha256: Option<String>,
     raw_value: Value,
     declared_canonical_json: Option<String>,
+    space_id: Option<String>,
+    issued_at: Option<String>,
+    expires_at: Option<String>,
+    paid_through_period: Option<String>,
     baseline_payload: Box<TarifflerSnapshotPayloadV1>,
 }
 
@@ -110,52 +206,390 @@ impl Serialize for TarifflerSignedSnapshotV1 {
     }
 }
 
+impl TarifflerSignedSnapshotV1 {
+    /// Parses a raw JSON snapshot strictly under the explicitly selected [`TarifflerSnapshotProfile`].
+    ///
+    /// Enforces [`scan_json_strict`] (UTF-8, zero duplicate/escaped keys, zero floats, safe JCS ints,
+    /// zero lone surrogates), rejects unknown/extra/mixed fields fail-closed, forbids silent fallback
+    /// across profiles, and preserves the exact original UTF-8 bytes and SHA-256 digest.
+    pub fn from_json_with_profile(
+        raw_json: &str,
+        profile: TarifflerSnapshotProfile,
+    ) -> Result<Self, ProblemDetails> {
+        scan_json_strict(raw_json.as_bytes()).map_err(|err| match err {
+            LexicalJsonError::UnsafeIntegerLiteral(_) => {
+                ProblemDetails::from_code("axioma.validation.unsafe_integer", err.to_string())
+            }
+            _ => ProblemDetails::from_code("axioma.validation.invalid_payload", err.to_string()),
+        })?;
+        let root: Value = serde_json::from_str(raw_json).map_err(|e| {
+            ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!("malformed Tariffler snapshot JSON: {e}"),
+            )
+        })?;
+        let raw_sha256 = hex::encode(Sha256::digest(raw_json.as_bytes()));
+        parse_tariffler_signed_root(
+            &root,
+            Some(profile),
+            Some(raw_json.to_owned()),
+            Some(raw_sha256),
+        )
+        .map_err(|msg| ProblemDetails::from_code("axioma.validation.invalid_payload", msg))
+    }
+
+    /// Returns the detected or explicitly selected wire profile, if deserialized from JSON.
+    #[must_use]
+    pub fn profile(&self) -> Option<TarifflerSnapshotProfile> {
+        self.wire_signed.as_ref().map(|w| w.profile)
+    }
+
+    /// Returns the preserved original raw JSON bytes when parsed via [`Self::from_json_with_profile`].
+    #[must_use]
+    pub fn raw_bytes(&self) -> Option<&str> {
+        self.wire_signed
+            .as_ref()
+            .and_then(|w| w.raw_bytes.as_deref())
+    }
+
+    /// Returns the lowercase hex SHA-256 of the preserved raw JSON bytes.
+    #[must_use]
+    pub fn raw_sha256(&self) -> Option<&str> {
+        self.wire_signed
+            .as_ref()
+            .and_then(|w| w.raw_sha256.as_deref())
+    }
+
+    /// Returns `payload.space_id` for `tariffler_php_extended_v1` snapshots.
+    #[must_use]
+    pub fn space_id(&self) -> Option<&str> {
+        self.wire_signed
+            .as_ref()
+            .and_then(|w| w.space_id.as_deref())
+    }
+
+    /// Returns `payload.issued_at` for `tariffler_php_extended_v1` snapshots.
+    #[must_use]
+    pub fn issued_at(&self) -> Option<&str> {
+        self.wire_signed
+            .as_ref()
+            .and_then(|w| w.issued_at.as_deref())
+    }
+
+    /// Returns `payload.expires_at` for `tariffler_php_extended_v1` snapshots.
+    #[must_use]
+    pub fn expires_at(&self) -> Option<&str> {
+        self.wire_signed
+            .as_ref()
+            .and_then(|w| w.expires_at.as_deref())
+    }
+
+    /// Returns `payload.paid_through_period` for `tariffler_php_extended_v1` snapshots.
+    #[must_use]
+    pub fn paid_through_period(&self) -> Option<&str> {
+        self.wire_signed
+            .as_ref()
+            .and_then(|w| w.paid_through_period.as_deref())
+    }
+}
+
 impl<'de> Deserialize<'de> for TarifflerSignedSnapshotV1 {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let root = Value::deserialize(deserializer)?;
-        let obj = root
-            .as_object()
-            .ok_or_else(|| D::Error::custom("TarifflerSignedSnapshotV1 must be a JSON object"))?;
-
-        let tariffler_key_id = first_str(obj, &["tarifflerKeyId", "key_id"])
-            .ok_or_else(|| D::Error::custom("missing tarifflerKeyId / key_id"))?;
-        let signature_ed25519 = first_str(obj, &["signatureEd25519", "signature"])
-            .ok_or_else(|| D::Error::custom("missing signatureEd25519 / signature"))?;
-        let declared_canonical_json = obj
-            .get("canonical_json")
-            .and_then(Value::as_str)
-            .map(ToOwned::to_owned);
-
-        let raw_payload = obj
-            .get("payload")
-            .cloned()
-            .ok_or_else(|| D::Error::custom("missing Tariffler snapshot payload"))?;
-        let payload = parse_tariffler_payload_value(&raw_payload).map_err(D::Error::custom)?;
-
-        Ok(Self {
-            tariffler_key_id,
-            payload: payload.clone(),
-            signature_ed25519,
-            wire_signed: Some(Box::new(WireSignedPayload {
-                raw_value: raw_payload,
-                declared_canonical_json,
-                baseline_payload: Box::new(payload),
-            })),
-        })
+        parse_tariffler_signed_root(&root, None, None, None).map_err(D::Error::custom)
     }
 }
 
-fn first_str(obj: &Map<String, Value>, keys: &[&str]) -> Option<String> {
-    for k in keys {
-        if let Some(s) = obj.get(*k).and_then(Value::as_str) {
-            return Some(s.to_owned());
+fn detect_snapshot_profile(obj: &Map<String, Value>) -> Result<TarifflerSnapshotProfile, String> {
+    let has_closed = CLOSED_ROOT_KEYS.iter().any(|k| obj.contains_key(*k));
+    let has_extended_only = EXTENDED_ROOT_KEYS
+        .iter()
+        .filter(|k| **k != "payload")
+        .any(|k| obj.contains_key(*k));
+    if (obj.contains_key("tarifflerKeyId") || obj.contains_key("signatureEd25519"))
+        && has_extended_only
+    {
+        return Err(
+            "mixed Tariffler snapshot envelope keys across paritone_closed_v1 and tariffler_php_extended_v1"
+                .to_owned(),
+        );
+    }
+    if obj.contains_key("tarifflerKeyId") || obj.contains_key("signatureEd25519") {
+        return Ok(TarifflerSnapshotProfile::ParitoneClosedV1);
+    }
+    if has_extended_only {
+        return Ok(TarifflerSnapshotProfile::TarifflerPhpExtendedV1);
+    }
+    if has_closed {
+        return Err(
+            "unknown or incomplete Tariffler snapshot envelope format (missing profile keys)"
+                .to_owned(),
+        );
+    }
+    Err("unknown Tariffler snapshot envelope format".to_owned())
+}
+
+fn assert_exact_keys(
+    obj: &Map<String, Value>,
+    expected: &[&str],
+    label: &str,
+) -> Result<(), String> {
+    let missing: Vec<&str> = expected
+        .iter()
+        .copied()
+        .filter(|k| !obj.contains_key(*k))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "{label} missing required field(s): {}",
+            missing.join(", ")
+        ));
+    }
+    let extra: Vec<&str> = obj
+        .keys()
+        .map(String::as_str)
+        .filter(|k| !expected.contains(k))
+        .collect();
+    if !extra.is_empty() {
+        return Err(format!(
+            "{label} contains disallowed extra field(s): {}",
+            extra.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+fn assert_allowed_keys(
+    obj: &Map<String, Value>,
+    required: &[&str],
+    optional: &[&str],
+    label: &str,
+) -> Result<(), String> {
+    let missing: Vec<&str> = required
+        .iter()
+        .copied()
+        .filter(|k| !obj.contains_key(*k))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "{label} missing required field(s): {}",
+            missing.join(", ")
+        ));
+    }
+    let extra: Vec<&str> = obj
+        .keys()
+        .map(String::as_str)
+        .filter(|k| !required.contains(k) && !optional.contains(k))
+        .collect();
+    if !extra.is_empty() {
+        return Err(format!(
+            "{label} contains disallowed extra field(s): {}",
+            extra.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+fn parse_tariffler_signed_root(
+    root: &Value,
+    explicit_profile: Option<TarifflerSnapshotProfile>,
+    raw_bytes: Option<String>,
+    raw_sha256: Option<String>,
+) -> Result<TarifflerSignedSnapshotV1, String> {
+    let obj = root
+        .as_object()
+        .ok_or_else(|| "TarifflerSignedSnapshotV1 must be a JSON object".to_owned())?;
+    let profile = match explicit_profile {
+        Some(p) => p,
+        None => detect_snapshot_profile(obj)?,
+    };
+
+    match profile {
+        TarifflerSnapshotProfile::ParitoneClosedV1 => {
+            parse_closed_v1_envelope(obj, raw_bytes, raw_sha256)
+        }
+        TarifflerSnapshotProfile::TarifflerPhpExtendedV1 => {
+            parse_php_extended_v1_envelope(obj, raw_bytes, raw_sha256)
         }
     }
-    None
 }
 
-fn first_val<'a>(obj: &'a Map<String, Value>, keys: &[&str]) -> Option<&'a Value> {
-    keys.iter().find_map(|k| obj.get(*k))
+fn is_valid_key_id(s: &str) -> bool {
+    let b = s.as_bytes();
+    (3..=64).contains(&b.len())
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b[1..]
+            .iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
+}
+
+fn is_valid_product_code(s: &str) -> bool {
+    let b = s.as_bytes();
+    (2..=32).contains(&b.len())
+        && b[0].is_ascii_lowercase()
+        && b[1..]
+            .iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
+}
+
+fn is_crockford_ulid_body(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 26
+        && (b'0'..=b'7').contains(&b[0])
+        && b[1..].iter().all(|c| {
+            c.is_ascii_digit()
+                || (c.is_ascii_uppercase() && !matches!(*c, b'I' | b'L' | b'O' | b'U'))
+        })
+}
+
+fn is_valid_account_id(s: &str) -> bool {
+    if is_crockford_ulid_body(s) {
+        return true;
+    }
+    let Some((prefix, body)) = s.split_once('_') else {
+        return false;
+    };
+    (2..=4).contains(&prefix.len())
+        && prefix.bytes().all(|c| c.is_ascii_lowercase())
+        && is_crockford_ulid_body(body)
+}
+
+fn is_valid_revision_id(s: &str) -> bool {
+    if let Some(rest) = s.strip_prefix("trf_rev_") {
+        return rest.len() == 26
+            && rest.bytes().all(|c| {
+                c.is_ascii_digit()
+                    || (c.is_ascii_uppercase() && !matches!(c, b'I' | b'L' | b'O' | b'U'))
+            });
+    }
+    is_valid_account_id(s)
+}
+
+fn is_valid_slot_id(s: &str) -> bool {
+    let Some((prefix, rest)) = s.split_once(':') else {
+        return false;
+    };
+    let pb = prefix.as_bytes();
+    !pb.is_empty()
+        && pb[0].is_ascii_lowercase()
+        && pb[1..]
+            .iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+        && !rest.is_empty()
+        && rest.bytes().all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b':' | b'-')
+        })
+}
+
+fn is_valid_period_ym(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 7
+        && b[0..4].iter().all(u8::is_ascii_digit)
+        && b[4] == b'-'
+        && ((b[5] == b'0' && (b'1'..=b'9').contains(&b[6]))
+            || (b[5] == b'1' && (b'0'..=b'2').contains(&b[6])))
+}
+
+fn is_valid_uint_decimal(s: &str) -> bool {
+    if s == "0" {
+        return true;
+    }
+    let b = s.as_bytes();
+    (1..=19).contains(&b.len())
+        && (b'1'..=b'9').contains(&b[0])
+        && b[1..].iter().all(u8::is_ascii_digit)
+}
+
+fn is_valid_sha256_hex(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
+
+fn is_valid_std_b64_char(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'+' || c == b'/'
+}
+
+fn is_valid_ed25519_pub_b64(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 44
+        && b[43] == b'='
+        && b[..43].iter().copied().all(is_valid_std_b64_char)
+        && B64_STANDARD.decode(s).is_ok_and(|raw| raw.len() == 32)
+}
+
+fn is_valid_ed25519_sig_b64(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 88
+        && b[86] == b'='
+        && b[87] == b'='
+        && b[..86].iter().copied().all(is_valid_std_b64_char)
+        && B64_STANDARD.decode(s).is_ok_and(|raw| raw.len() == 64)
+}
+
+fn require_str<'a>(obj: &'a Map<String, Value>, key: &str, label: &str) -> Result<&'a str, String> {
+    obj.get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("{label} missing required non-empty string `{key}`"))
+}
+
+fn parse_safe_epoch(val: Option<&Value>, label: &str) -> Result<i64, String> {
+    let n = val
+        .and_then(Value::as_u64)
+        .ok_or_else(|| format!("{label} must be a non-negative integer"))?;
+    if n > MAX_SAFE_JCS_INT {
+        return Err(format!("{label} exceeds safe JCS integer range"));
+    }
+    i64::try_from(n).map_err(|_| format!("{label} overflows i64"))
+}
+
+fn parse_unique_slots(val: Option<&Value>, label: &str) -> Result<BTreeSet<String>, String> {
+    let arr = val
+        .and_then(Value::as_array)
+        .ok_or_else(|| format!("{label} must be a non-empty JSON array"))?;
+    if arr.is_empty() {
+        return Err(format!("{label} must be a non-empty JSON array"));
+    }
+    let mut slots = BTreeSet::new();
+    for item in arr {
+        let slot = item
+            .as_str()
+            .ok_or_else(|| format!("{label} entries must be strings"))?;
+        if !is_valid_slot_id(slot) {
+            return Err(format!("{label} contains invalid slot `{slot}`"));
+        }
+        if !slots.insert(slot.to_owned()) {
+            return Err(format!("{label} contains duplicate slot `{slot}`"));
+        }
+    }
+    Ok(slots)
+}
+
+fn parse_optional_slot_paid_through(
+    obj: &Map<String, Value>,
+    key: &str,
+    label: &str,
+) -> Result<Option<BTreeMap<String, String>>, String> {
+    match obj.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => {
+            let map = v
+                .as_object()
+                .ok_or_else(|| format!("{label}.{key} must be a JSON object or null"))?;
+            let mut out = BTreeMap::new();
+            for (slot, period_val) in map {
+                let period = period_val
+                    .as_str()
+                    .ok_or_else(|| format!("{label}.{key}[{slot}] must be a YYYY-MM string"))?;
+                if !is_valid_slot_id(slot) || !is_valid_period_ym(period) {
+                    return Err(format!("invalid {label}.{key} entry for `{slot}`"));
+                }
+                out.insert(slot.clone(), period.to_owned());
+            }
+            Ok(Some(out))
+        }
+    }
 }
 
 fn decode_optional_u32(val: Option<&Value>, label: &str) -> Result<Option<u32>, String> {
@@ -172,137 +606,481 @@ fn decode_optional_u32(val: Option<&Value>, label: &str) -> Result<Option<u32>, 
     }
 }
 
-fn parse_tariffler_quotas_value(val: &Value) -> Result<PlaneCQuotasV1, String> {
+fn parse_closed_v1_quotas(val: &Value) -> Result<PlaneCQuotasV1, String> {
     let obj = val
         .as_object()
-        .ok_or_else(|| "Tariffler quotas must be a JSON object".to_owned())?;
-    let max_active_orgs = decode_optional_u32(
-        first_val(obj, &["maxActiveOrgs", "max_active_orgs"]),
-        "maxActiveOrgs",
+        .ok_or_else(|| "paritone_closed_v1 payload.quotas must be a JSON object".to_owned())?;
+    assert_allowed_keys(
+        obj,
+        CLOSED_QUOTAS_REQUIRED,
+        CLOSED_QUOTAS_OPTIONAL,
+        "paritone_closed_v1 payload.quotas",
     )?;
-    let max_concurrent_seats = decode_optional_u32(
-        first_val(obj, &["maxConcurrentSeats", "max_concurrent_seats"]),
-        "maxConcurrentSeats",
-    )?;
-    let max_active_venues = decode_optional_u32(
-        first_val(obj, &["maxActiveVenues", "max_active_venues"]),
-        "maxActiveVenues",
-    )?;
-    let max_storage_bytes = first_str(obj, &["maxStorageBytes", "max_storage_bytes"])
-        .ok_or_else(|| "quotas missing maxStorageBytes / max_storage_bytes".to_owned())?;
+    let max_active_orgs = obj
+        .get("maxActiveOrgs")
+        .and_then(Value::as_u64)
+        .filter(|n| (1..=100_000).contains(n))
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or_else(|| "invalid paritone_closed_v1 quotas.maxActiveOrgs".to_owned())?;
+    let max_concurrent_seats = obj
+        .get("maxConcurrentSeats")
+        .and_then(Value::as_u64)
+        .filter(|n| (1..=100_000).contains(n))
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or_else(|| "invalid paritone_closed_v1 quotas.maxConcurrentSeats".to_owned())?;
+    let max_storage_bytes = require_str(obj, "maxStorageBytes", "paritone_closed_v1 quotas")?;
+    if !is_valid_uint_decimal(max_storage_bytes) {
+        return Err("invalid paritone_closed_v1 quotas.maxStorageBytes".to_owned());
+    }
     let monthly_ai_credits_minor =
-        first_str(obj, &["monthlyAiCreditsMinor", "monthly_ai_credits_minor"]).ok_or_else(
-            || "quotas missing monthlyAiCreditsMinor / monthly_ai_credits_minor".to_owned(),
-        )?;
+        require_str(obj, "monthlyAiCreditsMinor", "paritone_closed_v1 quotas")?;
+    if !is_valid_uint_decimal(monthly_ai_credits_minor) {
+        return Err("invalid paritone_closed_v1 quotas.monthlyAiCreditsMinor".to_owned());
+    }
 
     let mut extra_quotas = BTreeMap::new();
-    if let Some(extra_val) = first_val(obj, &["extraQuotas", "extra_quotas", "productLimits"])
+    if let Some(limits_val) = obj.get("productLimits") {
+        let limits_obj = limits_val.as_object().ok_or_else(|| {
+            "paritone_closed_v1 quotas.productLimits must be a JSON object".to_owned()
+        })?;
+        for (k, v) in limits_obj {
+            let parsed = if let Some(n) = v.as_u64() {
+                if n > MAX_SAFE_JCS_INT {
+                    return Err(format!(
+                        "paritone_closed_v1 quotas.productLimits.{k} exceeds safe integer range"
+                    ));
+                }
+                crate::envelope_codec::ExtraQuotaValue::SafeInt(n)
+            } else if let Some(s) = v.as_str() {
+                if !is_valid_uint_decimal(s) {
+                    return Err(format!(
+                        "invalid paritone_closed_v1 quotas.productLimits.{k}"
+                    ));
+                }
+                crate::envelope_codec::ExtraQuotaValue::DecimalString(s.to_owned())
+            } else {
+                return Err(format!(
+                    "invalid paritone_closed_v1 quotas.productLimits.{k}"
+                ));
+            };
+            extra_quotas.insert(k.clone(), Some(parsed));
+        }
+    }
+
+    Ok(PlaneCQuotasV1 {
+        max_active_orgs: Some(max_active_orgs),
+        max_concurrent_seats: Some(max_concurrent_seats),
+        max_active_venues: None,
+        max_storage_bytes: max_storage_bytes.to_owned(),
+        monthly_ai_credits_minor: monthly_ai_credits_minor.to_owned(),
+        extra_quotas,
+    })
+}
+
+fn parse_closed_v1_envelope(
+    root: &Map<String, Value>,
+    raw_bytes: Option<String>,
+    raw_sha256: Option<String>,
+) -> Result<TarifflerSignedSnapshotV1, String> {
+    assert_exact_keys(root, CLOSED_ROOT_KEYS, "paritone_closed_v1 root")?;
+    let tariffler_key_id = require_str(root, "tarifflerKeyId", "paritone_closed_v1 root")?;
+    if !is_valid_key_id(tariffler_key_id) {
+        return Err("invalid paritone_closed_v1 tarifflerKeyId".to_owned());
+    }
+    let signature_ed25519 = require_str(root, "signatureEd25519", "paritone_closed_v1 root")?;
+    if !is_valid_ed25519_sig_b64(signature_ed25519) {
+        return Err("invalid paritone_closed_v1 signatureEd25519".to_owned());
+    }
+    let raw_payload = root
+        .get("payload")
+        .cloned()
+        .ok_or_else(|| "paritone_closed_v1 missing payload".to_owned())?;
+    let obj = raw_payload
+        .as_object()
+        .ok_or_else(|| "paritone_closed_v1 payload must be a JSON object".to_owned())?;
+    assert_allowed_keys(
+        obj,
+        CLOSED_PAYLOAD_REQUIRED,
+        CLOSED_PAYLOAD_OPTIONAL,
+        "paritone_closed_v1 payload",
+    )?;
+
+    let schema = require_str(obj, "schema", "paritone_closed_v1 payload")?;
+    if schema != SNAPSHOT_WIRE_SCHEMA_V1 {
+        return Err(format!("unsupported paritone_closed_v1 schema `{schema}`"));
+    }
+    let product_code = match obj.get("productCode") {
+        None => None,
+        Some(v) => {
+            let code = v
+                .as_str()
+                .ok_or_else(|| "paritone_closed_v1 productCode must be a string".to_owned())?;
+            if !is_valid_product_code(code) {
+                return Err("invalid paritone_closed_v1 productCode".to_owned());
+            }
+            Some(code.to_owned())
+        }
+    };
+    let account_id = require_str(obj, "accountId", "paritone_closed_v1 payload")?;
+    if !is_valid_account_id(account_id) {
+        return Err("invalid paritone_closed_v1 accountId".to_owned());
+    }
+    let assignment_revision_id =
+        require_str(obj, "assignmentRevisionId", "paritone_closed_v1 payload")?;
+    if !is_valid_revision_id(assignment_revision_id) {
+        return Err("invalid paritone_closed_v1 assignmentRevisionId".to_owned());
+    }
+    let policy_epoch = parse_safe_epoch(obj.get("policyEpoch"), "paritone_closed_v1 policyEpoch")?;
+    let funding_mode: FundingMode = serde_json::from_value(
+        obj.get("fundingMode")
+            .cloned()
+            .ok_or_else(|| "paritone_closed_v1 missing fundingMode".to_owned())?,
+    )
+    .map_err(|e| format!("invalid paritone_closed_v1 fundingMode: {e}"))?;
+    let active_slots =
+        parse_unique_slots(obj.get("activeSlots"), "paritone_closed_v1 activeSlots")?;
+    let slot_paid_through =
+        parse_optional_slot_paid_through(obj, "slotPaidThrough", "paritone_closed_v1")?;
+    let airgap_local_ai_ed25519_pub = match obj.get("airgapLocalAiEd25519Pub") {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let pub_b64 = v.as_str().ok_or_else(|| {
+                "paritone_closed_v1 airgapLocalAiEd25519Pub must be a string or null".to_owned()
+            })?;
+            if !is_valid_ed25519_pub_b64(pub_b64) {
+                return Err("invalid paritone_closed_v1 airgapLocalAiEd25519Pub".to_owned());
+            }
+            Some(pub_b64.to_owned())
+        }
+    };
+    let quotas = parse_closed_v1_quotas(
+        obj.get("quotas")
+            .ok_or_else(|| "paritone_closed_v1 missing quotas".to_owned())?,
+    )?;
+
+    let payload = TarifflerSnapshotPayloadV1 {
+        schema: schema.to_owned(),
+        product_code,
+        edition: None,
+        account_id: account_id.to_owned(),
+        assignment_revision_id: assignment_revision_id.to_owned(),
+        policy_epoch,
+        funding_mode,
+        active_slots,
+        slot_paid_through,
+        airgap_local_ai_ed25519_pub,
+        quotas,
+        scope_key: None,
+        scope_attrs: None,
+    };
+
+    Ok(TarifflerSignedSnapshotV1 {
+        tariffler_key_id: tariffler_key_id.to_owned(),
+        payload: payload.clone(),
+        signature_ed25519: signature_ed25519.to_owned(),
+        wire_signed: Some(Box::new(WireSignedPayload {
+            profile: TarifflerSnapshotProfile::ParitoneClosedV1,
+            raw_bytes,
+            raw_sha256,
+            raw_value: raw_payload,
+            declared_canonical_json: None,
+            space_id: None,
+            issued_at: None,
+            expires_at: None,
+            paid_through_period: None,
+            baseline_payload: Box::new(payload),
+        })),
+    })
+}
+
+fn parse_php_extended_v1_quotas(val: &Value) -> Result<PlaneCQuotasV1, String> {
+    let obj = val.as_object().ok_or_else(|| {
+        "tariffler_php_extended_v1 payload.quotas must be a JSON object".to_owned()
+    })?;
+    let max_active_orgs = decode_optional_u32(
+        obj.get("max_active_orgs")
+            .or_else(|| obj.get("maxActiveOrgs")),
+        "max_active_orgs",
+    )?;
+    let max_concurrent_seats = decode_optional_u32(
+        obj.get("max_concurrent_seats")
+            .or_else(|| obj.get("maxConcurrentSeats")),
+        "max_concurrent_seats",
+    )?;
+    let max_active_venues = decode_optional_u32(
+        obj.get("max_active_venues")
+            .or_else(|| obj.get("maxActiveVenues")),
+        "max_active_venues",
+    )?;
+    let max_storage_bytes =
+        require_str(obj, "max_storage_bytes", "tariffler_php_extended_v1 quotas")?;
+    if !is_valid_uint_decimal(max_storage_bytes) {
+        return Err("invalid tariffler_php_extended_v1 quotas.max_storage_bytes".to_owned());
+    }
+    let monthly_ai_credits_minor = require_str(
+        obj,
+        "monthly_ai_credits_minor",
+        "tariffler_php_extended_v1 quotas",
+    )?;
+    if !is_valid_uint_decimal(monthly_ai_credits_minor) {
+        return Err("invalid tariffler_php_extended_v1 quotas.monthly_ai_credits_minor".to_owned());
+    }
+
+    let mut extra_quotas = BTreeMap::new();
+    if let Some(extra_val) = obj
+        .get("extra_quotas")
+        .or_else(|| obj.get("extraQuotas"))
+        .or_else(|| obj.get("productLimits"))
         && !extra_val.is_null()
     {
         extra_quotas = serde_json::from_value(extra_val.clone())
-            .map_err(|e| format!("invalid extraQuotas / extra_quotas map: {e}"))?;
+            .map_err(|e| format!("invalid extra_quotas map: {e}"))?;
     }
 
     Ok(PlaneCQuotasV1 {
         max_active_orgs,
         max_concurrent_seats,
         max_active_venues,
-        max_storage_bytes,
-        monthly_ai_credits_minor,
+        max_storage_bytes: max_storage_bytes.to_owned(),
+        monthly_ai_credits_minor: monthly_ai_credits_minor.to_owned(),
         extra_quotas,
     })
 }
 
-fn parse_tariffler_payload_value(raw: &Value) -> Result<TarifflerSnapshotPayloadV1, String> {
-    let obj = raw
+fn parse_php_extended_v1_envelope(
+    root: &Map<String, Value>,
+    raw_bytes: Option<String>,
+    raw_sha256: Option<String>,
+) -> Result<TarifflerSignedSnapshotV1, String> {
+    assert_exact_keys(root, EXTENDED_ROOT_KEYS, "tariffler_php_extended_v1 root")?;
+    if require_str(root, "schema", "tariffler_php_extended_v1 root")? != SNAPSHOT_WIRE_SCHEMA_V1 {
+        return Err("unsupported tariffler_php_extended_v1 root schema".to_owned());
+    }
+    if require_str(root, "algorithm", "tariffler_php_extended_v1 root")? != "Ed25519" {
+        return Err("unsupported tariffler_php_extended_v1 algorithm".to_owned());
+    }
+    if require_str(root, "canonicalization", "tariffler_php_extended_v1 root")? != "rfc8785-jcs" {
+        return Err("unsupported tariffler_php_extended_v1 canonicalization".to_owned());
+    }
+    let key_id = require_str(root, "key_id", "tariffler_php_extended_v1 root")?;
+    if !is_valid_key_id(key_id) {
+        return Err("invalid tariffler_php_extended_v1 key_id".to_owned());
+    }
+    let declared_canonical_json =
+        require_str(root, "canonical_json", "tariffler_php_extended_v1 root")?;
+    let signature = require_str(root, "signature", "tariffler_php_extended_v1 root")?;
+    if !is_valid_ed25519_sig_b64(signature) {
+        return Err("invalid tariffler_php_extended_v1 signature".to_owned());
+    }
+    let root_policy_sha = require_str(
+        root,
+        "policy_content_sha256",
+        "tariffler_php_extended_v1 root",
+    )?;
+    if !is_valid_sha256_hex(root_policy_sha) {
+        return Err("invalid tariffler_php_extended_v1 policy_content_sha256".to_owned());
+    }
+    let merkle_root = require_str(root, "merkle_root", "tariffler_php_extended_v1 root")?;
+    if !is_valid_sha256_hex(merkle_root) {
+        return Err("invalid tariffler_php_extended_v1 merkle_root".to_owned());
+    }
+    if !root.get("merkle_proofs").is_some_and(Value::is_object) {
+        return Err("tariffler_php_extended_v1 merkle_proofs must be a JSON object".to_owned());
+    }
+
+    let raw_payload = root
+        .get("payload")
+        .cloned()
+        .ok_or_else(|| "tariffler_php_extended_v1 missing payload".to_owned())?;
+    let obj = raw_payload
         .as_object()
-        .ok_or_else(|| "Tariffler snapshot payload must be a JSON object".to_owned())?;
-
-    let schema = obj
-        .get("schema")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "Tariffler payload missing schema".to_owned())?
-        .to_owned();
-    let product_code = first_str(obj, &["productCode", "product_code"]);
-    let edition = first_str(obj, &["edition"]);
-
-    let account_id = first_str(obj, &["accountId", "account_id"])
-        .or_else(|| {
-            obj.get("subject")
-                .and_then(Value::as_object)
-                .and_then(|s| s.get("external_id").or_else(|| s.get("externalId")))
-                .and_then(Value::as_str)
-                .map(ToOwned::to_owned)
-        })
-        .ok_or_else(|| "Tariffler payload missing accountId / subject.external_id".to_owned())?;
-
-    let assignment_revision_id =
-        first_str(obj, &["assignmentRevisionId", "assignment_revision_id"])
-            .ok_or_else(|| "Tariffler payload missing assignmentRevisionId".to_owned())?;
-
-    let policy_epoch = first_val(obj, &["policyEpoch", "policy_epoch"])
-        .and_then(Value::as_i64)
-        .ok_or_else(|| "Tariffler payload missing policyEpoch".to_owned())?;
-
-    let funding_mode: FundingMode = serde_json::from_value(
-        first_val(obj, &["fundingMode", "funding_mode"])
-            .cloned()
-            .ok_or_else(|| "Tariffler payload missing fundingMode".to_owned())?,
-    )
-    .map_err(|e| format!("invalid fundingMode: {e}"))?;
-
-    let active_slots: BTreeSet<String> = serde_json::from_value(
-        first_val(obj, &["activeSlots", "active_slots"])
-            .cloned()
-            .ok_or_else(|| "Tariffler payload missing activeSlots".to_owned())?,
-    )
-    .map_err(|e| format!("invalid activeSlots: {e}"))?;
-
-    let slot_paid_through: Option<BTreeMap<String, String>> =
-        match first_val(obj, &["slotPaidThrough", "slot_paid_through"]) {
-            None | Some(Value::Null) => None,
-            Some(v) => Some(
-                serde_json::from_value(v.clone())
-                    .map_err(|e| format!("invalid slotPaidThrough: {e}"))?,
-            ),
-        };
-
-    let airgap_local_ai_ed25519_pub = first_str(
+        .ok_or_else(|| "tariffler_php_extended_v1 payload must be a JSON object".to_owned())?;
+    assert_allowed_keys(
         obj,
-        &["airgapLocalAiEd25519Pub", "airgap_local_ai_ed25519_pub"],
+        EXTENDED_PAYLOAD_REQUIRED,
+        EXTENDED_PAYLOAD_OPTIONAL,
+        "tariffler_php_extended_v1 payload",
+    )?;
+
+    let schema = require_str(obj, "schema", "tariffler_php_extended_v1 payload")?;
+    if schema != SNAPSHOT_WIRE_SCHEMA_V1 {
+        return Err(format!(
+            "unsupported tariffler_php_extended_v1 payload schema `{schema}`"
+        ));
+    }
+    let space_id = require_str(obj, "space_id", "tariffler_php_extended_v1 payload")?;
+    let subject_obj = obj
+        .get("subject")
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            "tariffler_php_extended_v1 payload.subject must be a JSON object".to_owned()
+        })?;
+    assert_exact_keys(
+        subject_obj,
+        EXTENDED_SUBJECT_KEYS,
+        "tariffler_php_extended_v1 payload.subject",
+    )?;
+    let account_id = require_str(
+        subject_obj,
+        "external_id",
+        "tariffler_php_extended_v1 subject",
+    )?;
+    let _ = require_str(
+        subject_obj,
+        "namespace",
+        "tariffler_php_extended_v1 subject",
+    )?;
+    let _ = require_str(subject_obj, "type", "tariffler_php_extended_v1 subject")?;
+
+    let assignment_revision_id = require_str(
+        obj,
+        "assignment_revision_id",
+        "tariffler_php_extended_v1 payload",
+    )?;
+    if !is_valid_revision_id(assignment_revision_id) {
+        return Err("invalid tariffler_php_extended_v1 assignment_revision_id".to_owned());
+    }
+    let policy_epoch = parse_safe_epoch(
+        obj.get("policy_epoch"),
+        "tariffler_php_extended_v1 policy_epoch",
+    )?;
+    let funding_mode: FundingMode = serde_json::from_value(
+        obj.get("funding_mode")
+            .cloned()
+            .ok_or_else(|| "tariffler_php_extended_v1 missing funding_mode".to_owned())?,
     )
-    .or_else(|| {
-        obj.get("metadata")
-            .and_then(Value::as_object)
-            .and_then(|m| {
-                m.get("airgapLocalAiEd25519Pub")
-                    .or_else(|| m.get("airgap_local_ai_ed25519_pub"))
-            })
-            .and_then(Value::as_str)
-            .map(ToOwned::to_owned)
-    });
+    .map_err(|e| format!("invalid tariffler_php_extended_v1 funding_mode: {e}"))?;
+    let active_slots = parse_unique_slots(
+        obj.get("active_slots"),
+        "tariffler_php_extended_v1 active_slots",
+    )?;
+    let issued_at = require_str(obj, "issued_at", "tariffler_php_extended_v1 payload")?;
+    let expires_at = require_str(obj, "expires_at", "tariffler_php_extended_v1 payload")?;
+    let issued_ts = parse_iso_utc_epoch_secs(issued_at).map_err(|e| e.to_string())?;
+    let expires_ts = parse_iso_utc_epoch_secs(expires_at).map_err(|e| e.to_string())?;
+    if expires_ts <= issued_ts {
+        return Err(
+            "tariffler_php_extended_v1 expires_at must be greater than issued_at".to_owned(),
+        );
+    }
+    if !obj.get("features").is_some_and(Value::is_object) {
+        return Err("tariffler_php_extended_v1 payload.features must be a JSON object".to_owned());
+    }
+    let payload_policy_sha = require_str(
+        obj,
+        "policy_content_sha256",
+        "tariffler_php_extended_v1 payload",
+    )?;
+    if payload_policy_sha != root_policy_sha {
+        return Err(
+            "tariffler_php_extended_v1 payload.policy_content_sha256 mismatches root".to_owned(),
+        );
+    }
 
-    let quotas_val = obj
-        .get("quotas")
-        .ok_or_else(|| "Tariffler payload missing quotas".to_owned())?;
-    let quotas = parse_tariffler_quotas_value(quotas_val)?;
+    let paid_through_period = match obj.get("paid_through_period") {
+        None => None,
+        Some(v) => {
+            let p = v.as_str().ok_or_else(|| {
+                "tariffler_php_extended_v1 paid_through_period must be a string".to_owned()
+            })?;
+            if !is_valid_period_ym(p) {
+                return Err("invalid tariffler_php_extended_v1 paid_through_period".to_owned());
+            }
+            Some(p.to_owned())
+        }
+    };
+    let slot_paid_through =
+        parse_optional_slot_paid_through(obj, "slot_paid_through", "tariffler_php_extended_v1")?;
 
-    let scope_key = first_str(obj, &["scopeKey", "scope_key"]);
-    let scope_attrs: Option<BTreeMap<String, String>> =
-        match first_val(obj, &["scopeAttrs", "scope_attrs"]) {
-            None | Some(Value::Null) => None,
-            Some(v) => Some(
-                serde_json::from_value(v.clone())
-                    .map_err(|e| format!("invalid scopeAttrs: {e}"))?,
-            ),
-        };
+    let metadata_obj = obj.get("metadata").and_then(Value::as_object);
+    if let Some(meta) = metadata_obj {
+        for field in EXTENDED_MIRRORED_METADATA_FIELDS {
+            if let (Some(pv), Some(mv)) = (obj.get(*field), meta.get(*field)) {
+                let p_jcs = canonicalize_jcs_bytes(pv)
+                    .map_err(|e| format!("metadata mirror JCS error for {field}: {e}"))?;
+                let m_jcs = canonicalize_jcs_bytes(mv)
+                    .map_err(|e| format!("metadata mirror JCS error for {field}: {e}"))?;
+                if p_jcs != m_jcs {
+                    return Err(format!(
+                        "tariffler_php_extended_v1 `{field}` does not match metadata.{field}"
+                    ));
+                }
+            }
+        }
+    }
 
-    Ok(TarifflerSnapshotPayloadV1 {
-        schema,
+    let product_code = match obj.get("product_code") {
+        None => None,
+        Some(v) => {
+            let code = v.as_str().ok_or_else(|| {
+                "tariffler_php_extended_v1 product_code must be a string".to_owned()
+            })?;
+            if !is_valid_product_code(code) {
+                return Err("invalid tariffler_php_extended_v1 product_code".to_owned());
+            }
+            Some(code.to_owned())
+        }
+    };
+    let edition = match obj.get("edition") {
+        None => None,
+        Some(v) => Some(
+            v.as_str()
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| {
+                    "tariffler_php_extended_v1 edition must be a non-empty string".to_owned()
+                })?
+                .to_owned(),
+        ),
+    };
+    let scope_key = match obj.get("scope_key") {
+        None => None,
+        Some(v) => Some(
+            v.as_str()
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| {
+                    "tariffler_php_extended_v1 scope_key must be a non-empty string".to_owned()
+                })?
+                .to_owned(),
+        ),
+    };
+    let scope_attrs: Option<BTreeMap<String, String>> = match obj.get("scope_attrs") {
+        None => None,
+        Some(v) => Some(
+            serde_json::from_value(v.clone())
+                .map_err(|e| format!("invalid tariffler_php_extended_v1 scope_attrs: {e}"))?,
+        ),
+    };
+
+    let airgap_local_ai_ed25519_pub = match obj
+        .get("airgap_local_ai_ed25519_pub")
+        .or_else(|| metadata_obj.and_then(|m| m.get("airgap_local_ai_ed25519_pub")))
+    {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let pub_b64 = v.as_str().ok_or_else(|| {
+                "tariffler_php_extended_v1 airgap_local_ai_ed25519_pub must be a string or null"
+                    .to_owned()
+            })?;
+            if !is_valid_ed25519_pub_b64(pub_b64) {
+                return Err(
+                    "invalid tariffler_php_extended_v1 airgap_local_ai_ed25519_pub".to_owned(),
+                );
+            }
+            Some(pub_b64.to_owned())
+        }
+    };
+
+    let quotas = parse_php_extended_v1_quotas(
+        obj.get("quotas")
+            .ok_or_else(|| "tariffler_php_extended_v1 missing quotas".to_owned())?,
+    )?;
+
+    let payload = TarifflerSnapshotPayloadV1 {
+        schema: schema.to_owned(),
         product_code,
         edition,
-        account_id,
-        assignment_revision_id,
+        account_id: account_id.to_owned(),
+        assignment_revision_id: assignment_revision_id.to_owned(),
         policy_epoch,
         funding_mode,
         active_slots,
@@ -311,6 +1089,28 @@ fn parse_tariffler_payload_value(raw: &Value) -> Result<TarifflerSnapshotPayload
         quotas,
         scope_key,
         scope_attrs,
+    };
+
+    let space_id_owned = space_id.to_owned();
+    let issued_at_owned = issued_at.to_owned();
+    let expires_at_owned = expires_at.to_owned();
+
+    Ok(TarifflerSignedSnapshotV1 {
+        tariffler_key_id: key_id.to_owned(),
+        payload: payload.clone(),
+        signature_ed25519: signature.to_owned(),
+        wire_signed: Some(Box::new(WireSignedPayload {
+            profile: TarifflerSnapshotProfile::TarifflerPhpExtendedV1,
+            raw_bytes,
+            raw_sha256,
+            raw_value: raw_payload,
+            declared_canonical_json: Some(declared_canonical_json.to_owned()),
+            space_id: Some(space_id_owned),
+            issued_at: Some(issued_at_owned),
+            expires_at: Some(expires_at_owned),
+            paid_through_period,
+            baseline_payload: Box::new(payload),
+        })),
     })
 }
 

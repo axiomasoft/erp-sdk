@@ -23,6 +23,7 @@ pub mod three_plane_evaluator;
 
 pub use axlic_issuer::{
     AxlicIssueParams, AxlicIssuerService, TarifflerSignedSnapshotV1, TarifflerSnapshotPayloadV1,
+    TarifflerSnapshotProfile,
 };
 pub use clock_guard::{
     ClockAnchorCheckInput, ClockGuardVerdict, MAX_CLOCK_ROLLBACK_SECS, MonotonicClockGuard,
