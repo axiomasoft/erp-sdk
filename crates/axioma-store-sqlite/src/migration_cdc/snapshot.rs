@@ -41,17 +41,64 @@ pub struct SqliteVerifiedSnapshot {
     pub table_rows: Vec<(String, Vec<Value>)>,
     /// Diagnostic reason recorded when [`Self::status`] is [`SqliteSnapshotStatus::Unusable`].
     pub failure_reason: Option<String>,
+    /// Sync checkpoint observed from `sys_tenant_sync_seq` inside the export WAL snapshot.
+    observed_checkpoint_seq: i64,
+    /// Export-time BLAKE3 seal binding boundary version, checkpoint, tables, CDC set, and rows.
+    observed_seal_blake3: [u8; 32],
+}
+
+fn compute_snapshot_seal(
+    boundary_version: u32,
+    observed_checkpoint_seq: i64,
+    tables: &[String],
+    covered_cdc_seqs: &BTreeSet<i64>,
+    table_rows: &[(String, Vec<Value>)],
+) -> Result<[u8; 32], SqliteSnapshotError> {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(&boundary_version.to_le_bytes());
+    hasher.update(&observed_checkpoint_seq.to_le_bytes());
+    hasher.update(&(tables.len() as u64).to_le_bytes());
+    for table in tables {
+        hasher.update(&(table.len() as u64).to_le_bytes());
+        hasher.update(table.as_bytes());
+    }
+    hasher.update(&(covered_cdc_seqs.len() as u64).to_le_bytes());
+    for seq in covered_cdc_seqs {
+        hasher.update(&seq.to_le_bytes());
+    }
+    hasher.update(&(table_rows.len() as u64).to_le_bytes());
+    for (name, rows) in table_rows {
+        hasher.update(&(name.len() as u64).to_le_bytes());
+        hasher.update(name.as_bytes());
+        hasher.update(&(rows.len() as u64).to_le_bytes());
+        for row in rows {
+            let jcs = axioma_core::canonicalize_jcs_string(row).map_err(|e| {
+                SqliteSnapshotError::Storage {
+                    detail: format!("failed to canonicalize snapshot row for `{name}`: {e}"),
+                }
+            })?;
+            hasher.update(&(jcs.len() as u64).to_le_bytes());
+            hasher.update(jcs.as_bytes());
+        }
+    }
+    Ok(*hasher.finalize().as_bytes())
 }
 
 impl SqliteVerifiedSnapshot {
+    /// Returns the `sys_tenant_sync_seq.last_commit_seq` value observed inside the export WAL snapshot.
+    #[must_use]
+    pub const fn observed_checkpoint_seq(&self) -> i64 {
+        self.observed_checkpoint_seq
+    }
+
     /// Marks this snapshot as unusable so subsequent import checks reject it.
     pub fn mark_unusable(&mut self, reason: impl Into<String>) {
         self.status = SqliteSnapshotStatus::Unusable;
         self.failure_reason = Some(reason.into());
     }
 
-    /// Validates that this snapshot is usable, matches its manifest, and covers `required_tables`
-    /// plus all schema and extra dependencies before import begins.
+    /// Validates that this snapshot is usable, matches its manifest and export-time checkpoint/seal,
+    /// and covers `required_tables` plus all schema and extra dependencies before import begins.
     pub fn verify_for_import(
         &self,
         required_tables: &[&str],
@@ -66,6 +113,12 @@ impl SqliteVerifiedSnapshot {
             });
         }
         validate_snapshot_manifest(&self.manifest, extra_dependencies)?;
+        if self.manifest.checkpoint_seq != self.observed_checkpoint_seq {
+            return Err(SqliteSnapshotError::CheckpointMismatch {
+                expected: self.manifest.checkpoint_seq,
+                observed: self.observed_checkpoint_seq,
+            });
+        }
         let manifest_set: HashSet<&str> = self.manifest.tables.iter().map(String::as_str).collect();
         let row_names: Vec<&str> = self
             .table_rows
@@ -94,6 +147,18 @@ impl SqliteVerifiedSnapshot {
         if row_names != expected_names {
             return Err(SqliteSnapshotError::Storage {
                 detail: "snapshot table_rows order/set does not match manifest".to_owned(),
+            });
+        }
+        let actual_seal = compute_snapshot_seal(
+            self.manifest.boundary_version,
+            self.observed_checkpoint_seq,
+            &self.manifest.tables,
+            &self.covered_cdc_seqs,
+            &self.table_rows,
+        )?;
+        if actual_seal != self.observed_seal_blake3 {
+            return Err(SqliteSnapshotError::Storage {
+                detail: "snapshot manifest or payload does not match export-time seal".to_owned(),
             });
         }
         Ok(())
@@ -403,12 +468,21 @@ pub fn export_sqlite_snapshot_with_manifest_and_deps(
             observed: observed_seq,
         });
     }
+    let observed_seal_blake3 = compute_snapshot_seal(
+        manifest.boundary_version,
+        observed_seq,
+        &manifest.tables,
+        &covered_cdc_seqs,
+        &table_rows,
+    )?;
     Ok(SqliteVerifiedSnapshot {
         status: SqliteSnapshotStatus::Valid,
         manifest: manifest.clone(),
         covered_cdc_seqs,
         table_rows,
         failure_reason: None,
+        observed_checkpoint_seq: observed_seq,
+        observed_seal_blake3,
     })
 }
 
@@ -816,11 +890,82 @@ mod tests {
             "INSERT INTO sys_tenant_sync_seq (org_id, last_commit_seq) VALUES (?1, ?2)",
             params![
                 rows_by_table["core_organization"][0]["id"].as_str(),
-                snapshot.manifest.checkpoint_seq
+                snapshot.observed_checkpoint_seq()
             ],
         )?;
         tx.commit()?;
         Ok(())
+    }
+
+    /// Applies one `doc_archive_artifact` CDC insert atomically on the receiver together with
+    /// `sys_tenant_sync_seq` and receiver `sys_migration_cdc_log`. Returns `Ok(true)` when newly
+    /// applied and `Ok(false)` when the same `cdc_seq` was already recorded (idempotent replay).
+    fn apply_cdc_event_atomically_on_receiver(
+        restored: &Connection,
+        org: &str,
+        rec: &SqliteCdcRecord,
+        applied_at_ms: i64,
+        simulate_abort_before_commit: bool,
+    ) -> Result<bool, Box<dyn std::error::Error>> {
+        let tx = restored.unchecked_transaction()?;
+        let already_applied: Option<i64> = tx
+            .query_row(
+                "SELECT cdc_seq FROM sys_migration_cdc_log WHERE org_id = ?1 AND cdc_seq = ?2",
+                params![org, rec.cdc_seq],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if already_applied.is_some() {
+            tx.commit()?;
+            return Ok(false);
+        }
+        let payload: Value = serde_json::from_str(
+            rec.row_payload_jcs
+                .as_deref()
+                .ok_or("missing row_payload_jcs")?,
+        )?;
+        tx.execute(
+            "INSERT INTO doc_archive_artifact (
+                 org_id, id, manifest_id, filename, blob_ref, sha256_hex, size_bytes
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                payload["org_id"].as_str(),
+                payload["id"].as_str(),
+                payload["manifest_id"].as_str(),
+                payload["filename"].as_str(),
+                payload["blob_ref"].as_str(),
+                payload["sha256_hex"].as_str(),
+                payload["size_bytes"]
+                    .as_str()
+                    .ok_or("size_bytes")?
+                    .parse::<i64>()?,
+            ],
+        )?;
+        tx.execute(
+            "UPDATE sys_tenant_sync_seq SET last_commit_seq = MAX(last_commit_seq, ?2) WHERE org_id = ?1",
+            params![org, rec.cdc_seq],
+        )?;
+        tx.execute(
+            "INSERT INTO sys_migration_cdc_log (
+                 cdc_seq, org_id, table_name, op_kind, pk_tuple_jcs, row_payload_jcs, recorded_at, applied_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                rec.cdc_seq,
+                rec.org_id,
+                rec.table_name,
+                rec.op_kind,
+                rec.pk_tuple_jcs,
+                rec.row_payload_jcs,
+                rec.recorded_at,
+                applied_at_ms
+            ],
+        )?;
+        if simulate_abort_before_commit {
+            tx.rollback()?;
+            return Err("simulated interruption before receiver commit".into());
+        }
+        tx.commit()?;
+        Ok(true)
     }
 
     #[test]
@@ -960,8 +1105,42 @@ mod tests {
             .expect_err("unusable snapshot must not be imported");
         assert_eq!(err_unusable.status(), SqliteSnapshotStatus::Unusable);
 
+        // 5b. G09-01 regression: mutating manifest.checkpoint_seq 42 -> 43 without changing rows
+        // or CDC set must fail pre-import verification and leave receiver state untouched.
+        let mut tampered_ckpt = snap_42.clone();
+        tampered_ckpt.manifest.checkpoint_seq = 43;
+        assert_eq!(tampered_ckpt.observed_checkpoint_seq(), 42);
+        let err_tampered = tampered_ckpt
+            .verify_for_import(&legacy_refs, &[])
+            .expect_err("tampered checkpoint 42->43 must be rejected");
+        assert_eq!(
+            err_tampered,
+            SqliteSnapshotError::CheckpointMismatch {
+                expected: 43,
+                observed: 42,
+            }
+        );
+        let mut tampered_rows = snap_42.clone();
+        tampered_rows.table_rows[2].1[0]["filename"] = Value::String("tampered.pdf".to_owned());
+        let err_tampered_rows = tampered_rows
+            .verify_for_import(&legacy_refs, &[])
+            .expect_err("tampered row payload must fail export-time seal");
+        assert_eq!(err_tampered_rows.status(), SqliteSnapshotStatus::Unusable);
+
         // 6. Restore the previous verified snapshot (seq 42) onto a separate database and verify parity.
         let restored = setup_h13_db(&restore_path)?;
+        let empty_guard_path = dir.path().join("untouched.db");
+        let untouched = setup_h13_db(&empty_guard_path)?;
+        let err_guard = restore_archive_snapshot_to_separate_db(&untouched, &tampered_ckpt)
+            .expect_err("restore must reject tampered checkpoint before any write");
+        assert!(err_guard.to_string().contains("43"));
+        let untouched_orgs: i64 =
+            untouched.query_row("SELECT COUNT(*) FROM core_organization", [], |r| r.get(0))?;
+        let untouched_seq: i64 =
+            untouched.query_row("SELECT COUNT(*) FROM sys_tenant_sync_seq", [], |r| r.get(0))?;
+        assert_eq!(untouched_orgs, 0);
+        assert_eq!(untouched_seq, 0);
+
         restore_archive_snapshot_to_separate_db(&restored, &snap_42)?;
         verify_sqlite_foreign_keys(&restored)?;
         let restored_at_42 = export_sqlite_snapshot_with_manifest(&restored, org, &manifest_42)?;
@@ -970,50 +1149,77 @@ mod tests {
             restored_at_42.manifest.checkpoint_seq,
             snap_42.manifest.checkpoint_seq
         );
+        assert_eq!(restored_at_42.observed_checkpoint_seq(), 42);
 
-        // 7. Apply tail CDC seq 43 exactly once; second ack returns empty and row count stays 2.
-        let tail = poll_sqlite_cdc_unapplied(&source, org, 10)?;
-        assert_eq!(tail.len(), 1);
-        assert_eq!(tail[0].cdc_seq, 43);
+        // 7. G09-02: Poll source, simulate receiver abort before commit (stays at 42),
+        // atomically apply 43 on receiver BEFORE source ack, simulate lost ack and replay 43
+        // (no duplicate effect), and only then ack source (second ack returns empty).
+        let tail_before_abort = poll_sqlite_cdc_unapplied(&source, org, 10)?;
+        assert_eq!(tail_before_abort.len(), 1);
+        assert_eq!(tail_before_abort[0].cdc_seq, 43);
+        let aborted = apply_cdc_event_atomically_on_receiver(
+            &restored,
+            org,
+            &tail_before_abort[0],
+            1700000000098,
+            true,
+        );
+        assert!(aborted.is_err());
+        let cursor_after_abort: i64 = restored.query_row(
+            "SELECT last_commit_seq FROM sys_tenant_sync_seq WHERE org_id = ?1",
+            params![org],
+            |r| r.get(0),
+        )?;
+        let count_after_abort: i64 = restored.query_row(
+            "SELECT COUNT(*) FROM doc_archive_artifact WHERE org_id = ?1",
+            params![org],
+            |r| r.get(0),
+        )?;
+        assert_eq!(cursor_after_abort, 42);
+        assert_eq!(count_after_abort, 1);
+
+        // Source was NOT acked yet, so polling again still returns seq 43.
+        let tail_apply = poll_sqlite_cdc_unapplied(&source, org, 10)?;
+        assert_eq!(tail_apply.len(), 1);
+        assert_eq!(tail_apply[0].cdc_seq, 43);
+        let first_apply = apply_cdc_event_atomically_on_receiver(
+            &restored,
+            org,
+            &tail_apply[0],
+            1700000000099,
+            false,
+        )?;
+        assert!(first_apply);
+
+        // Simulate crash/lost ACK between receiver commit and source ack: source still yields 43.
+        let tail_replay = poll_sqlite_cdc_unapplied(&source, org, 10)?;
+        assert_eq!(tail_replay.len(), 1);
+        assert_eq!(tail_replay[0].cdc_seq, 43);
+        let replay_apply = apply_cdc_event_atomically_on_receiver(
+            &restored,
+            org,
+            &tail_replay[0],
+            1700000000100,
+            false,
+        )?;
+        assert!(
+            !replay_apply,
+            "replayed cdc_seq 43 must be an idempotent no-op"
+        );
+        let receiver_cdc_43_count: i64 = restored.query_row(
+            "SELECT COUNT(*) FROM sys_migration_cdc_log WHERE org_id = ?1 AND cdc_seq = 43",
+            params![org],
+            |r| r.get(0),
+        )?;
+        assert_eq!(receiver_cdc_43_count, 1);
+        verify_sqlite_foreign_keys(&restored)?;
+
+        // Acknowledge source ONLY after receiver committed seq 43.
         let acked_first = ack_sqlite_cdc_batch(&source, org, &[43], 1700000000099)?;
         assert_eq!(acked_first.len(), 1);
         let acked_second = ack_sqlite_cdc_batch(&source, org, &[43], 1700000000100)?;
         assert!(acked_second.is_empty());
-
-        let payload: Value = serde_json::from_str(
-            tail[0]
-                .row_payload_jcs
-                .as_deref()
-                .ok_or("missing payload")?,
-        )?;
-        restored.execute(
-            "INSERT INTO doc_archive_artifact (
-                 org_id, id, manifest_id, filename, blob_ref, sha256_hex, size_bytes
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                payload["org_id"].as_str(),
-                payload["id"].as_str(),
-                payload["manifest_id"].as_str(),
-                payload["filename"].as_str(),
-                payload["blob_ref"].as_str(),
-                payload["sha256_hex"].as_str(),
-                payload["size_bytes"]
-                    .as_str()
-                    .ok_or("size_bytes")?
-                    .parse::<i64>()?,
-            ],
-        )?;
-        restored.execute(
-            "UPDATE sys_tenant_sync_seq SET last_commit_seq = 43 WHERE org_id = ?1",
-            params![org],
-        )?;
-        restored.execute(
-            "INSERT INTO sys_migration_cdc_log (
-                 cdc_seq, org_id, table_name, op_kind, pk_tuple_jcs, row_payload_jcs, recorded_at, applied_at
-             ) VALUES (43, ?1, 'doc_archive_artifact', 'I', '{\"id\":\"art_01J00000000000000000000043\"}', ?2, 1700000000043, 1700000000099)",
-            params![org, row43_json],
-        )?;
-        verify_sqlite_foreign_keys(&restored)?;
+        assert!(poll_sqlite_cdc_unapplied(&source, org, 10)?.is_empty());
 
         let manifest_43 = SqliteSnapshotManifest {
             boundary_version: SQLITE_SNAPSHOT_BOUNDARY_VERSION,
@@ -1024,6 +1230,7 @@ mod tests {
         let restored_at_43 = export_sqlite_snapshot_with_manifest(&restored, org, &manifest_43)?;
         assert_eq!(restored_at_43.table_rows, source_at_43.table_rows);
         assert_eq!(restored_at_43.table_rows[2].1.len(), 2);
+        assert_eq!(restored_at_43.observed_checkpoint_seq(), 43);
         Ok(())
     }
 
@@ -1113,5 +1320,52 @@ mod tests {
             ),
             vec!["doc_archive_manifest".to_owned()]
         );
+    }
+
+    #[test]
+    fn observed_checkpoint_is_independent_of_max_cdc_seq_and_blocks_tamper()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let db = setup_h13_db(&dir.path().join("indep.db"))?;
+        let org = "org_01J00000000000000000000099";
+        db.execute(
+            "INSERT INTO core_organization (
+                 id, created_at, name, country_jurisdiction_id, functional_currency,
+                 org_kind, placement_epoch, write_fence_state, settings, entity_timezone,
+                 search_norm, _unknown_fields
+             ) VALUES (?1, 1700000000000, 'Indep', 'RU', 'RUB', 'LEGAL_ENTITY', 1, 'ACTIVE', '{}', 'UTC', 'indep', '{}')",
+            params![org],
+        )?;
+        // sys_tenant_sync_seq (42) deliberately differs from max(cdc_seq) (100).
+        db.execute(
+            "INSERT INTO sys_tenant_sync_seq (org_id, last_commit_seq) VALUES (?1, 42)",
+            params![org],
+        )?;
+        db.execute(
+            "INSERT INTO sys_migration_cdc_log (
+                 cdc_seq, org_id, table_name, op_kind, pk_tuple_jcs, row_payload_jcs, recorded_at, applied_at
+             ) VALUES (100, ?1, 'core_organization', 'I', '{\"id\":\"org_01J00000000000000000000099\"}', '{}', 1700000000100, 1700000000100)",
+            params![org],
+        )?;
+        let manifest_42 = SqliteSnapshotManifest {
+            boundary_version: SQLITE_SNAPSHOT_BOUNDARY_VERSION,
+            checkpoint_seq: 42,
+            tables: vec!["core_organization".to_owned()],
+        };
+        let snap = export_sqlite_snapshot_with_manifest(&db, org, &manifest_42)?;
+        assert_eq!(snap.observed_checkpoint_seq(), 42);
+        assert_eq!(snap.covered_cdc_seqs, BTreeSet::from([100]));
+        assert!(snap.verify_for_import(&["core_organization"], &[]).is_ok());
+
+        let mut tampered_to_100 = snap.clone();
+        tampered_to_100.manifest.checkpoint_seq = 100;
+        assert_eq!(
+            tampered_to_100.verify_for_import(&["core_organization"], &[]),
+            Err(SqliteSnapshotError::CheckpointMismatch {
+                expected: 100,
+                observed: 42,
+            })
+        );
+        Ok(())
     }
 }
