@@ -260,7 +260,7 @@ mod tests {
                 10_000,
                 CurrencyScale::Two,
                 usd_aed,
-                RoundingPolicy::for_currency(RoundingMode::HalfUp, CurrencyCode::AED),
+                RoundingPolicy::try_for_currency(RoundingMode::HalfUp, CurrencyCode::AED)?,
             )?,
             36_725
         );
@@ -271,7 +271,7 @@ mod tests {
                 10_000,
                 CurrencyScale::Two,
                 usd_bhd,
-                RoundingPolicy::for_currency(RoundingMode::HalfUp, CurrencyCode::BHD),
+                RoundingPolicy::try_for_currency(RoundingMode::HalfUp, CurrencyCode::BHD)?,
             )?,
             37_700
         );
@@ -282,7 +282,7 @@ mod tests {
                 1_000,
                 CurrencyScale::Zero,
                 jpy_usd,
-                RoundingPolicy::for_currency(RoundingMode::HalfUp, CurrencyCode::USD),
+                RoundingPolicy::try_for_currency(RoundingMode::HalfUp, CurrencyCode::USD)?,
             )?,
             665
         );
@@ -293,7 +293,7 @@ mod tests {
                 10_000,
                 CurrencyScale::Three,
                 bhd_jpy,
-                RoundingPolicy::for_currency(RoundingMode::HalfUp, CurrencyCode::JPY),
+                RoundingPolicy::try_for_currency(RoundingMode::HalfUp, CurrencyCode::JPY)?,
             )?,
             4_000
         );

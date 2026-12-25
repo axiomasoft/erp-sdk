@@ -84,6 +84,10 @@ impl CurrencyScale {
     /// Resolves `UYI` to [`CurrencyScale::Zero`] and `CLF`/`UYW` to [`CurrencyScale::Four`].
     /// For unknown codes it falls back to [`CurrencyScale::Two`]; new validation and parsing
     /// paths must use [`Self::try_for_currency`] so unknown codes are rejected explicitly.
+    #[deprecated(
+        since = "0.2.0",
+        note = "legacy fallback to CurrencyScale::Two for unknown codes; use CurrencyScale::try_for_currency"
+    )]
     #[must_use]
     pub const fn for_currency(currency: CurrencyCode) -> Self {
         match Self::lookup_in_catalog(currency) {
@@ -138,13 +142,30 @@ impl RoundingPolicy {
         Self { mode, target_scale }
     }
 
-    /// Constructs an explicit rounding policy targeting the ISO 4217 scale of `currency`.
+    /// Constructs an explicit rounding policy targeting the strict ISO 4217 scale of `currency`.
+    ///
+    /// Rejects unknown currency codes with [`MoneyError::UnknownCurrencyScale`] instead of
+    /// defaulting to two decimal places.
+    pub const fn try_for_currency(
+        mode: RoundingMode,
+        currency: CurrencyCode,
+    ) -> Result<Self, MoneyError> {
+        match CurrencyScale::lookup_in_catalog(currency) {
+            Some(target_scale) => Ok(Self { mode, target_scale }),
+            None => Err(MoneyError::UnknownCurrencyScale(currency)),
+        }
+    }
+
+    /// Legacy non-fallible constructor targeting the ISO 4217 scale of `currency`.
+    #[deprecated(
+        since = "0.2.0",
+        note = "legacy fallback to CurrencyScale::Two for unknown codes; use RoundingPolicy::try_for_currency"
+    )]
     #[must_use]
     pub const fn for_currency(mode: RoundingMode, currency: CurrencyCode) -> Self {
-        Self {
-            mode,
-            target_scale: CurrencyScale::for_currency(currency),
-        }
+        #[allow(deprecated)]
+        let target_scale = CurrencyScale::for_currency(currency);
+        Self { mode, target_scale }
     }
 }
 
@@ -162,7 +183,6 @@ mod tests {
             CurrencyCode::parse("UYI")?.try_scale()?,
             CurrencyScale::Zero
         );
-        assert_eq!(CurrencyCode::parse("UYI")?.scale(), CurrencyScale::Zero);
         assert_eq!(CurrencyScale::Zero.minor_units_per_major(), 1);
         assert_eq!(CurrencyScale::Zero.minor_units_per_major_i64(), 1);
 
@@ -176,7 +196,6 @@ mod tests {
             CurrencyCode::CNY,
         ] {
             assert_eq!(code.try_scale()?, CurrencyScale::Two);
-            assert_eq!(code.scale(), CurrencyScale::Two);
         }
         assert_eq!(CurrencyScale::Two.minor_units_per_major(), 100);
         assert_eq!(CurrencyScale::Two.minor_units_per_major_i64(), 100);
@@ -189,7 +208,6 @@ mod tests {
             CurrencyCode::TND,
         ] {
             assert_eq!(code.try_scale()?, CurrencyScale::Three);
-            assert_eq!(code.scale(), CurrencyScale::Three);
         }
         assert_eq!(CurrencyScale::Three.minor_units_per_major(), 1_000);
         assert_eq!(CurrencyScale::Three.minor_units_per_major_i64(), 1_000);
@@ -197,7 +215,6 @@ mod tests {
         for raw in ["CLF", "UYW"] {
             let code = CurrencyCode::parse(raw)?;
             assert_eq!(code.try_scale()?, CurrencyScale::Four);
-            assert_eq!(code.scale(), CurrencyScale::Four);
         }
         assert_eq!(CurrencyScale::Four.minor_units_per_major(), 10_000);
         assert_eq!(CurrencyScale::Four.minor_units_per_major_i64(), 10_000);
@@ -226,9 +243,95 @@ mod tests {
             Err(MoneyError::UnknownCurrencyScale(xts))
         );
         assert_eq!(
+            RoundingPolicy::try_for_currency(RoundingMode::HalfUp, zzz),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            RoundingPolicy::try_for_currency(RoundingMode::HalfUp, xts),
+            Err(MoneyError::UnknownCurrencyScale(xts))
+        );
+        assert_eq!(
             CurrencyScale::try_for_code("rub"),
             Err(MoneyError::InvalidCurrency("rub".to_owned()))
         );
+        Ok(())
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn g02a_legacy_shims_match_known_catalog_and_strict_paths_reject_unknown()
+    -> Result<(), MoneyError> {
+        use crate::money::{FxRate, Money, RationalRate, WireMoney};
+
+        // Known catalog codes match between legacy shims and strict lookups, including UYI/CLF/UYW.
+        for (raw, expected_scale) in [
+            ("JPY", CurrencyScale::Zero),
+            ("UYI", CurrencyScale::Zero),
+            ("RUB", CurrencyScale::Two),
+            ("KWD", CurrencyScale::Three),
+            ("CLF", CurrencyScale::Four),
+            ("UYW", CurrencyScale::Four),
+        ] {
+            let ccy = CurrencyCode::parse(raw)?;
+            assert_eq!(ccy.try_scale()?, expected_scale);
+            assert_eq!(ccy.scale(), expected_scale);
+            assert_eq!(CurrencyScale::for_currency(ccy), expected_scale);
+            assert_eq!(
+                RoundingPolicy::try_for_currency(RoundingMode::HalfUp, ccy)?,
+                RoundingPolicy::for_currency(RoundingMode::HalfUp, ccy)
+            );
+            // WireMoney preserves exact minor units across old and new readers.
+            let wire = WireMoney::parse_minor_str("12345", ccy)?;
+            let json = serde_json::to_string(&wire)
+                .map_err(|e| MoneyError::InvalidIntegerString(e.to_string()))?;
+            let decoded: WireMoney = serde_json::from_str(&json)
+                .map_err(|e| MoneyError::InvalidIntegerString(e.to_string()))?;
+            assert_eq!(decoded.minor, 12_345);
+            assert_eq!(decoded.currency, ccy);
+        }
+
+        // Strict monetary calculations reject unknown source, target, and both-unknown currencies.
+        let zzz = CurrencyCode::parse("ZZZ")?;
+        let xts = CurrencyCode::parse("XTS")?;
+        let rub = Money::new(10_000, CurrencyCode::RUB)?;
+        let zzz_money = Money::new(10_000, zzz)?;
+        assert_eq!(
+            rub.convert_fx(zzz, FxRate::ONE, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            zzz_money.convert_fx(CurrencyCode::RUB, FxRate::ONE, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            zzz_money.convert_fx(xts, FxRate::ONE, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            zzz_money.apply_rate(RationalRate::new(20, 100)?, RoundingMode::HalfUp),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+        assert_eq!(
+            RoundingPolicy::try_for_currency(RoundingMode::HalfUp, zzz),
+            Err(MoneyError::UnknownCurrencyScale(zzz))
+        );
+
+        // Retrying with corrected valid currency succeeds cleanly.
+        assert_eq!(
+            rub.convert_fx(CurrencyCode::KWD, FxRate::ONE, RoundingMode::HalfUp)?
+                .minor,
+            100_000
+        );
+        assert_eq!(
+            rub.apply_rate(RationalRate::new(20, 100)?, RoundingMode::HalfUp)?
+                .minor,
+            2_000
+        );
+        // Synthetic 3-letter wire codes still deserialize for transport compatibility.
+        let transport: WireMoney = serde_json::from_str(r#"{"currency":"XTS","minor":"100"}"#)
+            .map_err(|e| MoneyError::InvalidIntegerString(e.to_string()))?;
+        assert_eq!(transport.currency, xts);
+        assert_eq!(transport.minor, 100);
         Ok(())
     }
 

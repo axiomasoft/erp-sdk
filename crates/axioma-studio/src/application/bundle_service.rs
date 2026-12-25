@@ -146,7 +146,8 @@ impl DeclarativePostingRule {
                 _ => return Err(invalid("Posting predicate must be boolean")),
             }
         }
-        let policy = RoundingPolicy::for_currency(self.rounding_mode, currency);
+        let policy =
+            RoundingPolicy::try_for_currency(self.rounding_mode, currency).map_err(invalid)?;
         let eval = |source: &str| {
             let p = checked_expression(source, true)?.0;
             let v = integer_amount(p.expression(), fields, policy)?;

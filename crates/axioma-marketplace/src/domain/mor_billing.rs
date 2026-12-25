@@ -133,7 +133,7 @@ impl CumulativeFeePlanner {
             ytd,
             p.free_threshold_minor,
             p.excess_fee.0,
-            RoundingPolicy::for_currency(p.excess_fee.1, p.currency),
+            RoundingPolicy::try_for_currency(p.excess_fee.1, p.currency)?,
         )?;
         let delta = if is_refund {
             sub(prev_fee, cum)?.max(0)

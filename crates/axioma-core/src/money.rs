@@ -143,8 +143,13 @@ impl CurrencyCode {
     }
 
     /// Returns the legacy ISO 4217 minor-unit decimal scale for this currency.
+    #[deprecated(
+        since = "0.2.0",
+        note = "legacy fallback to CurrencyScale::Two for unknown codes; use CurrencyCode::try_scale"
+    )]
     #[must_use]
     pub const fn scale(self) -> CurrencyScale {
+        #[allow(deprecated)]
         CurrencyScale::for_currency(self)
     }
 
