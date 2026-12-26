@@ -140,6 +140,28 @@ impl CatalogGuard {
         )
     }
 
+    /// Build an authorized, non-leaking accessible screen projection (Y07b).
+    pub fn build_authorized_screen(
+        &self,
+        screen: &Value,
+        policy: &super::authorized_screen::AccessPolicy,
+        previous_ctx: Option<&super::authorized_screen::ScreenContextSnapshot>,
+        requested_link_target: Option<&str>,
+        draft_overlay: &BTreeMap<String, Value>,
+    ) -> Result<
+        super::authorized_screen::AuthorizedScreenView,
+        super::screen_validator::ScreenValidationError,
+    > {
+        super::authorized_screen::build_authorized_screen(
+            self,
+            screen,
+            policy,
+            previous_ctx,
+            requested_link_target,
+            draft_overlay,
+        )
+    }
+
     fn validate_root<E>(
         &self,
         root: &Value,

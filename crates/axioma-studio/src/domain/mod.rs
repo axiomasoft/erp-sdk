@@ -1,4 +1,5 @@
 //! Metadata declarations.
+pub mod authorized_screen;
 pub mod catalog_guard;
 pub mod dialect;
 pub mod form_session;
