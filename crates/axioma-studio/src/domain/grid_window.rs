@@ -497,6 +497,45 @@ pub enum SeekPlan {
     },
 }
 
+/// Outcome of checking an ordered window against an authoritative key sequence
+/// and recovering via cursor-only traversal when a gap is detected.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GapRecoveryOutcome {
+    /// Whether one or more expected keys were missing from the initial window.
+    pub gap_detected: bool,
+    /// Keys expected in the snapshot sequence that were skipped by the initial window.
+    pub missing_keys: Vec<GridCursor>,
+    /// Whether the seek index is disabled after gap detection.
+    pub index_disabled: bool,
+    /// Final validated rows without duplicates or gaps.
+    pub recovered_rows: Vec<GridRow>,
+    /// Number of duplicate keys observed during recovery (`0` on valid recovery).
+    pub duplicate_count: usize,
+}
+
+/// Compare `actual_rows` keys against the leading slice of `expected_keys` for the same snapshot.
+/// Returns all expected keys skipped before or between rows present in `actual_rows`.
+pub fn detect_window_gaps(
+    expected_keys: &[GridCursor],
+    actual_rows: &[GridRow],
+) -> Vec<GridCursor> {
+    if actual_rows.is_empty() && !expected_keys.is_empty() {
+        return expected_keys.to_vec();
+    }
+    let mut missing = Vec::new();
+    let mut exp_idx = 0_usize;
+    for row in actual_rows {
+        if let Some(pos) = expected_keys[exp_idx..]
+            .iter()
+            .position(|k| k == &row.key)
+        {
+            missing.extend(expected_keys[exp_idx..exp_idx + pos].iter().cloned());
+            exp_idx += pos + 1;
+        }
+    }
+    missing
+}
+
 /// Progress snapshot reported during sequential fallback when a seek index is unavailable.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ScanProgress {
@@ -589,6 +628,92 @@ impl SeekIndex {
             self.anchors.insert(end, cursor.clone());
         }
         Ok(())
+    }
+
+    /// Check an ordered window against `expected_keys` (independent reference for the same
+    /// snapshot right after `initial_after`). If any authorized key is skipped, automatically
+    /// disable this index and replay strictly by cursor via `fetch_by_cursor` on the same
+    /// snapshot until end-of-data or exhaustion of `expected_keys`.
+    pub fn recover_if_gap<F>(
+        &mut self,
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        page_size: usize,
+        initial_after: Option<&GridCursor>,
+        first_attempt: &OrderedGridWindow,
+        expected_keys: &[GridCursor],
+        mut fetch_by_cursor: F,
+    ) -> Result<GapRecoveryOutcome, &'static str>
+    where
+        F: FnMut(Option<&GridCursor>, usize) -> Result<OrderedGridWindow, &'static str>,
+    {
+        if first_attempt.snapshot != snapshot {
+            return Err("stale grid window");
+        }
+        if first_attempt.sort() != sort {
+            return Err("sort order mismatch");
+        }
+        let mut missing_keys = detect_window_gaps(expected_keys, &first_attempt.rows);
+        if first_attempt.cursor.is_none()
+            && missing_keys.is_empty()
+            && let Some(last_actual) = first_attempt.rows.last()
+            && let Some(pos) = expected_keys.iter().position(|k| k == &last_actual.key)
+            && pos + 1 < expected_keys.len()
+        {
+            missing_keys.extend(expected_keys[pos + 1..].iter().cloned());
+        }
+        if missing_keys.is_empty() {
+            return Ok(GapRecoveryOutcome {
+                gap_detected: false,
+                missing_keys,
+                index_disabled: self.disabled,
+                recovered_rows: first_attempt.rows.clone(),
+                duplicate_count: 0,
+            });
+        }
+
+        // Gap detected: disable seek index immediately and replay strictly by cursor.
+        self.disable();
+        let mut cursor = initial_after.cloned();
+        let mut recovered_rows = Vec::new();
+        let mut seen = BTreeSet::new();
+
+        while recovered_rows.len() < expected_keys.len() {
+            let window = fetch_by_cursor(cursor.as_ref(), page_size)?;
+            if window.snapshot != snapshot {
+                return Err("stale grid window");
+            }
+            if window.sort() != sort {
+                return Err("sort order mismatch");
+            }
+            let fields = window.into_fields();
+            if fields.rows.is_empty() {
+                break;
+            }
+            for row in fields.rows {
+                if !seen.insert(row.key.ulid.clone()) {
+                    return Err("duplicate row during cursor recovery");
+                }
+                recovered_rows.push(row);
+            }
+            match fields.cursor {
+                Some(next) => cursor = Some(next),
+                None => break,
+            }
+        }
+
+        let remaining_gaps = detect_window_gaps(expected_keys, &recovered_rows);
+        if !remaining_gaps.is_empty() || recovered_rows.len() != expected_keys.len() {
+            return Err("cursor recovery incomplete");
+        }
+
+        Ok(GapRecoveryOutcome {
+            gap_detected: true,
+            missing_keys,
+            index_disabled: self.disabled,
+            recovered_rows,
+            duplicate_count: 0,
+        })
     }
 
     /// Record a known anchor at an explicit 0-based offset after verifying snapshot, sort, and key version.
@@ -1513,6 +1638,156 @@ mod tests {
         )
         .expect("retry by cursor");
         assert_eq!(retry.rows, vec![doc_b]);
+    }
+
+    #[test]
+    fn t12a_detects_missing_equal_value_row_disables_index_and_recovers_by_cursor() {
+        let snapshot = GridSnapshot {
+            query_epoch: 4,
+            pinned_watermark: 100,
+        };
+        let asc = GridSortSpec::asc_nulls_last();
+        let make_row = |id: u64, sort_val: &str| GridRow {
+            key: GridCursor {
+                sort_key: GridSortValue::Present(sort_val.to_owned()).encode_v1(),
+                ulid: row_ulid(id),
+            },
+            cells: BTreeMap::from([("label".to_owned(), GridCell::Text(key_label(id)))]),
+        };
+
+        // Authorized snapshot sequence with equal sort value "1" across boundary 80 -> 81, then "2" at 82.
+        let r80 = make_row(80, "1");
+        let r81 = make_row(81, "1");
+        let r82 = make_row(82, "2");
+        let r83 = make_row(83, "2");
+        let all_rows = vec![r80.clone(), r81.clone(), r82.clone(), r83.clone()];
+        let expected_after_80 = vec![r81.key.clone(), r82.key.clone(), r83.key.clone()];
+
+        // Window 1 ended at 00080. Faulty index returns [00082, 00083], skipping 00081.
+        // Keyset ordering validation alone accepts 00080 < 00082 < 00083.
+        let faulty_window = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![r82.clone(), r83.clone()],
+                cursor: Some(r83.key.clone()),
+                pinned_footer_rows: vec![],
+            },
+            Some(&r80.key),
+        )
+        .expect("keyset check alone does not see omitted 00081");
+
+        let mut seek = SeekIndex::new_ordered(snapshot, asc);
+        seek.record_anchor_ordered(snapshot, asc, 80, r80.key.clone())
+            .expect("record anchor");
+        assert!(!seek.is_disabled());
+        assert_eq!(seek.anchor_count(), 1);
+
+        // Clean window triggers no gap and keeps index enabled.
+        let clean_window = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![r81.clone(), r82.clone()],
+                cursor: Some(r82.key.clone()),
+                pinned_footer_rows: vec![],
+            },
+            Some(&r80.key),
+        )
+        .expect("clean window");
+        let clean_outcome = seek
+            .recover_if_gap(
+                snapshot,
+                asc,
+                2,
+                Some(&r80.key),
+                &clean_window,
+                &expected_after_80,
+                |_, _| panic!("must not replay when there is no gap"),
+            )
+            .expect("clean check");
+        assert!(!clean_outcome.gap_detected);
+        assert!(clean_outcome.missing_keys.is_empty());
+        assert!(!seek.is_disabled());
+        assert_eq!(seek.anchor_count(), 1);
+
+        // Real cursor reader over the immutable snapshot used during automatic recovery.
+        let mut recovery_calls = 0_usize;
+        let outcome = seek
+            .recover_if_gap(
+                snapshot,
+                asc,
+                2,
+                Some(&r80.key),
+                &faulty_window,
+                &expected_after_80,
+                |after, limit| {
+                    recovery_calls += 1;
+                    let start = match after {
+                        None => 0,
+                        Some(prev) => all_rows
+                            .iter()
+                            .position(|r| {
+                                asc.cmp_cursors(prev, &r.key).expect("valid") == Ordering::Less
+                            })
+                            .unwrap_or(all_rows.len()),
+                    };
+                    let end = (start + limit).min(all_rows.len());
+                    let slice = all_rows[start..end].to_vec();
+                    let next_cursor = if end < all_rows.len() {
+                        slice
+                            .last()
+                            .map(|r| format!("{}|{}", r.key.sort_key, r.key.ulid))
+                    } else {
+                        None
+                    };
+                    OrderedGridWindow::from_query_page(
+                        snapshot,
+                        asc,
+                        after,
+                        QueryPage {
+                            data: serde_json::to_value(&slice).expect("json"),
+                            next_cursor,
+                        },
+                        vec![],
+                    )
+                },
+            )
+            .expect("gap detected and recovered");
+
+        assert!(outcome.gap_detected);
+        assert_eq!(outcome.missing_keys, vec![r81.key.clone()]);
+        assert!(outcome.index_disabled);
+        assert!(seek.is_disabled());
+        assert_eq!(seek.anchor_count(), 0);
+        assert_eq!(outcome.duplicate_count, 0);
+        assert_eq!(recovery_calls, 2);
+        assert_eq!(
+            outcome
+                .recovered_rows
+                .iter()
+                .map(|r| &r.key)
+                .collect::<Vec<_>>(),
+            vec![&r81.key, &r82.key, &r83.key]
+        );
+
+        // Mid-window gap (00080 -> 00082 inside one window) is also detected.
+        let mid_gap = OrderedGridWindow::try_new(
+            asc,
+            GridWindowFields {
+                snapshot,
+                rows: vec![r80.clone(), r82.clone()],
+                cursor: Some(r82.key.clone()),
+                pinned_footer_rows: vec![],
+            },
+            None,
+        )
+        .expect("mid-window keyset valid");
+        let mid_missing = detect_window_gaps(
+            &[r80.key.clone(), r81.key.clone(), r82.key.clone()],
+            &mid_gap.rows,
+        );
+        assert_eq!(mid_missing, vec![r81.key]);
     }
 
     fn million_key(idx: u32) -> GridCursor {
