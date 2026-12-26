@@ -478,11 +478,11 @@ pub enum SeekPlan {
     },
     /// Forward distance exceeds `budget`, so step backward from an upper anchor within `budget`.
     Backward {
-        /// 0-based offset of `before`.
+        /// Exclusive upper anchor offset (`before` is the row at 0-based index `upper_offset - 1`).
         upper_offset: u32,
-        /// Exclusive upper cursor anchor.
+        /// Exclusive upper cursor anchor (row at 0-based index `upper_offset - 1`).
         before: GridCursor,
-        /// Rows to step backward from `upper_offset` to `target_offset` (`1..=budget`).
+        /// Rows strictly before `before` to read (`0` when `before` itself is the target, else `1..=budget`).
         steps: u32,
     },
     /// Forward distance exceeds `budget` and no closer upper anchor exists:
@@ -547,7 +547,43 @@ pub struct ScanProgress {
     pub reached: bool,
 }
 
+/// Direction and exclusive cursor bound for a single bounded seek read.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SeekRead<'a> {
+    /// Read up to `limit` rows strictly after `after` (or from row 0 if `None`).
+    Forward {
+        /// Exclusive lower cursor bound.
+        after: Option<&'a GridCursor>,
+        /// Maximum rows to return.
+        limit: u32,
+    },
+    /// Read up to `limit` rows strictly before `before`, ordered closest-to-`before` first.
+    Backward {
+        /// Exclusive upper cursor bound.
+        before: &'a GridCursor,
+        /// Maximum rows to return.
+        limit: u32,
+    },
+}
+
+/// Result of executing a seek plan through cursor-based forward and backward readers.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SeekExecutionResult {
+    /// Resolved cursor at `target_offset`.
+    pub cursor: GridCursor,
+    /// Total rows read across all forward/backward requests.
+    pub rows_read: u32,
+    /// Number of bounded cursor requests issued.
+    pub requests: u32,
+    /// Monotonic progress updates emitted while traversing toward `target_offset`.
+    pub progress: Vec<ScanProgress>,
+}
+
 /// Sparse row-offset to exclusive keyset anchors for a single query snapshot.
+///
+/// Unified anchor invariant: every stored `(offset, cursor)` has `offset >= 1`,
+/// where `cursor` is the row at 0-based index `offset - 1` (equivalently, the
+/// exclusive lower bound immediately before 0-based index `offset`).
 pub struct SeekIndex {
     snapshot: GridSnapshot,
     sort: Option<GridSortSpec>,
@@ -716,7 +752,8 @@ impl SeekIndex {
         })
     }
 
-    /// Record a known anchor at an explicit 0-based offset after verifying snapshot, sort, and key version.
+    /// Record a known anchor at an explicit exclusive offset (`offset >= 1`, where `cursor` is
+    /// the row at 0-based index `offset - 1`) after verifying snapshot, sort, and key version.
     pub fn record_anchor_ordered(
         &mut self,
         snapshot: GridSnapshot,
@@ -732,6 +769,9 @@ impl SeekIndex {
         }
         if self.sort != Some(sort) {
             return Err("sort order mismatch");
+        }
+        if offset == 0 {
+            return Err("anchor offset must be >= 1");
         }
         GridSortValue::decode(sort.encoding_version, &cursor.sort_key)?;
         self.anchors.insert(offset, cursor);
@@ -814,23 +854,33 @@ impl SeekIndex {
             .map(|(pos, cursor)| (*pos, cursor))
     }
 
-    /// Compute the next bounded seek step toward `target_offset` without clamping offsets to zero.
-    /// When the index is disabled or does not match `(snapshot, sort)`, plans from offset `0`.
-    pub fn plan_seek(
+    /// Compute the next bounded seek step toward `target_offset` from an optional in-flight
+    /// traversal cursor `(current_offset, current_after)`. When the index is disabled, always
+    /// continues forward from `(current_offset, current_after)` without restarting at offset `0`.
+    pub fn next_step_from(
         &self,
         snapshot: GridSnapshot,
         sort: GridSortSpec,
         target_offset: u32,
         budget: u32,
+        current_offset: u32,
+        current_after: Option<&GridCursor>,
     ) -> Result<SeekPlan, &'static str> {
         let max_budget = u32::try_from(MAX_WINDOW_ROWS).map_err(|_| "invalid seek budget")?;
         if budget == 0 || budget > max_budget {
             return Err("invalid seek budget");
         }
-        let (start_offset, after) = match self.at_or_before_ordered(snapshot, sort, target_offset) {
-            Some((pos, cursor)) => (pos, Some(cursor.clone())),
-            None => (0, None),
+        let (mut start_offset, mut after) = if current_offset <= target_offset {
+            (current_offset, current_after.cloned())
+        } else {
+            (0, None)
         };
+        if let Some((pos, cursor)) = self.at_or_before_ordered(snapshot, sort, target_offset)
+            && pos >= start_offset
+        {
+            start_offset = pos;
+            after = Some(cursor.clone());
+        }
         let forward_steps = target_offset
             .checked_sub(start_offset)
             .ok_or("seek offset underflow")?;
@@ -844,10 +894,12 @@ impl SeekIndex {
         if let Some((upper_offset, upper_cursor)) =
             self.nearest_after_ordered(snapshot, sort, target_offset)
         {
-            let backward_steps = upper_offset
+            // Unified invariant: upper_cursor is the row at 0-based index `upper_offset - 1`.
+            let anchor_row_offset = upper_offset.checked_sub(1).ok_or("seek offset underflow")?;
+            let backward_steps = anchor_row_offset
                 .checked_sub(target_offset)
                 .ok_or("seek offset underflow")?;
-            if backward_steps <= budget && backward_steps <= forward_steps {
+            if backward_steps <= budget && backward_steps <= forward_steps.saturating_add(1) {
                 return Ok(SeekPlan::Backward {
                     upper_offset,
                     before: upper_cursor.clone(),
@@ -860,6 +912,175 @@ impl SeekIndex {
             after,
             hop_rows: budget,
         })
+    }
+
+    /// Compute the next bounded seek step toward `target_offset` without clamping offsets to zero.
+    /// When the index is disabled or does not match `(snapshot, sort)`, plans from offset `0`.
+    pub fn plan_seek(
+        &self,
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        target_offset: u32,
+        budget: u32,
+    ) -> Result<SeekPlan, &'static str> {
+        self.next_step_from(snapshot, sort, target_offset, budget, 0, None)
+    }
+
+    /// Execute bounded seek steps through a cursor-only reader until `target_offset` is
+    /// reached. Verifies strict keyset ordering on every returned row and advances
+    /// monotonically without repeating the first chunk when disabled.
+    pub fn execute_seek<F>(
+        &mut self,
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        target_offset: u32,
+        budget: u32,
+        mut read: F,
+    ) -> Result<SeekExecutionResult, &'static str>
+    where
+        F: FnMut(SeekRead<'_>) -> Result<Vec<GridCursor>, &'static str>,
+    {
+        let mut current_offset = 0_u32;
+        let mut current_after: Option<GridCursor> = None;
+        let mut rows_read = 0_u32;
+        let mut requests = 0_u32;
+        let mut progress = Vec::new();
+
+        loop {
+            let plan = self.next_step_from(
+                snapshot,
+                sort,
+                target_offset,
+                budget,
+                current_offset,
+                current_after.as_ref(),
+            )?;
+            match plan {
+                SeekPlan::Backward { before, steps, .. } => {
+                    if steps == 0 {
+                        progress.push(ScanProgress {
+                            scanned_rows: rows_read,
+                            target_offset,
+                            reached: true,
+                        });
+                        return Ok(SeekExecutionResult {
+                            cursor: before,
+                            rows_read,
+                            requests,
+                            progress,
+                        });
+                    }
+                    let chunk = read(SeekRead::Backward {
+                        before: &before,
+                        limit: steps,
+                    })?;
+                    let chunk_len =
+                        u32::try_from(chunk.len()).map_err(|_| "invalid row count")?;
+                    if chunk_len != steps {
+                        return Err("backward seek returned unexpected row count");
+                    }
+                    let mut prev = before;
+                    for item in &chunk {
+                        if sort.cmp_cursors(item, &prev)? != Ordering::Less {
+                            return Err("backward seek violated cursor order");
+                        }
+                        prev = item.clone();
+                    }
+                    requests = requests.saturating_add(1);
+                    rows_read = rows_read.saturating_add(chunk_len);
+                    progress.push(ScanProgress {
+                        scanned_rows: rows_read,
+                        target_offset,
+                        reached: true,
+                    });
+                    return Ok(SeekExecutionResult {
+                        cursor: chunk.last().cloned().ok_or("empty backward seek")?,
+                        rows_read,
+                        requests,
+                        progress,
+                    });
+                }
+                SeekPlan::Forward { after, steps, .. } => {
+                    let limit = steps.checked_add(1).ok_or("seek offset overflow")?;
+                    let chunk = read(SeekRead::Forward {
+                        after: after.as_ref(),
+                        limit,
+                    })?;
+                    let chunk_len =
+                        u32::try_from(chunk.len()).map_err(|_| "invalid row count")?;
+                    if chunk_len != limit {
+                        return Err("forward seek returned unexpected row count");
+                    }
+                    let mut prev = after;
+                    for item in &chunk {
+                        if let Some(p) = &prev
+                            && sort.cmp_cursors(p, item)? != Ordering::Less
+                        {
+                            return Err("forward seek violated cursor order");
+                        }
+                        prev = Some(item.clone());
+                    }
+                    requests = requests.saturating_add(1);
+                    rows_read = rows_read.saturating_add(chunk_len);
+                    progress.push(ScanProgress {
+                        scanned_rows: rows_read,
+                        target_offset,
+                        reached: true,
+                    });
+                    return Ok(SeekExecutionResult {
+                        cursor: chunk.last().cloned().ok_or("empty forward seek")?,
+                        rows_read,
+                        requests,
+                        progress,
+                    });
+                }
+                SeekPlan::IntermediateHop {
+                    start_offset,
+                    after,
+                    hop_rows,
+                } => {
+                    let chunk = read(SeekRead::Forward {
+                        after: after.as_ref(),
+                        limit: hop_rows,
+                    })?;
+                    let chunk_len =
+                        u32::try_from(chunk.len()).map_err(|_| "invalid row count")?;
+                    if chunk.is_empty() {
+                        return Err("intermediate hop returned empty page");
+                    }
+                    let mut prev = after;
+                    for item in &chunk {
+                        if let Some(p) = &prev
+                            && sort.cmp_cursors(p, item)? != Ordering::Less
+                        {
+                            return Err("intermediate hop violated cursor order");
+                        }
+                        prev = Some(item.clone());
+                    }
+                    let new_offset = start_offset
+                        .checked_add(chunk_len)
+                        .ok_or("row offset overflow")?;
+                    let last_cursor = chunk.last().cloned().ok_or("empty hop")?;
+                    if !self.disabled && self.snapshot == snapshot && self.sort == Some(sort) {
+                        self.record_anchor_ordered(
+                            snapshot,
+                            sort,
+                            new_offset,
+                            last_cursor.clone(),
+                        )?;
+                    }
+                    current_offset = new_offset;
+                    current_after = Some(last_cursor);
+                    requests = requests.saturating_add(1);
+                    rows_read = rows_read.saturating_add(chunk_len);
+                    progress.push(ScanProgress {
+                        scanned_rows: rows_read,
+                        target_offset,
+                        reached: false,
+                    });
+                }
+            }
+        }
     }
 }
 
@@ -1801,40 +2022,139 @@ mod tests {
         format!("{:07}", idx + 1)
     }
 
-    fn sequential_scan_to(
+    /// Cursor-backed synthetic source for O17: resolves `after`/`before` strictly by
+    /// comparing `GridCursor` values (`sort.cmp_cursors`), never accepting numeric offsets.
+    struct CursorBackedSource {
         total_rows: u32,
+        sort: GridSortSpec,
+        forward_calls: Vec<Option<GridCursor>>,
+        backward_calls: Vec<(GridCursor, u32)>,
+    }
+
+    impl CursorBackedSource {
+        fn new(total_rows: u32, sort: GridSortSpec) -> Self {
+            Self {
+                total_rows,
+                sort,
+                forward_calls: Vec::new(),
+                backward_calls: Vec::new(),
+            }
+        }
+
+        fn locate_by_cursor(&self, needle: &GridCursor) -> Result<u32, &'static str> {
+            let mut low = 0_u32;
+            let mut high = self.total_rows;
+            while low < high {
+                let mid = low + (high - low) / 2;
+                match self.sort.cmp_cursors(&million_key(mid), needle)? {
+                    Ordering::Less => low = mid + 1,
+                    Ordering::Greater => high = mid,
+                    Ordering::Equal => return Ok(mid),
+                }
+            }
+            Err("cursor not found in source")
+        }
+
+        fn read(&mut self, req: SeekRead<'_>) -> Result<Vec<GridCursor>, &'static str> {
+            match req {
+                SeekRead::Forward { after, limit } => self.read_forward(after, limit),
+                SeekRead::Backward { before, limit } => self.read_backward(before, limit),
+            }
+        }
+
+        fn read_forward(
+            &mut self,
+            after: Option<&GridCursor>,
+            limit: u32,
+        ) -> Result<Vec<GridCursor>, &'static str> {
+            self.forward_calls.push(after.cloned());
+            let start = match after {
+                None => 0,
+                Some(prev) => self
+                    .locate_by_cursor(prev)?
+                    .checked_add(1)
+                    .ok_or("offset overflow")?,
+            };
+            let end = start.saturating_add(limit).min(self.total_rows);
+            Ok((start..end).map(million_key).collect())
+        }
+
+        fn read_backward(
+            &mut self,
+            before: &GridCursor,
+            limit: u32,
+        ) -> Result<Vec<GridCursor>, &'static str> {
+            self.backward_calls.push((before.clone(), limit));
+            let pos = self.locate_by_cursor(before)?;
+            let mut out = Vec::with_capacity(limit.min(pos) as usize);
+            let mut idx = pos;
+            for _ in 0..limit {
+                if idx == 0 {
+                    break;
+                }
+                idx -= 1;
+                out.push(million_key(idx));
+            }
+            Ok(out)
+        }
+    }
+
+    fn sequential_cursor_baseline(
+        source: &mut CursorBackedSource,
         target_offset: u32,
         budget: u32,
-        after: Option<GridCursor>,
-        start_offset: u32,
-    ) -> (GridCursor, Vec<ScanProgress>) {
-        let mut cursor = after;
-        let mut pos = start_offset;
-        let mut scanned = 0_u32;
+    ) -> SeekExecutionResult {
+        let mut after: Option<GridCursor> = None;
+        let mut rows_read = 0_u32;
+        let mut requests = 0_u32;
         let mut progress = Vec::new();
-        while pos <= target_offset && pos < total_rows {
-            let remaining = (target_offset - pos).saturating_add(1);
-            let step = remaining.min(budget).min(total_rows - pos);
-            let end_idx = pos + step - 1;
-            let row_cursor = million_key(end_idx);
-            if let Some(prev) = &cursor {
-                assert_eq!(
-                    GridSortSpec::asc_nulls_last()
-                        .cmp_cursors(prev, &row_cursor)
-                        .expect("valid cursors"),
-                    Ordering::Less
-                );
-            }
-            cursor = Some(row_cursor);
-            pos += step;
-            scanned += step;
+        loop {
+            let remaining = (target_offset + 1).saturating_sub(rows_read);
+            let limit = remaining.min(budget);
+            let chunk = source
+                .read_forward(after.as_ref(), limit)
+                .expect("baseline read");
+            let len = chunk.len() as u32;
+            requests += 1;
+            rows_read += len;
+            let last = chunk.last().cloned().expect("non-empty chunk");
+            let reached = rows_read > target_offset;
             progress.push(ScanProgress {
-                scanned_rows: scanned,
+                scanned_rows: rows_read,
                 target_offset,
-                reached: pos > target_offset,
+                reached,
             });
+            if reached {
+                return SeekExecutionResult {
+                    cursor: last,
+                    rows_read,
+                    requests,
+                    progress,
+                };
+            }
+            after = Some(last);
         }
-        (cursor.expect("reached target"), progress)
+    }
+
+    fn make_ordered_single_row_window(
+        snapshot: GridSnapshot,
+        sort: GridSortSpec,
+        key: GridCursor,
+    ) -> OrderedGridWindow {
+        OrderedGridWindow::try_new(
+            sort,
+            GridWindowFields {
+                snapshot,
+                rows: vec![GridRow {
+                    key: key.clone(),
+                    cells: BTreeMap::new(),
+                }],
+                cursor: Some(key),
+                pinned_footer_rows: vec![],
+            },
+            None,
+        )
+        .expect("single row window")
     }
 
     #[test]
@@ -1847,125 +2167,210 @@ mod tests {
         };
         let sort = GridSortSpec::asc_nulls_last();
 
-        // Reference sequential scan to position 701 (0-based 700) and position 1_000_000 (0-based 999_999).
-        let (ref_701, seq_progress_701) = sequential_scan_to(TOTAL, 700, BUDGET, None, 0);
-        let (ref_last, seq_progress_last) = sequential_scan_to(TOTAL, TOTAL - 1, BUDGET, None, 0);
-        assert_eq!(ref_701.ulid, row_ulid(701));
+        // Independent sequential cursor baseline to 701 (0-based 700) and 1_000_000 (0-based 999_999).
+        let mut base_src = CursorBackedSource::new(TOTAL, sort);
+        let base_701 = sequential_cursor_baseline(&mut base_src, 700, BUDGET);
+        assert_eq!(base_701.cursor.ulid, row_ulid(701));
         assert_eq!(million_label(700), "0000701");
-        assert_eq!(ref_last.ulid, row_ulid(1_000_000));
+
+        let mut base_last_src = CursorBackedSource::new(TOTAL, sort);
+        let base_last = sequential_cursor_baseline(&mut base_last_src, TOTAL - 1, BUDGET);
+        assert_eq!(base_last.cursor.ulid, row_ulid(u64::from(TOTAL)));
         assert_eq!(million_label(TOTAL - 1), "1000000");
-        assert!(seq_progress_701.last().is_some_and(|p| p.reached));
-        assert!(seq_progress_last.last().is_some_and(|p| p.reached));
 
-        // Anchors at position 1 (exclusive offset 0 = None) and position 979 (0-based 978).
-        let mut seek = SeekIndex::new_ordered(snapshot, sort);
-        seek.record_anchor_ordered(snapshot, sort, 978, million_key(978))
-            .expect("record upper anchor");
-        assert_eq!(seek.anchor_count(), 1);
-        assert!(seek.approximate_memory_bytes() > 0);
-
-        // Distance from lower (0) is 700 > 512; distance from upper (978) is 278 <= 512 -> Backward.
-        let plan = seek
-            .plan_seek(snapshot, sort, 700, BUDGET)
-            .expect("plan backward");
+        // 1) Anchor created strictly via record_ordered() at offset 978 (row index 977, label "0000978"):
+        // exclusive backward read must fetch 277 rows (< 0000978) to land on 0000701, NOT 0000700.
+        let mut seek_978 = SeekIndex::new_ordered(snapshot, sort);
+        let win_978 = make_ordered_single_row_window(snapshot, sort, million_key(977));
+        seek_978
+            .record_ordered(977, &win_978)
+            .expect("record 978 via record_ordered");
         assert_eq!(
-            plan,
+            seek_978.plan_seek(snapshot, sort, 700, BUDGET).expect("plan"),
             SeekPlan::Backward {
                 upper_offset: 978,
+                before: million_key(977),
+                steps: 277,
+            }
+        );
+        let mut src_978 = CursorBackedSource::new(TOTAL, sort);
+        let res_978 = seek_978
+            .execute_seek(snapshot, sort, 700, BUDGET, |r| src_978.read(r))
+            .expect("exec backward from 978");
+        assert_eq!(res_978.cursor, base_701.cursor);
+        assert_eq!(src_978.backward_calls, vec![(million_key(977), 277)]);
+        assert_eq!(res_978.rows_read, 277);
+        assert_eq!(res_978.requests, 1);
+
+        // Exact hit on upper anchor row (target index 977 == row 0000978) needs 0 reads.
+        let exact_hit = seek_978
+            .execute_seek(snapshot, sort, 977, BUDGET, |r| src_978.read(r))
+            .expect("exact hit");
+        assert_eq!(exact_hit.cursor, million_key(977));
+        assert_eq!(exact_hit.rows_read, 0);
+        assert_eq!(exact_hit.requests, 0);
+
+        // Neighboring positions around 701 (699 -> 0000700, 701 -> 0000702).
+        let n_before = seek_978
+            .execute_seek(snapshot, sort, 699, BUDGET, |r| src_978.read(r))
+            .expect("pos 700");
+        assert_eq!(n_before.cursor, million_key(699));
+        let n_after = seek_978
+            .execute_seek(snapshot, sort, 701, BUDGET, |r| src_978.read(r))
+            .expect("pos 702");
+        assert_eq!(n_after.cursor, million_key(701));
+
+        // 2) O17 scenario: anchors at position 1 (row 0 -> offset 1) and 979 (row 978 -> offset 979)
+        // created strictly via record_ordered().
+        let mut seek_979 = SeekIndex::new_ordered(snapshot, sort);
+        seek_979
+            .record_ordered(0, &make_ordered_single_row_window(snapshot, sort, million_key(0)))
+            .expect("record row 1");
+        seek_979
+            .record_ordered(
+                978,
+                &make_ordered_single_row_window(snapshot, sort, million_key(978)),
+            )
+            .expect("record row 979");
+        assert_eq!(
+            seek_979.plan_seek(snapshot, sort, 700, BUDGET).expect("plan"),
+            SeekPlan::Backward {
+                upper_offset: 979,
                 before: million_key(978),
                 steps: 278,
             }
         );
-        // Step backward 278 rows from index 978 -> index 700 ("0000701").
-        let SeekPlan::Backward {
-            upper_offset,
-            steps,
-            ..
-        } = plan
-        else {
-            panic!("expected backward plan");
-        };
-        let resolved_idx = upper_offset.checked_sub(steps).expect("no underflow");
-        assert_eq!(million_key(resolved_idx), ref_701);
-        assert_eq!(million_label(resolved_idx), "0000701");
+        let mut src_979 = CursorBackedSource::new(TOTAL, sort);
+        let res_979 = seek_979
+            .execute_seek(snapshot, sort, 700, BUDGET, |r| src_979.read(r))
+            .expect("exec backward from 979");
+        assert_eq!(res_979.cursor, base_701.cursor);
+        assert_eq!(src_979.backward_calls, vec![(million_key(978), 278)]);
 
-        // Without upper anchor: IntermediateHop(512) -> record anchor 512 -> Forward(188) -> "0000701".
-        let mut hop_seek = SeekIndex::new_ordered(snapshot, sort);
-        let hop1 = hop_seek
-            .plan_seek(snapshot, sort, 700, BUDGET)
-            .expect("hop 1");
+        // Backward budget boundary: anchor at offset 1500 (row 1499).
+        let mut budget_seek = SeekIndex::new_ordered(snapshot, sort);
+        budget_seek
+            .record_ordered(
+                1499,
+                &make_ordered_single_row_window(snapshot, sort, million_key(1499)),
+            )
+            .expect("record 1500");
         assert_eq!(
-            hop1,
-            SeekPlan::IntermediateHop {
-                start_offset: 0,
-                after: None,
-                hop_rows: 512,
+            budget_seek.plan_seek(snapshot, sort, 987, BUDGET).expect("at budget"),
+            SeekPlan::Backward {
+                upper_offset: 1500,
+                before: million_key(1499),
+                steps: 512,
             }
         );
-        // Anchor at exclusive offset 512 holds row 512 (0-based 511), so next read begins at 0-based 512.
-        hop_seek
-            .record_anchor_ordered(snapshot, sort, 512, million_key(511))
-            .expect("record mid anchor");
-        let hop2 = hop_seek
-            .plan_seek(snapshot, sort, 700, BUDGET)
-            .expect("hop 2");
         assert_eq!(
-            hop2,
-            SeekPlan::Forward {
-                start_offset: 512,
-                after: Some(million_key(511)),
-                steps: 188,
-            }
-        );
-        let (hop_resolved, _) = sequential_scan_to(TOTAL, 700, BUDGET, Some(million_key(511)), 512);
-        assert_eq!(hop_resolved, ref_701);
-
-        // Seek last row using an anchor near the end.
-        hop_seek
-            .record_anchor_ordered(snapshot, sort, TOTAL - 10, million_key(TOTAL - 11))
-            .expect("record tail anchor");
-        let tail_plan = hop_seek
-            .plan_seek(snapshot, sort, TOTAL - 1, BUDGET)
-            .expect("tail plan");
-        assert_eq!(
-            tail_plan,
-            SeekPlan::Forward {
-                start_offset: TOTAL - 10,
-                after: Some(million_key(TOTAL - 11)),
-                steps: 9,
-            }
-        );
-        let (tail_resolved, _) = sequential_scan_to(
-            TOTAL,
-            TOTAL - 1,
-            BUDGET,
-            Some(million_key(TOTAL - 11)),
-            TOTAL - 10,
-        );
-        assert_eq!(tail_resolved, ref_last);
-
-        // Unavailable/disabled index falls back to sequential scan with visible progress.
-        hop_seek.disable();
-        assert!(hop_seek.is_disabled());
-        assert_eq!(hop_seek.anchor_count(), 0);
-        let fallback_plan = hop_seek
-            .plan_seek(snapshot, sort, 700, BUDGET)
-            .expect("fallback plan");
-        assert_eq!(
-            fallback_plan,
+            budget_seek.plan_seek(snapshot, sort, 986, BUDGET).expect("over budget"),
             SeekPlan::IntermediateHop {
                 start_offset: 0,
                 after: None,
                 hop_rows: BUDGET,
             }
         );
-        let (fallback_701, fallback_progress) = sequential_scan_to(TOTAL, 700, BUDGET, None, 0);
-        assert_eq!(fallback_701, ref_701);
-        assert_eq!(fallback_progress.len(), 2);
-        assert_eq!(fallback_progress[0].scanned_rows, 512);
-        assert!(!fallback_progress[0].reached);
-        assert_eq!(fallback_progress[1].scanned_rows, 701);
-        assert!(fallback_progress[1].reached);
+
+        // 3) Without upper anchor: IntermediateHop(512) -> records anchor 512 -> Forward(188) -> 0000701.
+        let mut hop_seek = SeekIndex::new_ordered(snapshot, sort);
+        let mut hop_src = CursorBackedSource::new(TOTAL, sort);
+        let hop_res = hop_seek
+            .execute_seek(snapshot, sort, 700, BUDGET, |r| hop_src.read(r))
+            .expect("exec hop seek");
+        assert_eq!(hop_res.cursor, base_701.cursor);
+        assert_eq!(hop_res.requests, 2);
+        assert_eq!(hop_res.rows_read, 701);
+        assert_eq!(hop_src.forward_calls, vec![None, Some(million_key(511))]);
+        assert_eq!(
+            hop_seek.at_or_before_ordered(snapshot, sort, 512),
+            Some((512, &million_key(511)))
+        );
+
+        // Tail seek to 1_000_000 using anchor at TOTAL - 10 (row TOTAL - 11).
+        hop_seek
+            .record_ordered(
+                TOTAL - 11,
+                &make_ordered_single_row_window(snapshot, sort, million_key(TOTAL - 11)),
+            )
+            .expect("record tail");
+        let mut tail_src = CursorBackedSource::new(TOTAL, sort);
+        let tail_res = hop_seek
+            .execute_seek(snapshot, sort, TOTAL - 1, BUDGET, |r| tail_src.read(r))
+            .expect("exec tail seek");
+        assert_eq!(tail_res.cursor, base_last.cursor);
+        assert_eq!(tail_res.rows_read, 10);
+        assert_eq!(tail_res.requests, 1);
+
+        // 4) Disabled index falls back via execute_seek without repeating the first chunk.
+        hop_seek.disable();
+        assert!(hop_seek.is_disabled());
+        assert_eq!(hop_seek.anchor_count(), 0);
+        let mut fallback_src = CursorBackedSource::new(TOTAL, sort);
+        let fallback_res = hop_seek
+            .execute_seek(snapshot, sort, 700, BUDGET, |r| fallback_src.read(r))
+            .expect("exec disabled fallback");
+        assert_eq!(fallback_res.cursor, base_701.cursor);
+        assert_eq!(fallback_res.requests, 2);
+        assert_eq!(fallback_res.rows_read, 701);
+        assert_eq!(
+            fallback_src.forward_calls,
+            vec![None, Some(million_key(511))]
+        );
+        assert!(fallback_src.backward_calls.is_empty());
+        assert_eq!(
+            fallback_res.progress,
+            vec![
+                ScanProgress {
+                    scanned_rows: 512,
+                    target_offset: 700,
+                    reached: false,
+                },
+                ScanProgress {
+                    scanned_rows: 701,
+                    target_offset: 700,
+                    reached: true,
+                },
+            ]
+        );
+
+        // 5) Separate index build / invalidation / memory measurements per specs/window.md.
+        let mut bench_seek = SeekIndex::new_ordered(snapshot, sort);
+        let build_start = std::time::Instant::now();
+        for i in 1_u32..=100 {
+            let offset = i * BUDGET;
+            bench_seek
+                .record_anchor_ordered(snapshot, sort, offset, million_key(offset - 1))
+                .expect("bench anchor");
+        }
+        let build_ns = build_start.elapsed().as_nanos();
+        let mem_100 = bench_seek.approximate_memory_bytes();
+        let snap_next = GridSnapshot {
+            query_epoch: 11,
+            pinned_watermark: 778,
+        };
+        let inv_start = std::time::Instant::now();
+        let evicted = bench_seek.invalidate(snap_next, sort);
+        let inv_ns = inv_start.elapsed().as_nanos();
+        let mem_after_inv = bench_seek.approximate_memory_bytes();
+        assert_eq!(evicted, 100);
+        assert_eq!(mem_after_inv, 0);
+        assert!(mem_100 > 0);
+        println!(
+            "O17_METRICS {{\"total_rows\":{TOTAL},\"budget\":{BUDGET},\"baseline_701_requests\":{},\"baseline_701_rows\":{},\"baseline_last_requests\":{},\"baseline_last_rows\":{},\"backward_978_requests\":{},\"backward_978_rows\":{},\"backward_979_requests\":{},\"backward_979_rows\":{},\"hop_701_requests\":{},\"hop_701_rows\":{},\"fallback_701_requests\":{},\"fallback_701_rows\":{},\"build_100_anchors_ns\":{build_ns},\"invalidate_100_anchors_ns\":{inv_ns},\"evicted_anchors\":{evicted},\"memory_100_anchors_bytes\":{mem_100},\"memory_after_invalidate_bytes\":{mem_after_inv}}}",
+            base_701.requests,
+            base_701.rows_read,
+            base_last.requests,
+            base_last.rows_read,
+            res_978.requests,
+            res_978.rows_read,
+            res_979.requests,
+            res_979.rows_read,
+            hop_res.requests,
+            hop_res.rows_read,
+            fallback_res.requests,
+            fallback_res.rows_read,
+        );
     }
 
     #[test]
@@ -1985,7 +2390,11 @@ mod tests {
         seek.record_anchor_ordered(snap1, asc, 500, million_key(499))
             .expect("record valid");
 
-        // Reject stale snapshot, sort direction change, bad encoding version, and invalid budgets.
+        // Reject stale snapshot, sort direction change, bad encoding version, offset 0, and invalid budgets.
+        assert_eq!(
+            seek.record_anchor_ordered(snap1, asc, 0, million_key(0)),
+            Err("anchor offset must be >= 1")
+        );
         assert_eq!(
             seek.record_anchor_ordered(snap2, asc, 600, million_key(599)),
             Err("stale grid window")
