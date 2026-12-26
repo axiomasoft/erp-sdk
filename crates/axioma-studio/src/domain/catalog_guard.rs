@@ -122,6 +122,24 @@ impl CatalogGuard {
         )
     }
 
+    /// Validate an outer screen envelope in two distinct phases (structure, then semantic links).
+    pub fn validate_screen_envelope(
+        &self,
+        screen: &Value,
+        draft_overlay: &BTreeMap<String, Value>,
+        expected_draft_values: Option<&BTreeMap<String, Value>>,
+    ) -> Result<
+        super::screen_validator::ValidatedScreen,
+        super::screen_validator::ScreenValidationError,
+    > {
+        super::screen_validator::validate_screen_envelope(
+            self,
+            screen,
+            draft_overlay,
+            expected_draft_values,
+        )
+    }
+
     fn validate_root<E>(
         &self,
         root: &Value,
