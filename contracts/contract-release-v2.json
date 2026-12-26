@@ -1,0 +1,206 @@
+{
+  "manifestVersion": "2.0.0",
+  "owner": "axioma-platform",
+  "stability": "dev",
+  "stabilityNote": "Do not treat 0.2.0-dev as a stable release until formal owner release approval.",
+  "packageVersion": "0.2.0",
+  "kitLabel": "0.2.0-dev",
+  "versionsTomlPath": "versions.toml",
+  "versionsTomlSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+  "compatibilityLanes": {
+    "sdk_version": "0.2.0-dev",
+    "schema_version": 1,
+    "sync_protocol_version": 1,
+    "plugin_manifest_version": 1,
+    "ai_tool_schema_version": 1,
+    "hardware_driver_version": 1,
+    "installer_version": 1,
+    "content_pack_version": 1
+  },
+  "pinnedBaselineRevisions": {
+    "erpSdk": "4f8a044b08d43077ac7f4514da4ce864873b2046",
+    "aifinaTaskSlice": "455fb1e0a33e6ef9c99574444cbfaa47f9718092",
+    "aifinaG01Baseline": "690b5348a3e2bd5efd180f9109df84637baa21d7",
+    "airesto": "1fd8808ae5d5132f3a7848e39a6517454ea7f855"
+  },
+  "externalConsumerRequirements": {
+    "requiresPlanDir": false,
+    "requiresPostgres": false,
+    "requiresLocalDb": false,
+    "requiresUi": false,
+    "requiresAppCode": false,
+    "requiresGeneratedClient": false
+  },
+  "contracts": [
+    {
+      "id": "axioma-transport-wit",
+      "owner": "axioma-platform",
+      "canonicalPath": "contracts/wit/axioma-transport-2.0.wit",
+      "kind": "wit",
+      "packageName": "axioma:transport@2.0.0",
+      "world": "adapter",
+      "exports": ["handle"],
+      "imports": ["axioma:transport/http-proxy@2.0.0", "axioma:transport/crypto-signer@2.0.0"],
+      "version": "2.0.0",
+      "level": "C1",
+      "stability": "dev",
+      "sha256": "79925a7f6b5cd73219495a6bdfc2a8c3e705a92dedc6c5422648a581d7d3779f",
+      "bytes": 3929,
+      "signedBytesModified": false,
+      "normativePlanCommentStatus": "informational_legacy_comment_not_required_for_build",
+      "legacyNames": [
+        {
+          "packageName": "aifina:transport@2.0.0",
+          "repo": "aifina",
+          "path": "contracts/wit/aifina-transport-2.0.wit",
+          "sha256": "5d570d9112ca5c331f3e93ca12726d53bb22435a950ffa142a2492eb126b646b",
+          "structuralParity": "identical_modulo_package_namespace"
+        }
+      ],
+      "consumers": [
+        {
+          "repo": "packages/erp-sdk",
+          "path": "crates/axioma-wasm-host/src/tests.rs",
+          "usesName": "axioma:transport@2.0.0",
+          "status": "active"
+        },
+        {
+          "repo": "aifina",
+          "path": "contracts/wit/aifina-transport-2.0.wit",
+          "usesName": "aifina:transport@2.0.0",
+          "status": "legacy_copy_pending_consumer_migration"
+        }
+      ],
+      "supportedReleaseBound": {
+        "minSdkVersion": "0.2.0-dev",
+        "maxLegacyGeneration": "aifina:transport@2.0.0"
+      },
+      "rollbackPath": "Retain legacy loader and archived aifina-transport-2.0.wit (sha256=5d570d9112ca5c331f3e93ca12726d53bb22435a950ffa142a2492eb126b646b); disable axioma:transport@2.0.0 consumer switch independently.",
+      "retirementGate": "Do not delete aifina-transport-2.0.wit until all listed consumers confirm migration and signed archive continuity."
+    },
+    {
+      "id": "axioma-localization-wit",
+      "owner": "axioma-platform",
+      "canonicalPath": "contracts/wit/axioma-localization-2.0.wit",
+      "kind": "wit",
+      "packageName": "axioma:localization@2.0.0",
+      "world": "localization-pack",
+      "exports": ["evaluate-batch"],
+      "imports": [],
+      "version": "2.0.0",
+      "level": "C1",
+      "stability": "dev",
+      "sha256": "68c2a51f57752eeeccb5b3a129e366632a4522d433f218b4cfab9020cd43dc96",
+      "bytes": 2872,
+      "signedBytesModified": false,
+      "normativePlanCommentStatus": "informational_legacy_comment_not_required_for_build",
+      "legacyNames": [
+        {
+          "packageName": "aifina:localization@2.0.0",
+          "repo": "aifina",
+          "path": "contracts/wit/aifina-localization-2.0.wit",
+          "sha256": "8175b6141e04ddf89fe65729a00bcbcc9e14ee080902258942e5e8639edcad42",
+          "structuralParity": "identical_modulo_package_namespace"
+        }
+      ],
+      "consumers": [
+        {
+          "repo": "packages/erp-sdk",
+          "path": "crates/axioma-wasm-host/src/tests.rs",
+          "usesName": "axioma:localization@2.0.0",
+          "status": "active"
+        },
+        {
+          "repo": "aifina",
+          "path": "crates/aifina-tax-host/src/localization_pack_host.rs",
+          "usesName": "aifina:localization@2.0.0",
+          "status": "legacy_copy_pending_consumer_migration"
+        },
+        {
+          "repo": "aifina",
+          "path": "packs/ru/wasm/src/lib.rs",
+          "usesName": "aifina:localization@2.0.0",
+          "status": "legacy_copy_pending_consumer_migration"
+        }
+      ],
+      "supportedReleaseBound": {
+        "minSdkVersion": "0.2.0-dev",
+        "maxLegacyGeneration": "aifina:localization@2.0.0"
+      },
+      "rollbackPath": "Retain legacy loader and archived aifina-localization-2.0.wit (sha256=8175b6141e04ddf89fe65729a00bcbcc9e14ee080902258942e5e8639edcad42); keep aifina-tax-host bound to legacy path until migration completes.",
+      "retirementGate": "Do not delete aifina-localization-2.0.wit until aifina-tax-host and packs/ru/wasm confirm migration."
+    },
+    {
+      "id": "wire-naming-contract",
+      "owner": "axioma-platform",
+      "canonicalPath": "contracts/naming/wire-naming-contract-v2.json",
+      "kind": "json-contract",
+      "contractVersion": "2.0.0",
+      "version": "2.0.0",
+      "level": "C0",
+      "stability": "dev",
+      "sha256": "8fe469df6e4712d3fc55402ee3f3d7a271b5a70aff30cd3735e17904871a392b",
+      "bytes": 13063,
+      "signedBytesModified": false,
+      "legacyNames": [
+        {
+          "profile": "v1-legacy",
+          "wireCasing": "lowerCamelCase",
+          "note": "Matches baseline packages/erp-sdk@4f8a044b08d4, aifina@690b5348a3e2, airesto@1fd8808ae5d5 serde output."
+        }
+      ],
+      "consumers": [
+        {
+          "repo": "packages/erp-sdk",
+          "path": "crates/axioma-core/src/wire_contract.rs",
+          "usesName": "2.0.0",
+          "status": "active"
+        },
+        {
+          "repo": "aifina",
+          "path": "crates/aifina-api/src/wire/mod.rs",
+          "usesName": "v1-legacy",
+          "status": "baseline_compatible_pending_migration"
+        },
+        {
+          "repo": "airesto",
+          "path": "crates/airesto-api/src/lib.rs",
+          "usesName": "v1-legacy",
+          "status": "baseline_compatible_pending_migration"
+        }
+      ],
+      "supportedReleaseBound": {
+        "minSdkVersion": "0.2.0-dev",
+        "maxLegacyGeneration": "v1-legacy"
+      },
+      "rollbackPath": "Select WireContractVersion::V1Legacy (lowerCamelCase + type + allowlisted reason extension).",
+      "retirementGate": "Do not remove v1-legacy or v1-transitional profiles until all consumers confirm v2-canonical adoption."
+    }
+  ],
+  "separateProductContracts": [
+    {
+      "owner": "aifina",
+      "repo": "aifina",
+      "path": "contracts/wit/aifina-docs.wit",
+      "packageName": "aifina:docs@1.0.0",
+      "sha256": "a3833b5859307bc7c5d827e73e52ccc9c653b08ee5b4eb8b57d36919e3762886",
+      "reason": "Product-specific primary document posting hook contract; stays separate from SDK."
+    },
+    {
+      "owner": "aifina",
+      "repo": "aifina",
+      "path": "contracts/wit/aifina-tax.wit",
+      "packageName": "aifina:tax@1.0.0",
+      "sha256": "60369f0ad2498a3c1c7cea36b30bd3d33571d200c8dd7d4225825246c66fcf48",
+      "reason": "Product-specific jurisdiction tax pack contract; stays separate from SDK."
+    },
+    {
+      "owner": "airesto",
+      "repo": "airesto",
+      "path": "templates/pickup-counter/hook/wit/orders.wit",
+      "packageName": "airesto:orders@1.0.0",
+      "sha256": "40836ea0615bfb775c8d66225643dbbf8eefd5b0dcf670e4f3905e25fefb74a3",
+      "reason": "Product-specific pickup-counter hook contract; stays separate from SDK."
+    }
+  ]
+}
