@@ -228,12 +228,68 @@ impl DraftForm {
     }
 }
 
+/// Structured outcome of a validated multi-row paste operation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PasteOutcome {
+    /// Owning document identifier.
+    pub document_id: PrefixedUlid,
+    /// Originating client operation identifier.
+    pub client_op_id: PrefixedUlid,
+    /// Authoritative RFC 6902 receipt (reused on idempotent replay).
+    pub receipt: EditReceipt,
+    /// Number of rows applied (or originally applied on replay).
+    pub applied_rows: usize,
+    /// `true` when this call replayed an already-committed identical paste.
+    pub replayed: bool,
+    /// Total number of recalculations executed on this document instance.
+    pub recalc_count: u64,
+}
+
+/// Structured rejection for a multi-row paste operation, preserving the raw TSV input
+/// and the address of any missing, foreign, or invalid row/column.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PasteRejection {
+    /// Canonical RFC 9457 error payload.
+    pub problem: ProblemDetails,
+    /// Target document identifier.
+    pub document_id: PrefixedUlid,
+    /// Originating client operation identifier.
+    pub client_op_id: PrefixedUlid,
+    /// Exact raw TSV entered by the user, preserved for correction and retry.
+    pub raw_tsv: String,
+    /// Address of the failing row key, if applicable.
+    pub row_id: Option<PrefixedUlid>,
+    /// 1-based row index inside the paste range, if applicable.
+    pub row_index: Option<usize>,
+    /// Column key that failed validation, if applicable.
+    pub column: Option<String>,
+    /// Unchanged committed sequence of the document.
+    pub sequence: u32,
+    /// Always `0` on atomic rejection.
+    pub applied_rows: usize,
+    /// Always `false` on atomic rejection.
+    pub applied: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum OpPayload {
+    Row {
+        row_id: PrefixedUlid,
+        field: String,
+        value: Money,
+    },
+    Paste {
+        rows: Vec<PrefixedUlid>,
+        columns: Vec<String>,
+        tsv: String,
+    },
+}
+
 #[derive(Clone)]
-struct CommittedEdit {
-    row_id: PrefixedUlid,
-    field: String,
-    value: Money,
-    client_op_id: PrefixedUlid,
+struct CommittedOp {
+    payload: OpPayload,
     receipt: EditReceipt,
     total: Option<WireMoney>,
 }
@@ -245,7 +301,7 @@ pub struct DocumentDraft {
     currency: CurrencyCode,
     state: FormSession,
     latest_op: Option<PrefixedUlid>,
-    last_committed: Option<CommittedEdit>,
+    committed: BTreeMap<PrefixedUlid, CommittedOp>,
     recalc_count: u64,
     cursor: Option<CellCursor>,
 }
@@ -273,7 +329,7 @@ impl DocumentDraft {
             currency,
             state,
             latest_op: None,
-            last_committed: None,
+            committed: BTreeMap::new(),
             recalc_count: 0,
             cursor: None,
         })
@@ -396,21 +452,23 @@ impl DocumentDraft {
             ));
         }
         let current = self.read_cell(&input.row_id, &input.field);
-        if let Some(last) = &self.last_committed
-            && last.client_op_id == input.client_op_id
-        {
-            if last.row_id == input.row_id && last.field == input.field && last.value == input.value
-            {
+        let payload = OpPayload::Row {
+            row_id: input.row_id.clone(),
+            field: input.field.clone(),
+            value: input.value,
+        };
+        if let Some(prev) = self.committed.get(&input.client_op_id) {
+            if prev.payload == payload {
                 let applied_value =
-                    read_patch_field(&last.receipt.patch, &input.row_id, &input.field)
+                    read_patch_field(&prev.receipt.patch, &input.row_id, &input.field)
                         .unwrap_or_else(|| input.value.into());
                 return Ok(RowEditOutcome {
                     document_id: self.document_id.clone(),
                     row_id: input.row_id,
                     field: input.field,
                     applied_value,
-                    total: last.total,
-                    receipt: last.receipt.clone(),
+                    total: prev.total,
+                    receipt: prev.receipt.clone(),
                     coalesced: true,
                     recalc_count: self.recalc_count,
                     cursor: self.cursor.clone(),
@@ -473,14 +531,14 @@ impl DocumentDraft {
         let applied_value = read_patch_field(&receipt.patch, &input.row_id, &input.field)
             .unwrap_or_else(|| input.value.into());
         self.latest_op = Some(input.client_op_id.clone());
-        self.last_committed = Some(CommittedEdit {
-            row_id: input.row_id.clone(),
-            field: input.field.clone(),
-            value: input.value,
-            client_op_id: input.client_op_id.clone(),
-            receipt: receipt.clone(),
-            total,
-        });
+        self.committed.insert(
+            input.client_op_id,
+            CommittedOp {
+                payload,
+                receipt: receipt.clone(),
+                total,
+            },
+        );
         Ok(RowEditOutcome {
             document_id: self.document_id.clone(),
             row_id: input.row_id,
@@ -494,84 +552,198 @@ impl DocumentDraft {
         })
     }
 
-    /// Apply a validated multi-row/column spreadsheet paste directly against existing row keys.
-    pub fn apply_paste(
+    /// Apply a validated multi-row/column spreadsheet paste directly against existing row keys,
+    /// returning a structured [`PasteRejection`] with the raw TSV and failing address on error.
+    pub fn apply_paste_checked(
         &mut self,
         document_id: &PrefixedUlid,
         client_op_id: PrefixedUlid,
         rows: &[PrefixedUlid],
         columns: &[&str],
         tsv: &str,
-    ) -> Result<EditReceipt, ProblemDetails> {
-        let err = |code: &str, status: u16, msg: &str| {
-            ProblemDetails::from_code(code, msg).with_status(status)
+    ) -> Result<PasteOutcome, PasteRejection> {
+        let sequence = self.state.sequence();
+        let reject = |code: &str,
+                      status: u16,
+                      msg: &str,
+                      row_id: Option<PrefixedUlid>,
+                      row_index: Option<usize>,
+                      column: Option<String>| {
+            let mut problem = ProblemDetails::from_code(code, msg).with_status(status);
+            if let Some(ref rid) = row_id {
+                problem.hint = Some(format!(
+                    "Row {rid} rejected; entered TSV preserved without modifying sequence {sequence}."
+                ));
+            } else {
+                problem.hint = Some(format!(
+                    "Paste rejected; entered TSV preserved without modifying sequence {sequence}."
+                ));
+            }
+            PasteRejection {
+                problem,
+                document_id: document_id.clone(),
+                client_op_id: client_op_id.clone(),
+                raw_tsv: tsv.to_owned(),
+                row_id,
+                row_index,
+                column,
+                sequence,
+                applied_rows: 0,
+                applied: false,
+            }
         };
         if document_id != &self.document_id {
-            return Err(err(
+            return Err(reject(
                 "axioma.studio.document_mismatch",
                 422,
                 "paste targets a different document",
+                None,
+                None,
+                None,
             ));
         }
         if rows.is_empty() || columns.is_empty() {
-            return Err(err("axioma.studio.invalid_range", 422, "empty paste range"));
+            return Err(reject(
+                "axioma.studio.invalid_range",
+                422,
+                "empty paste range",
+                None,
+                None,
+                None,
+            ));
         }
-        for row_id in rows {
+        for (idx, row_id) in rows.iter().enumerate() {
             if !self.state.rows().contains_key(row_id) {
-                return Err(err(
+                return Err(reject(
                     "axioma.studio.row_not_found",
                     404,
                     "paste contains missing or foreign row key",
+                    Some(row_id.clone()),
+                    Some(idx + 1),
+                    None,
                 ));
             }
         }
         for &col in columns {
             if !is_valid_field_name(col) {
-                return Err(err(
+                return Err(reject(
                     "axioma.studio.invalid_edit",
                     422,
                     "invalid field binding",
+                    None,
+                    None,
+                    Some(col.to_owned()),
                 ));
             }
+        }
+        // Unified idempotency check across field, cell, and paste entry paths (T05-02).
+        let payload = OpPayload::Paste {
+            rows: rows.to_vec(),
+            columns: columns.iter().map(|c| (*c).to_owned()).collect(),
+            tsv: tsv.to_owned(),
+        };
+        if let Some(prev) = self.committed.get(&client_op_id) {
+            if prev.payload == payload {
+                return Ok(PasteOutcome {
+                    document_id: self.document_id.clone(),
+                    client_op_id,
+                    receipt: prev.receipt.clone(),
+                    applied_rows: rows.len(),
+                    replayed: true,
+                    recalc_count: self.recalc_count,
+                });
+            }
+            return Err(reject(
+                "axioma.studio.stale_edit",
+                409,
+                "clientOpId already committed with different content",
+                None,
+                None,
+                None,
+            ));
         }
         if self
             .latest_op
             .as_ref()
             .is_some_and(|last| last.prefix() != client_op_id.prefix() || last >= &client_op_id)
         {
-            return Err(err(
+            return Err(reject(
                 "axioma.studio.stale_edit",
                 409,
                 "operation already superseded",
+                None,
+                None,
+                None,
             ));
         }
         let mut normalized = Vec::with_capacity(rows.len());
         let mut lines = tsv.lines();
-        for _ in rows {
-            let line = lines
-                .next()
-                .ok_or_else(|| err("axioma.studio.invalid_range", 422, "missing paste row"))?;
+        for (row_idx, row_id) in rows.iter().enumerate() {
+            let line = lines.next().ok_or_else(|| {
+                reject(
+                    "axioma.studio.invalid_range",
+                    422,
+                    "missing paste row",
+                    Some(row_id.clone()),
+                    Some(row_idx + 1),
+                    None,
+                )
+            })?;
             let mut cells = line.split('\t');
             let mut out = Vec::with_capacity(columns.len());
-            for _ in columns {
-                let raw = cells
-                    .next()
-                    .ok_or_else(|| err("axioma.studio.invalid_range", 422, "missing paste cell"))?;
-                let parsed = Money::parse_major(raw, self.currency)
-                    .map_err(|e| err("axioma.studio.invalid_edit", 422, &e.to_string()))?;
-                out.push(
-                    parsed
-                        .format_major('.')
-                        .map_err(|e| err("axioma.studio.invalid_edit", 422, &e.to_string()))?,
-                );
+            for &col in columns {
+                let raw = cells.next().ok_or_else(|| {
+                    reject(
+                        "axioma.studio.invalid_range",
+                        422,
+                        "missing paste cell",
+                        Some(row_id.clone()),
+                        Some(row_idx + 1),
+                        Some(col.to_owned()),
+                    )
+                })?;
+                let parsed = Money::parse_major(raw, self.currency).map_err(|e| {
+                    reject(
+                        "axioma.studio.invalid_edit",
+                        422,
+                        &e.to_string(),
+                        Some(row_id.clone()),
+                        Some(row_idx + 1),
+                        Some(col.to_owned()),
+                    )
+                })?;
+                out.push(parsed.format_major('.').map_err(|e| {
+                    reject(
+                        "axioma.studio.invalid_edit",
+                        422,
+                        &e.to_string(),
+                        Some(row_id.clone()),
+                        Some(row_idx + 1),
+                        Some(col.to_owned()),
+                    )
+                })?);
             }
             if cells.next().is_some() {
-                return Err(err("axioma.studio.invalid_range", 422, "extra paste cell"));
+                return Err(reject(
+                    "axioma.studio.invalid_range",
+                    422,
+                    "extra paste cell",
+                    Some(row_id.clone()),
+                    Some(row_idx + 1),
+                    None,
+                ));
             }
             normalized.push(out.join("\t"));
         }
         if lines.next().is_some() {
-            return Err(err("axioma.studio.invalid_range", 422, "extra paste row"));
+            return Err(reject(
+                "axioma.studio.invalid_range",
+                422,
+                "extra paste row",
+                None,
+                Some(rows.len() + 1),
+                None,
+            ));
         }
         let receipt = self
             .state
@@ -584,11 +756,52 @@ impl DocumentDraft {
                 },
                 &DirectEntry,
             )
-            .map_err(|e| err("axioma.studio.invalid_edit", 422, &format!("{e:?}")))?;
+            .map_err(|e| {
+                reject(
+                    "axioma.studio.invalid_edit",
+                    422,
+                    &format!("{e:?}"),
+                    None,
+                    None,
+                    None,
+                )
+            })?;
         self.recalc_count += 1;
-        self.latest_op = Some(client_op_id);
-        self.last_committed = None;
-        Ok(receipt)
+        let total = columns
+            .first()
+            .and_then(|col| self.state.accumulators().total(col))
+            .map(WireMoney::from);
+        self.latest_op = Some(client_op_id.clone());
+        self.committed.insert(
+            client_op_id.clone(),
+            CommittedOp {
+                payload,
+                receipt: receipt.clone(),
+                total,
+            },
+        );
+        Ok(PasteOutcome {
+            document_id: self.document_id.clone(),
+            client_op_id,
+            receipt,
+            applied_rows: rows.len(),
+            replayed: false,
+            recalc_count: self.recalc_count,
+        })
+    }
+
+    /// Apply a validated multi-row/column spreadsheet paste directly against existing row keys.
+    pub fn apply_paste(
+        &mut self,
+        document_id: &PrefixedUlid,
+        client_op_id: PrefixedUlid,
+        rows: &[PrefixedUlid],
+        columns: &[&str],
+        tsv: &str,
+    ) -> Result<EditReceipt, ProblemDetails> {
+        self.apply_paste_checked(document_id, client_op_id, rows, columns, tsv)
+            .map(|o| o.receipt)
+            .map_err(|r| r.problem)
     }
 }
 
@@ -819,6 +1032,99 @@ mod tests {
             .map_err(|e| e.problem.detail)?;
 
         assert_eq!(legacy_receipt, new_outcome.receipt);
+        Ok(())
+    }
+
+    #[test]
+    fn paste_rejection_preserves_input_and_unified_replay_works_across_paths() -> Result<(), String>
+    {
+        let doc_a = ulid("doc", 1)?;
+        let a1 = ulid("row", 11)?;
+        let a2 = ulid("row", 12)?;
+        let b2 = ulid("row", 22)?;
+        let mut doc = make_doc(doc_a.clone(), &[(a1.clone(), 10_000), (a2.clone(), 24_000)])?;
+
+        // T05-01: Paste with missing/foreign second row preserves raw TSV, row address, seq=0.
+        let op1 = ulid("cmd", 1)?;
+        let rej = doc
+            .apply_paste_checked(
+                &doc_a,
+                op1.clone(),
+                &[a1.clone(), b2.clone()],
+                &["amount"],
+                "100\n240,50",
+            )
+            .err()
+            .ok_or("paste with foreign second row must fail")?;
+        assert_eq!(rej.problem.status, 404);
+        assert_eq!(rej.problem.code, "axioma.studio.row_not_found");
+        assert_eq!(rej.raw_tsv, "100\n240,50");
+        assert_eq!(rej.row_id, Some(b2));
+        assert_eq!(rej.row_index, Some(2));
+        assert_eq!(rej.applied_rows, 0);
+        assert!(!rej.applied);
+        assert_eq!(rej.sequence, 0);
+        assert_eq!(doc.read_cell(&a1, "amount"), Some(rub(10_000)?));
+        assert_eq!(doc.read_cell(&a2, "amount"), Some(rub(24_000)?));
+
+        // Corrected retry with valid rows succeeds and commits once.
+        let first = doc
+            .apply_paste_checked(
+                &doc_a,
+                op1.clone(),
+                &[a1.clone(), a2.clone()],
+                &["amount"],
+                "100\n240,50",
+            )
+            .map_err(|e| e.problem.detail)?;
+        assert!(!first.replayed);
+        assert_eq!(first.applied_rows, 2);
+        assert_eq!(first.recalc_count, 1);
+
+        // T05-02: Identical paste replay returns original receipt without recalculating.
+        let replay = doc
+            .apply_paste_checked(
+                &doc_a,
+                op1.clone(),
+                &[a1.clone(), a2.clone()],
+                &["amount"],
+                "100\n240,50",
+            )
+            .map_err(|e| e.problem.detail)?;
+        assert!(replay.replayed);
+        assert_eq!(replay.receipt, first.receipt);
+        assert_eq!(replay.recalc_count, 1);
+        assert_eq!(doc.sequence(), 1);
+
+        // T05-02: Reusing op1 with modified TSV gives 409 conflict without mutating rows.
+        let conflict = doc
+            .apply_paste_checked(
+                &doc_a,
+                op1.clone(),
+                &[a1.clone(), a2.clone()],
+                &["amount"],
+                "100\n999,00",
+            )
+            .err()
+            .ok_or("conflicting paste replay must fail")?;
+        assert_eq!(conflict.problem.status, 409);
+        assert_eq!(conflict.raw_tsv, "100\n999,00");
+        assert_eq!(doc.read_cell(&a2, "amount"), Some(rub(24_050)?));
+
+        // T05-02: Cross-path reuse of paste op1 in edit_row also returns 409 conflict.
+        let cross = doc
+            .edit_row(RowEdit {
+                document_id: doc_a,
+                row_id: a2,
+                field: "amount".into(),
+                value: rub(24_050)?,
+                client_op_id: op1,
+                source: EditSource::Cell,
+            })
+            .err()
+            .ok_or("cross-path reuse of committed op must fail")?;
+        assert_eq!(cross.problem.status, 409);
+        assert_eq!(doc.recalc_count(), 1);
         Ok(())
     }
 }
