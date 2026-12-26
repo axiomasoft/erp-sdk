@@ -1,0 +1,156 @@
+{
+  "contractVersion": "2.0.0",
+  "canonicalDialect": {
+    "schemaVersion": "axioma.ui/v2",
+    "schemaId": "https://schemas.axioma.dev/studio/ui-schema-v2.schema.json",
+    "semanticTypeAnnotation": "x-axioma-semantic-type",
+    "allowedResourceSchemes": ["ui", "axioma-ext"],
+    "resourceUriPattern": "^(ui|axioma-ext)://[a-z0-9._/-]+$"
+  },
+  "legacyProfiles": [
+    {
+      "profileId": "legacy-aifina-ui-v2",
+      "schemaVersion": "aifina.ui/v2",
+      "schemaId": "https://schemas.aifina.dev/studio/ui-schema-v2.schema.json",
+      "fallbackReader": "legacy-aifina-ui-v2",
+      "annotationRenames": {
+        "x-aifina-semantic-type": "x-axioma-semantic-type"
+      },
+      "resourceUriSchemeMap": {
+        "ui": "ui",
+        "aifina-ext": "axioma-ext"
+      },
+      "incompatibleFields": [
+        {
+          "field": "operations",
+          "scope": "root_document",
+          "disposition": "reject_unsupported_command",
+          "reason": "Legacy wizard-level command table has no target in UiSchemaV2; dropping it would silently lose commands or alter authorization boundaries.",
+          "rollbackRule": "Preserve original document unchanged and open with fallbackReader."
+        },
+        {
+          "field": "readOnly",
+          "scope": "AfField",
+          "disposition": "report_lossy_field",
+          "reason": "Legacy boolean readOnly is not part of closed AfField properties in UiSchemaV2; replace explicitly with readonlyIf CEL expression.",
+          "rollbackRule": "Preserve original document unchanged and open with fallbackReader."
+        },
+        {
+          "field": "bindings",
+          "scope": "root_document",
+          "disposition": "report_lossy_field",
+          "reason": "Auxiliary bindings map belongs to the outer screen envelope, not UiSchemaV2 document root.",
+          "rollbackRule": "Preserve original document unchanged and move bindings to screen contract."
+        },
+        {
+          "field": "disclosureLevel",
+          "scope": "any_node",
+          "disposition": "report_lossy_field",
+          "reason": "Disclosure metadata is not defined in UiSchemaV2 and must not be dropped silently.",
+          "rollbackRule": "Preserve original document unchanged and keep in outer host policy."
+        }
+      ]
+    }
+  ],
+  "catalogParity": {
+    "nodeCount": 12,
+    "edgeCount": 31,
+    "nodes": {
+      "AfCard": {
+        "minItems": 1,
+        "maxItems": null,
+        "allowedChildren": ["AfField", "AfForm", "AfKpi", "AfToolbar"]
+      },
+      "AfDataGrid": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      },
+      "AfField": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      },
+      "AfFilterBar": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      },
+      "AfForm": {
+        "minItems": 1,
+        "maxItems": null,
+        "allowedChildren": ["AfDataGrid", "AfField"]
+      },
+      "AfKpi": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      },
+      "AfPage": {
+        "minItems": 1,
+        "maxItems": 32,
+        "allowedChildren": [
+          "AfCard",
+          "AfDataGrid",
+          "AfFilterBar",
+          "AfForm",
+          "AfKpi",
+          "AfReportSkd",
+          "AfSection",
+          "AfTabs",
+          "AfToolbar",
+          "AfWebViewSlot"
+        ]
+      },
+      "AfReportSkd": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      },
+      "AfSection": {
+        "minItems": 1,
+        "maxItems": null,
+        "allowedChildren": [
+          "AfCard",
+          "AfDataGrid",
+          "AfField",
+          "AfFilterBar",
+          "AfForm",
+          "AfKpi",
+          "AfReportSkd",
+          "AfToolbar",
+          "AfWebViewSlot"
+        ]
+      },
+      "AfTabs": {
+        "minItems": 1,
+        "maxItems": 12,
+        "allowedChildren": [
+          "AfCard",
+          "AfDataGrid",
+          "AfForm",
+          "AfReportSkd",
+          "AfSection",
+          "AfWebViewSlot"
+        ]
+      },
+      "AfToolbar": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      },
+      "AfWebViewSlot": {
+        "minItems": null,
+        "maxItems": null,
+        "allowedChildren": []
+      }
+    }
+  },
+  "rollbackPolicy": "retain_original_and_open_with_proven_reader",
+  "semanticChecksDeferredToEnvelope": [
+    "operation_binding_mismatch",
+    "stale_draft_projection_value",
+    "disabled_or_missing_initial_focus",
+    "multiple_primary_actions"
+  ]
+}
