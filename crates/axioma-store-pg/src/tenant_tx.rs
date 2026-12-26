@@ -211,7 +211,9 @@ impl Drop for PooledTxConn {
     }
 }
 
-async fn rollback_pooled_and_verify_or_evict(pooled: &mut PooledTxConn) -> Result<(), PgStoreError> {
+async fn rollback_pooled_and_verify_or_evict(
+    pooled: &mut PooledTxConn,
+) -> Result<(), PgStoreError> {
     if let Err(err) = sqlx::query("ROLLBACK").execute(&mut *pooled.conn).await {
         // Leave `pooled.open = true` so `Drop` evicts the connection from the pool.
         return Err(PgStoreError::Backend(err.to_string()));
@@ -269,12 +271,28 @@ impl<'a> TenantTx<'a> {
         Self::begin_with_org_lock(pool, prologue, take_shared_org_lock).await
     }
 
-    /// Opens a read-only transaction bound directly to a [`VerifiedTxScope`].
+    /// Opens a read-only transaction bound directly to a [`VerifiedTxScope`], rejecting an
+    /// already-expired explicit authorization deadline before pool checkout.
     pub async fn begin_verified_read(
         pool: &'a PgPool,
         scope: &VerifiedTxScope,
         statement_timeout_ms: u32,
     ) -> Result<Self, PgStoreError> {
+        let effective_scope_deadline =
+            match (scope.authz_valid_until_ms, current_authz_valid_until_ms()) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (Some(a), None) => Some(a),
+                (None, b) => b,
+            };
+        if let Some(deadline_ms) = effective_scope_deadline {
+            let now_ms = jiff::Timestamp::now().as_millisecond();
+            if deadline_ms <= now_ms {
+                return Err(PgStoreError::PartnerSessionRevoked(format!(
+                    "{}: ERR_AUTHZ_VALID_UNTIL_EXPIRED: authorization deadline {} <= now {}",
+                    scope.prologue_ctx.org_id, deadline_ms, now_ms
+                )));
+            }
+        }
         Self::begin(pool, scope.to_read_prologue(statement_timeout_ms)).await
     }
 
@@ -286,12 +304,12 @@ impl<'a> TenantTx<'a> {
         statement_timeout_ms: u32,
     ) -> Result<Self, PgStoreError> {
         let prologue = scope.to_write_prologue(statement_timeout_ms);
-        let effective_scope_deadline = match (scope.authz_valid_until_ms, current_authz_valid_until_ms())
-        {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (Some(a), None) => Some(a),
-            (None, b) => b,
-        };
+        let effective_scope_deadline =
+            match (scope.authz_valid_until_ms, current_authz_valid_until_ms()) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (Some(a), None) => Some(a),
+                (None, b) => b,
+            };
         with_authz_valid_until_ms(effective_scope_deadline, Self::begin(pool, prologue)).await
     }
 
@@ -861,11 +879,17 @@ mod tests {
 
         let scope_a = VerifiedTxScope::from_tenant_ctx(&ctx_a, 4, false)?;
         let scope_b = VerifiedTxScope::from_tenant_ctx(&ctx_b, 4, false)?;
-        assert_eq!(scope_a.prologue_ctx().org_id, "org_01J0000000000000000000000A");
+        assert_eq!(
+            scope_a.prologue_ctx().org_id,
+            "org_01J0000000000000000000000A"
+        );
         assert_eq!(scope_a.prologue_ctx().active_persona, "chief_accountant");
         assert_eq!(scope_a.prologue_ctx().visible_direction_ids, dir_a);
         assert!(scope_a.prologue_ctx().read_sensitive);
-        assert_eq!(scope_b.prologue_ctx().org_id, "org_01J0000000000000000000000B");
+        assert_eq!(
+            scope_b.prologue_ctx().org_id,
+            "org_01J0000000000000000000000B"
+        );
         assert_eq!(scope_b.prologue_ctx().active_persona, "owner");
         assert!(!scope_b.prologue_ctx().read_sensitive);
 
@@ -962,7 +986,11 @@ mod tests {
         let admin_url = server.url(database, password);
         let deadline = std::time::Instant::now() + Duration::from_secs(30);
         let admin_pool = loop {
-            match PgPoolOptions::new().max_connections(2).connect(&admin_url).await {
+            match PgPoolOptions::new()
+                .max_connections(2)
+                .connect(&admin_url)
+                .await
+            {
                 Ok(pool) => break pool,
                 Err(_) if std::time::Instant::now() < deadline => {
                     tokio::time::sleep(Duration::from_millis(200)).await;
@@ -1081,17 +1109,13 @@ mod tests {
 
         // 1. I5: Owner opens summary in A; forbidden sensitive/other-direction/B primary docs are hidden.
         {
-            let mut tx = TenantTx::begin_verified_read(
-                &pool,
-                &owner_a_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
-            let visible_ids: Vec<String> = sqlx::query_scalar(
-                "SELECT id FROM public.i5_primary_docs ORDER BY id",
-            )
-            .fetch_all(tx.conn())
-            .await?;
+            let mut tx =
+                TenantTx::begin_verified_read(&pool, &owner_a_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
+            let visible_ids: Vec<String> =
+                sqlx::query_scalar("SELECT id FROM public.i5_primary_docs ORDER BY id")
+                    .fetch_all(tx.conn())
+                    .await?;
             assert_eq!(visible_ids, vec!["doc_a_summary".to_owned()]);
             tx.commit().await?;
         }
@@ -1137,20 +1161,14 @@ mod tests {
         //    and the next raw connection before B's prologue has zero A parameters and a fresh PID.
         let pid_before_cancel: i32;
         {
-            let mut tx_a = TenantTx::begin_verified_read(
-                &pool,
-                &owner_a_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
+            let mut tx_a =
+                TenantTx::begin_verified_read(&pool, &owner_a_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
             pid_before_cancel = sqlx::query_scalar("SELECT pg_backend_pid()")
                 .fetch_one(tx_a.conn())
                 .await?;
-            let cancelled = tokio::time::timeout(
-                Duration::from_millis(120),
-                tx_a.sleep_ms_in_tx(5_000),
-            )
-            .await;
+            let cancelled =
+                tokio::time::timeout(Duration::from_millis(120), tx_a.sleep_ms_in_tx(5_000)).await;
             assert!(cancelled.is_err(), "expected async cancellation timeout");
             // `tx_a` drops here while `open == true` -> `close_on_drop()` evicts the connection.
         }
@@ -1183,6 +1201,31 @@ mod tests {
                 "connection after statement_timeout + rollback must be clean before next prologue"
             );
         }
+        {
+            let pid_before_to_drop: i32;
+            {
+                let mut tx_to_drop =
+                    TenantTx::begin_verified_read(&pool, &owner_a_scope, 100).await?;
+                pid_before_to_drop = sqlx::query_scalar("SELECT pg_backend_pid()")
+                    .fetch_one(tx_to_drop.conn())
+                    .await?;
+                let to_err = tx_to_drop.sleep_ms_in_tx(500).await;
+                assert!(to_err.is_err(), "expected PG statement_timeout before drop");
+                // Drop without explicit rollback -> `PooledTxConn::drop` evicts via `close_on_drop`.
+            }
+            let mut raw = pool.acquire().await?;
+            assert!(
+                verify_connection_clean(&mut raw).await?,
+                "connection after statement_timeout + drop must be clean before next prologue"
+            );
+            let pid_after_to_drop: i32 = sqlx::query_scalar("SELECT pg_backend_pid()")
+                .fetch_one(&mut *raw)
+                .await?;
+            assert_ne!(
+                pid_after_to_drop, pid_before_to_drop,
+                "timed-out connection dropped without rollback must be evicted from pool"
+            );
+        }
 
         // 5. Unclear cleanup (session-level GUC persisted on the connection before rollback) ->
         //    rollback detects lingering `axioma.org_id` and evicts the connection from the pool.
@@ -1195,12 +1238,9 @@ mod tests {
                     .execute(&mut *raw)
                     .await?;
             }
-            let mut tx_dirty = TenantTx::begin_verified_read(
-                &pool,
-                &owner_a_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
+            let mut tx_dirty =
+                TenantTx::begin_verified_read(&pool, &owner_a_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
             pid_dirty = sqlx::query_scalar("SELECT pg_backend_pid()")
                 .fetch_one(tx_dirty.conn())
                 .await?;
@@ -1224,36 +1264,37 @@ mod tests {
 
         // 6. I5: Issue B through the same pool -> sees only B, zero leakage from A.
         {
-            let mut tx_b = TenantTx::begin_verified_read(
-                &pool,
-                &user_b_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
+            let mut tx_b =
+                TenantTx::begin_verified_read(&pool, &user_b_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
             let bound_org: String = sqlx::query_scalar("SELECT axioma.current_org_id()")
                 .fetch_one(tx_b.conn())
                 .await?;
             assert_eq!(bound_org, org_b);
-            let visible_b: Vec<String> = sqlx::query_scalar(
-                "SELECT id FROM public.i5_primary_docs ORDER BY id",
-            )
-            .fetch_all(tx_b.conn())
-            .await?;
+            let visible_b: Vec<String> =
+                sqlx::query_scalar("SELECT id FROM public.i5_primary_docs ORDER BY id")
+                    .fetch_all(tx_b.conn())
+                    .await?;
             assert_eq!(visible_b, vec!["doc_b_summary".to_owned()]);
             tx_b.commit().await?;
         }
 
-        // 7. I5: Expired authorization deadline cancels write before checkout AND before commit;
-        //    re-reading in a fresh context confirms 0 effects, then retry with valid deadline commits.
+        // 7. I5: Expired authorization deadline cancels write AND read before checkout AND write
+        //    before commit; re-reading in a fresh context confirms 0 effects, then retry with valid
+        //    deadline commits.
         let expired_scope = chief_a_scope
             .clone()
             .with_authz_valid_until_ms(jiff::Timestamp::now().as_millisecond() - 1_000);
-        let pre_checkout_err = TenantTx::begin_verified_write(
-            &pool,
-            &expired_scope,
-            MAX_OLTP_STATEMENT_TIMEOUT_MS,
-        )
-        .await;
+        let pre_checkout_read_err =
+            TenantTx::begin_verified_read(&pool, &expired_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                .await;
+        assert!(matches!(
+            pre_checkout_read_err,
+            Err(PgStoreError::PartnerSessionRevoked(_))
+        ));
+        let pre_checkout_err =
+            TenantTx::begin_verified_write(&pool, &expired_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                .await;
         assert!(matches!(
             pre_checkout_err,
             Err(PgStoreError::PartnerSessionRevoked(_))
@@ -1287,12 +1328,9 @@ mod tests {
 
         // Re-read in fresh context: expired write was rolled back (0 effects).
         {
-            let mut tx_reread = TenantTx::begin_verified_read(
-                &pool,
-                &chief_a_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
+            let mut tx_reread =
+                TenantTx::begin_verified_read(&pool, &chief_a_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
             let count_expired: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM public.i5_primary_docs WHERE id = 'doc_a_expired_write'",
             )
@@ -1307,12 +1345,9 @@ mod tests {
             let fresh_scope = chief_a_scope
                 .clone()
                 .with_authz_valid_until_ms(jiff::Timestamp::now().as_millisecond() + 10_000);
-            let mut tx_retry = TenantTx::begin_verified_write(
-                &pool,
-                &fresh_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
+            let mut tx_retry =
+                TenantTx::begin_verified_write(&pool, &fresh_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
             sqlx::query(
                 "INSERT INTO public.i5_primary_docs (id, org_id, direction_id, is_sensitive, amount_minor)
                  VALUES ('doc_a_retry_ok', $1, $2, FALSE, 42000)",
@@ -1323,12 +1358,9 @@ mod tests {
             .await?;
             tx_retry.commit().await?;
 
-            let mut tx_verify = TenantTx::begin_verified_read(
-                &pool,
-                &chief_a_scope,
-                MAX_OLTP_STATEMENT_TIMEOUT_MS,
-            )
-            .await?;
+            let mut tx_verify =
+                TenantTx::begin_verified_read(&pool, &chief_a_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
             let count_retry: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM public.i5_primary_docs WHERE id = 'doc_a_retry_ok'",
             )
@@ -1336,6 +1368,66 @@ mod tests {
             .await?;
             assert_eq!(count_retry, 1);
             tx_verify.commit().await?;
+        }
+
+        // 8. Empty visible_direction_ids stays least-privilege (0 rows visible under FORCE RLS).
+        {
+            let mut empty_dir_ctx = owner_a_ctx.clone();
+            empty_dir_ctx.visible_direction_ids.clear();
+            let empty_dir_scope = VerifiedTxScope::from_tenant_ctx(&empty_dir_ctx, 4, false)?;
+            let mut tx_empty = TenantTx::begin_verified_read(
+                &pool,
+                &empty_dir_scope,
+                MAX_OLTP_STATEMENT_TIMEOUT_MS,
+            )
+            .await?;
+            let visible_empty: Vec<String> =
+                sqlx::query_scalar("SELECT id FROM public.i5_primary_docs ORDER BY id")
+                    .fetch_all(tx_empty.conn())
+                    .await?;
+            assert!(
+                visible_empty.is_empty(),
+                "empty visible_direction_ids must never expand to all directions"
+            );
+            tx_empty.commit().await?;
+        }
+
+        // 9. Rollback/compatibility check: legacy `begin_read_tx` and new `begin_verified_read`
+        //    produce identical scope bindings and visibility on the same input, and committed
+        //    effects remain readable via the compatible adapter.
+        {
+            let mut tx_legacy = begin_read_tx(&pool, owner_a_scope.prologue_ctx()).await?;
+            let legacy_org: String = sqlx::query_scalar("SELECT axioma.current_org_id()")
+                .fetch_one(tx_legacy.conn())
+                .await?;
+            let legacy_rows: Vec<String> =
+                sqlx::query_scalar("SELECT id FROM public.i5_primary_docs ORDER BY id")
+                    .fetch_all(tx_legacy.conn())
+                    .await?;
+            tx_legacy.commit().await?;
+
+            let mut tx_new =
+                TenantTx::begin_verified_read(&pool, &owner_a_scope, MAX_OLTP_STATEMENT_TIMEOUT_MS)
+                    .await?;
+            let new_org: String = sqlx::query_scalar("SELECT axioma.current_org_id()")
+                .fetch_one(tx_new.conn())
+                .await?;
+            let new_rows: Vec<String> =
+                sqlx::query_scalar("SELECT id FROM public.i5_primary_docs ORDER BY id")
+                    .fetch_all(tx_new.conn())
+                    .await?;
+            tx_new.commit().await?;
+
+            assert_eq!(legacy_org, new_org);
+            assert_eq!(legacy_rows, new_rows);
+            assert_eq!(
+                legacy_rows,
+                vec![
+                    "doc_a_chief_posted".to_owned(),
+                    "doc_a_retry_ok".to_owned(),
+                    "doc_a_summary".to_owned(),
+                ]
+            );
         }
 
         pool.close().await;
