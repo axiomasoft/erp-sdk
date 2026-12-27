@@ -123,7 +123,8 @@ pub fn format_windows_sandbox_failure(
     format!(
         "{source}: {detail} (system_identity=`{}`, display_name=`{}`); \
          rollback=restore previous display profile or handler; no unsandboxed fallback executed",
-        profile.system_identity, profile.display_name
+        profile.system_identity.escape_debug(),
+        profile.display_name.escape_debug()
     )
 }
 
@@ -761,11 +762,80 @@ mod tests {
                 err.contains("Axioma.ParserWorker"),
                 "missing system identity in error: {err}"
             );
+            assert!(
+                !err.contains('\0') && !err.contains('\n') && !err.contains('\r'),
+                "control characters must be escaped in error: {err:?}"
+            );
         }
 
         // Retry with valid legacy profile succeeds cleanly.
         let recovered = resolve_windows_launch_profile(&quota, None)?;
         assert_eq!(recovered.profile.display_name, DEFAULT_WINDOWS_DISPLAY_NAME);
+        Ok(())
+    }
+
+    #[test]
+    fn h12_display_name_utf16_boundaries_and_default_policy_alignment() -> Result<(), String> {
+        let quota = SandboxQuota::default_spreadsheet();
+
+        // Default profile matches legacy contract and WindowsJobObjectWfp OS policy.
+        let default_profile = WindowsAppContainerProfile::default();
+        assert_eq!(
+            default_profile,
+            WindowsAppContainerProfile::default_axioma()
+        );
+        let resolved_default = resolve_windows_launch_profile(&quota, None)?;
+        assert_eq!(resolved_default.profile, default_profile);
+        assert_eq!(
+            resolved_default.contract,
+            windows_contract_for_quota(&quota)
+        );
+        let policy = crate::os_sandbox_runner::OsSandboxPolicy {
+            backend: crate::os_sandbox_runner::OsSandboxBackend::WindowsJobObjectWfp,
+            quota: quota.clone(),
+            ..crate::os_sandbox_runner::OsSandboxPolicy::default()
+        };
+        crate::os_sandbox_runner::verify_os_sandbox_policy(&policy)
+            .map_err(|e| format!("WindowsJobObjectWfp policy failed: {e:?}"))?;
+
+        // Exact UTF-16 limit (256 units): ASCII, Cyrillic (512 UTF-8 bytes), and surrogate pairs (128 emoji).
+        let ascii_256 = "A".repeat(MAX_WINDOWS_DISPLAY_NAME_UTF16);
+        assert_eq!(
+            ascii_256.encode_utf16().count(),
+            MAX_WINDOWS_DISPLAY_NAME_UTF16
+        );
+        let p_ascii = resolve_windows_launch_profile(&quota, Some(&ascii_256))?;
+        assert_eq!(p_ascii.contract, resolved_default.contract);
+
+        let cyrillic_256 = "А".repeat(MAX_WINDOWS_DISPLAY_NAME_UTF16);
+        assert!(cyrillic_256.len() > MAX_WINDOWS_DISPLAY_NAME_UTF16);
+        assert_eq!(
+            cyrillic_256.encode_utf16().count(),
+            MAX_WINDOWS_DISPLAY_NAME_UTF16
+        );
+        let p_cyr = resolve_windows_launch_profile(&quota, Some(&cyrillic_256))?;
+        assert_eq!(p_cyr.contract, resolved_default.contract);
+
+        let emoji_256_units = "😀".repeat(MAX_WINDOWS_DISPLAY_NAME_UTF16 / 2);
+        assert_eq!(
+            emoji_256_units.chars().count(),
+            MAX_WINDOWS_DISPLAY_NAME_UTF16 / 2
+        );
+        assert_eq!(
+            emoji_256_units.encode_utf16().count(),
+            MAX_WINDOWS_DISPLAY_NAME_UTF16
+        );
+        let p_emoji = resolve_windows_launch_profile(&quota, Some(&emoji_256_units))?;
+        assert_eq!(p_emoji.contract, resolved_default.contract);
+
+        // One surrogate pair past the limit (129 chars = 258 UTF-16 units) must fail closed.
+        let emoji_258_units = "😀".repeat(MAX_WINDOWS_DISPLAY_NAME_UTF16 / 2 + 1);
+        assert!(emoji_258_units.chars().count() < MAX_WINDOWS_DISPLAY_NAME_UTF16);
+        let err = resolve_windows_launch_profile(&quota, Some(&emoji_258_units))
+            .err()
+            .ok_or_else(|| "expected refusal for 258 UTF-16 units".to_owned())?;
+        assert!(err.contains("258 UTF-16 units exceeds limit 256"), "{err}");
+        assert!(err.contains("no unsandboxed fallback executed"), "{err}");
         Ok(())
     }
 
