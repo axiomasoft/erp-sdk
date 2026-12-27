@@ -15,12 +15,18 @@ use std::sync::Arc;
 use axioma_core::PrefixedUlid;
 use axioma_licensing::{
     AxlicIssueParams, AxlicIssuerService, InstanceContour, LeaseMode, TarifflerSignedSnapshotV1,
-    TksSubmissionProvider,
+    TksSubmissionProvider, TrustedKeyRing, parse_and_verify_axlic, parse_iso_utc_epoch_secs,
 };
 use axioma_ports::BoxFuture;
 use serde::{Deserialize, Serialize};
 
 use crate::PartnerError;
+
+/// Legacy handover port contract version (no persisted grace-evidence cross-check).
+pub const HANDOVER_CONTRACT_VERSION_V1: &str = "partner.handover.v1";
+
+/// Versioned handover port contract with persisted grace-boundary and envelope verification.
+pub const HANDOVER_CONTRACT_VERSION_V2: &str = "partner.handover.v2";
 
 /// `GRACE_FULL` direct license duration (`14 days` in seconds).
 pub const HANDOVER_GRACE_FULL_SECONDS: i64 = 14 * 86_400;
@@ -105,6 +111,33 @@ pub struct HandoverResult {
     pub status: String,
 }
 
+/// Confirmed handover grace boundary and persisted direct-license evidence returned by
+/// [`PartnerHandoverRepository::read_handover_evidence`] (`partner.handover.v2`).
+///
+/// The grace boundary is sourced from the persisted handover basis (never recomputed
+/// from retry `req.now_secs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HandoverGraceEvidence {
+    /// Confirmed grace expiry boundary (Unix seconds UTC) recorded at the handover commit boundary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grace_until_secs: Option<i64>,
+    /// Confirmed handover basis start timestamp (Unix seconds UTC) for deterministic issuance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub basis_started_at_secs: Option<i64>,
+    /// Persisted canonical RFC 8785 JCS of the issued direct `.axlic` envelope.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direct_axlic_jcs: Option<String>,
+    /// Optional confirmed paid-through boundary (Unix seconds UTC) from the subscription/E34 basis.
+    /// Kept separate from the handover grace window and never shortened by it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paid_through_secs: Option<i64>,
+    /// Last confirmed handover step recorded by storage (e.g. `CP_INITIATED`, `POD_REVOKE`,
+    /// `KEK_REWRAP`, `DIRECT_AXLIC_ISSUE`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_confirmed_step: Option<String>,
+}
+
 /// Outbound port for Control Plane + Data Plane handover persistence and KEK rewrap.
 pub trait PartnerHandoverRepository: Send + Sync {
     /// Atomically serializes on engagement in CP, verifies owner, revokes `ACTIVE` grant,
@@ -137,6 +170,19 @@ pub trait PartnerHandoverRepository: Send + Sync {
         direct_axlic_id: &'a str,
         signed_envelope_jcs: &'a str,
     ) -> BoxFuture<'a, Result<(), PartnerError>>;
+
+    /// Reads the confirmed handover basis and persisted direct `.axlic` evidence
+    /// (`partner.handover.v2`).
+    ///
+    /// Legacy `partner.handover.v1` adapters inherit the default returning `Ok(None)`,
+    /// causing [`ClientHandoverSaga::execute`] to hold issuance rather than silently
+    /// substituting retry `now_secs`.
+    fn read_handover_evidence<'a>(
+        &'a self,
+        _record: &'a DurableHandoverRecord,
+    ) -> BoxFuture<'a, Result<Option<HandoverGraceEvidence>, PartnerError>> {
+        Box::pin(async move { Ok(None) })
+    }
 }
 
 /// Port providing the signed Tariffler snapshot for direct `.axlic` issuance during handover.
@@ -197,71 +243,41 @@ impl<R: PartnerHandoverRepository, S: HandoverTarifflerSnapshotProvider + ?Sized
         let record = self.repo.initiate_cp_handover(req).await?;
 
         // Step 2: Idempotent pod TX2 cutover (agt_autonomy_grants + in-flight tokens).
-        if !record.pod_revoked {
+        let mut pod_revoked_done = record.pod_revoked;
+        if !pod_revoked_done {
             self.repo.execute_pod_cutover(&record).await?;
+            pod_revoked_done = true;
         }
 
         // Step 3: Idempotent KEK_org rewrap.
-        if !record.kek_rewrapped {
+        let mut kek_rewrapped_done = record.kek_rewrapped;
+        if !kek_rewrapped_done {
             self.repo.rewrap_org_kek(&record).await?;
+            kek_rewrapped_done = true;
         }
 
-        // Step 4: Issue direct `.axlic` in GRACE_FULL (14d full RW) via P2.6 AxlicIssuerService
-        // (or return existing direct_axlic_id on replay).
-        let grace_until_secs = req.now_secs.saturating_add(HANDOVER_GRACE_FULL_SECONDS);
-        let direct_axlic_id = if let Some(existing_id) = record.direct_axlic_id.clone() {
-            existing_id
+        // Step 4: Resolve confirmed grace boundary from the versioned evidence port
+        // (never derived from retry `req.now_secs`), and cross-check any existing `.axlic`.
+        let evidence = self.repo.read_handover_evidence(&record).await?;
+        let last_step = resolve_last_confirmed_step(
+            &record,
+            pod_revoked_done,
+            kek_rewrapped_done,
+            evidence.as_ref(),
+        );
+        let (direct_axlic_id, grace_until_secs) = if let Some(existing_id) =
+            record.direct_axlic_id.clone()
+        {
+            let confirmed_grace =
+                self.verify_replay_evidence(&record, &existing_id, evidence.as_ref(), &last_step)?;
+            (existing_id, confirmed_grace)
         } else {
-            let snapshot = self
-                .snapshot_provider
-                .snapshot_for_handover(&record)
+            let (issued_at_secs, confirmed_grace) =
+                resolve_issue_basis(&record, evidence.as_ref(), &last_step)?;
+            let envelope_id = self
+                .issue_and_persist_direct_axlic(&record, issued_at_secs, confirmed_grace)
                 .await?;
-            let envelope_id = PrefixedUlid::generate("lic")
-                .map_err(|e| PartnerError::Backend(format!("ULID generation failed: {e}")))?
-                .as_str()
-                .to_owned();
-            let issued_at = format_unix_rfc3339(req.now_secs)?;
-            let expires_at = format_unix_rfc3339(grace_until_secs)?;
-            let params = AxlicIssueParams {
-                product_code: snapshot.payload.product_code.clone(),
-                edition: snapshot.payload.edition.clone(),
-                envelope_id: envelope_id.clone(),
-                previous_envelope_seq: record.old_engagement_epoch.max(0),
-                issued_at,
-                contour: InstanceContour::SmbTeam,
-                instance_id: None,
-                lease_mode: LeaseMode::MonthlyCloudSlice,
-                expires_at: Some(expires_at.clone()),
-                paid_through_period: None,
-                grace_days: 14,
-                warn_before_days: 7,
-                monotonic_clock_anchor_epoch_sec: req.now_secs,
-                hw_binding: None,
-                hub_identity_pub_key: None,
-                online_lease_until: None,
-                activation_hold_until: None,
-                rebind_lineage_parent: None,
-                channels: vec!["stable".to_owned()],
-                updates_until: expires_at,
-                law_watch_deltas_enabled: true,
-                tks_submission_provider: TksSubmissionProvider::OfflineXmlPdf417Only,
-                tks_submission_orgs_quota: 1,
-            };
-            let verified = self
-                .axlic_issuer
-                .compile_and_sign(&snapshot, &params)
-                .map_err(|p| {
-                    PartnerError::Backend(format!(
-                        "AxlicIssuerService GRACE_FULL failed: {} ({})",
-                        p.code, p.detail
-                    ))
-                })?;
-            let envelope_jcs = axioma_core::canonicalize_jcs_string(&verified.envelope)
-                .map_err(|e| PartnerError::Backend(format!("axlic JCS failed: {e}")))?;
-            self.repo
-                .complete_handover(&record.handover_id, &envelope_id, &envelope_jcs)
-                .await?;
-            envelope_id
+            (envelope_id, confirmed_grace)
         };
 
         Ok(HandoverResult {
@@ -279,6 +295,241 @@ impl<R: PartnerHandoverRepository, S: HandoverTarifflerSnapshotProvider + ?Sized
             status: "COMPLETED".to_owned(),
         })
     }
+
+    fn verify_replay_evidence(
+        &self,
+        record: &DurableHandoverRecord,
+        existing_id: &str,
+        evidence: Option<&HandoverGraceEvidence>,
+        last_step: &str,
+    ) -> Result<i64, PartnerError> {
+        let Some(ev) = evidence else {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                "missing confirmed handover evidence; refusing to derive grace_until_secs from request now_secs",
+            ));
+        };
+        let Some(basis_grace_secs) = ev.grace_until_secs else {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                "missing confirmed grace_until_secs boundary; refusing to derive from request now_secs",
+            ));
+        };
+        let Some(doc_jcs) = ev.direct_axlic_jcs.as_deref() else {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                "missing persisted direct_axlic_jcs document for reconciliation",
+            ));
+        };
+        let mut ring = TrustedKeyRing::empty();
+        ring.insert(
+            self.axlic_issuer.issuer_key_id(),
+            self.axlic_issuer.issuer_verifying_key(),
+        );
+        let verified = parse_and_verify_axlic(doc_jcs, &ring, None).map_err(|p| {
+            grace_conflict(
+                record,
+                last_step,
+                &format!(
+                    "persisted direct_axlic_jcs failed verification ({})",
+                    p.code
+                ),
+            )
+        })?;
+        if verified.envelope.payload.envelope_id != existing_id {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                &format!(
+                    "persisted direct_axlic_jcs envelope_id `{}` mismatches record direct_axlic_id `{existing_id}`",
+                    verified.envelope.payload.envelope_id
+                ),
+            ));
+        }
+        if verified.envelope.payload.account_id != record.tenant_account_id {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                "persisted direct_axlic_jcs account_id mismatches handover tenant_account_id",
+            ));
+        }
+        let Some(doc_expires_at) = verified
+            .envelope
+            .payload
+            .plane_a_instance
+            .expires_at
+            .as_deref()
+        else {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                "persisted direct_axlic_jcs lacks planeAInstance.expiresAt",
+            ));
+        };
+        let doc_grace_secs = parse_iso_utc_epoch_secs(doc_expires_at).map_err(|p| {
+            grace_conflict(
+                record,
+                last_step,
+                &format!("invalid persisted expiresAt timestamp ({})", p.code),
+            )
+        })?;
+        if basis_grace_secs != doc_grace_secs {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                &format!(
+                    "confirmed grace boundary {basis_grace_secs} mismatches persisted direct .axlic expiresAt {doc_grace_secs}"
+                ),
+            ));
+        }
+        Ok(basis_grace_secs)
+    }
+
+    async fn issue_and_persist_direct_axlic(
+        &self,
+        record: &DurableHandoverRecord,
+        issued_at_secs: i64,
+        grace_until_secs: i64,
+    ) -> Result<String, PartnerError> {
+        let snapshot = self.snapshot_provider.snapshot_for_handover(record).await?;
+        let envelope_id = PrefixedUlid::generate("lic")
+            .map_err(|e| PartnerError::Backend(format!("ULID generation failed: {e}")))?
+            .as_str()
+            .to_owned();
+        let issued_at = format_unix_rfc3339(issued_at_secs)?;
+        let expires_at = format_unix_rfc3339(grace_until_secs)?;
+        let params = AxlicIssueParams {
+            product_code: snapshot.payload.product_code.clone(),
+            edition: snapshot.payload.edition.clone(),
+            envelope_id: envelope_id.clone(),
+            previous_envelope_seq: record.old_engagement_epoch.max(0),
+            issued_at,
+            contour: InstanceContour::SmbTeam,
+            instance_id: None,
+            lease_mode: LeaseMode::MonthlyCloudSlice,
+            expires_at: Some(expires_at.clone()),
+            paid_through_period: None,
+            grace_days: 14,
+            warn_before_days: 7,
+            monotonic_clock_anchor_epoch_sec: issued_at_secs,
+            hw_binding: None,
+            hub_identity_pub_key: None,
+            online_lease_until: None,
+            activation_hold_until: None,
+            rebind_lineage_parent: None,
+            channels: vec!["stable".to_owned()],
+            updates_until: expires_at,
+            law_watch_deltas_enabled: true,
+            tks_submission_provider: TksSubmissionProvider::OfflineXmlPdf417Only,
+            tks_submission_orgs_quota: 1,
+        };
+        let verified = self
+            .axlic_issuer
+            .compile_and_sign(&snapshot, &params)
+            .map_err(|p| {
+                PartnerError::Backend(format!(
+                    "AxlicIssuerService GRACE_FULL failed: {} ({})",
+                    p.code, p.detail
+                ))
+            })?;
+        let envelope_jcs = axioma_core::canonicalize_jcs_string(&verified.envelope)
+            .map_err(|e| PartnerError::Backend(format!("axlic JCS failed: {e}")))?;
+        self.repo
+            .complete_handover(&record.handover_id, &envelope_id, &envelope_jcs)
+            .await?;
+        Ok(envelope_id)
+    }
+}
+
+fn resolve_last_confirmed_step(
+    record: &DurableHandoverRecord,
+    pod_revoked_done: bool,
+    kek_rewrapped_done: bool,
+    evidence: Option<&HandoverGraceEvidence>,
+) -> String {
+    if let Some(step) = evidence.and_then(|e| e.last_confirmed_step.as_deref()) {
+        let trimmed = step.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_owned();
+        }
+    }
+    if record.direct_axlic_id.is_some() {
+        "DIRECT_AXLIC_ISSUE".to_owned()
+    } else if kek_rewrapped_done {
+        "KEK_REWRAP".to_owned()
+    } else if pod_revoked_done {
+        "POD_REVOKE".to_owned()
+    } else {
+        "CP_INITIATED".to_owned()
+    }
+}
+
+fn resolve_issue_basis(
+    record: &DurableHandoverRecord,
+    evidence: Option<&HandoverGraceEvidence>,
+    last_step: &str,
+) -> Result<(i64, i64), PartnerError> {
+    if record.status == "COMPLETED" {
+        return Err(grace_conflict(
+            record,
+            last_step,
+            "handover marked COMPLETED without direct_axlic_id; reconcile before issuing",
+        ));
+    }
+    let Some(ev) = evidence else {
+        return Err(grace_conflict(
+            record,
+            last_step,
+            "missing confirmed handover basis; refusing to derive grace_until_secs from request now_secs",
+        ));
+    };
+    if ev.direct_axlic_jcs.is_some() {
+        return Err(grace_conflict(
+            record,
+            last_step,
+            "inconsistent partial handover record: direct_axlic_jcs present without direct_axlic_id",
+        ));
+    }
+    let Some(basis_grace_secs) = ev.grace_until_secs else {
+        return Err(grace_conflict(
+            record,
+            last_step,
+            "missing confirmed grace_until_secs boundary; refusing to derive from request now_secs",
+        ));
+    };
+    let issued_at_secs = match ev.basis_started_at_secs {
+        Some(started) if started < basis_grace_secs => started,
+        Some(_) => {
+            return Err(grace_conflict(
+                record,
+                last_step,
+                "confirmed basis_started_at_secs must precede grace_until_secs",
+            ));
+        }
+        None => basis_grace_secs
+            .checked_sub(HANDOVER_GRACE_FULL_SECONDS)
+            .ok_or_else(|| {
+                grace_conflict(
+                    record,
+                    last_step,
+                    "confirmed grace_until_secs underflows when deriving basis start",
+                )
+            })?,
+    };
+    let _ = format_unix_rfc3339(issued_at_secs)?;
+    let _ = format_unix_rfc3339(basis_grace_secs)?;
+    Ok((issued_at_secs, basis_grace_secs))
+}
+
+fn grace_conflict(record: &DurableHandoverRecord, last_step: &str, reason: &str) -> PartnerError {
+    let axlic_id = record.direct_axlic_id.as_deref().unwrap_or("none");
+    PartnerError::StaleEngagementConflict(format!(
+        "Проверить срок: {reason}; handover_id={}; direct_axlic_id={axlic_id}; last_confirmed_step={last_step}",
+        record.handover_id
+    ))
 }
 
 fn format_unix_rfc3339(secs: i64) -> Result<String, PartnerError> {
