@@ -62,5 +62,6 @@ fn invalid() -> ProblemDetails {
 }
 pub mod bundle_service;
 pub mod custom_report_compiler;
+pub mod metadata_ui_compiler;
 pub mod overlay_sandbox;
 pub mod publish_gatekeeper;

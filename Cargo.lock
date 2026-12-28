@@ -2260,6 +2260,7 @@ dependencies = [
 name = "erp-sdk-schema-gen"
 version = "0.2.0"
 dependencies = [
+ "erp-sdk-metadata",
  "thiserror 2.0.21",
 ]
 
@@ -2346,6 +2347,7 @@ dependencies = [
  "cel",
  "ed25519-dalek",
  "erp-sdk-core",
+ "erp-sdk-metadata",
  "erp-sdk-ports",
  "erp-sdk-schema-gen",
  "hex",

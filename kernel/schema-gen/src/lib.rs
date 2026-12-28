@@ -8,9 +8,15 @@
 #![forbid(unsafe_code)]
 
 pub mod dual_db_ddl_generator;
+pub mod metadata_compiler;
 pub mod promote_ddl;
 pub mod rls_compiler;
 pub mod schemas;
+
+pub use metadata_compiler::{
+    DualDbColumnSpec, DualDbIndexSpec, DualDbTableSpec, MetadataCompilerError, SqlMigrationStep,
+    compile_evolution_plan, compile_metadata_to_tables, physical_table_name, validate_sql_ident,
+};
 
 pub use dual_db_ddl_generator::{
     ColumnSemantic, ColumnSpec, DdlCompilerHooks, DialectScope, DualDbDdlCompiler, IndexSpec,

@@ -1,8 +1,12 @@
 //! Modular event bus supporting middlewares, wildcard routing, outbox mirroring, and inbox dedup.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
-use erp_sdk_core::{EventEnvelope, EventKind, ModuleId, ProblemDetails, TenantCtx};
+use erp_sdk_core::{
+    EventEnvelope, EventKind, ModuleEpochRecord, ModuleEpochStatus, ModuleId, ProblemDetails,
+    TenantCtx,
+};
 use erp_sdk_ports::{
     BoxFuture, EventBus, EventMiddleware, EventPublisher, EventSubscriber, InboxClaimVerdict,
     InboxPort, NextEvent, OutboxEvent, OutboxPort, topic_matches,
@@ -29,6 +33,7 @@ pub struct ModularEventBus {
     middlewares: RwLock<Vec<Arc<dyn EventMiddleware>>>,
     outbox: RwLock<Option<Arc<dyn OutboxPort>>>,
     inbox: RwLock<Option<Arc<dyn InboxPort>>>,
+    epochs: RwLock<BTreeMap<String, ModuleEpochRecord>>,
     delivery_mode: DeliveryMode,
 }
 
@@ -47,8 +52,24 @@ impl ModularEventBus {
             middlewares: RwLock::new(Vec::new()),
             outbox: RwLock::new(None),
             inbox: RwLock::new(None),
+            epochs: RwLock::new(BTreeMap::new()),
             delivery_mode,
         }
+    }
+
+    /// Applies an authoritative [`ModuleEpochRecord`]; inactive module subscribers stop receiving events.
+    pub fn apply_module_epoch(&self, record: ModuleEpochRecord) -> Result<(), ProblemDetails> {
+        let mut epochs = self.epochs.write().map_err(|_| {
+            ProblemDetails::from_code("axioma.infra.upstream_unavailable", "event bus poisoned")
+                .with_status(500)
+        })?;
+        if let Some(prev) = epochs.get(record.module_id.as_str())
+            && prev.status == ModuleEpochStatus::SecurityRevoked
+        {
+            return Ok(());
+        }
+        epochs.insert(record.module_id.as_str().to_owned(), record);
+        Ok(())
     }
 
     /// Configures an [`OutboxPort`] receiving every [`EventKind::Integration`] event automatically.
@@ -138,22 +159,31 @@ impl ModularEventBus {
             }
         }
 
-        let targets: Vec<Arc<dyn EventSubscriber>> = self
-            .subscribers
-            .read()
-            .map(|list| {
-                list.iter()
-                    .filter(|entry| {
-                        entry
-                            .subscriber
-                            .topic_patterns()
-                            .iter()
-                            .any(|pat| topic_matches(pat, &event.meta.event_type))
-                    })
-                    .map(|entry| Arc::clone(&entry.subscriber))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let targets: Vec<Arc<dyn EventSubscriber>> = {
+            let revoked = self.epochs.read().ok();
+            self.subscribers
+                .read()
+                .map(|list| {
+                    list.iter()
+                        .filter(|entry| {
+                            let active = entry.module_id.as_ref().is_none_or(|mid| {
+                                revoked
+                                    .as_ref()
+                                    .and_then(|m| m.get(mid.as_str()))
+                                    .is_none_or(|rec| rec.status == ModuleEpochStatus::Active)
+                            });
+                            active
+                                && entry
+                                    .subscriber
+                                    .topic_patterns()
+                                    .iter()
+                                    .any(|pat| topic_matches(pat, &event.meta.event_type))
+                        })
+                        .map(|entry| Arc::clone(&entry.subscriber))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
 
         let inbox = self.inbox.read().ok().and_then(|g| g.clone());
         let dedup_key = event

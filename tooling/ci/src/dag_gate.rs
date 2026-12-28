@@ -23,9 +23,11 @@ pub const BANNED_CRATES: [&str; 9] = [
 const WRAPPER_ELIGIBLE_BANNED: [&str; 2] = ["chrono", "serde_yaml"];
 
 /// Layer 0 pure ports and pure platform contracts that must carry zero runtime/DB/HTTP dependencies.
-pub const PURE_PORTS_CRATES: [&str; 4] = [
+pub const PURE_PORTS_CRATES: [&str; 6] = [
     "axioma-ports",
     "erp-sdk-ports",
+    "erp-sdk-runtime",
+    "erp-sdk-schema-gen",
     "erp-sdk-metadata",
     "erp-sdk-workflow",
 ];

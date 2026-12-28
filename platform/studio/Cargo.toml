@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 erp-sdk-core.workspace = true
+erp-sdk-metadata.workspace = true
 erp-sdk-ports.workspace = true
 erp-sdk-schema-gen.workspace = true
 serde.workspace = true

@@ -581,6 +581,19 @@ impl ModuleHost {
             .map(|entry| entry.state)
     }
 
+    /// Synchronously applies a [`ModuleEpochRecord`] across UI registry, command bus,
+    /// query bus, and event bus so a revoked module is fenced everywhere immediately.
+    pub fn apply_module_epoch(
+        &self,
+        record: erp_sdk_core::ModuleEpochRecord,
+    ) -> Result<(), ProblemDetails> {
+        self.ui_registry().apply_module_epoch(record.clone())?;
+        self.command_bus().apply_module_epoch(record.clone())?;
+        self.query_bus().apply_module_epoch(record.clone())?;
+        self.event_bus().apply_module_epoch(record)?;
+        Ok(())
+    }
+
     /// Returns health/lifecycle report entries for all managed modules in boot order.
     #[must_use]
     pub fn health_report(&self) -> Vec<ModuleHealthEntry> {

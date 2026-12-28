@@ -1,9 +1,11 @@
 //! Declarative ERP metadata object specifications (catalogs, documents, registers, links).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use erp_sdk_core::{AccessRequirement, ProblemDetails, jcs_sha256_hex};
 use serde::{Deserialize, Serialize};
+
+use crate::permissions::ObjectPermissionSpec;
 
 /// Canonical metadata object categories in the platform object model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -114,7 +116,58 @@ pub enum NumberResetScope {
     Monthly,
 }
 
-/// Numbering rule supporting gapless legal sequences.
+/// Hierarchy mode for master-data catalogs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CatalogHierarchyMode {
+    /// Flat catalog with no parent/child relationship.
+    #[default]
+    None,
+    /// Folders (groups) and leaf items coexist in a tree.
+    GroupsAndItems,
+    /// Every element may act as parent of other elements.
+    ItemsOnly,
+}
+
+/// Referential delete policy enforced by host storage and CRUD endpoints.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeleteBehavior {
+    /// Reject deletion while referencing rows exist.
+    #[default]
+    Restrict,
+    /// Clear the nullable reference column when target is removed.
+    SetNull,
+    /// Cascade delete strictly within the same owning parent entity.
+    CascadeWithinOwner,
+}
+
+/// Extended reference descriptor supporting delete semantics and owner scoping.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReferenceSpec {
+    /// Target dotted entity key.
+    pub target_entity: String,
+    /// Referential integrity behavior on target deletion.
+    #[serde(default)]
+    pub on_delete: DeleteBehavior,
+    /// Optional owning catalog filter field key (for subordinate catalogs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_field: Option<String>,
+}
+
+/// Collision handling policy for automatic document/catalog numbering.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NumberCollisionPolicy {
+    /// Reject duplicate numbers with `409 Conflict`.
+    #[default]
+    Reject,
+    /// Retry allocation using next sequence counter atomically.
+    RetryNext,
+}
+
+/// Numbering rule supporting gapless legal sequences and org/unit scoping.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NumberingSeriesSpec {
@@ -126,6 +179,41 @@ pub struct NumberingSeriesSpec {
     pub reset_scope: NumberResetScope,
     /// Minimum zero-padded digit width.
     pub min_width: u8,
+    /// Whether numbering sequences are isolated per organization (`true` by default).
+    #[serde(default = "default_true_bool")]
+    pub per_org_scope: bool,
+    /// Policy on concurrent number collisions.
+    #[serde(default)]
+    pub collision_policy: NumberCollisionPolicy,
+}
+
+const fn default_true_bool() -> bool {
+    true
+}
+
+/// Declarative movement declaration tying a document to registers and ledger posting.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentMovementsSpec {
+    /// Accumulation register keys updated when the document is posted.
+    #[serde(default)]
+    pub accumulation_registers: Vec<String>,
+    /// Information register keys updated when the document is posted.
+    #[serde(default)]
+    pub info_registers: Vec<String>,
+    /// Calculation register keys updated when the document is posted.
+    #[serde(default)]
+    pub calculation_registers: Vec<String>,
+    /// Whether double-entry ledger journal legs are emitted.
+    #[serde(default)]
+    pub emits_ledger_entries: bool,
+    /// Default negative-balance enforcement mode during posting.
+    #[serde(default = "default_forbid_negative")]
+    pub balance_guard: BalanceGuardMode,
+}
+
+const fn default_forbid_negative() -> BalanceGuardMode {
+    BalanceGuardMode::ForbidNegative
 }
 
 /// Master-data directory specification.
@@ -138,6 +226,12 @@ pub struct CatalogSpec {
     pub label: String,
     /// Supports parent/child folder hierarchy.
     pub hierarchical: bool,
+    /// Detailed hierarchy mode (`GroupsAndItems`, `ItemsOnly`, or `None`).
+    #[serde(default)]
+    pub hierarchy_mode: CatalogHierarchyMode,
+    /// Optional parent owning catalog key (subordinate catalog, e.g. variants owned by items).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_catalog: Option<String>,
     /// Max code length in characters.
     pub code_length: u8,
     /// Header attributes.
@@ -168,6 +262,9 @@ pub struct DocumentSpec {
     pub posts_to_ledger: bool,
     /// Keys of accumulation or info registers updated on post.
     pub target_registers: Vec<String>,
+    /// Optional structured movement specification overriding `target_registers`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub movements: Option<DocumentMovementsSpec>,
     /// Optional module capability required to create new instances (historical reads remain allowed).
     pub required_capability: Option<String>,
     /// Registered print template keys attached to this document.
@@ -187,10 +284,11 @@ pub enum AccumulationKind {
 }
 
 /// Negative-balance enforcement mode for balance accumulation registers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BalanceGuardMode {
     /// Fail closed with conflict if any resource drops below zero.
+    #[default]
     ForbidNegative,
     /// Permit temporary negative balance (must be reconciled separately).
     AllowNegative,
@@ -278,6 +376,15 @@ pub struct MetadataBundle {
     pub calculation_registers: Vec<CalculationRegisterSpec>,
     /// Cross-entity module links.
     pub module_links: Vec<ModuleLinkSpec>,
+    /// Declared external entity/register keys supplied by other modules (validated at host merge).
+    #[serde(default)]
+    pub external_refs: Vec<String>,
+    /// Declarative object & field-level permission policies.
+    #[serde(default)]
+    pub permissions: Vec<ObjectPermissionSpec>,
+    /// Declarative referential delete policies keyed by `"<owner>.<field>"`.
+    #[serde(default)]
+    pub reference_specs: BTreeMap<String, ReferenceSpec>,
 }
 
 /// Validates a canonical dotted metadata key (`[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+`).
@@ -429,28 +536,92 @@ fn validate_resource_types(owner: &str, resources: &[FieldSpec]) -> Result<(), P
     Ok(())
 }
 
+fn validate_numbering(
+    owner: &str,
+    numbering: &Option<NumberingSeriesSpec>,
+) -> Result<(), ProblemDetails> {
+    if let Some(n) = numbering {
+        if n.prefix.trim().is_empty() || n.prefix.len() > 24 {
+            return Err(invalid(format!(
+                "numbering prefix on `{owner}` must be 1..=24 characters"
+            )));
+        }
+        if n.min_width == 0 || n.min_width > 18 {
+            return Err(invalid(format!(
+                "numbering min_width on `{owner}` must be within 1..=18"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_owner_cycles(catalogs: &[CatalogSpec]) -> Result<(), ProblemDetails> {
+    let owners: BTreeMap<&str, &str> = catalogs
+        .iter()
+        .filter_map(|c| c.owner_catalog.as_deref().map(|o| (c.key.as_str(), o)))
+        .collect();
+    for start in owners.keys().copied() {
+        let mut cur = start;
+        let mut visited = BTreeSet::new();
+        visited.insert(cur);
+        while let Some(next) = owners.get(cur).copied() {
+            if !visited.insert(next) {
+                return Err(invalid(format!(
+                    "cyclic owner_catalog relationship detected involving `{start}` and `{next}`"
+                )));
+            }
+            cur = next;
+        }
+    }
+    Ok(())
+}
+
 impl MetadataBundle {
-    /// Validates uniqueness, field specs, register resources, references, and links,
-    /// returning a deterministic RFC 8785 JCS SHA-256 digest of the bundle.
+    /// Validates uniqueness, field specs, register resources, references, owner cycles,
+    /// numbering, permissions, and links, returning a deterministic RFC 8785 JCS SHA-256 digest.
     pub fn validate(&self) -> Result<String, ProblemDetails> {
         let mut entities = BTreeSet::new();
         let mut registers = BTreeSet::new();
         let mut refs_to_check: Vec<(String, String)> = Vec::new();
+        let declared_external: BTreeSet<&str> =
+            self.external_refs.iter().map(String::as_str).collect();
+        for ext in &declared_external {
+            validate_dotted_key(ext)?;
+        }
 
         for cat in &self.catalogs {
             validate_dotted_key(&cat.key)?;
             if !entities.insert(cat.key.as_str()) {
                 return Err(invalid(format!("duplicate metadata entity `{}`", cat.key)));
             }
+            if cat.code_length == 0 || cat.code_length > 64 {
+                return Err(invalid(format!(
+                    "catalog `{}` code_length must be within 1..=64",
+                    cat.key
+                )));
+            }
+            validate_numbering(&cat.key, &cat.numbering)?;
+            if let Some(owner) = &cat.owner_catalog {
+                validate_dotted_key(owner)?;
+                if owner == &cat.key {
+                    return Err(invalid(format!(
+                        "catalog `{}` cannot be its own owner_catalog",
+                        cat.key
+                    )));
+                }
+                refs_to_check.push((format!("{}.owner_catalog", cat.key), owner.clone()));
+            }
             validate_fields(&cat.key, &cat.fields, &mut refs_to_check)?;
             validate_tabular_sections(&cat.key, &cat.tabular_sections, &mut refs_to_check)?;
         }
+        validate_owner_cycles(&self.catalogs)?;
 
         for doc in &self.documents {
             validate_dotted_key(&doc.key)?;
             if !entities.insert(doc.key.as_str()) {
                 return Err(invalid(format!("duplicate metadata entity `{}`", doc.key)));
             }
+            validate_numbering(&doc.key, &doc.numbering)?;
             validate_fields(&doc.key, &doc.header_fields, &mut refs_to_check)?;
             validate_tabular_sections(&doc.key, &doc.tabular_sections, &mut refs_to_check)?;
         }
@@ -491,8 +662,17 @@ impl MetadataBundle {
         }
 
         for doc in &self.documents {
-            for target_reg in &doc.target_registers {
-                if !registers.contains(target_reg.as_str()) && !is_external_core_ref(target_reg) {
+            let mut doc_regs: Vec<&str> = doc.target_registers.iter().map(String::as_str).collect();
+            if let Some(m) = &doc.movements {
+                doc_regs.extend(m.accumulation_registers.iter().map(String::as_str));
+                doc_regs.extend(m.info_registers.iter().map(String::as_str));
+                doc_regs.extend(m.calculation_registers.iter().map(String::as_str));
+            }
+            for target_reg in doc_regs {
+                if !registers.contains(target_reg)
+                    && !is_external_core_ref(target_reg)
+                    && !declared_external.contains(target_reg)
+                {
                     return Err(invalid(format!(
                         "document `{}` targets unknown register `{target_reg}`",
                         doc.key
@@ -514,6 +694,7 @@ impl MetadataBundle {
             }
             if !entities.contains(link.source_entity.as_str())
                 && !is_external_core_ref(&link.source_entity)
+                && !declared_external.contains(link.source_entity.as_str())
             {
                 return Err(invalid(format!(
                     "module link `{}` references unknown source `{}`",
@@ -522,6 +703,7 @@ impl MetadataBundle {
             }
             if !entities.contains(link.target_entity.as_str())
                 && !is_external_core_ref(&link.target_entity)
+                && !declared_external.contains(link.target_entity.as_str())
             {
                 return Err(invalid(format!(
                     "module link `{}` references unknown target `{}`",
@@ -531,11 +713,23 @@ impl MetadataBundle {
         }
 
         for (field_path, target) in refs_to_check {
-            if !entities.contains(target.as_str()) && !is_external_core_ref(&target) {
+            if !entities.contains(target.as_str())
+                && !is_external_core_ref(&target)
+                && !declared_external.contains(target.as_str())
+            {
                 return Err(invalid(format!(
                     "reference field `{field_path}` targets unknown entity `{target}`"
                 )));
             }
+        }
+
+        for (key, rspec) in &self.reference_specs {
+            validate_dotted_key(key)?;
+            validate_dotted_key(&rspec.target_entity)?;
+        }
+
+        for perm in &self.permissions {
+            perm.validate()?;
         }
 
         let value = serde_json::to_value(self)
@@ -554,6 +748,9 @@ impl MetadataBundle {
         self.calculation_registers
             .extend(other.calculation_registers);
         self.module_links.extend(other.module_links);
+        self.external_refs.extend(other.external_refs);
+        self.permissions.extend(other.permissions);
+        self.reference_specs.extend(other.reference_specs);
     }
 }
 
@@ -582,6 +779,8 @@ mod tests {
                 key: "trade.project".to_owned(),
                 label: "Project".to_owned(),
                 hierarchical: true,
+                hierarchy_mode: CatalogHierarchyMode::GroupsAndItems,
+                owner_catalog: None,
                 code_length: 16,
                 fields: vec![FieldSpec {
                     key: "title".to_owned(),
@@ -605,6 +804,8 @@ mod tests {
                     gapless: true,
                     reset_scope: NumberResetScope::Yearly,
                     min_width: 6,
+                    per_org_scope: true,
+                    collision_policy: NumberCollisionPolicy::Reject,
                 }),
                 header_fields: vec![
                     FieldSpec {
@@ -641,6 +842,13 @@ mod tests {
                 }],
                 posts_to_ledger: true,
                 target_registers: vec!["trade.stock_balance".to_owned()],
+                movements: Some(DocumentMovementsSpec {
+                    accumulation_registers: vec!["trade.stock_balance".to_owned()],
+                    info_registers: vec![],
+                    calculation_registers: vec![],
+                    emits_ledger_entries: true,
+                    balance_guard: BalanceGuardMode::ForbidNegative,
+                }),
                 required_capability: Some("trade.receipts".to_owned()),
                 print_templates: vec!["trade.receipt_pdf".to_owned()],
                 access: AccessRequirement::require_ability("doc.primary.draft"),
@@ -672,6 +880,9 @@ mod tests {
                 target_entity: "core.document".to_owned(),
                 required: false,
             }],
+            external_refs: vec![],
+            permissions: vec![],
+            reference_specs: BTreeMap::new(),
         };
 
         let digest_a = bundle.validate()?;
@@ -688,6 +899,8 @@ mod tests {
                 key: "bad.cat".to_owned(),
                 label: "Bad".to_owned(),
                 hierarchical: false,
+                hierarchy_mode: CatalogHierarchyMode::None,
+                owner_catalog: None,
                 code_length: 8,
                 fields: vec![FieldSpec {
                     key: "missing".to_owned(),
@@ -715,6 +928,8 @@ mod tests {
                     key: "dup.item".to_owned(),
                     label: "One".to_owned(),
                     hierarchical: false,
+                    hierarchy_mode: CatalogHierarchyMode::None,
+                    owner_catalog: None,
                     code_length: 8,
                     fields: vec![],
                     tabular_sections: vec![],
@@ -725,6 +940,8 @@ mod tests {
                     key: "dup.item".to_owned(),
                     label: "Two".to_owned(),
                     hierarchical: false,
+                    hierarchy_mode: CatalogHierarchyMode::None,
+                    owner_catalog: None,
                     code_length: 8,
                     fields: vec![],
                     tabular_sections: vec![],

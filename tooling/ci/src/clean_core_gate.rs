@@ -8,11 +8,26 @@ use walkdir::WalkDir;
 
 use crate::{CiError, read_utf8_file, relative_slash_path};
 
-/// Default jurisdiction & external-product tokens banned inside `crates/axioma-*`.
+/// Default jurisdiction & external-product tokens banned inside pure SDK crates.
 pub const DEFAULT_BANNED_CLEAN_CORE_TOKENS: &[&str] = &[
     "fns", "knd", "mchd", "58n", "54fz", "63fz", "402fz", "rsbu", "inn", "snils", "bik", "usn",
-    "osno", "kudir", "pbu18", "egais", "diadoc", "saby", "proxyma", "astral", "kontur",
+    "osno", "kudir", "pbu18", "egais", "diadoc", "saby", "proxyma", "astral", "kontur", "fsbu",
+    "ndfl",
 ];
+
+fn extract_package_name(manifest_path: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(manifest_path).ok()?;
+    let parsed: toml::Value = toml::from_str(&text).ok()?;
+    parsed
+        .get("package")
+        .and_then(|p| p.get("name"))
+        .and_then(toml::Value::as_str)
+        .map(ToOwned::to_owned)
+}
+
+fn is_core_sdk_package(pkg_name: &str) -> bool {
+    pkg_name.starts_with("axioma-") || pkg_name.starts_with("erp-sdk-")
+}
 
 /// Summary report emitted by [`run_clean_core_gate`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,12 +98,17 @@ pub fn run_clean_core_gate_with_tokens(
             continue;
         };
         let manifest_path = crate_dir.join("Cargo.toml");
-        if manifest_path.is_file() {
+        let pkg_name = if manifest_path.is_file() {
             manifests_checked += 1;
-            check_manifest(repo_root, crate_name, &manifest_path, &mut violations)?;
-        }
+            let resolved =
+                extract_package_name(&manifest_path).unwrap_or_else(|| crate_name.to_owned());
+            check_manifest(repo_root, &resolved, &manifest_path, &mut violations)?;
+            resolved
+        } else {
+            crate_name.to_owned()
+        };
 
-        if !crate_name.starts_with("axioma-") {
+        if !is_core_sdk_package(&pkg_name) {
             continue;
         }
 
@@ -141,7 +161,7 @@ fn check_manifest(
 ) -> Result<(), CiError> {
     let rel = relative_slash_path(repo_root, manifest_path)?;
     let content = read_utf8_file(manifest_path)?;
-    if crate_name.starts_with("axioma-") && content.contains("packs/") {
+    if is_core_sdk_package(crate_name) && content.contains("packs/") {
         violations.push(format!(
             "Core-to-Pack violation in `{rel}`: core crate `{crate_name}` must not depend on packs/*"
         ));
@@ -151,6 +171,10 @@ fn check_manifest(
 
 fn check_axioma_tokens(rel: &str, text: &str, token_re: &Regex, violations: &mut Vec<String>) {
     for (idx, line) in text.lines().enumerate() {
+        // ISO-4217 currency code table legitimately includes `b"USN"` (US Dollar Next Day).
+        if rel.ends_with("money/scale.rs") && line.contains("b\"USN\"") {
+            continue;
+        }
         if let Some(m) = token_re.find(line) {
             violations.push(format!(
                 "Clean Core token `{}` banned in `{rel}:{}`",

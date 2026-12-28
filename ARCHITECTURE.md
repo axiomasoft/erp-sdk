@@ -11,7 +11,7 @@ kernel/        (14 crates) — Foundational core, ports, authz, runtime, storage
   core, ports, authz, runtime, schema-gen, libsqlite3-sys, store-pg, store-sqlite,
   mode-migration, wasm-host, api, client-bridge, oem-runtime, launcher
 
-platform/      (10 crates) — Universal 1C-grade ERP domain & authoring engines
+platform/      (10 crates) — Universal ERP domain & authoring engines
   metadata, workflow, studio, org, parties, stock, analytics, olap, render, licensing
 
 integrations/  (11 crates) — Optional connectors, parsers & ecosystem bridges

@@ -18,6 +18,7 @@ pub mod killswitch_hook;
 pub mod limiter;
 pub mod linker;
 pub mod local_cwasm_cache;
+pub mod plugin_world;
 pub mod policy;
 
 pub use wasmparser;
@@ -58,6 +59,10 @@ pub use linker::{
     PluginRuntimeState, configure_strict_7_interface_linker,
 };
 pub use local_cwasm_cache::{LOCAL_CWASM_CACHE_MAX_BYTES, LocalCwasmCache};
+pub use plugin_world::{
+    CANONICAL_PLUGIN_WORLD, ERP_SDK_PLUGIN_WIT, LEGACY_POSTING_HOOK_WORLD,
+    PluginCapabilityWhitelist, WASM_FLOAT_FORBIDDEN_CODE, validate_posting_hook_module,
+};
 pub use policy::{
     BANNED_HTTP_CRATE, MAX_BR_TABLE_TARGETS, MAX_HOOK_WASM_BYTES, MAX_JAVY_HOOK_BYTES,
     PolicyViolation, validate_wasm_policy,

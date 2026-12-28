@@ -7,7 +7,8 @@ use erp_sdk_authz::{
     BoundaryFreePayloadValidator, ModularAbilityRegistry, PolicySnapshotProvider, ScopeGuard,
 };
 use erp_sdk_core::{
-    IdempotencyDecision, ModuleId, OutcomeState, ProblemDetails, TenantCtx, jcs_sha256_hex,
+    IdempotencyDecision, ModuleEpochRecord, ModuleEpochStatus, ModuleId, OutcomeState,
+    ProblemDetails, TenantCtx, jcs_sha256_hex,
 };
 use erp_sdk_ports::{
     BoxFuture, CommandBus, CommandEnvelope, CommandMiddleware, CommandReceipt,
@@ -25,6 +26,7 @@ pub struct ModularCommandBus {
     handlers: RwLock<BTreeMap<String, RegisteredCommand>>,
     middlewares: RwLock<Vec<Arc<dyn CommandMiddleware>>>,
     fallback: RwLock<Option<Arc<dyn CommandBus>>>,
+    epochs: RwLock<BTreeMap<String, ModuleEpochRecord>>,
 }
 
 impl ModularCommandBus {
@@ -32,6 +34,21 @@ impl ModularCommandBus {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Applies an authoritative [`ModuleEpochRecord`] enforcing fail-closed command revocation.
+    pub fn apply_module_epoch(&self, record: ModuleEpochRecord) -> Result<(), ProblemDetails> {
+        let mut epochs = self.epochs.write().map_err(|_| {
+            ProblemDetails::from_code("axioma.infra.upstream_unavailable", "bus lock poisoned")
+                .with_status(500)
+        })?;
+        if let Some(prev) = epochs.get(record.module_id.as_str())
+            && prev.status == ModuleEpochStatus::SecurityRevoked
+        {
+            return Ok(());
+        }
+        epochs.insert(record.module_id.as_str().to_owned(), record);
+        Ok(())
     }
 
     /// Installs a fallback [`CommandBus`] invoked for legacy/unregistered command keys.
@@ -134,12 +151,25 @@ impl ModularCommandBus {
                     });
                 return first.intercept(ctx, cmd, next).await;
             }
-            let handler = self
-                .handlers
-                .read()
-                .ok()
-                .and_then(|map| map.get(&cmd.command_key).map(|e| Arc::clone(&e.handler)));
-            if let Some(h) = handler {
+            let entry = self.handlers.read().ok().and_then(|map| {
+                map.get(&cmd.command_key)
+                    .map(|e| (e.module_id.clone(), Arc::clone(&e.handler)))
+            });
+            if let Some((owner, h)) = entry {
+                if let Some(mid) = &owner
+                    && let Ok(epochs) = self.epochs.read()
+                    && let Some(rec) = epochs.get(mid.as_str())
+                    && rec.status != ModuleEpochStatus::Active
+                {
+                    return Err(ProblemDetails::from_code(
+                        "axioma.module.revoked",
+                        format!(
+                            "command `{}` blocked: module `{mid}` is {:?}",
+                            cmd.command_key, rec.status
+                        ),
+                    )
+                    .with_status(403));
+                }
                 return h.handle_erased(ctx, cmd).await;
             }
             let fallback = self.fallback.read().ok().and_then(|f| f.clone());

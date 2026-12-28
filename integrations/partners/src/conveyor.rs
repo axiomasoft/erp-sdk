@@ -5,7 +5,7 @@
 //! Enforces strict lane isolation:
 //! - `BANK_OPERATOR`: bank statements & payment drafts, NO `bank.payment.sign_send`, NO `is_sensitive`, NO period close.
 //! - `PRIMARY_DOCS_OPERATOR` / `PRIMARY_OPERATOR`: invoices/acts/UTD 5.03 OCR, NO closed period reopen, NO `is_sensitive`.
-//! - `PAYROLL_SPECIALIST`: HR/payroll/NDFL/RSV/EFS-1, requires `AuditReadObligation` on `is_sensitive`.
+//! - `PAYROLL_SPECIALIST`: HR/payroll/income-tax/statutory filings, requires `AuditReadObligation` on `is_sensitive`.
 //! - `LEAD_ACCOUNTANT` / `TAX_REVIEWER`: pool lead, `MonthCloseDAG`, tax KS check, delegation prep.
 
 use serde::{Deserialize, Serialize};
@@ -25,7 +25,7 @@ pub enum ConveyorRole {
     /// Lane 2 alias synchronized with `DDL 01`.
     #[serde(rename = "PRIMARY_OPERATOR")]
     PrimaryOperator,
-    /// Lane 3: Payroll, HR, NDFL, RSV, EFS-1 (`is_sensitive`).
+    /// Lane 3: Payroll, HR, income tax & statutory filings (`is_sensitive`).
     #[serde(rename = "PAYROLL_SPECIALIST")]
     PayrollSpecialist,
     /// Lane 4 sub-level: Tax reviewer.

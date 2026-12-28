@@ -19,7 +19,10 @@ pub mod di;
 pub mod event_bus;
 pub mod host;
 pub mod in_memory;
+pub mod outbox_relay;
+pub mod override_chain;
 pub mod query_bus;
+pub mod scheduler_runtime;
 pub mod ui_registry;
 
 pub use block_on::block_on_sync;
@@ -35,7 +38,18 @@ pub use in_memory::{
     InMemoryIdempotencyStore, InMemoryInboxPort, InMemoryLeasePort, InMemoryNotificationPort,
     InMemoryOutboxPort, InMemoryQuotaMeteringPort, InMemoryWebhookIngressPort,
 };
+pub use outbox_relay::{
+    DurableOutboxPort, EventRelayEngine, InboxDeduplicationPort, OutboxRecord, RelayConfig,
+    RelayDispatcher, RelayTickReport,
+};
+pub use override_chain::{
+    ChainHandler, HookPhase, InterceptorEntry, InterceptorPipeline, OverrideChain, PipelineHook,
+};
 pub use query_bus::{ModularQueryBus, QueryAuthzMiddleware, QueryLimitGuardMiddleware};
+pub use scheduler_runtime::{
+    JobCallback, JobLease, JobRunRecord, JobRunStatus, MisfirePolicy, ScheduledJobSpec,
+    SchedulerPort, SchedulerRuntime,
+};
 pub use ui_registry::{ResolvedNavigation, UiExtensionRegistry};
 
 /// Crate identifier.

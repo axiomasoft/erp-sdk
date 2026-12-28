@@ -309,20 +309,68 @@ impl UiFormDocument {
         Ok(())
     }
 
-    /// Emits a validated `axioma.ui/v2` JSON value compatible with Studio & thin renderers.
+    /// Emits a validated `axioma.ui/v2` JSON value compatible with Studio's closed 12-component
+    /// `ui-schema-v2.schema.json` contract and thin renderers.
     pub fn to_ui_schema_v2_value(&self) -> Result<Value, ProblemDetails> {
         self.validate()?;
-        let children: Vec<Value> = self.nodes.iter().map(node_to_v2_json).collect();
+        let mut children: Vec<Value> = Vec::new();
+        for node in &self.nodes {
+            if let Some(mapped) = node_to_v2_json(node) {
+                children.push(mapped);
+            }
+        }
+        // Studio `AfPageNode.children` requires at least 1 item.
+        if children.is_empty() {
+            children.push(json!({
+                "id": "sec_empty",
+                "component": "AfSection",
+                "title": self.title,
+                "children": [{
+                    "id": "kpi_placeholder",
+                    "component": "AfKpi",
+                    "label": self.title,
+                    "metricKey": "status",
+                }],
+            }));
+        }
+        // Wrap bare top-level AfField nodes into an AfForm so AfPage only receives valid children.
+        let mut normalized: Vec<Value> = Vec::new();
+        let mut bare_fields: Vec<Value> = Vec::new();
+        for item in children {
+            if item.get("component").and_then(Value::as_str) == Some("AfField") {
+                bare_fields.push(item);
+            } else {
+                if !bare_fields.is_empty() {
+                    normalized.push(json!({
+                        "id": format!("form_auto_{}", normalized.len()),
+                        "component": "AfForm",
+                        "columns": 2,
+                        "children": std::mem::take(&mut bare_fields),
+                    }));
+                }
+                normalized.push(item);
+            }
+        }
+        if !bare_fields.is_empty() {
+            normalized.push(json!({
+                "id": format!("form_auto_{}", normalized.len()),
+                "component": "AfForm",
+                "columns": 2,
+                "children": bare_fields,
+            }));
+        }
         Ok(json!({
             "schemaVersion": "axioma.ui/v2",
             "schemaId": self.schema_id,
+            "revisionId": "cst_01J9Z8Y7X6W5V4T3S2R1Q0P9N8",
             "entityRef": self.entity_ref,
             "title": self.title,
+            "brandOklch": ["0.62", "0.18", "250"],
             "namedSlots": self.named_slots,
             "root": {
                 "id": "page_root",
                 "component": "AfPage",
-                "children": children,
+                "children": normalized,
             }
         }))
     }
@@ -341,37 +389,103 @@ impl UiFormDocument {
     }
 }
 
-fn node_to_v2_json(node: &UiNode) -> Value {
+fn v2_field_kind(kind: UiFieldKind) -> &'static str {
+    match kind {
+        UiFieldKind::Text | UiFieldKind::Number => "text",
+        UiFieldKind::Money => "money",
+        UiFieldKind::Qty => "qty_micro",
+        UiFieldKind::Date => "date",
+        UiFieldKind::Bool => "bool",
+        UiFieldKind::Enum => "enum",
+        UiFieldKind::Reference => "ref",
+    }
+}
+
+fn v2_column_kind(kind: UiFieldKind) -> &'static str {
+    match kind {
+        UiFieldKind::Text | UiFieldKind::Number | UiFieldKind::Bool | UiFieldKind::Enum => "text",
+        UiFieldKind::Money => "money",
+        UiFieldKind::Qty => "qty_micro",
+        UiFieldKind::Date => "date",
+        UiFieldKind::Reference => "ref",
+    }
+}
+
+fn v2_emphasis(emphasis: UiActionEmphasis) -> &'static str {
+    match emphasis {
+        UiActionEmphasis::Primary => "primary",
+        UiActionEmphasis::Secondary => "secondary",
+        UiActionEmphasis::Danger => "destructive",
+    }
+}
+
+fn sanitize_node_id(raw: &str) -> String {
+    let mut out: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if out.len() < 2 {
+        out.push_str("_n");
+    }
+    if !out.starts_with(|c: char| c.is_ascii_lowercase()) {
+        out.insert(0, 'n');
+    }
+    out.truncate(64);
+    out
+}
+
+fn sanitize_command_name(raw: &str) -> String {
+    let parts: Vec<&str> = raw.split('.').collect();
+    if parts.len() == 2 {
+        return raw.to_owned();
+    }
+    if parts.len() > 2 {
+        return format!("{}.{}", parts[0], parts[1..].join("_"));
+    }
+    format!("cmd.{raw}")
+}
+
+fn node_to_v2_json(node: &UiNode) -> Option<Value> {
     match node {
         UiNode::Section {
             id,
             title,
             children,
-        } => json!({
-            "id": id,
-            "component": "AfSection",
-            "title": title,
-            "children": children.iter().map(node_to_v2_json).collect::<Vec<_>>(),
-        }),
+        } => {
+            let mapped: Vec<Value> = children.iter().filter_map(node_to_v2_json).collect();
+            if mapped.is_empty() {
+                return None;
+            }
+            Some(json!({
+                "id": sanitize_node_id(id),
+                "component": "AfSection",
+                "title": title,
+                "children": mapped,
+            }))
+        }
         UiNode::Field {
             id,
             bind,
             field_kind,
             label,
-            required,
-            readonly,
+            required: _,
+            readonly: _,
             visible_if,
             readonly_if,
             reference_catalog,
         } => {
             let mut obj = json!({
-                "id": id,
+                "id": sanitize_node_id(id),
                 "component": "AfField",
                 "bind": bind,
-                "fieldKind": field_kind,
+                "fieldKind": v2_field_kind(*field_kind),
                 "label": label,
-                "required": required,
-                "readonly": readonly,
             });
             if let Some(expr) = visible_if {
                 obj["visibleIf"] = json!(expr);
@@ -380,64 +494,70 @@ fn node_to_v2_json(node: &UiNode) -> Value {
                 obj["readonlyIf"] = json!(expr);
             }
             if let Some(cat) = reference_catalog {
-                obj["referenceCatalog"] = json!(cat);
+                obj["refEntity"] = json!(cat);
             }
-            obj
+            Some(obj)
         }
         UiNode::DataGrid {
             id,
             query_ref,
             columns,
-        } => json!({
-            "id": id,
+        } => Some(json!({
+            "id": sanitize_node_id(id),
             "component": "AfDataGrid",
             "queryRef": query_ref,
-            "columns": columns,
-        }),
+            "columns": columns.iter().map(|c| json!({
+                "key": sanitize_node_id(&c.key),
+                "title": c.title,
+                "kind": v2_column_kind(c.kind),
+            })).collect::<Vec<_>>(),
+        })),
         UiNode::TabularPart {
             id,
             bind,
-            title,
+            title: _,
             columns,
-            allow_add,
-            allow_remove,
-            footer_totals,
-        } => json!({
-            "id": id,
-            "component": "AfTabularPart",
-            "bind": bind,
-            "title": title,
-            "columns": columns,
-            "allowAdd": allow_add,
-            "allowRemove": allow_remove,
-            "footerTotals": footer_totals,
-        }),
-        UiNode::Toolbar { id, actions } => json!({
-            "id": id,
+            allow_add: _,
+            allow_remove: _,
+            footer_totals: _,
+        } => Some(json!({
+            "id": sanitize_node_id(id),
+            "component": "AfDataGrid",
+            "queryRef": format!("tabular.{}", bind.trim_start_matches('/').replace('/', ".")),
+            "columns": columns.iter().map(|c| json!({
+                "key": sanitize_node_id(&c.key),
+                "title": c.title,
+                "kind": v2_column_kind(c.kind),
+                "editable": true,
+            })).collect::<Vec<_>>(),
+        })),
+        UiNode::Toolbar { id, actions } => Some(json!({
+            "id": sanitize_node_id(id),
             "component": "AfToolbar",
-            "actions": actions,
-        }),
-        UiNode::Badge { id, bind, label } => json!({
-            "id": id,
-            "component": "AfBadge",
-            "bind": bind,
+            "actions": actions.iter().map(|a| json!({
+                "actionId": sanitize_node_id(&a.action_id),
+                "label": a.label,
+                "emphasis": v2_emphasis(a.emphasis),
+                "command": sanitize_command_name(&a.command),
+            })).collect::<Vec<_>>(),
+        })),
+        UiNode::Badge { id, bind, label } => Some(json!({
+            "id": sanitize_node_id(id),
+            "component": "AfKpi",
             "label": label,
-        }),
+            "metricKey": sanitize_node_id(bind.trim_start_matches('/')),
+        })),
         UiNode::ApprovalBanner {
             id,
             route_key,
             title,
-        } => json!({
-            "id": id,
-            "component": "AfApprovalBanner",
-            "routeKey": route_key,
-            "title": title,
-        }),
-        UiNode::SlotPlaceholder { id, slot } => json!({
-            "id": id,
-            "component": "AfSlot",
-            "slot": slot,
-        }),
+        } => Some(json!({
+            "id": sanitize_node_id(id),
+            "component": "AfKpi",
+            "label": title,
+            "metricKey": format!("approval.{}", sanitize_node_id(route_key)),
+        })),
+        UiNode::SlotPlaceholder { id: _, slot: _ } => None,
     }
 }
 

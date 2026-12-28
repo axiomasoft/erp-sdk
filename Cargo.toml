@@ -22,7 +22,7 @@ members = [
     "kernel/oem-runtime",
     "kernel/launcher",
 
-    # --- Platform: Universal 1C-Grade ERP Domain & Authoring Engines ---
+    # --- Platform: Universal ERP Domain & Authoring Engines ---
     "platform/metadata",
     "platform/workflow",
     "platform/studio",

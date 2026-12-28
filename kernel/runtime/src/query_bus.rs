@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 use erp_sdk_authz::{ModularAbilityRegistry, PolicySnapshotProvider, ScopeGuard};
-use erp_sdk_core::{MAX_PAGE_LIMIT, ModuleId, ProblemDetails, TenantCtx};
+use erp_sdk_core::{
+    MAX_PAGE_LIMIT, ModuleEpochRecord, ModuleEpochStatus, ModuleId, ProblemDetails, TenantCtx,
+};
 use erp_sdk_ports::{
     BoxFuture, ErasedQueryHandler, NextQuery, QueryMiddleware, QueryPage, QueryRequest,
     SemanticQuery,
@@ -21,6 +23,7 @@ pub struct ModularQueryBus {
     handlers: RwLock<BTreeMap<String, RegisteredQuery>>,
     middlewares: RwLock<Vec<Arc<dyn QueryMiddleware>>>,
     fallback: RwLock<Option<Arc<dyn SemanticQuery>>>,
+    epochs: RwLock<BTreeMap<String, ModuleEpochRecord>>,
 }
 
 impl ModularQueryBus {
@@ -28,6 +31,21 @@ impl ModularQueryBus {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Applies an authoritative [`ModuleEpochRecord`] enforcing fail-closed query revocation.
+    pub fn apply_module_epoch(&self, record: ModuleEpochRecord) -> Result<(), ProblemDetails> {
+        let mut epochs = self.epochs.write().map_err(|_| {
+            ProblemDetails::from_code("axioma.infra.upstream_unavailable", "query bus poisoned")
+                .with_status(500)
+        })?;
+        if let Some(prev) = epochs.get(record.module_id.as_str())
+            && prev.status == ModuleEpochStatus::SecurityRevoked
+        {
+            return Ok(());
+        }
+        epochs.insert(record.module_id.as_str().to_owned(), record);
+        Ok(())
     }
 
     /// Installs a fallback [`SemanticQuery`] for unregistered view keys.
@@ -126,12 +144,25 @@ impl ModularQueryBus {
                 });
                 return first.intercept(ctx, query, next).await;
             }
-            let handler = self
-                .handlers
-                .read()
-                .ok()
-                .and_then(|map| map.get(&query.view_key).map(|e| Arc::clone(&e.handler)));
-            if let Some(h) = handler {
+            let entry = self.handlers.read().ok().and_then(|map| {
+                map.get(&query.view_key)
+                    .map(|e| (e.module_id.clone(), Arc::clone(&e.handler)))
+            });
+            if let Some((owner, h)) = entry {
+                if let Some(mid) = &owner
+                    && let Ok(epochs) = self.epochs.read()
+                    && let Some(rec) = epochs.get(mid.as_str())
+                    && rec.status != ModuleEpochStatus::Active
+                {
+                    return Err(ProblemDetails::from_code(
+                        "axioma.module.revoked",
+                        format!(
+                            "query `{}` blocked: module `{mid}` is {:?}",
+                            query.view_key, rec.status
+                        ),
+                    )
+                    .with_status(403));
+                }
                 return h.handle_erased(ctx, query).await;
             }
             let fallback = self.fallback.read().ok().and_then(|f| f.clone());
