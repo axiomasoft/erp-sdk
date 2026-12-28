@@ -34,9 +34,41 @@ pub(crate) fn items<'a>(node: &'a Value, key: &str) -> impl Iterator<Item = &'a 
 impl AxiomaIrBundle {
     /// Decode against the checked-in Draft 2020-12 schema and check local IR closure.
     pub fn parse(bytes: &[u8]) -> Result<Self, ProblemDetails> {
+        Self::parse_with_allowed_worlds(bytes, &["axioma:docs/doc-posting-hook@1.0.0"])
+    }
+
+    /// Decode against the checked-in Draft 2020-12 schema allowing custom `wasiWorld` URIs
+    /// while preserving the original AST bytes losslessly for signature/attestation verification.
+    pub fn parse_with_allowed_worlds(
+        bytes: &[u8],
+        allowed_worlds: &[&str],
+    ) -> Result<Self, ProblemDetails> {
+        if allowed_worlds.is_empty() {
+            return Err(invalid("allowed_worlds must not be empty"));
+        }
         scan_json_strict(bytes).map_err(invalid)?;
         let ast: Value = serde_json::from_slice(bytes).map_err(invalid)?;
         crate::domain::catalog_guard::reject_xpath(&ast)?;
+
+        // Check caller-supplied worlds before schema validation and normalize a validation-only
+        // copy to the baseline schema world so `self.ast` remains strictly unmodified.
+        let mut validation_ast = ast.clone();
+        for doc in validation_ast["documents"]
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+        {
+            for hook in doc["proCodeHooks"].as_array_mut().into_iter().flatten() {
+                let Some(world) = hook["wasiWorld"].as_str() else {
+                    return Err(invalid("missing wasiWorld on proCodeHook"));
+                };
+                if !allowed_worlds.contains(&world) {
+                    return Err(invalid(format!("disallowed wasiWorld `{world}`")));
+                }
+                hook["wasiWorld"] = Value::String("axioma:docs/doc-posting-hook@1.0.0".to_owned());
+            }
+        }
+
         static VALIDATOR: OnceLock<Result<jsonschema::Validator, String>> = OnceLock::new();
         let validator = VALIDATOR
             .get_or_init(|| {
@@ -48,7 +80,7 @@ impl AxiomaIrBundle {
             })
             .as_ref()
             .map_err(invalid)?;
-        validator.validate(&ast).map_err(invalid)?;
+        validator.validate(&validation_ast).map_err(invalid)?;
         let ledger: IrKeyLedger =
             serde_json::from_value(ast["keyLedger"].clone()).map_err(invalid)?;
         ledger.reconcile(&ast, None)?;

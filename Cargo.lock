@@ -1925,9 +1925,11 @@ dependencies = [
 name = "erp-sdk-core"
 version = "0.2.0"
 dependencies = [
+ "base64 0.23.1",
  "getrandom 0.4.4",
  "hex",
  "jiff 0.2.46",
+ "semver",
  "serde",
  "serde_json",
  "serde_json_canonicalizer",
@@ -2226,6 +2228,22 @@ dependencies = [
  "typst",
  "typst-layout",
  "typst-pdf",
+]
+
+[[package]]
+name = "erp-sdk-runtime"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-authz",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "hex",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]

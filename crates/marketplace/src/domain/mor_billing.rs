@@ -189,7 +189,8 @@ impl FeeLayerRecord {
     /// Remaining VAT minor units available to unwind.
     #[must_use]
     pub const fn remaining_vat_minor(&self) -> i64 {
-        self.amounts.1.saturating_sub(self.unwound_vat_minor)
+        let rem = self.amounts.1 - self.unwound_vat_minor;
+        if rem > 0 { rem } else { 0 }
     }
 }
 
@@ -277,7 +278,7 @@ impl VendorSettlementBalance {
             .balance_minor
             .checked_neg()
             .ok_or(MoRBillingError::Overflow)?;
-        let delta = exp.saturating_sub(self.doubtful_debt_minor);
+        let delta = sub(exp, self.doubtful_debt_minor)?.max(0);
         self.doubtful_debt_minor = add(self.doubtful_debt_minor, delta)?;
         Ok(delta)
     }

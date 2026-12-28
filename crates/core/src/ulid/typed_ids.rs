@@ -186,11 +186,21 @@ pub mod platform {
         PaymentId,
         "pay"
     );
+    define_typed_id!(
+        /// Domain or integration event identifier (`evt_...`).
+        EventId,
+        "evt"
+    );
+    define_typed_id!(
+        /// Distributed lease or fencing slot identifier (`lse_...`).
+        LeaseId,
+        "lse"
+    );
 }
 
 pub use platform::{
-    ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
-    OrgId, PartyId, PaymentId, SessionId, StockId, TenantId,
+    ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, EventId,
+    ExtensionId, LeaseId, OrgId, PartyId, PaymentId, SessionId, StockId, TenantId,
 };
 
 #[cfg(test)]

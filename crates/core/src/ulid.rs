@@ -13,8 +13,8 @@ mod typed_ids;
 pub use monotonic_generator::MonotonicUlidState;
 pub use secret_token::{SECRET_TOKEN_BYTES, SecretToken, SecretTokenError};
 pub use typed_ids::{
-    ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
-    OrgId, PartyId, PaymentId, SessionId, StockId, TenantId, platform,
+    ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, EventId,
+    ExtensionId, LeaseId, OrgId, PartyId, PaymentId, SessionId, StockId, TenantId, platform,
 };
 
 #[doc(hidden)]

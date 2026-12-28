@@ -264,6 +264,53 @@ impl Money {
             self.currency,
         )
     }
+    /// Checked negation enforcing the safe money ceiling.
+    pub fn checked_neg(self) -> Result<Self, MoneyError> {
+        Self::new(
+            self.minor.checked_neg().ok_or(MoneyError::Overflow)?,
+            self.currency,
+        )
+    }
+    /// Checked scalar integer multiplication enforcing the safe money ceiling.
+    pub fn checked_mul_i64(self, factor: i64) -> Result<Self, MoneyError> {
+        Self::new(
+            self.minor.checked_mul(factor).ok_or(MoneyError::Overflow)?,
+            self.currency,
+        )
+    }
+    /// Checked absolute value enforcing the safe money ceiling.
+    pub fn abs_checked(self) -> Result<Self, MoneyError> {
+        Self::new(
+            self.minor.checked_abs().ok_or(MoneyError::Overflow)?,
+            self.currency,
+        )
+    }
+    /// Returns `true` when the minor-unit amount equals zero.
+    #[must_use]
+    pub const fn is_zero(self) -> bool {
+        self.minor == 0
+    }
+    /// Returns `true` when the minor-unit amount is strictly positive.
+    #[must_use]
+    pub const fn is_positive(self) -> bool {
+        self.minor > 0
+    }
+    /// Returns `true` when the minor-unit amount is strictly negative.
+    #[must_use]
+    pub const fn is_negative(self) -> bool {
+        self.minor < 0
+    }
+    /// Sums an iterator of [`Money`] values with strict currency equality and checked arithmetic.
+    pub fn checked_sum(
+        currency: CurrencyCode,
+        amounts: impl IntoIterator<Item = Self>,
+    ) -> Result<Self, MoneyError> {
+        let mut total = Self::zero(currency);
+        for amount in amounts {
+            total = total.checked_add(amount)?;
+        }
+        Ok(total)
+    }
     /// Parses a user-entered amount in **major** currency units using `.` or `,` as the decimal
     /// separator and applying the currency's strict ISO 4217 scale without rounding.
     ///
@@ -718,6 +765,38 @@ mod tests {
                 assert_eq!(pos[key].checked_add(neg[key])?.minor, 0);
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn checked_neg_mul_abs_sign_and_sum_never_saturate() -> Result<(), MoneyError> {
+        let rub = CurrencyCode::RUB;
+        let a = Money::new(250, rub)?;
+        let b = Money::new(-100, rub)?;
+        assert_eq!(a.checked_neg()?, Money::new(-250, rub)?);
+        assert_eq!(b.abs_checked()?, Money::new(100, rub)?);
+        assert_eq!(a.checked_mul_i64(4)?, Money::new(1_000, rub)?);
+        assert!(Money::zero(rub).is_zero());
+        assert!(a.is_positive());
+        assert!(b.is_negative());
+        assert_eq!(Money::checked_sum(rub, [a, b])?, Money::new(150, rub)?);
+        assert_eq!(
+            Money::checked_sum(rub, [Money::new(10, CurrencyCode::USD)?]),
+            Err(MoneyError::CurrencyMismatch {
+                left: rub,
+                right: CurrencyCode::USD,
+            })
+        );
+        let max = Money::new(MAX_SAFE_MONEY_MINOR, rub)?;
+        assert_eq!(
+            max.checked_mul_i64(2),
+            Err(MoneyError::Overflow)
+                .or(Err(MoneyError::AmountOutOfRange(2 * MAX_SAFE_MONEY_MINOR)))
+        );
+        assert!(matches!(
+            Money::checked_sum(rub, [max, Money::new(1, rub)?]),
+            Err(MoneyError::AmountOutOfRange(_))
+        ));
         Ok(())
     }
 }

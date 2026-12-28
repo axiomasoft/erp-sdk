@@ -209,9 +209,25 @@ impl CreditBudgetInvariant {
             ));
         }
         self.verify()?;
-        let available = self
-            .limit_minor
-            .saturating_sub(self.reserved_minor.saturating_add(self.spent_minor));
+        let used = self
+            .reserved_minor
+            .checked_add(self.spent_minor)
+            .ok_or_else(|| {
+                ai_credits_exhausted_problem(
+                    self.limit_minor,
+                    self.reserved_minor,
+                    self.spent_minor,
+                    additional_reserve_minor,
+                )
+            })?;
+        let available = self.limit_minor.checked_sub(used).ok_or_else(|| {
+            ai_credits_exhausted_problem(
+                self.limit_minor,
+                self.reserved_minor,
+                self.spent_minor,
+                additional_reserve_minor,
+            )
+        })?;
         if additional_reserve_minor > available {
             return Err(ai_credits_exhausted_problem(
                 self.limit_minor,

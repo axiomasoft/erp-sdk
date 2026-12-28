@@ -15,10 +15,13 @@
 pub mod ability;
 pub mod bank_memo;
 pub mod boundary_abac;
+pub mod capability;
 pub mod human_actor_proof;
 pub mod k_anonymity;
 pub mod pdp;
 pub mod pii_scrubber;
+pub mod scope_guard;
+pub mod snapshot_cache;
 pub mod spi;
 pub mod xpia;
 
@@ -27,6 +30,7 @@ pub use boundary_abac::{
     AbacCondition, AbacContext, BoundaryFreePayloadValidator, FORBIDDEN_BOUNDARY_KEYS,
     decode_query_component,
 };
+pub use capability::{CapabilitySet, DynamicAbilitySpec, ModularAbilityRegistry};
 pub use human_actor_proof::{
     ExecutionPhase, HumanActorProofVerifier, OperationProofBinding, TrustedMfaEvidence,
 };
@@ -41,6 +45,8 @@ pub use pdp::{
 pub use pii_scrubber::{
     PiiScrubber, ScrubbedOutput, SessionDictionary, StreamingPiiScrubber, floor_char_boundary,
 };
+pub use scope_guard::{PolicySnapshotProvider, ScopeGuard, ScopePolicySnapshot};
+pub use snapshot_cache::{VersionedSnapshot, ZeroTtlVersionedCache};
 pub use spi::{
     AbilityCatalog, DetectedPiiSpan, KAnonymityGuard, KAnonymityVerdict, NoopPiiPatternDetector,
     PersonaCatalog, PersonaDescriptorSpec, PiiPatternDetector, SodGovernanceMode, SodRuleCatalog,

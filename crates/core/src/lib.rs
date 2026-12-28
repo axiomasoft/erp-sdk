@@ -20,11 +20,16 @@
 
 pub mod context;
 pub mod domain;
+pub mod event;
+pub mod fencing;
 pub mod jcs;
+pub mod module;
 pub mod money;
+pub mod pagination;
 pub mod problem;
 pub mod redacted;
 pub mod search;
+pub mod ui_ext;
 pub mod ulid;
 pub mod wire_contract;
 
@@ -32,9 +37,18 @@ pub use context::{ActorKind, RingBuffer, RingBufferResume, TenantCtx, UnitOfWork
 pub use domain::money_allocation::{
     AllocationError, MoneyAllocation, PlannedTargetDelta, TargetBucket,
 };
+pub use event::{EventEnvelope, EventKind, EventMetadata, TypedEventEnvelope};
+pub use fencing::{
+    EpochPair, FencingToken, IdempotencyDecision, LeaseRecord, LeaseState, OutcomeState,
+    RetryClass, RetryPolicy,
+};
 pub use jcs::{
     IJSON_MAX_SAFE_INT, IJSON_MIN_SAFE_INT, JcsError, LexicalJsonError, canonicalize_jcs_bytes,
     canonicalize_jcs_string, canonicalize_jcs_value, jcs_sha256_hex, scan_json_strict,
+};
+pub use module::{
+    FeatureFlagSpec, ModuleDependency, ModuleId, ModuleLifecycleState, ModuleManifest,
+    ModuleSettingKind, ModuleSettingSpec, TrustTier,
 };
 pub use money::{
     BusinessDate, CurrencyCode, CurrencyScale, DateRange, FX_RATE_MAX_SCALED, FX_RATE_SCALE,
@@ -42,6 +56,10 @@ pub use money::{
     QtyScaled11, RationalRate, RoundingMode, RoundingPolicy, WireMoney, apply_rational_rate,
     apply_rational_rate_with_policy, convert_fx_i128, div_rounded, div_rounded_with_policy,
     mul_ratio_i128,
+};
+pub use pagination::{
+    CursorToken, DEFAULT_PAGE_LIMIT, Envelope, EnvelopeMeta, MAX_CURSOR_LEN, MAX_PAGE_LIMIT,
+    PageInfo, PageRequest, PageResponse, ScopedCursorPayload, SortDirection, SortField,
 };
 pub use problem::{
     PLATFORM_PROBLEM_CODES, ProblemCodeSpec, ProblemDetails, ProblemKind, ProblemViolation,
@@ -51,10 +69,16 @@ pub use redacted::{
     PiiFieldMeta, PiiMarked, PiiSensitivity, REDACTED_PLACEHOLDER, Redacted, serialize_redacted,
 };
 pub use search::search_norm;
+pub use ui_ext::{
+    AccessRequirement, MenuGroupDescriptor, ModuleEpochRecord, ModuleEpochStatus,
+    NavigationItemDescriptor, NotificationTemplateDescriptor, PlacementScope, RouteDescriptor,
+    SearchSourceDescriptor, UI_FORBIDDEN_BOUNDARY_KEYS, UiSlotContribution, UiSlotDeclaration,
+    validate_slot_id, validate_ui_contribution_schema,
+};
 pub use ulid::{
-    ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, ExtensionId,
-    OrgId, PartyId, PaymentId, PrefixedUlid, SECRET_TOKEN_BYTES, SecretToken, SecretTokenError,
-    SessionId, StockId, TenantId, UlidError,
+    ActorId, CommandReceiptId, CustomRecordId, DecisionRefId, DeviceId, DocumentId, EventId,
+    ExtensionId, LeaseId, OrgId, PartyId, PaymentId, PrefixedUlid, SECRET_TOKEN_BYTES, SecretToken,
+    SecretTokenError, SessionId, StockId, TenantId, UlidError,
 };
 pub use wire_contract::{
     CONTEXT_WIRE_ALIASES, DecodeError, DecodedProblemEnvelope, ExtensionPolicy, FieldAlias,

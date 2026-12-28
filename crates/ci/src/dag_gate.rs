@@ -23,7 +23,7 @@ pub const BANNED_CRATES: [&str; 9] = [
 const WRAPPER_ELIGIBLE_BANNED: [&str; 2] = ["chrono", "serde_yaml"];
 
 /// Layer 0 pure ports crates that must carry zero runtime/DB/HTTP dependencies.
-pub const PURE_PORTS_CRATES: [&str; 1] = ["axioma-ports"];
+pub const PURE_PORTS_CRATES: [&str; 2] = ["axioma-ports", "erp-sdk-ports"];
 
 const FORBIDDEN_PORTS_DEPS: [&str; 7] = [
     "axum",
@@ -128,7 +128,7 @@ fn check_manifests(workspace_root: &Path) -> Result<(Vec<LintHit>, WrapperAllowl
             .to_string_lossy()
             .replace('\\', "/");
 
-        if pkg.starts_with("axioma-") {
+        if pkg.starts_with("axioma-") || pkg.starts_with("erp-sdk-") {
             let inherits_ws = parsed
                 .get("lints")
                 .and_then(|l| l.get("workspace"))
