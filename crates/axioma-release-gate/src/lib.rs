@@ -2,7 +2,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod docs_portal;
 pub mod kit_manifest;
+pub mod offline_search;
+mod portal_assets;
 pub mod shared_index;
 pub mod shared_sections;
 
