@@ -1,0 +1,194 @@
+{
+  "snapshotSchemaVersion": 1,
+  "snapshotId": "shared-sections-v1-E-4f8a044b08d4",
+  "owner": "axioma-platform",
+  "erpSdkGitSha": "4f8a044b08d43077ac7f4514da4ce864873b2046",
+  "versionsTomlSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+  "cargoTomlSha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41",
+  "sharedIndexSha256": "57bfb3db169590e522408f19710d5cf53c3b619f2e03a13da4ffcdb16eab14e9",
+  "supportedDocLanguages": [
+    "ru",
+    "en"
+  ],
+  "forbiddenDirectProductRefs": [
+    "aifina/",
+    "airesto/",
+    "docs://aifina",
+    "docs://airesto",
+    "ent.order.save",
+    "pickup_counter"
+  ],
+  "firstSessionEntries": [
+    {
+      "entryId": "modify-existing-document",
+      "titleRu": "Изменить существующий документ",
+      "titleEn": "Modify an existing document",
+      "role": "partner_author",
+      "resultLocation": "isolated_host_sandbox",
+      "workingExampleRef": "index_binding:extend-form",
+      "sourceRef": "versions.toml#L6-L29",
+      "rollbackPath": "restore_previous_kit_manifest_pointer",
+      "releaseLimit": "Requires confirmed placement via product index row before activation."
+    },
+    {
+      "entryId": "add-custom-document",
+      "titleRu": "Добавить свой документ",
+      "titleEn": "Add a custom document",
+      "role": "module_author",
+      "resultLocation": "local_project_copy",
+      "workingExampleRef": "index_binding:model-and-permissions",
+      "sourceRef": "Cargo.toml#L61-L76",
+      "rollbackPath": "discard_temp_copy_keep_previous_snapshot",
+      "releaseLimit": "Local check only; server activation remains product-owned."
+    },
+    {
+      "entryId": "connect-external-app",
+      "titleRu": "Подключить внешнее приложение",
+      "titleEn": "Connect an external app",
+      "role": "external_integrator",
+      "resultLocation": "pinned_contract_client",
+      "workingExampleRef": "index_binding:api-and-errors",
+      "sourceRef": "contracts/wit/axioma-transport-2.0.wit",
+      "rollbackPath": "pin_previous_compatible_release_pair",
+      "releaseLimit": "No public registry; open pinned commit/archive only."
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "first-session",
+      "titleRu": "Начать за один сеанс",
+      "titleEn": "Start in one session",
+      "summaryRu": "В шапке показывать продукт, совместимый выпуск, язык и среду; выбор ведёт к трём входам без перехода на latest.",
+      "summaryEn": "Header shows product, compatible release, language, and environment; leads to three entries without falling back to latest.",
+      "sharedSourceRef": "versions.toml#L1-L29",
+      "sharedSourceSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+      "requiresProductIndexLink": false,
+      "allowedLinkClasses": [
+        "overview",
+        "first_session"
+      ],
+      "fragmentSha256": "a979e40178663accc2dbdd602b111f0e120658a9fda8a9ab4edada1035ce7f94",
+      "productLinks": []
+    },
+    {
+      "sectionId": "extend-form",
+      "titleRu": "Расширить форму",
+      "titleEn": "Extend a form",
+      "summaryRu": "Связывает разрешённое размещение и образец из переданной строки индекса; запрещает вставку без подтверждения владельца.",
+      "summaryEn": "Links allowed placement and example from the supplied index entry; forbids insertion without owner confirmation.",
+      "sharedSourceRef": "contracts/wit/axioma-transport-2.0.wit",
+      "sharedSourceSha256": "79925a7f6b5cd73219495a6bdfc2a8c3e705a92dedc6c5422648a581d7d3779f",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "command",
+        "module",
+        "example"
+      ],
+      "fragmentSha256": "de2f196a1ea0f74f975ff1347b1008a2dd47cd272aa7faf85475c5c9d5567585",
+      "productLinks": []
+    },
+    {
+      "sectionId": "receive-event",
+      "titleRu": "Принять событие",
+      "titleEn": "Receive an event",
+      "summaryRu": "Фиксирует версию события, порядок повтора и сверку результата без дублирования эффектов.",
+      "summaryEn": "Specifies event version, retry order, and outcome reconciliation without duplicate effects.",
+      "sharedSourceRef": "versions.toml#L12-L15",
+      "sharedSourceSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "event",
+        "command",
+        "module"
+      ],
+      "fragmentSha256": "53c4cb60d018ecf5f475c9790b542de1924da1122f4cf943df2f19736a4525c9",
+      "productLinks": []
+    },
+    {
+      "sectionId": "model-and-permissions",
+      "titleRu": "Модель и права",
+      "titleEn": "Model and permissions",
+      "summaryRu": "Указывает владельца записи, область доступа и границу между просмотром схемы и выдачей прав.",
+      "summaryEn": "Names record owner, access scope, and boundary between reading schema and granting permissions.",
+      "sharedSourceRef": "Cargo.toml#L61-L76",
+      "sharedSourceSha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "command",
+        "module",
+        "scope"
+      ],
+      "fragmentSha256": "2109e87e9699167912a72624e10265cad96ae5c473d3c6f2b517f4e0c6547efd",
+      "productLinks": []
+    },
+    {
+      "sectionId": "api-and-errors",
+      "titleRu": "API и ошибки",
+      "titleEn": "API and errors",
+      "summaryRu": "Хранит примеры успеха и отказа; не выдумывает HTTP-адрес для команд и модулей.",
+      "summaryEn": "Stores success and failure examples; never invents HTTP routes for commands or modules.",
+      "sharedSourceRef": "contracts/wit/axioma-transport-2.0.wit",
+      "sharedSourceSha256": "79925a7f6b5cd73219495a6bdfc2a8c3e705a92dedc6c5422648a581d7d3779f",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "http",
+        "command",
+        "module"
+      ],
+      "fragmentSha256": "1cf578350227d9d117e314a236f94c3516e25501621885fc5525b8818ea3266e",
+      "productLinks": []
+    },
+    {
+      "sectionId": "ui-and-examples",
+      "titleRu": "UI и примеры",
+      "titleEn": "UI and examples",
+      "summaryRu": "Связывает сцену галереи и фрагмент кода из закреплённого пакета; скрывает неподтверждённые действия.",
+      "summaryEn": "Links gallery scene and pinned package snippet; hides unverified actions.",
+      "sharedSourceRef": "Cargo.toml#L61-L76",
+      "sharedSourceSha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "scene",
+        "example",
+        "module"
+      ],
+      "fragmentSha256": "4b1d216c99793f65be336bac218615d5526cb30200866cfa53a53ca9362bd85f",
+      "productLinks": []
+    },
+    {
+      "sectionId": "studio-and-mcp",
+      "titleRu": "Studio и MCP",
+      "titleEn": "Studio and MCP",
+      "summaryRu": "Отделяет чтение от выполнения; показывает только подтверждённые инструменты MCP с их версией.",
+      "summaryEn": "Separates read from execute; lists only confirmed MCP tools with explicit version.",
+      "sharedSourceRef": "versions.toml#L19-L20",
+      "sharedSourceSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "mcp",
+        "cli",
+        "module"
+      ],
+      "fragmentSha256": "12752018e73630a0e9e944edf56e466d21ad082652f299f97aeb8dc0db9b96f1",
+      "productLinks": []
+    },
+    {
+      "sectionId": "upgrade-and-deprecation",
+      "titleRu": "Обновление и снятие поддержки",
+      "titleEn": "Upgrade and deprecation",
+      "summaryRu": "Возвращает к прежнему установщику и совместимому читателю; сохраняет старую закладку без подмены.",
+      "summaryEn": "Returns to previous installer and compatible reader; preserves legacy bookmarks without substitution.",
+      "sharedSourceRef": "versions.toml#L6-L29",
+      "sharedSourceSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+      "requiresProductIndexLink": true,
+      "allowedLinkClasses": [
+        "upgrade",
+        "deprecation",
+        "command",
+        "module"
+      ],
+      "fragmentSha256": "2903b66c461c44f59555219906d8024b3ef925aaa60102be45ec9ab1b8e8fff2",
+      "productLinks": []
+    }
+  ]
+}

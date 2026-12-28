@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 
 pub mod kit_manifest;
+pub mod shared_index;
+pub mod shared_sections;
 
 use axioma_core::ProblemDetails;
 use serde::{Deserialize, Serialize};
