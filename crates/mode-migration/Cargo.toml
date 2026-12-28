@@ -1,0 +1,26 @@
+[package]
+name = "erp-sdk-mode-migration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+erp-sdk-ports = { workspace = true }
+erp-sdk-schema-gen = { workspace = true }
+erp-sdk-store-pg = { workspace = true }
+erp-sdk-store-sqlite = { workspace = true }
+blake3 = { workspace = true }
+serde_json = { workspace = true }
+serde_json_canonicalizer = { workspace = true }
+sqlx = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

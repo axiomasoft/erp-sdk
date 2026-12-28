@@ -4,9 +4,9 @@
   "schemaVersion": 1,
   "wireCasing": "lowerCamelCase",
   "wireCasingEvidence": [
-    "packages/erp-sdk@4f8a044b08d4:crates/axioma-core/src/problem.rs:64-100",
-    "packages/erp-sdk@4f8a044b08d4:crates/axioma-core/src/context.rs:23-56",
-    "packages/erp-sdk@4f8a044b08d4:crates/axioma-api/src/wire.rs:19-32",
+    "packages/erp-sdk@4f8a044b08d4:crates/core/src/problem.rs:64-100",
+    "packages/erp-sdk@4f8a044b08d4:crates/core/src/context.rs:23-56",
+    "packages/erp-sdk@4f8a044b08d4:crates/api/src/wire.rs:19-32",
     "aifina@690b5348a3e2:crates/aifina-api/src/openapi.rs:10-28",
     "aifina@690b5348a3e2:apps/aifina-web/src/transport/http.ts:35-37",
     "aifina@690b5348a3e2:apps/aifina-web/src/embed/dealInvoices.ts:6,123,154",
@@ -67,54 +67,54 @@
   },
   "fieldMappings": {
     "ProblemDetails": [
-      { "canonical": "type", "legacy": "problem_type", "required": true, "source": "crates/axioma-core/src/problem.rs:68-69" },
-      { "canonical": "title", "legacy": "title", "required": true, "source": "crates/axioma-core/src/problem.rs:71" },
-      { "canonical": "status", "legacy": "status", "required": true, "source": "crates/axioma-core/src/problem.rs:73" },
-      { "canonical": "detail", "legacy": "detail", "required": true, "source": "crates/axioma-core/src/problem.rs:75" },
-      { "canonical": "instance", "legacy": "instance", "required": false, "source": "crates/axioma-core/src/problem.rs:78" },
-      { "canonical": "code", "legacy": "code", "required": true, "source": "crates/axioma-core/src/problem.rs:80" },
-      { "canonical": "category", "legacy": "category", "required": true, "source": "crates/axioma-core/src/problem.rs:82" },
-      { "canonical": "retryable", "legacy": "retryable", "required": true, "source": "crates/axioma-core/src/problem.rs:84" },
-      { "canonical": "ownerActionRequired", "legacy": "owner_action_required", "required": true, "source": "crates/axioma-core/src/problem.rs:86" },
-      { "canonical": "hint", "legacy": "hint", "required": false, "source": "crates/axioma-core/src/problem.rs:89" },
-      { "canonical": "sameKey", "legacy": "same_key", "required": true, "source": "crates/axioma-core/src/problem.rs:91" },
-      { "canonical": "correlationId", "legacy": "correlation_id", "required": false, "source": "crates/axioma-core/src/problem.rs:94" },
-      { "canonical": "decisionRef", "legacy": "decision_ref", "required": false, "source": "crates/axioma-core/src/problem.rs:97" },
-      { "canonical": "violations", "legacy": "violations", "required": false, "source": "crates/axioma-core/src/problem.rs:100" }
+      { "canonical": "type", "legacy": "problem_type", "required": true, "source": "crates/core/src/problem.rs:68-69" },
+      { "canonical": "title", "legacy": "title", "required": true, "source": "crates/core/src/problem.rs:71" },
+      { "canonical": "status", "legacy": "status", "required": true, "source": "crates/core/src/problem.rs:73" },
+      { "canonical": "detail", "legacy": "detail", "required": true, "source": "crates/core/src/problem.rs:75" },
+      { "canonical": "instance", "legacy": "instance", "required": false, "source": "crates/core/src/problem.rs:78" },
+      { "canonical": "code", "legacy": "code", "required": true, "source": "crates/core/src/problem.rs:80" },
+      { "canonical": "category", "legacy": "category", "required": true, "source": "crates/core/src/problem.rs:82" },
+      { "canonical": "retryable", "legacy": "retryable", "required": true, "source": "crates/core/src/problem.rs:84" },
+      { "canonical": "ownerActionRequired", "legacy": "owner_action_required", "required": true, "source": "crates/core/src/problem.rs:86" },
+      { "canonical": "hint", "legacy": "hint", "required": false, "source": "crates/core/src/problem.rs:89" },
+      { "canonical": "sameKey", "legacy": "same_key", "required": true, "source": "crates/core/src/problem.rs:91" },
+      { "canonical": "correlationId", "legacy": "correlation_id", "required": false, "source": "crates/core/src/problem.rs:94" },
+      { "canonical": "decisionRef", "legacy": "decision_ref", "required": false, "source": "crates/core/src/problem.rs:97" },
+      { "canonical": "violations", "legacy": "violations", "required": false, "source": "crates/core/src/problem.rs:100" }
     ],
     "TenantCtx": [
-      { "canonical": "tenantId", "legacy": "tenant_id", "required": true, "source": "crates/axioma-core/src/context.rs:27" },
-      { "canonical": "orgId", "legacy": "org_id", "required": true, "source": "crates/axioma-core/src/context.rs:29" },
-      { "canonical": "actorId", "legacy": "actor_id", "required": true, "source": "crates/axioma-core/src/context.rs:31" },
-      { "canonical": "correlationId", "legacy": "correlation_id", "required": true, "source": "crates/axioma-core/src/context.rs:43" }
+      { "canonical": "tenantId", "legacy": "tenant_id", "required": true, "source": "crates/core/src/context.rs:27" },
+      { "canonical": "orgId", "legacy": "org_id", "required": true, "source": "crates/core/src/context.rs:29" },
+      { "canonical": "actorId", "legacy": "actor_id", "required": true, "source": "crates/core/src/context.rs:31" },
+      { "canonical": "correlationId", "legacy": "correlation_id", "required": true, "source": "crates/core/src/context.rs:43" }
     ],
     "ResponseMeta": [
-      { "canonical": "requestId", "legacy": "request_id", "required": true, "source": "crates/axioma-api/src/wire.rs:22" },
-      { "canonical": "cmdReceiptId", "legacy": "cmd_receipt_id", "required": false, "source": "crates/axioma-api/src/wire.rs:25" },
-      { "canonical": "idempotencyReplayed", "legacy": "idempotency_replayed", "required": true, "source": "crates/axioma-api/src/wire.rs:27" },
-      { "canonical": "policyEpoch", "legacy": "policy_epoch", "required": true, "source": "crates/axioma-api/src/wire.rs:29" },
-      { "canonical": "nextCursor", "legacy": "next_cursor", "required": false, "source": "crates/axioma-api/src/wire.rs:31" }
+      { "canonical": "requestId", "legacy": "request_id", "required": true, "source": "crates/api/src/wire.rs:22" },
+      { "canonical": "cmdReceiptId", "legacy": "cmd_receipt_id", "required": false, "source": "crates/api/src/wire.rs:25" },
+      { "canonical": "idempotencyReplayed", "legacy": "idempotency_replayed", "required": true, "source": "crates/api/src/wire.rs:27" },
+      { "canonical": "policyEpoch", "legacy": "policy_epoch", "required": true, "source": "crates/api/src/wire.rs:29" },
+      { "canonical": "nextCursor", "legacy": "next_cursor", "required": false, "source": "crates/api/src/wire.rs:31" }
     ]
   },
   "observedDiscrepancies": [
     {
       "repo": "packages/erp-sdk",
-      "location": "crates/axioma-core/src/problem.rs:262-272",
+      "location": "crates/core/src/problem.rs:262-272",
       "finding": "Legacy lookup_platform_problem_spec strips any prefix before '.' instead of restricting to registeredPlatformAliasOwners; kept for backward compatibility until consumers migrate to resolve_problem_for_owner."
     },
     {
       "repo": "packages/erp-sdk",
-      "location": "crates/axioma-api/src/wire.rs:15",
+      "location": "crates/api/src/wire.rs:15",
       "finding": "STATIC_JCS_PROBLEM_500 emits category='infra' instead of 'infra_failure' and omits ownerActionRequired and sameKey."
     },
     {
       "repo": "packages/erp-sdk",
-      "location": "crates/axioma-api/src/wire.rs:123",
+      "location": "crates/api/src/wire.rs:123",
       "finding": "Emits unregistered code axioma.validation.invalid_json (catalog has axioma.validation.invalid_payload)."
     },
     {
       "repo": "packages/erp-sdk",
-      "location": "crates/axioma-api/src/idempotency.rs:88",
+      "location": "crates/api/src/idempotency.rs:88",
       "finding": "Emits unregistered code axioma.idempotency.invalid_key (catalog has axioma.idempotency.key_missing)."
     },
     {

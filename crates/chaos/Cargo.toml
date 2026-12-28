@@ -1,0 +1,21 @@
+[package]
+name = "erp-sdk-chaos"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+arc-swap.workspace = true
+erp-sdk-api.workspace = true
+erp-sdk-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

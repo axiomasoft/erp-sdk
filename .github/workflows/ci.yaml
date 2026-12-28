@@ -75,9 +75,9 @@ jobs:
           key: cargo-quality-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
           restore-keys: cargo-quality-${{ runner.os }}-
       - run: cargo fmt --all -- --check
-      - run: cargo run --locked -p axioma-ci -- clean-core-gate
-      - run: cargo run --locked -p axioma-ci -- jcs-gate --vectors=440
-      - run: cargo run --locked -p axioma-ci -- dag-gate
+      - run: cargo run --locked -p erp-sdk-ci -- clean-core-gate
+      - run: cargo run --locked -p erp-sdk-ci -- jcs-gate --vectors=440
+      - run: cargo run --locked -p erp-sdk-ci -- dag-gate
       # Only main writes caches, so PR and branch runs cannot poison them.
       - name: Save Cargo cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
@@ -152,7 +152,7 @@ jobs:
           persist-credentials: false
       - name: Install pinned Rust toolchain
         run: rustup toolchain install
-      - run: bash crates/axioma-schema-gen/tests/pg19.sh
+      - run: bash crates/schema-gen/tests/pg19.sh
 
   supply-chain:
     name: "rust: supply chain (cargo-deny)"

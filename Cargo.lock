@@ -488,630 +488,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "axioma-analytics"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
-]
-
-[[package]]
-name = "axioma-api"
-version = "0.2.0"
-dependencies = [
- "axioma-authz",
- "axioma-core",
- "axioma-ports",
- "axum",
- "base64 0.23.1",
- "getrandom 0.4.4",
- "rmcp",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "tower",
- "utoipa",
- "utoipa-axum",
-]
-
-[[package]]
-name = "axioma-archive"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "blake3",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tokio",
-]
-
-[[package]]
-name = "axioma-authz"
-version = "0.2.0"
-dependencies = [
- "aho-corasick",
- "axioma-core",
- "axioma-ports",
- "base64 0.23.1",
- "hex",
- "hmac",
- "proptest",
- "regex",
- "serde",
- "serde_json",
- "sha2 0.11.3",
-]
-
-[[package]]
-name = "axioma-banking"
-version = "0.2.0"
-dependencies = [
- "axioma-authz",
- "axioma-core",
- "axioma-parties",
- "axioma-ports",
- "base64 0.23.1",
- "ed25519-dalek",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "axioma-chaos"
-version = "0.2.0"
-dependencies = [
- "arc-swap",
- "axioma-api",
- "axioma-core",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "axioma-ci"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "regex",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
- "walkdir",
-]
-
-[[package]]
-name = "axioma-cli"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "axioma-client-bridge"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "serde",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "axioma-content-watch"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "serde",
- "sha2 0.11.3",
-]
-
-[[package]]
-name = "axioma-core"
-version = "0.2.0"
-dependencies = [
- "getrandom 0.4.4",
- "hex",
- "jiff 0.2.46",
- "serde",
- "serde_json",
- "serde_json_canonicalizer",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "unicode-normalization",
-]
-
-[[package]]
-name = "axioma-ctx"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "hex",
- "proc-macro2",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "syn 2.0.119",
- "thiserror 2.0.21",
- "toml",
- "walkdir",
-]
-
-[[package]]
-name = "axioma-edo"
-version = "0.2.0"
-dependencies = [
- "axioma-authz",
- "axioma-core",
- "axioma-ports",
- "base64 0.23.1",
- "ed25519-dalek",
- "hex",
- "jiff 0.2.46",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tokio",
- "url",
- "zip",
-]
-
-[[package]]
-name = "axioma-integrations"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "base64 0.23.1",
- "ed25519-dalek",
- "hex",
- "hmac",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "subtle",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "axioma-launcher"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "axioma-store-sqlite",
- "base64 0.23.1",
- "ed25519-dalek",
- "futures-util",
- "hex",
- "jiff 0.2.46",
- "rustix",
- "rustls",
- "rustls-platform-verifier",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "tough",
- "url",
- "zeroize",
- "zip",
-]
-
-[[package]]
-name = "axioma-licensing"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "base64 0.23.1",
- "ed25519-dalek",
- "getrandom 0.4.4",
- "hex",
- "hmac",
- "jiff 0.2.46",
- "jsonschema",
- "proptest",
- "rand_chacha 0.9.0",
- "serde",
- "serde_json",
- "sha1 0.11.0",
- "sha2 0.11.3",
- "subtle",
- "zeroize",
-]
-
-[[package]]
-name = "axioma-marketplace"
-version = "0.2.0"
-dependencies = [
- "arc-swap",
- "axioma-core",
- "axioma-ports",
- "base64 0.23.1",
- "ed25519-dalek",
- "futures-util",
- "hex",
- "hmac",
- "jiff 0.2.46",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "subtle",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tough",
- "url",
- "zstd",
-]
-
-[[package]]
-name = "axioma-mode-migration"
-version = "0.2.0"
-dependencies = [
- "axioma-ports",
- "axioma-schema-gen",
- "axioma-store-pg",
- "axioma-store-sqlite",
- "blake3",
- "serde_json",
- "serde_json_canonicalizer",
- "sqlx",
- "tempfile",
- "zeroize",
-]
-
-[[package]]
-name = "axioma-ocr"
-version = "0.2.0"
-dependencies = [
- "axioma-authz",
- "axioma-core",
- "axioma-parser-sandbox",
- "axioma-ports",
- "base64 0.23.1",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "axioma-oem-runtime"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "thiserror 2.0.21",
- "uniffi",
-]
-
-[[package]]
-name = "axioma-olap"
-version = "0.2.0"
-dependencies = [
- "arrow",
- "axioma-core",
- "bytes",
- "parquet",
- "rust_decimal",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "axioma-org"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "axioma-parser-sandbox"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "axioma-xml-xsd",
- "image",
- "libc",
- "nix",
- "rxing",
- "seccompiler",
- "serde",
- "serde_json",
- "tempfile",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "axioma-parties"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "axioma-partners"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-licensing",
- "axioma-ports",
- "ed25519-dalek",
- "hex",
- "jiff 0.2.46",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "axioma-ports"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "url",
- "utoipa",
- "zeroize",
-]
-
-[[package]]
-name = "axioma-release-gate"
-version = "0.2.0"
-dependencies = [
- "axioma-ci",
- "axioma-core",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "axioma-render"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "blake3",
- "calamine",
- "flate2",
- "hex",
- "qrcode",
- "rust_decimal",
- "rust_xlsxwriter",
- "rustix",
- "rxing",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "typst",
- "typst-layout",
- "typst-pdf",
-]
-
-[[package]]
-name = "axioma-schema-gen"
-version = "0.2.0"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "axioma-stock"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "axioma-store-pg"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "axioma-schema-gen",
- "axioma-testkit",
- "blake3",
- "hex",
- "hmac",
- "jiff 0.2.46",
- "rustix",
- "sea-query",
- "sea-query-sqlx",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "sqlx",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "axioma-store-sqlite"
-version = "0.2.0"
-dependencies = [
- "android-native-keyring-store",
- "argon2",
- "axioma-archive",
- "axioma-core",
- "axioma-ports",
- "axioma-schema-gen",
- "bip39",
- "blake3",
- "chacha20poly1305",
- "ed25519-dalek",
- "getrandom 0.4.4",
- "hex",
- "hkdf",
- "jiff 0.2.46",
- "jni 0.21.1",
- "keyring-core",
- "libc",
- "libsqlite3-sys",
- "linux-keyutils-keyring-store",
- "ndk-context",
- "nix",
- "oo7",
- "rusqlite",
- "rustix",
- "security-framework",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
- "windows-sys 0.61.2",
- "zeroize",
- "zip",
-]
-
-[[package]]
-name = "axioma-studio"
-version = "0.2.0"
-dependencies = [
- "arc-swap",
- "axioma-core",
- "axioma-ports",
- "axioma-schema-gen",
- "base64 0.23.1",
- "cel",
- "ed25519-dalek",
- "hex",
- "jsonschema",
- "oneyaml",
- "petgraph",
- "proc-macro2",
- "serde",
- "serde-saphyr",
- "serde_json",
- "sha2 0.11.3",
- "syn 2.0.119",
- "tokio",
-]
-
-[[package]]
-name = "axioma-submission"
-version = "0.2.0"
-dependencies = [
- "axioma-authz",
- "axioma-core",
- "axioma-ports",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "axioma-testkit"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "base64 0.23.1",
- "ed25519-dalek",
- "serde_json",
-]
-
-[[package]]
-name = "axioma-vopr"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "blake3",
- "rand_chacha 0.9.0",
-]
-
-[[package]]
-name = "axioma-wasm-host"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "blake3",
- "ed25519-dalek",
- "hex",
- "hmac",
- "libc",
- "rand_chacha 0.9.0",
- "serde",
- "sha2 0.11.3",
- "subtle",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "wasm-encoder",
- "wasmparser 0.263.0",
- "wasmtime",
- "wasmtime-wasi",
- "wit-parser",
-]
-
-[[package]]
-name = "axioma-xml-xsd"
-version = "0.2.0"
-dependencies = [
- "axioma-core",
- "axioma-ports",
- "calamine",
- "cc",
- "encoding_rs",
- "quick-xml 0.42.0",
- "rust_decimal",
- "rust_xlsxwriter",
- "serde",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "uppsala",
- "zip",
-]
-
-[[package]]
 name = "axum"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2410,6 +1786,630 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "erp-sdk-analytics"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "erp-sdk-ports",
+]
+
+[[package]]
+name = "erp-sdk-api"
+version = "0.2.0"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "erp-sdk-authz",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "getrandom 0.4.4",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tower",
+ "utoipa",
+ "utoipa-axum",
+]
+
+[[package]]
+name = "erp-sdk-archive"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-authz"
+version = "0.2.0"
+dependencies = [
+ "aho-corasick",
+ "base64 0.23.1",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "hex",
+ "hmac",
+ "proptest",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+]
+
+[[package]]
+name = "erp-sdk-banking"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-authz",
+ "erp-sdk-core",
+ "erp-sdk-parties",
+ "erp-sdk-ports",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "erp-sdk-chaos"
+version = "0.2.0"
+dependencies = [
+ "arc-swap",
+ "erp-sdk-api",
+ "erp-sdk-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "erp-sdk-ci"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml",
+ "walkdir",
+]
+
+[[package]]
+name = "erp-sdk-cli"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-client-bridge"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "serde",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "erp-sdk-content-watch"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "serde",
+ "sha2 0.11.3",
+]
+
+[[package]]
+name = "erp-sdk-core"
+version = "0.2.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "hex",
+ "jiff 0.2.46",
+ "serde",
+ "serde_json",
+ "serde_json_canonicalizer",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "erp-sdk-ctx"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "hex",
+ "proc-macro2",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "syn 2.0.119",
+ "thiserror 2.0.21",
+ "toml",
+ "walkdir",
+]
+
+[[package]]
+name = "erp-sdk-edo"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-authz",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "hex",
+ "jiff 0.2.46",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+ "url",
+ "zip",
+]
+
+[[package]]
+name = "erp-sdk-integrations"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "hex",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "subtle",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "erp-sdk-launcher"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "erp-sdk-store-sqlite",
+ "futures-util",
+ "hex",
+ "jiff 0.2.46",
+ "rustix",
+ "rustls",
+ "rustls-platform-verifier",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tough",
+ "url",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
+name = "erp-sdk-licensing"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "getrandom 0.4.4",
+ "hex",
+ "hmac",
+ "jiff 0.2.46",
+ "jsonschema",
+ "proptest",
+ "rand_chacha 0.9.0",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "erp-sdk-marketplace"
+version = "0.2.0"
+dependencies = [
+ "arc-swap",
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "futures-util",
+ "hex",
+ "hmac",
+ "jiff 0.2.46",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "subtle",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tough",
+ "url",
+ "zstd",
+]
+
+[[package]]
+name = "erp-sdk-mode-migration"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "erp-sdk-ports",
+ "erp-sdk-schema-gen",
+ "erp-sdk-store-pg",
+ "erp-sdk-store-sqlite",
+ "serde_json",
+ "serde_json_canonicalizer",
+ "sqlx",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
+name = "erp-sdk-ocr"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "erp-sdk-authz",
+ "erp-sdk-core",
+ "erp-sdk-parser-sandbox",
+ "erp-sdk-ports",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-oem-runtime"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "thiserror 2.0.21",
+ "uniffi",
+]
+
+[[package]]
+name = "erp-sdk-olap"
+version = "0.2.0"
+dependencies = [
+ "arrow",
+ "bytes",
+ "erp-sdk-core",
+ "parquet",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "erp-sdk-org"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-parser-sandbox"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "erp-sdk-xml-xsd",
+ "image",
+ "libc",
+ "nix",
+ "rxing",
+ "seccompiler",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "erp-sdk-parties"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "erp-sdk-partners"
+version = "0.2.0"
+dependencies = [
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "erp-sdk-licensing",
+ "erp-sdk-ports",
+ "hex",
+ "jiff 0.2.46",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-ports"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "url",
+ "utoipa",
+ "zeroize",
+]
+
+[[package]]
+name = "erp-sdk-release-gate"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-ci",
+ "erp-sdk-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "erp-sdk-render"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "calamine",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "flate2",
+ "hex",
+ "qrcode",
+ "rust_decimal",
+ "rust_xlsxwriter",
+ "rustix",
+ "rxing",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "typst",
+ "typst-layout",
+ "typst-pdf",
+]
+
+[[package]]
+name = "erp-sdk-schema-gen"
+version = "0.2.0"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "erp-sdk-stock"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "erp-sdk-store-pg"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "erp-sdk-schema-gen",
+ "erp-sdk-testkit",
+ "hex",
+ "hmac",
+ "jiff 0.2.46",
+ "rustix",
+ "sea-query",
+ "sea-query-sqlx",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "sqlx",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "erp-sdk-store-sqlite"
+version = "0.2.0"
+dependencies = [
+ "android-native-keyring-store",
+ "argon2",
+ "bip39",
+ "blake3",
+ "chacha20poly1305",
+ "ed25519-dalek",
+ "erp-sdk-archive",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "erp-sdk-schema-gen",
+ "getrandom 0.4.4",
+ "hex",
+ "hkdf",
+ "jiff 0.2.46",
+ "jni 0.21.1",
+ "keyring-core",
+ "libc",
+ "libsqlite3-sys",
+ "linux-keyutils-keyring-store",
+ "ndk-context",
+ "nix",
+ "oo7",
+ "rusqlite",
+ "rustix",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "windows-sys 0.61.2",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
+name = "erp-sdk-studio"
+version = "0.2.0"
+dependencies = [
+ "arc-swap",
+ "base64 0.23.1",
+ "cel",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "erp-sdk-schema-gen",
+ "hex",
+ "jsonschema",
+ "oneyaml",
+ "petgraph",
+ "proc-macro2",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "sha2 0.11.3",
+ "syn 2.0.119",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-submission"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-authz",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "erp-sdk-testkit"
+version = "0.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "serde_json",
+]
+
+[[package]]
+name = "erp-sdk-vopr"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "erp-sdk-core",
+ "rand_chacha 0.9.0",
+]
+
+[[package]]
+name = "erp-sdk-wasm-host"
+version = "0.2.0"
+dependencies = [
+ "blake3",
+ "ed25519-dalek",
+ "erp-sdk-core",
+ "hex",
+ "hmac",
+ "libc",
+ "rand_chacha 0.9.0",
+ "serde",
+ "sha2 0.11.3",
+ "subtle",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "wasm-encoder",
+ "wasmparser 0.263.0",
+ "wasmtime",
+ "wasmtime-wasi",
+ "wit-parser",
+]
+
+[[package]]
+name = "erp-sdk-xml-xsd"
+version = "0.2.0"
+dependencies = [
+ "calamine",
+ "cc",
+ "encoding_rs",
+ "erp-sdk-core",
+ "erp-sdk-ports",
+ "quick-xml 0.42.0",
+ "rust_decimal",
+ "rust_xlsxwriter",
+ "serde",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uppsala",
+ "zip",
+]
 
 [[package]]
 name = "errno"

@@ -7,55 +7,55 @@
 resolver = "3"
 members = [
     # --- Tier 0: Pure Domain Core, Ports, Generic Authz & Dual-DB Schema Engine ---
-    "crates/axioma-core",
-    "crates/axioma-ports",
-    "crates/axioma-authz",
-    "crates/axioma-schema-gen",
+    "crates/core",
+    "crates/ports",
+    "crates/authz",
+    "crates/schema-gen",
 
     # --- Tier 1: Storage Kernels & Hardened Sandboxes ---
-    "crates/axioma-libsqlite3-sys",
-    "crates/axioma-store-pg",
-    "crates/axioma-store-sqlite",
-    "crates/axioma-mode-migration",
-    "crates/axioma-wasm-host",
-    "crates/axioma-xml-xsd",
-    "crates/axioma-parser-sandbox",
-    "crates/axioma-render",
-    "crates/axioma-olap",
-    "crates/axioma-launcher",
+    "crates/libsqlite3-sys",
+    "crates/store-pg",
+    "crates/store-sqlite",
+    "crates/mode-migration",
+    "crates/wasm-host",
+    "crates/xml-xsd",
+    "crates/parser-sandbox",
+    "crates/render",
+    "crates/olap",
+    "crates/launcher",
 
     # --- Tier 2: Platform Domains & Universal Connectivity ---
-    "crates/axioma-org",
-    "crates/axioma-parties",
-    "crates/axioma-stock",
-    "crates/axioma-studio",
-    "crates/axioma-licensing",
-    "crates/axioma-partners",
-    "crates/axioma-marketplace",
-    "crates/axioma-analytics",
-    "crates/axioma-edo",
-    "crates/axioma-banking",
-    "crates/axioma-integrations",
-    "crates/axioma-archive",
-    "crates/axioma-ocr",
-    "crates/axioma-content-watch",
-    "crates/axioma-submission",
+    "crates/org",
+    "crates/parties",
+    "crates/stock",
+    "crates/studio",
+    "crates/licensing",
+    "crates/partners",
+    "crates/marketplace",
+    "crates/analytics",
+    "crates/edo",
+    "crates/banking",
+    "crates/integrations",
+    "crates/archive",
+    "crates/ocr",
+    "crates/content-watch",
+    "crates/submission",
 
     # --- Platform Tooling: Anti-Decay CI & Progressive AST Slicer ---
-    "crates/axioma-ci",
-    "crates/axioma-ctx",
+    "crates/ci",
+    "crates/ctx",
 
     # --- Tier 3: Host Transports & Client Bridges ---
-    "crates/axioma-api",
-    "crates/axioma-client-bridge",
-    "crates/axioma-oem-runtime",
+    "crates/api",
+    "crates/client-bridge",
+    "crates/oem-runtime",
 
     # --- Tier 4: Verification Toolkits, CLI & Release Gate ---
-    "crates/axioma-testkit",
-    "crates/axioma-vopr",
-    "crates/axioma-chaos",
-    "crates/axioma-cli",
-    "crates/axioma-release-gate",
+    "crates/testkit",
+    "crates/vopr",
+    "crates/chaos",
+    "crates/cli",
+    "crates/release-gate",
 ]
 
 [workspace.package]
@@ -71,7 +71,7 @@ publish = false
 # Single `links = "sqlite3"` Owner Patch (`sqlite3mc 2.8.0` over SQLite `3.54.1`)
 # -----------------------------------------------------------------------------
 [patch.crates-io]
-libsqlite3-sys = { path = "crates/axioma-libsqlite3-sys" }
+libsqlite3-sys = { path = "crates/libsqlite3-sys" }
 
 # -----------------------------------------------------------------------------
 # Workspace-Wide Safety & Zero-Panic / Zero-Float Lints
@@ -105,44 +105,44 @@ undocumented_unsafe_blocks = "deny"
 # -----------------------------------------------------------------------------
 [workspace.dependencies]
 # Internal Tier 0, Tier 1 & tooling crates
-axioma-core              = { path = "crates/axioma-core", default-features = false }
-axioma-ports             = { path = "crates/axioma-ports", default-features = false }
-axioma-authz             = { path = "crates/axioma-authz", default-features = false }
-axioma-schema-gen        = { path = "crates/axioma-schema-gen", default-features = false }
-axioma-store-pg          = { path = "crates/axioma-store-pg", default-features = false }
-axioma-store-sqlite      = { path = "crates/axioma-store-sqlite", default-features = false }
-axioma-mode-migration    = { path = "crates/axioma-mode-migration", default-features = false }
-axioma-wasm-host         = { path = "crates/axioma-wasm-host", default-features = false }
-axioma-xml-xsd           = { path = "crates/axioma-xml-xsd", default-features = false }
-axioma-parser-sandbox    = { path = "crates/axioma-parser-sandbox", default-features = false }
-axioma-render            = { path = "crates/axioma-render", default-features = false }
-axioma-olap              = { path = "crates/axioma-olap", default-features = false }
-axioma-launcher          = { path = "crates/axioma-launcher", default-features = false }
-axioma-org                = { path = "crates/axioma-org", default-features = false }
-axioma-parties            = { path = "crates/axioma-parties", default-features = false }
-axioma-stock              = { path = "crates/axioma-stock", default-features = false }
-axioma-studio             = { path = "crates/axioma-studio", default-features = false }
-axioma-licensing          = { path = "crates/axioma-licensing", default-features = false }
-axioma-partners           = { path = "crates/axioma-partners", default-features = false }
-axioma-marketplace        = { path = "crates/axioma-marketplace", default-features = false }
-axioma-analytics          = { path = "crates/axioma-analytics", default-features = false }
-axioma-edo                = { path = "crates/axioma-edo", default-features = false }
-axioma-banking            = { path = "crates/axioma-banking", default-features = false }
-axioma-integrations       = { path = "crates/axioma-integrations", default-features = false }
-axioma-archive            = { path = "crates/axioma-archive", default-features = false }
-axioma-ocr                = { path = "crates/axioma-ocr", default-features = false }
-axioma-content-watch      = { path = "crates/axioma-content-watch", default-features = false }
-axioma-submission         = { path = "crates/axioma-submission", default-features = false }
-axioma-ci                 = { path = "crates/axioma-ci", default-features = false }
-axioma-ctx               = { path = "crates/axioma-ctx", default-features = false }
-axioma-api                = { path = "crates/axioma-api", default-features = false }
-axioma-client-bridge      = { path = "crates/axioma-client-bridge", default-features = false }
-axioma-oem-runtime        = { path = "crates/axioma-oem-runtime", default-features = false }
-axioma-testkit            = { path = "crates/axioma-testkit", default-features = false }
-axioma-vopr               = { path = "crates/axioma-vopr", default-features = false }
-axioma-chaos              = { path = "crates/axioma-chaos", default-features = false }
-axioma-cli                = { path = "crates/axioma-cli", default-features = false }
-axioma-release-gate       = { path = "crates/axioma-release-gate", default-features = false }
+erp-sdk-core              = { path = "crates/core", default-features = false }
+erp-sdk-ports             = { path = "crates/ports", default-features = false }
+erp-sdk-authz             = { path = "crates/authz", default-features = false }
+erp-sdk-schema-gen        = { path = "crates/schema-gen", default-features = false }
+erp-sdk-store-pg          = { path = "crates/store-pg", default-features = false }
+erp-sdk-store-sqlite      = { path = "crates/store-sqlite", default-features = false }
+erp-sdk-mode-migration    = { path = "crates/mode-migration", default-features = false }
+erp-sdk-wasm-host         = { path = "crates/wasm-host", default-features = false }
+erp-sdk-xml-xsd           = { path = "crates/xml-xsd", default-features = false }
+erp-sdk-parser-sandbox    = { path = "crates/parser-sandbox", default-features = false }
+erp-sdk-render            = { path = "crates/render", default-features = false }
+erp-sdk-olap              = { path = "crates/olap", default-features = false }
+erp-sdk-launcher          = { path = "crates/launcher", default-features = false }
+erp-sdk-org                = { path = "crates/org", default-features = false }
+erp-sdk-parties            = { path = "crates/parties", default-features = false }
+erp-sdk-stock              = { path = "crates/stock", default-features = false }
+erp-sdk-studio             = { path = "crates/studio", default-features = false }
+erp-sdk-licensing          = { path = "crates/licensing", default-features = false }
+erp-sdk-partners           = { path = "crates/partners", default-features = false }
+erp-sdk-marketplace        = { path = "crates/marketplace", default-features = false }
+erp-sdk-analytics          = { path = "crates/analytics", default-features = false }
+erp-sdk-edo                = { path = "crates/edo", default-features = false }
+erp-sdk-banking            = { path = "crates/banking", default-features = false }
+erp-sdk-integrations       = { path = "crates/integrations", default-features = false }
+erp-sdk-archive            = { path = "crates/archive", default-features = false }
+erp-sdk-ocr                = { path = "crates/ocr", default-features = false }
+erp-sdk-content-watch      = { path = "crates/content-watch", default-features = false }
+erp-sdk-submission         = { path = "crates/submission", default-features = false }
+erp-sdk-ci                 = { path = "crates/ci", default-features = false }
+erp-sdk-ctx               = { path = "crates/ctx", default-features = false }
+erp-sdk-api                = { path = "crates/api", default-features = false }
+erp-sdk-client-bridge      = { path = "crates/client-bridge", default-features = false }
+erp-sdk-oem-runtime        = { path = "crates/oem-runtime", default-features = false }
+erp-sdk-testkit            = { path = "crates/testkit", default-features = false }
+erp-sdk-vopr               = { path = "crates/vopr", default-features = false }
+erp-sdk-chaos              = { path = "crates/chaos", default-features = false }
+erp-sdk-cli                = { path = "crates/cli", default-features = false }
+erp-sdk-release-gate       = { path = "crates/release-gate", default-features = false }
 
 # Core primitives, JCS, serialization, crypto & time (`jiff 0.2`; `chrono` banned)
 serde                    = { version = "1.0", default-features = false, features = ["derive", "std"] }

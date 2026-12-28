@@ -60,7 +60,7 @@
       "consumers": [
         {
           "repo": "packages/erp-sdk",
-          "path": "crates/axioma-wasm-host/src/tests.rs",
+          "path": "crates/wasm-host/src/tests.rs",
           "usesName": "axioma:transport@2.0.0",
           "status": "active"
         },
@@ -106,7 +106,7 @@
       "consumers": [
         {
           "repo": "packages/erp-sdk",
-          "path": "crates/axioma-wasm-host/src/tests.rs",
+          "path": "crates/wasm-host/src/tests.rs",
           "usesName": "axioma:localization@2.0.0",
           "status": "active"
         },
@@ -152,7 +152,7 @@
       "consumers": [
         {
           "repo": "packages/erp-sdk",
-          "path": "crates/axioma-core/src/wire_contract.rs",
+          "path": "crates/core/src/wire_contract.rs",
           "usesName": "2.0.0",
           "status": "active"
         },

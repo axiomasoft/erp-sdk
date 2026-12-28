@@ -1,0 +1,21 @@
+[package]
+name = "erp-sdk-oem-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "erp_sdk_oem_runtime"
+crate-type = ["rlib"]
+
+[dependencies]
+erp-sdk-core.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true
+
+[lints]
+workspace = true
