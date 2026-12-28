@@ -291,12 +291,18 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     return;
   }
 
+  var defaultProduct = idx.defaultProduct || "aifina";
+  var defaultRelease = idx.defaultRelease || "A2";
+  var defaultHostProfile = DEFAULT_PROFILES[defaultProduct + ":" + defaultRelease] || "aifina-A2-linux-x64-rust";
+  var defaultLanguage = idx.defaultLanguage || "ru";
+  var defaultEnv = "offline";
+
   var state = {
-    product: idx.defaultProduct || "aifina",
-    sdkRelease: idx.defaultRelease || "A2",
-    hostProfile: DEFAULT_PROFILES[(idx.defaultProduct || "aifina") + ":" + (idx.defaultRelease || "A2")] || "aifina-A2-linux-x64-rust",
-    language: idx.defaultLanguage || "ru",
-    env: "offline",
+    product: defaultProduct,
+    sdkRelease: defaultRelease,
+    hostProfile: defaultHostProfile,
+    language: defaultLanguage,
+    env: defaultEnv,
     route: "home",
     entryId: null,
     sectionId: null,
@@ -307,6 +313,18 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     previousSelection: null,
     historyStack: []
   };
+
+  function resetToDefaults() {
+    state.product = defaultProduct;
+    state.sdkRelease = defaultRelease;
+    state.hostProfile = defaultHostProfile;
+    state.language = defaultLanguage;
+    state.env = defaultEnv;
+    state.route = "home";
+    state.entryId = null;
+    state.sectionId = null;
+    state.draftQuery = "";
+  }
 
   function snapshotHash() {
     var params = new URLSearchParams();
@@ -322,7 +340,7 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     return "#" + params.toString();
   }
 
-  function pushState(updateHash) {
+  function saveHistoryFrame() {
     state.historyStack.push({
       product: state.product,
       sdkRelease: state.sdkRelease,
@@ -334,14 +352,22 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
       sectionId: state.sectionId,
       draftQuery: state.draftQuery
     });
-    if (updateHash !== false) {
-      window.history.pushState(null, "", snapshotHash());
-    }
+  }
+
+  function commitHistoryHash() {
+    window.history.pushState({ depth: state.historyStack.length }, "", snapshotHash());
+  }
+
+  function replaceHistoryHash() {
+    window.history.replaceState({ depth: state.historyStack.length }, "", snapshotHash());
   }
 
   function applyHash() {
     var raw = window.location.hash ? window.location.hash.slice(1) : "";
-    if (!raw) return;
+    if (!raw) {
+      resetToDefaults();
+      return;
+    }
     var p = new URLSearchParams(raw);
     var prod = p.get("product");
     var rel = p.get("release");
@@ -365,7 +391,7 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     state.route = p.get("route") || "home";
     state.entryId = p.get("entry") || null;
     state.sectionId = p.get("section") || null;
-    state.draftQuery = p.get("q") || state.draftQuery;
+    state.draftQuery = p.get("q") || "";
   }
 
   function availableReleasesFor(product) {
@@ -415,9 +441,11 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
       btn.type = "button";
       btn.addEventListener("click", function () {
         var targetSec = String(item.workingExampleRef || "").replace("index_binding:", "");
-        pushState(true);
+        saveHistoryFrame();
         state.route = "section";
         state.sectionId = targetSec;
+        state.entryId = null;
+        commitHistoryHash();
         renderAll();
       });
       card.appendChild(btn);
@@ -432,9 +460,11 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
       var btn = el("button", "Перейти");
       btn.type = "button";
       btn.addEventListener("click", function () {
-        pushState(true);
+        saveHistoryFrame();
         state.route = "section";
         state.sectionId = sec.sectionId;
+        state.entryId = null;
+        commitHistoryHash();
         renderAll();
       });
       card.appendChild(btn);
@@ -455,9 +485,11 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
   }
 
   function openEntryView(entry, routeKind) {
-    pushState(true);
+    saveHistoryFrame();
     state.route = routeKind;
     state.entryId = entry.entryId;
+    state.sectionId = null;
+    commitHistoryHash();
     renderAll();
   }
 
@@ -607,17 +639,20 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
       env: state.env,
       route: state.route,
       entryId: state.entryId,
+      sectionId: state.sectionId,
       draftQuery: state.draftQuery
     };
-    pushState(true);
+    saveHistoryFrame();
     state.product = product;
     state.sdkRelease = release;
     state.hostProfile = hostProfile;
     state.language = lang;
     state.env = ALLOWED_ENVS[env] ? env : state.env;
     state.entryId = null;
+    state.sectionId = null;
     state.route = "home";
     state.requestSeq += 1;
+    commitHistoryHash();
     clearNotice();
     renderAll();
     return true;
@@ -653,9 +688,11 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
       return false;
     }
     var target = pool[0];
-    pushState(true);
+    saveHistoryFrame();
     state.route = "article";
     state.entryId = target.entryId;
+    state.sectionId = null;
+    commitHistoryHash();
     clearNotice();
     if (target.sdkRelease !== state.sdkRelease) {
       showNotice("Открыта закреплённая старая закладка " + target.canonicalUri + " (выпуск " + target.sdkRelease + "). Выбранный в шапке профиль " + state.sdkRelease + " сохранён.", false);
@@ -693,9 +730,10 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     switchProfile(state.product, state.sdkRelease, selLang.value, state.env);
   });
   selEnv.addEventListener("change", function () {
-    pushState(true);
+    saveHistoryFrame();
     state.env = selEnv.value;
     state.requestSeq += 1;
+    commitHistoryHash();
     clearNotice();
     renderAll();
   });
@@ -704,6 +742,7 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     ev.preventDefault();
     state.requestSeq += 1;
     state.draftQuery = searchInput.value;
+    replaceHistoryHash();
     clearNotice();
     renderAll();
   });
@@ -740,7 +779,7 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     state.entryId = prev.entryId;
     state.sectionId = prev.sectionId;
     state.draftQuery = prev.draftQuery;
-    window.history.replaceState(null, "", snapshotHash());
+    replaceHistoryHash();
     renderAll();
   });
 
@@ -758,14 +797,21 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     state.env = prev.env;
     state.route = prev.route;
     state.entryId = prev.entryId;
+    state.sectionId = prev.sectionId || null;
     state.draftQuery = prev.draftQuery;
     state.requestSeq += 1;
+    replaceHistoryHash();
     showNotice("Выполнен атомарный откат на " + state.product + "/" + state.sdkRelease + "/" + state.language + "/" + state.env + ".", false);
     renderAll();
   });
 
-  window.addEventListener("popstate", function () {
+  window.addEventListener("popstate", function (ev) {
     applyHash();
+    if (ev && ev.state && typeof ev.state.depth === "number" && ev.state.depth >= 0) {
+      if (ev.state.depth < state.historyStack.length) {
+        state.historyStack.length = ev.state.depth;
+      }
+    }
     renderAll();
   });
 
@@ -779,12 +825,14 @@ pub(crate) const PORTAL_JS: &str = r##"(function () {
     search: function (q) {
       state.requestSeq += 1;
       state.draftQuery = q;
+      replaceHistoryHash();
       renderAll();
       return state.lastSearchHits.slice();
     }
   };
 
   applyHash();
+  replaceHistoryHash();
   renderAll();
 })();
 "##;
@@ -808,3 +856,37 @@ pub(crate) const README_OPEN_OFFLINE_MD: &str = r#"# Открытие порта
 - Если удалить `search-index.js`, портал отобразит ошибку `OFFLINE_INDEX_MISSING`, отключит поиск и не выполнит ни одного сетевого запроса.
 - При откате восстановите целиком предыдущий каталог редакции вместе с его `search-index.js` и `manifest.json`.
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::PORTAL_JS;
+
+    #[test]
+    fn portal_js_history_commits_hash_after_mutation_and_handles_empty_hash() {
+        assert!(!PORTAL_JS.contains("function pushState("));
+        assert!(PORTAL_JS.contains("function saveHistoryFrame()"));
+        assert!(PORTAL_JS.contains("function commitHistoryHash()"));
+        assert!(PORTAL_JS.contains("function resetToDefaults()"));
+        assert!(PORTAL_JS.contains("if (!raw) {\n      resetToDefaults();\n      return;\n    }"));
+        assert!(PORTAL_JS.contains("state.draftQuery = p.get(\"q\") || \"\";"));
+        assert!(PORTAL_JS.contains("applyHash();\n  replaceHistoryHash();\n  renderAll();"));
+
+        let open_entry_start = PORTAL_JS
+            .find("function openEntryView(")
+            .expect("openEntryView must exist");
+        let open_entry_body = &PORTAL_JS[open_entry_start..open_entry_start + 220];
+        let save_idx = open_entry_body
+            .find("saveHistoryFrame();")
+            .expect("openEntryView saves previous frame");
+        let route_idx = open_entry_body
+            .find("state.route = routeKind;")
+            .expect("openEntryView mutates route");
+        let commit_idx = open_entry_body
+            .find("commitHistoryHash();")
+            .expect("openEntryView pushes updated hash");
+        assert!(
+            save_idx < route_idx && route_idx < commit_idx,
+            "history hash must be pushed after state mutation"
+        );
+    }
+}
