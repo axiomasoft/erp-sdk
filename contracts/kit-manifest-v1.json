@@ -1,0 +1,406 @@
+{
+  "manifestSchemaVersion": 1,
+  "owner": "axioma-platform",
+  "stability": "dev",
+  "versionsTomlPath": "versions.toml",
+  "versionsTomlSha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2",
+  "workspaceManifestPath": "Cargo.toml",
+  "workspaceManifestSha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41",
+  "publishAllowed": false,
+  "packageVersion": "0.2.0",
+  "kitLabel": "0.2.0-dev",
+  "resolver": "3",
+  "edition": "2024",
+  "rustVersion": "1.99.1",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/axiomasoft/erp-sdk",
+  "independentAxes": [
+    {
+      "lane": "sdk_version",
+      "value": "0.2.0-dev",
+      "level": "C0",
+      "policy": "BoM train SemVer; bump only via explicit PR; not interchangeable with crate version 0.2.0"
+    },
+    {
+      "lane": "schema_version",
+      "value": "1",
+      "level": "C1",
+      "policy": "Monotonic integer for Dual-DB schema baseline compatibility"
+    },
+    {
+      "lane": "sync_protocol_version",
+      "value": "1",
+      "level": "C1",
+      "policy": "N-1 rule: cloud accepts N and N-1 sync protocol major; N-2 requires approved window"
+    },
+    {
+      "lane": "plugin_manifest_version",
+      "value": "1",
+      "level": "C1",
+      "policy": "Incompatibility disables the plugin without crashing the host runtime"
+    },
+    {
+      "lane": "ai_tool_schema_version",
+      "value": "1",
+      "level": "C2",
+      "policy": "Canonical AI tool schema / MCP wire contract version"
+    },
+    {
+      "lane": "hardware_driver_version",
+      "value": "1",
+      "level": "C2",
+      "policy": "Hardware / peripheral driver bridge contract version"
+    },
+    {
+      "lane": "installer_version",
+      "value": "1",
+      "level": "C1",
+      "policy": "TUF Slot A/B launcher & installer contract version"
+    },
+    {
+      "lane": "content_pack_version",
+      "value": "1",
+      "level": "C1",
+      "policy": "N-1 rule: SDK accepts regulatory content pack (.atcp) schema major N and N-1"
+    }
+  ],
+  "selectionRules": {
+    "rowKey": ["product", "sdkRelease", "target", "features", "language"],
+    "oneProfilePerRow": true,
+    "emptyRange": "reject_before_unpack",
+    "missingTarget": "reject_keep_previous",
+    "ambiguousOverlap": "reject_unless_unique_pin",
+    "shaMismatchUnderSameVersion": "reject_before_unpack_keep_previous",
+    "siblingPathSubstitution": "forbidden_invalidates_result",
+    "registryDecision": "open_source_commit_and_archive_only"
+  },
+  "baselineRevisions": {
+    "erpSdk": "4f8a044b08d43077ac7f4514da4ce864873b2046",
+    "erpSdkPrevious": "77fccec83304ab4d82e4973383af726c9443e184",
+    "aifina": "455fb1e0a33e6ef9c99574444cbfaa47f9718092",
+    "aifinaPrevious": "b0fef2880506e26dcb237da82fdcc443fcde9b71",
+    "aifinaNestedInAiresto": "def67da382a4ea27a45e9d5bc8ce57429e8feb7e",
+    "airesto": "1fd8808ae5d5132f3a7848e39a6517454ea7f855",
+    "airestoPrevious": "45e8410be6fbff01ca5f6a23e2c8f228863a59fa"
+  },
+  "profiles": [
+    {
+      "profileId": "aifina-A1-linux-x64-rust",
+      "product": "aifina",
+      "sdkRelease": "A1",
+      "target": "x86_64-unknown-linux-gnu",
+      "features": ["default-features-false"],
+      "language": "rust",
+      "gitRepo": "https://github.com/axiomasoft/erp-sdk.git",
+      "gitSha": "77fccec83304ab4d82e4973383af726c9443e184",
+      "crateVersion": "0.2.0",
+      "kitLabel": "0.2.0-dev",
+      "lockPath": "Cargo.lock",
+      "lockSha256": "be1da3376a831a7bd41075999e21cf0cb99a8d489899eb97943b830ac2f40ff1",
+      "rustcVersion": "1.99.1",
+      "generatorVersion": "cargo 1.99.1",
+      "publishAllowed": false,
+      "license": "Apache-2.0",
+      "distributionRights": "internal-pinned-commit-and-archive",
+      "updateSource": "git+https://github.com/axiomasoft/erp-sdk.git?rev=77fccec83304ab4d82e4973383af726c9443e184",
+      "supportUntil": "dev-unreleased",
+      "previousKit": null,
+      "consumerRepo": "https://github.com/axiomasoft/aifina.git",
+      "consumerSha": "b0fef2880506e26dcb237da82fdcc443fcde9b71",
+      "consumerLockSha256": "9b97a21b56a25a22da815124b5594443ce805b7469292d780a9ac6fd6f0c3577",
+      "owner": "axioma-platform",
+      "level": "C0",
+      "status": "previous_verified",
+      "nestedDependencies": [],
+      "artifacts": [
+        {
+          "kind": "source",
+          "path": "Cargo.toml",
+          "sha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41"
+        },
+        {
+          "kind": "source",
+          "path": "Cargo.lock",
+          "sha256": "be1da3376a831a7bd41075999e21cf0cb99a8d489899eb97943b830ac2f40ff1"
+        },
+        {
+          "kind": "source",
+          "path": "versions.toml",
+          "sha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2"
+        },
+        {
+          "kind": "consumer-lock",
+          "path": "aifina@b0fef2880506:Cargo.lock",
+          "sha256": "9b97a21b56a25a22da815124b5594443ce805b7469292d780a9ac6fd6f0c3577"
+        }
+      ],
+      "builtArtifactStatus": "not_published_source_only",
+      "compatibilityLanes": {
+        "sdk_version": "0.2.0-dev",
+        "schema_version": 1,
+        "sync_protocol_version": 1,
+        "plugin_manifest_version": 1,
+        "ai_tool_schema_version": 1,
+        "hardware_driver_version": 1,
+        "installer_version": 1,
+        "content_pack_version": 1
+      },
+      "resolvedDeps": {
+        "ahash": "0.8.16",
+        "axioma-core.getrandom": "0.4.3",
+        "cc": "1.13.0",
+        "chrono": "0.4.45",
+        "ed25519-dalek": "3.0.0"
+      },
+      "note": "Historical baseline lock b0fef288 contains two axioma-core@0.2.0 entries (77fccec83304 and 4f8a044b08d4); this profile pins 77fccec83304 explicitly."
+    },
+    {
+      "profileId": "aifina-A2-linux-x64-rust",
+      "product": "aifina",
+      "sdkRelease": "A2",
+      "target": "x86_64-unknown-linux-gnu",
+      "features": ["default-features-false"],
+      "language": "rust",
+      "gitRepo": "https://github.com/axiomasoft/erp-sdk.git",
+      "gitSha": "4f8a044b08d43077ac7f4514da4ce864873b2046",
+      "crateVersion": "0.2.0",
+      "kitLabel": "0.2.0-dev",
+      "lockPath": "Cargo.lock",
+      "lockSha256": "bc6f444c5851cb4e17598b7158f9e958e7ef25c920461a6693f6b9391aa73d05",
+      "rustcVersion": "1.99.1",
+      "generatorVersion": "cargo 1.99.1",
+      "publishAllowed": false,
+      "license": "Apache-2.0",
+      "distributionRights": "internal-pinned-commit-and-archive",
+      "updateSource": "git+https://github.com/axiomasoft/erp-sdk.git?rev=4f8a044b08d43077ac7f4514da4ce864873b2046",
+      "supportUntil": "dev-unreleased",
+      "previousKit": "aifina-A1-linux-x64-rust",
+      "consumerRepo": "https://github.com/axiomasoft/aifina.git",
+      "consumerSha": "455fb1e0a33e6ef9c99574444cbfaa47f9718092",
+      "consumerLockSha256": "df9211c0adbcc096adae968c4793fd78c68b76ab7973d1af53f645b71d0faa2a",
+      "owner": "axioma-platform",
+      "level": "C0",
+      "status": "candidate_on_E",
+      "nestedDependencies": [],
+      "artifacts": [
+        {
+          "kind": "source",
+          "path": "Cargo.toml",
+          "sha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41"
+        },
+        {
+          "kind": "source",
+          "path": "Cargo.lock",
+          "sha256": "bc6f444c5851cb4e17598b7158f9e958e7ef25c920461a6693f6b9391aa73d05"
+        },
+        {
+          "kind": "source",
+          "path": "versions.toml",
+          "sha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2"
+        },
+        {
+          "kind": "contract",
+          "path": "contracts/wit/axioma-transport-2.0.wit",
+          "sha256": "79925a7f6b5cd73219495a6bdfc2a8c3e705a92dedc6c5422648a581d7d3779f"
+        },
+        {
+          "kind": "contract",
+          "path": "contracts/wit/axioma-localization-2.0.wit",
+          "sha256": "68c2a51f57752eeeccb5b3a129e366632a4522d433f218b4cfab9020cd43dc96"
+        },
+        {
+          "kind": "consumer-lock",
+          "path": "aifina@455fb1e0a33e:Cargo.lock",
+          "sha256": "df9211c0adbcc096adae968c4793fd78c68b76ab7973d1af53f645b71d0faa2a"
+        }
+      ],
+      "builtArtifactStatus": "not_published_source_only",
+      "compatibilityLanes": {
+        "sdk_version": "0.2.0-dev",
+        "schema_version": 1,
+        "sync_protocol_version": 1,
+        "plugin_manifest_version": 1,
+        "ai_tool_schema_version": 1,
+        "hardware_driver_version": 1,
+        "installer_version": 1,
+        "content_pack_version": 1
+      },
+      "resolvedDeps": {
+        "ahash": "0.8.16",
+        "axioma-core.getrandom": "0.4.3",
+        "cc": "1.13.0",
+        "chrono": "0.4.45",
+        "ed25519-dalek": "3.0.0"
+      },
+      "note": "Pins 25 erp-sdk crates (including axioma-client-bridge, axioma-launcher) at E=4f8a044b08d4."
+    },
+    {
+      "profileId": "airesto-R4-linux-x64-rust",
+      "product": "airesto",
+      "sdkRelease": "R4",
+      "target": "x86_64-unknown-linux-gnu",
+      "features": ["default-features-false"],
+      "language": "rust",
+      "gitRepo": "https://github.com/axiomasoft/erp-sdk.git",
+      "gitSha": "4f8a044b08d43077ac7f4514da4ce864873b2046",
+      "crateVersion": "0.2.0",
+      "kitLabel": "0.2.0-dev",
+      "lockPath": "Cargo.lock",
+      "lockSha256": "bc6f444c5851cb4e17598b7158f9e958e7ef25c920461a6693f6b9391aa73d05",
+      "rustcVersion": "1.99.1",
+      "generatorVersion": "cargo 1.99.1",
+      "publishAllowed": false,
+      "license": "Apache-2.0",
+      "distributionRights": "internal-pinned-commit-and-archive",
+      "updateSource": "git+https://github.com/axiomasoft/erp-sdk.git?rev=4f8a044b08d43077ac7f4514da4ce864873b2046",
+      "supportUntil": "dev-unreleased",
+      "previousKit": null,
+      "consumerRepo": "https://github.com/axiomasoft/airesto.git",
+      "consumerSha": "45e8410be6fbff01ca5f6a23e2c8f228863a59fa",
+      "consumerLockSha256": "96a5aa1c598513456804c5ead90adb35f9daea907a3d8cd368868e8212fbb816",
+      "owner": "axioma-platform",
+      "level": "C0",
+      "status": "previous_verified",
+      "nestedDependencies": [
+        {
+          "repo": "https://github.com/axiomasoft/aifina.git",
+          "gitSha": "def67da382a4ea27a45e9d5bc8ce57429e8feb7e",
+          "lockSha256": "818258664a629471953c37508d7cbf41fac42aad0d2a5164543b246362bf630f"
+        }
+      ],
+      "artifacts": [
+        {
+          "kind": "source",
+          "path": "Cargo.toml",
+          "sha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41"
+        },
+        {
+          "kind": "source",
+          "path": "Cargo.lock",
+          "sha256": "bc6f444c5851cb4e17598b7158f9e958e7ef25c920461a6693f6b9391aa73d05"
+        },
+        {
+          "kind": "source",
+          "path": "versions.toml",
+          "sha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2"
+        },
+        {
+          "kind": "consumer-lock",
+          "path": "airesto@45e8410be6fb:Cargo.lock",
+          "sha256": "96a5aa1c598513456804c5ead90adb35f9daea907a3d8cd368868e8212fbb816"
+        }
+      ],
+      "builtArtifactStatus": "not_published_source_only",
+      "compatibilityLanes": {
+        "sdk_version": "0.2.0-dev",
+        "schema_version": 1,
+        "sync_protocol_version": 1,
+        "plugin_manifest_version": 1,
+        "ai_tool_schema_version": 1,
+        "hardware_driver_version": 1,
+        "installer_version": 1,
+        "content_pack_version": 1
+      },
+      "resolvedDeps": {
+        "ahash": "0.8.17",
+        "axioma-core.getrandom": "0.4.4",
+        "cc": "1.14.0",
+        "chrono": "0.4.46",
+        "ed25519-dalek": "2.2.0+3.0.0"
+      },
+      "note": "Previous airesto consumer baseline before pilot/release-gate commit; rust-toolchain.toml absent in airesto."
+    },
+    {
+      "profileId": "airesto-R5-linux-x64-rust",
+      "product": "airesto",
+      "sdkRelease": "R5",
+      "target": "x86_64-unknown-linux-gnu",
+      "features": ["default-features-false"],
+      "language": "rust",
+      "gitRepo": "https://github.com/axiomasoft/erp-sdk.git",
+      "gitSha": "4f8a044b08d43077ac7f4514da4ce864873b2046",
+      "crateVersion": "0.2.0",
+      "kitLabel": "0.2.0-dev",
+      "lockPath": "Cargo.lock",
+      "lockSha256": "bc6f444c5851cb4e17598b7158f9e958e7ef25c920461a6693f6b9391aa73d05",
+      "rustcVersion": "1.99.1",
+      "generatorVersion": "cargo 1.99.1",
+      "publishAllowed": false,
+      "license": "Apache-2.0",
+      "distributionRights": "internal-pinned-commit-and-archive",
+      "updateSource": "git+https://github.com/axiomasoft/erp-sdk.git?rev=4f8a044b08d43077ac7f4514da4ce864873b2046",
+      "supportUntil": "dev-unreleased",
+      "previousKit": "airesto-R4-linux-x64-rust",
+      "consumerRepo": "https://github.com/axiomasoft/airesto.git",
+      "consumerSha": "1fd8808ae5d5132f3a7848e39a6517454ea7f855",
+      "consumerLockSha256": "979de0f40f63717d7b6114353592c781f9d2eb6d3e24b0b015d193f04038560f",
+      "owner": "axioma-platform",
+      "level": "C0",
+      "status": "candidate_on_E",
+      "nestedDependencies": [
+        {
+          "repo": "https://github.com/axiomasoft/aifina.git",
+          "gitSha": "def67da382a4ea27a45e9d5bc8ce57429e8feb7e",
+          "lockSha256": "818258664a629471953c37508d7cbf41fac42aad0d2a5164543b246362bf630f"
+        }
+      ],
+      "artifacts": [
+        {
+          "kind": "source",
+          "path": "Cargo.toml",
+          "sha256": "4fcc3fe815fe16ede5cad05106d49d76760045efea96779fbd57c8a0c0dc7d41"
+        },
+        {
+          "kind": "source",
+          "path": "Cargo.lock",
+          "sha256": "bc6f444c5851cb4e17598b7158f9e958e7ef25c920461a6693f6b9391aa73d05"
+        },
+        {
+          "kind": "source",
+          "path": "versions.toml",
+          "sha256": "ffdc1fed9f72cec1d47b686305247ce709a147e9eadd738ff66d0f0590799ac2"
+        },
+        {
+          "kind": "contract",
+          "path": "contracts/wit/axioma-transport-2.0.wit",
+          "sha256": "79925a7f6b5cd73219495a6bdfc2a8c3e705a92dedc6c5422648a581d7d3779f"
+        },
+        {
+          "kind": "contract",
+          "path": "contracts/wit/axioma-localization-2.0.wit",
+          "sha256": "68c2a51f57752eeeccb5b3a129e366632a4522d433f218b4cfab9020cd43dc96"
+        },
+        {
+          "kind": "consumer-lock",
+          "path": "airesto@1fd8808ae5d5:Cargo.lock",
+          "sha256": "979de0f40f63717d7b6114353592c781f9d2eb6d3e24b0b015d193f04038560f"
+        }
+      ],
+      "builtArtifactStatus": "not_published_source_only",
+      "compatibilityLanes": {
+        "sdk_version": "0.2.0-dev",
+        "schema_version": 1,
+        "sync_protocol_version": 1,
+        "plugin_manifest_version": 1,
+        "ai_tool_schema_version": 1,
+        "hardware_driver_version": 1,
+        "installer_version": 1,
+        "content_pack_version": 1
+      },
+      "resolvedDeps": {
+        "ahash": "0.8.17",
+        "axioma-core.getrandom": "0.4.4",
+        "cc": "1.14.0",
+        "chrono": "0.4.46",
+        "ed25519-dalek": "2.2.0+3.0.0"
+      },
+      "note": "Pins 27 erp-sdk crates (including axioma-ci, axioma-ctx, axioma-release-gate, axioma-vopr) at E=4f8a044b08d4 and nested aifina at def67da382a4 (distinct from sibling 455fb1e0a33e)."
+    }
+  ],
+  "surfaceClassification": [
+    { "product": "aifina", "surface": "order-field,screen-read,modal,report,draft-with-authz", "status": "experiment", "reason": "First slice pending domain confirmations (G14/G13/G16/G17)" },
+    { "product": "aifina", "surface": "facts,typed-hook,country-packs", "status": "out_of_release", "reason": "Requires separate domain approvals" },
+    { "product": "airesto", "surface": "menu,line,receipt,pickup", "status": "experiment", "reason": "First slice pending Studio/CLI/API alignment (G15/S17/S22)" },
+    { "product": "airesto", "surface": "shift,kitchen,peripherals,payment,oem,events", "status": "out_of_release", "reason": "Requires separate owner confirmations" }
+  ]
+}

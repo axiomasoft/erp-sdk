@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod kit_manifest;
+
 use axioma_core::ProblemDetails;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
