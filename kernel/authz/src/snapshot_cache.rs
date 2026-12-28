@@ -13,7 +13,7 @@ use erp_sdk_core::ProblemDetails;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VersionedSnapshot<T> {
     /// Rules/policy version under which `value` was compiled.
-    pub rules_version: i64,
+    pub rules_version: u64,
     /// Timestamp (Unix epoch seconds) when `value` was compiled.
     pub compiled_at_secs: i64,
     /// Optional earliest future transition/expiry timestamp (exclusive).
@@ -25,7 +25,7 @@ pub struct VersionedSnapshot<T> {
 impl<T> VersionedSnapshot<T> {
     /// Returns `true` iff `self` matches `live_version` and is valid at `now_secs`.
     #[must_use]
-    pub const fn is_fresh(&self, live_version: i64, now_secs: i64) -> bool {
+    pub const fn is_fresh(&self, live_version: u64, now_secs: i64) -> bool {
         self.rules_version == live_version
             && now_secs >= self.compiled_at_secs
             && match self.next_transition_at_secs {
@@ -36,25 +36,31 @@ impl<T> VersionedSnapshot<T> {
 }
 
 /// Generic `0 TTL` cache that evicts stale entries on failure and never serves expired snapshots.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct ZeroTtlVersionedCache<K, T> {
     entries: HashMap<K, VersionedSnapshot<T>>,
+}
+
+impl<K, T> Default for ZeroTtlVersionedCache<K, T> {
+    fn default() -> Self {
+        Self {
+            entries: HashMap::new(),
+        }
+    }
 }
 
 impl<K: Eq + Hash, T> ZeroTtlVersionedCache<K, T> {
     /// Creates an empty cache.
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            entries: HashMap::new(),
-        }
+        Self::default()
     }
 
     /// Returns a warm entry when fresh and matching `extra_match`, otherwise calls `compile`.
     pub fn get_or_refresh<F, M>(
         &mut self,
         key: K,
-        live_version: i64,
+        live_version: u64,
         now_secs: i64,
         extra_match: M,
         compile: F,
@@ -157,6 +163,33 @@ mod tests {
         );
         assert!(err.is_err());
         assert!(cache.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn default_works_for_non_default_key_and_value() -> Result<(), ProblemDetails> {
+        #[derive(Debug, PartialEq, Eq, Hash)]
+        struct NonDefaultKey(u64);
+        #[derive(Debug, PartialEq, Eq)]
+        struct NonDefaultValue(String);
+
+        let mut cache: ZeroTtlVersionedCache<NonDefaultKey, NonDefaultValue> =
+            ZeroTtlVersionedCache::default();
+        let entry = cache.get_or_refresh(
+            NonDefaultKey(7),
+            u64::MAX,
+            100,
+            |_| true,
+            || {
+                Ok(VersionedSnapshot {
+                    rules_version: u64::MAX,
+                    compiled_at_secs: 100,
+                    next_transition_at_secs: None,
+                    value: NonDefaultValue("ok".to_owned()),
+                })
+            },
+        )?;
+        assert_eq!(entry.0, "ok");
         Ok(())
     }
 }

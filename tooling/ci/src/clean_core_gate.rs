@@ -34,11 +34,15 @@ pub fn run_clean_core_gate_with_tokens(
     banned_tokens: &[&str],
 ) -> Result<CleanCoreReport, CiError> {
     let mut violations = Vec::new();
-    let crates_dir = repo_root.join("crates");
-    if !crates_dir.is_dir() {
+    let group_dirs: Vec<PathBuf> = ["kernel", "platform", "integrations", "tooling", "crates"]
+        .into_iter()
+        .map(|name| repo_root.join(name))
+        .filter(|path| path.is_dir())
+        .collect();
+    if group_dirs.is_empty() {
         return Err(CiError::Gate(format!(
-            "missing crates directory at `{}`",
-            crates_dir.display()
+            "missing crate group directories under `{}`",
+            repo_root.display()
         )));
     }
 
@@ -58,20 +62,20 @@ pub fn run_clean_core_gate_with_tokens(
     let mut manifests_checked = 0usize;
     let mut axioma_files_checked = 0usize;
 
-    let mut crate_dirs: Vec<PathBuf> = std::fs::read_dir(&crates_dir)
-        .map_err(|e| CiError::Io {
-            path: crates_dir.display().to_string(),
-            source: e,
-        })?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|source| CiError::Io {
-            path: crates_dir.display().to_string(),
-            source,
-        })?
-        .into_iter()
-        .map(|e| e.path())
-        .filter(|p| p.is_dir())
-        .collect();
+    let mut crate_dirs: Vec<PathBuf> = Vec::new();
+    for group_dir in group_dirs {
+        let entries = std::fs::read_dir(&group_dir)
+            .map_err(|e| CiError::Io {
+                path: group_dir.display().to_string(),
+                source: e,
+            })?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|source| CiError::Io {
+                path: group_dir.display().to_string(),
+                source,
+            })?;
+        crate_dirs.extend(entries.into_iter().map(|e| e.path()).filter(|p| p.is_dir()));
+    }
     crate_dirs.sort();
 
     for crate_dir in crate_dirs {
@@ -105,7 +109,10 @@ pub fn run_clean_core_gate_with_tokens(
             axioma_files_checked += 1;
 
             // The Clean Core gate definition itself holds the banned token table.
-            if !banned_tokens.is_empty() && rel != "crates/ci/src/clean_core_gate.rs" {
+            if !banned_tokens.is_empty()
+                && rel != "tooling/ci/src/clean_core_gate.rs"
+                && rel != "crates/ci/src/clean_core_gate.rs"
+            {
                 check_axioma_tokens(&rel, &text, &token_re, &mut violations);
             }
             check_cross_crate_include(&crate_dir, file, &rel, &text, &include_re, &mut violations);

@@ -113,7 +113,9 @@ pub fn relative_slash_path(base: &Path, path: &Path) -> Result<String, CiError> 
 
 /// Discovers the workspace root from `AXIOMA_REPO_DIR`, current dir, or `CARGO_MANIFEST_DIR`.
 pub fn discover_repo_root() -> Result<PathBuf, CiError> {
-    let is_root = |p: &Path| p.join("Cargo.toml").is_file() && p.join("crates").is_dir();
+    let is_root = |p: &Path| {
+        p.join("Cargo.toml").is_file() && (p.join("kernel").is_dir() || p.join("crates").is_dir())
+    };
     if let Ok(env_dir) = std::env::var("AXIOMA_REPO_DIR")
         && !env_dir.trim().is_empty()
     {
@@ -144,7 +146,7 @@ pub fn discover_repo_root() -> Result<PathBuf, CiError> {
         });
     }
     Err(CiError::Gate(
-        "unable to locate workspace root containing Cargo.toml and crates/".to_owned(),
+        "unable to locate workspace root containing Cargo.toml and kernel/ or crates/".to_owned(),
     ))
 }
 

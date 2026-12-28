@@ -33,7 +33,7 @@ CREATE ROLE axioma_runtime;
 CREATE ROLE axioma_worker;
 SQL
   for _ in 1 2; do
-    cat crates/schema-gen/sql/pg19_prerequisites.sql "$baseline"
+    cat kernel/schema-gen/sql/pg19_prerequisites.sql "$baseline"
   done
-  cat crates/schema-gen/tests/pg19_assertions.sql
+  cat kernel/schema-gen/tests/pg19_assertions.sql
 } | docker exec -i "$container" psql -X -q -U postgres --set ON_ERROR_STOP=1

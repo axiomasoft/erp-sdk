@@ -22,8 +22,13 @@ pub const BANNED_CRATES: [&str; 9] = [
 /// All other crates in [`BANNED_CRATES`] are zero-tolerance and accept no wrappers.
 const WRAPPER_ELIGIBLE_BANNED: [&str; 2] = ["chrono", "serde_yaml"];
 
-/// Layer 0 pure ports crates that must carry zero runtime/DB/HTTP dependencies.
-pub const PURE_PORTS_CRATES: [&str; 2] = ["axioma-ports", "erp-sdk-ports"];
+/// Layer 0 pure ports and pure platform contracts that must carry zero runtime/DB/HTTP dependencies.
+pub const PURE_PORTS_CRATES: [&str; 4] = [
+    "axioma-ports",
+    "erp-sdk-ports",
+    "erp-sdk-metadata",
+    "erp-sdk-workflow",
+];
 
 const FORBIDDEN_PORTS_DEPS: [&str; 7] = [
     "axum",

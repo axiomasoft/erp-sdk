@@ -2069,6 +2069,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "erp-sdk-metadata"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "erp-sdk-mode-migration"
 version = "0.2.0"
 dependencies = [
@@ -2407,6 +2417,18 @@ dependencies = [
  "wasmtime",
  "wasmtime-wasi",
  "wit-parser",
+]
+
+[[package]]
+name = "erp-sdk-workflow"
+version = "0.2.0"
+dependencies = [
+ "erp-sdk-core",
+ "erp-sdk-metadata",
+ "erp-sdk-ports",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

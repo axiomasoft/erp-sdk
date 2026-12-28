@@ -152,7 +152,7 @@ jobs:
           persist-credentials: false
       - name: Install pinned Rust toolchain
         run: rustup toolchain install
-      - run: bash crates/schema-gen/tests/pg19.sh
+      - run: bash kernel/schema-gen/tests/pg19.sh
 
   supply-chain:
     name: "rust: supply chain (cargo-deny)"

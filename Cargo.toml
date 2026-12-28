@@ -6,57 +6,55 @@
 [workspace]
 resolver = "3"
 members = [
-    # --- Tier 0: Pure Domain Core, Ports, Generic Authz, Runtime & Dual-DB Schema Engine ---
-    "crates/core",
-    "crates/ports",
-    "crates/authz",
-    "crates/runtime",
-    "crates/schema-gen",
+    # --- Kernel: Foundation Core, Ports, Authz, Runtime, Storage, Sandbox & Host ---
+    "kernel/core",
+    "kernel/ports",
+    "kernel/authz",
+    "kernel/runtime",
+    "kernel/schema-gen",
+    "kernel/libsqlite3-sys",
+    "kernel/store-pg",
+    "kernel/store-sqlite",
+    "kernel/mode-migration",
+    "kernel/wasm-host",
+    "kernel/api",
+    "kernel/client-bridge",
+    "kernel/oem-runtime",
+    "kernel/launcher",
 
-    # --- Tier 1: Storage Kernels & Hardened Sandboxes ---
-    "crates/libsqlite3-sys",
-    "crates/store-pg",
-    "crates/store-sqlite",
-    "crates/mode-migration",
-    "crates/wasm-host",
-    "crates/xml-xsd",
-    "crates/parser-sandbox",
-    "crates/render",
-    "crates/olap",
-    "crates/launcher",
+    # --- Platform: Universal 1C-Grade ERP Domain & Authoring Engines ---
+    "platform/metadata",
+    "platform/workflow",
+    "platform/studio",
+    "platform/org",
+    "platform/parties",
+    "platform/stock",
+    "platform/analytics",
+    "platform/olap",
+    "platform/render",
+    "platform/licensing",
 
-    # --- Tier 2: Platform Domains & Universal Connectivity ---
-    "crates/org",
-    "crates/parties",
-    "crates/stock",
-    "crates/studio",
-    "crates/licensing",
-    "crates/partners",
-    "crates/marketplace",
-    "crates/analytics",
-    "crates/edo",
-    "crates/banking",
-    "crates/integrations",
-    "crates/archive",
-    "crates/ocr",
-    "crates/content-watch",
-    "crates/submission",
+    # --- Integrations: Optional Connectors, Parsers & Ecosystem Bridges ---
+    "integrations/edo",
+    "integrations/banking",
+    "integrations/integrations",
+    "integrations/submission",
+    "integrations/ocr",
+    "integrations/archive",
+    "integrations/content-watch",
+    "integrations/xml-xsd",
+    "integrations/parser-sandbox",
+    "integrations/partners",
+    "integrations/marketplace",
 
-    # --- Platform Tooling: Anti-Decay CI & Progressive AST Slicer ---
-    "crates/ci",
-    "crates/ctx",
-
-    # --- Tier 3: Host Transports & Client Bridges ---
-    "crates/api",
-    "crates/client-bridge",
-    "crates/oem-runtime",
-
-    # --- Tier 4: Verification Toolkits, CLI & Release Gate ---
-    "crates/testkit",
-    "crates/vopr",
-    "crates/chaos",
-    "crates/cli",
-    "crates/release-gate",
+    # --- Tooling: Anti-Decay CI, AST Slicer, Testkit, VOPR, Chaos & CLI ---
+    "tooling/ci",
+    "tooling/ctx",
+    "tooling/cli",
+    "tooling/testkit",
+    "tooling/vopr",
+    "tooling/chaos",
+    "tooling/release-gate",
 ]
 
 [workspace.package]
@@ -72,7 +70,7 @@ publish = false
 # Single `links = "sqlite3"` Owner Patch (`sqlite3mc 2.8.0` over SQLite `3.54.1`)
 # -----------------------------------------------------------------------------
 [patch.crates-io]
-libsqlite3-sys = { path = "crates/libsqlite3-sys" }
+libsqlite3-sys = { path = "kernel/libsqlite3-sys" }
 
 # -----------------------------------------------------------------------------
 # Workspace-Wide Safety & Zero-Panic / Zero-Float Lints
@@ -105,46 +103,54 @@ undocumented_unsafe_blocks = "deny"
 # Pinned Workspace Dependencies (`default-features = false` everywhere)
 # -----------------------------------------------------------------------------
 [workspace.dependencies]
-# Internal Tier 0, Tier 1 & tooling crates
-erp-sdk-core              = { path = "crates/core", default-features = false }
-erp-sdk-ports             = { path = "crates/ports", default-features = false }
-erp-sdk-authz             = { path = "crates/authz", default-features = false }
-erp-sdk-runtime           = { path = "crates/runtime", default-features = false }
-erp-sdk-schema-gen        = { path = "crates/schema-gen", default-features = false }
-erp-sdk-store-pg          = { path = "crates/store-pg", default-features = false }
-erp-sdk-store-sqlite      = { path = "crates/store-sqlite", default-features = false }
-erp-sdk-mode-migration    = { path = "crates/mode-migration", default-features = false }
-erp-sdk-wasm-host         = { path = "crates/wasm-host", default-features = false }
-erp-sdk-xml-xsd           = { path = "crates/xml-xsd", default-features = false }
-erp-sdk-parser-sandbox    = { path = "crates/parser-sandbox", default-features = false }
-erp-sdk-render            = { path = "crates/render", default-features = false }
-erp-sdk-olap              = { path = "crates/olap", default-features = false }
-erp-sdk-launcher          = { path = "crates/launcher", default-features = false }
-erp-sdk-org                = { path = "crates/org", default-features = false }
-erp-sdk-parties            = { path = "crates/parties", default-features = false }
-erp-sdk-stock              = { path = "crates/stock", default-features = false }
-erp-sdk-studio             = { path = "crates/studio", default-features = false }
-erp-sdk-licensing          = { path = "crates/licensing", default-features = false }
-erp-sdk-partners           = { path = "crates/partners", default-features = false }
-erp-sdk-marketplace        = { path = "crates/marketplace", default-features = false }
-erp-sdk-analytics          = { path = "crates/analytics", default-features = false }
-erp-sdk-edo                = { path = "crates/edo", default-features = false }
-erp-sdk-banking            = { path = "crates/banking", default-features = false }
-erp-sdk-integrations       = { path = "crates/integrations", default-features = false }
-erp-sdk-archive            = { path = "crates/archive", default-features = false }
-erp-sdk-ocr                = { path = "crates/ocr", default-features = false }
-erp-sdk-content-watch      = { path = "crates/content-watch", default-features = false }
-erp-sdk-submission         = { path = "crates/submission", default-features = false }
-erp-sdk-ci                 = { path = "crates/ci", default-features = false }
-erp-sdk-ctx               = { path = "crates/ctx", default-features = false }
-erp-sdk-api                = { path = "crates/api", default-features = false }
-erp-sdk-client-bridge      = { path = "crates/client-bridge", default-features = false }
-erp-sdk-oem-runtime        = { path = "crates/oem-runtime", default-features = false }
-erp-sdk-testkit            = { path = "crates/testkit", default-features = false }
-erp-sdk-vopr               = { path = "crates/vopr", default-features = false }
-erp-sdk-chaos              = { path = "crates/chaos", default-features = false }
-erp-sdk-cli                = { path = "crates/cli", default-features = false }
-erp-sdk-release-gate       = { path = "crates/release-gate", default-features = false }
+# Internal Kernel crates
+erp-sdk-core              = { path = "kernel/core", default-features = false }
+erp-sdk-ports             = { path = "kernel/ports", default-features = false }
+erp-sdk-authz             = { path = "kernel/authz", default-features = false }
+erp-sdk-runtime           = { path = "kernel/runtime", default-features = false }
+erp-sdk-schema-gen        = { path = "kernel/schema-gen", default-features = false }
+erp-sdk-store-pg          = { path = "kernel/store-pg", default-features = false }
+erp-sdk-store-sqlite      = { path = "kernel/store-sqlite", default-features = false }
+erp-sdk-mode-migration    = { path = "kernel/mode-migration", default-features = false }
+erp-sdk-wasm-host         = { path = "kernel/wasm-host", default-features = false }
+erp-sdk-api               = { path = "kernel/api", default-features = false }
+erp-sdk-client-bridge     = { path = "kernel/client-bridge", default-features = false }
+erp-sdk-oem-runtime       = { path = "kernel/oem-runtime", default-features = false }
+erp-sdk-launcher          = { path = "kernel/launcher", default-features = false }
+
+# Internal Platform crates
+erp-sdk-metadata          = { path = "platform/metadata", default-features = false }
+erp-sdk-workflow          = { path = "platform/workflow", default-features = false }
+erp-sdk-studio            = { path = "platform/studio", default-features = false }
+erp-sdk-org               = { path = "platform/org", default-features = false }
+erp-sdk-parties           = { path = "platform/parties", default-features = false }
+erp-sdk-stock             = { path = "platform/stock", default-features = false }
+erp-sdk-analytics         = { path = "platform/analytics", default-features = false }
+erp-sdk-olap              = { path = "platform/olap", default-features = false }
+erp-sdk-render            = { path = "platform/render", default-features = false }
+erp-sdk-licensing         = { path = "platform/licensing", default-features = false }
+
+# Internal Integrations crates
+erp-sdk-edo               = { path = "integrations/edo", default-features = false }
+erp-sdk-banking           = { path = "integrations/banking", default-features = false }
+erp-sdk-integrations      = { path = "integrations/integrations", default-features = false }
+erp-sdk-submission        = { path = "integrations/submission", default-features = false }
+erp-sdk-ocr               = { path = "integrations/ocr", default-features = false }
+erp-sdk-archive           = { path = "integrations/archive", default-features = false }
+erp-sdk-content-watch     = { path = "integrations/content-watch", default-features = false }
+erp-sdk-xml-xsd           = { path = "integrations/xml-xsd", default-features = false }
+erp-sdk-parser-sandbox    = { path = "integrations/parser-sandbox", default-features = false }
+erp-sdk-partners          = { path = "integrations/partners", default-features = false }
+erp-sdk-marketplace       = { path = "integrations/marketplace", default-features = false }
+
+# Internal Tooling crates
+erp-sdk-ci                = { path = "tooling/ci", default-features = false }
+erp-sdk-ctx               = { path = "tooling/ctx", default-features = false }
+erp-sdk-cli               = { path = "tooling/cli", default-features = false }
+erp-sdk-testkit           = { path = "tooling/testkit", default-features = false }
+erp-sdk-vopr              = { path = "tooling/vopr", default-features = false }
+erp-sdk-chaos             = { path = "tooling/chaos", default-features = false }
+erp-sdk-release-gate      = { path = "tooling/release-gate", default-features = false }
 
 # Core primitives, JCS, serialization, crypto & time (`jiff 0.2`; `chrono` banned)
 serde                    = { version = "1.0", default-features = false, features = ["derive", "std"] }
