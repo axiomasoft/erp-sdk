@@ -277,6 +277,7 @@ impl DualDbDdlCompiler {
         }
 
         hooks.append_pg_after_triggers(t, &mut out);
+        crate::entity_envelope::AxiomaEntityEnvelope::append_pg_initplan_rls(t, &mut out);
         parity::validate_pg18_compat(&out, t.name)?;
         parity::validate_no_cascade_on_synced(t, &out)?;
         Ok(out)

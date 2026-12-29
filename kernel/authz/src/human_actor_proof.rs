@@ -179,3 +179,157 @@ impl HumanActorProofVerifier {
         Ok(())
     }
 }
+
+/// Catalog-parameterized AI-forbidden & Tier 3 step-up commit guard.
+pub struct GenericAiForbiddenCommitGuard;
+
+impl GenericAiForbiddenCommitGuard {
+    /// Enforces Barrier 1 (`ai_forbidden` blocks AI / AI-delegated actors) and Barrier 3
+    /// (Tier 3 / `requires_mfa` requires fresh `HumanActorProof`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn check(
+        catalog: &dyn crate::spi::AbilityCatalog,
+        _phase: ExecutionPhase,
+        ability_key: &str,
+        actor_kind: erp_sdk_core::ActorKind,
+        delegated_by_ai: bool,
+        proof: Option<&HumanActorProof>,
+        trusted_evidence: Option<&TrustedMfaEvidence>,
+        expected_actor: &ActorId,
+        expected_session: &SessionId,
+        binding: Option<&OperationProofBinding>,
+        now_epoch_seconds: i64,
+    ) -> Result<(), ProblemDetails> {
+        let Some(spec) = catalog.lookup(ability_key) else {
+            return Err(ProblemDetails::from_code(
+                "axioma.auth.permission_denied",
+                format!("unknown ability `{ability_key}`"),
+            ));
+        };
+        if (spec.ai_forbidden || catalog.is_ai_forbidden(ability_key))
+            && (actor_kind == erp_sdk_core::ActorKind::Ai || delegated_by_ai)
+        {
+            return Err(ProblemDetails::from_code(
+                "axioma.auth.ai_execution_forbidden",
+                format!(
+                    "ability `{ability_key}` has ai_forbidden=true; AI and AI-delegated actors are forbidden"
+                ),
+            ));
+        }
+        if spec.write_tier == crate::ability::WriteTier::Tier3Critical || spec.requires_mfa {
+            if actor_kind != erp_sdk_core::ActorKind::Human || delegated_by_ai {
+                return Err(ProblemDetails::from_code(
+                    "axioma.auth.ai_execution_forbidden",
+                    format!(
+                        "ability `{ability_key}` requires interactive HumanActorProof; non-human or AI-delegated actor denied"
+                    ),
+                ));
+            }
+            HumanActorProofVerifier::verify(
+                proof,
+                trusted_evidence,
+                expected_actor,
+                expected_session,
+                binding,
+                now_epoch_seconds,
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// Descriptor for an MCP tool registered into a progressive-disclosure router.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpToolDescriptor {
+    /// Unique MCP tool name.
+    pub name: String,
+    /// Backing ability key.
+    pub ability_key: String,
+    /// Tool description.
+    pub description: String,
+    /// JSON input schema (must be boundary-free).
+    pub input_schema: Value,
+}
+
+/// Startup-validated MCP tool registry that rejects `ai_forbidden` abilities at registration.
+#[derive(Debug, Clone, Default)]
+pub struct GenericMcpToolRegistry {
+    tools: std::collections::BTreeMap<String, McpToolDescriptor>,
+}
+
+impl GenericMcpToolRegistry {
+    /// Registers a tool, rejecting unknown or `ai_forbidden` abilities and duplicate wire names.
+    pub fn register_tool(
+        &mut self,
+        catalog: &dyn crate::spi::AbilityCatalog,
+        tool: McpToolDescriptor,
+        strip_prefix: Option<&str>,
+    ) -> Result<(), ProblemDetails> {
+        let logical_name = tool.name.replace("__", ".");
+        let trimmed = strip_prefix
+            .and_then(|p| logical_name.strip_prefix(p))
+            .unwrap_or(&logical_name);
+        if catalog.is_ai_forbidden(trimmed) || catalog.is_ai_forbidden(&tool.ability_key) {
+            return Err(ProblemDetails::from_code(
+                "axioma.auth.ai_execution_forbidden",
+                format!(
+                    "MCP tool `{}` cannot be registered over ai_forbidden ability `{}`",
+                    tool.name, tool.ability_key
+                ),
+            ));
+        }
+        if catalog.lookup(&tool.ability_key).is_none() {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!(
+                    "MCP tool `{}` references unknown ability `{}`",
+                    tool.name, tool.ability_key
+                ),
+            ));
+        }
+        if self.tools.contains_key(&tool.name) {
+            return Err(ProblemDetails::from_code(
+                "axioma.validation.invalid_payload",
+                format!("duplicate MCP wire name `{}`", tool.name),
+            ));
+        }
+        self.tools.insert(tool.name.clone(), tool);
+        Ok(())
+    }
+
+    /// Returns all registered non-`ai_forbidden` tools permitted by `effective_mask`.
+    #[must_use]
+    pub fn tools_list_for_mask(
+        &self,
+        catalog: &dyn crate::spi::AbilityCatalog,
+        effective_mask: crate::ability::AbilityBitMask,
+    ) -> Vec<McpToolDescriptor> {
+        self.tools
+            .values()
+            .filter(|t| {
+                !catalog.is_ai_forbidden(&t.ability_key)
+                    && catalog
+                        .lookup(&t.ability_key)
+                        .is_some_and(|s| effective_mask.contains_bit(s.bit_index))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Returns all registered non-`ai_forbidden` tools.
+    #[must_use]
+    pub fn all_tools(&self, catalog: &dyn crate::spi::AbilityCatalog) -> Vec<McpToolDescriptor> {
+        self.tools
+            .values()
+            .filter(|t| !catalog.is_ai_forbidden(&t.ability_key))
+            .cloned()
+            .collect()
+    }
+
+    /// Looks up a registered tool by name.
+    #[must_use]
+    pub fn get(&self, name: &str) -> Option<&McpToolDescriptor> {
+        self.tools.get(name)
+    }
+}

@@ -121,6 +121,14 @@ impl PiiScrubber {
         &self.dictionary.session_id
     }
 
+    /// Iterates over all `(token, plaintext)` surrogate bindings recorded in this session.
+    pub fn surrogates(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.dictionary
+            .reverse_map
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+    }
+
     /// Scrubs `input` using only session dictionary literals (no country-specific regexes).
     pub fn scrub(&mut self, input: &str) -> ScrubbedOutput {
         self.scrub_with_detector(input, &NoopPiiPatternDetector)

@@ -2,6 +2,7 @@
 //! `Typst 0.15.1` (`compile_pdfa` -> `PDF/A-2u` / `PDF/A-3u`) and `rust_xlsxwriter`.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
 
 use erp_sdk_core::ProblemDetails;
 use erp_sdk_ports::{
@@ -28,7 +29,7 @@ const DEFAULT_DOCUMENT_TYPST_TEMPLATE: &str = r##"
 /// `rust_xlsxwriter`, with pluggable template registration by key.
 #[derive(Debug, Default, Clone)]
 pub struct TypstDocumentRenderAdapter {
-    templates: BTreeMap<String, String>,
+    templates: Arc<RwLock<BTreeMap<String, String>>>,
 }
 
 impl TypstDocumentRenderAdapter {
@@ -44,8 +45,30 @@ impl TypstDocumentRenderAdapter {
         template_key: impl Into<String>,
         typst_source: impl Into<String>,
     ) {
-        self.templates
-            .insert(template_key.into(), typst_source.into());
+        self.register_template_shared(template_key, typst_source);
+    }
+
+    /// Thread-safe template registration via shared reference.
+    pub fn register_template_shared(
+        &self,
+        template_key: impl Into<String>,
+        typst_source: impl Into<String>,
+    ) {
+        let mut guard = self
+            .templates
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.insert(template_key.into(), typst_source.into());
+    }
+
+    /// Returns a cloned copy of a registered template source, if any.
+    #[must_use]
+    pub fn get_template(&self, template_key: &str) -> Option<String> {
+        let guard = self
+            .templates
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.get(template_key).cloned()
     }
 }
 
@@ -73,10 +96,8 @@ impl DocumentRenderPort<String> for TypstDocumentRenderAdapter {
                 );
 
             let main_typst = self
-                .templates
-                .get(&request.template)
-                .map(String::as_str)
-                .unwrap_or(DEFAULT_DOCUMENT_TYPST_TEMPLATE);
+                .get_template(&request.template)
+                .unwrap_or_else(|| DEFAULT_DOCUMENT_TYPST_TEMPLATE.to_owned());
 
             let profile = if request.pdf_a3u_hybrid {
                 PdfaProfile::Pdfa3uHybridXml
@@ -99,7 +120,7 @@ impl DocumentRenderPort<String> for TypstDocumentRenderAdapter {
                 stamp_mode: StampMode::None,
                 profile,
                 template_bundle: TypstTemplateBundle {
-                    main_typ: main_typst.to_owned(),
+                    main_typ: main_typst,
                     virtual_files: BTreeMap::new(),
                     custom_fonts: None,
                 },

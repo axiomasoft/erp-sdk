@@ -8,7 +8,8 @@ use sha2_or_blake3_helper as digest;
 use typst::diag::SourceDiagnostic;
 use typst::foundations::{Datetime, NativeElement, Smart, StyleChain};
 use typst::introspection::Introspector;
-use typst::pdf::{AttachElem, AttachedFileRelationship};
+use typst::pdf::AttachElem;
+pub use typst::pdf::AttachedFileRelationship;
 use typst_layout::PagedDocument;
 use typst_pdf::{PdfOptions, PdfStandard, PdfStandards, Timestamp};
 
@@ -144,10 +145,76 @@ pub fn compile_pdfa_with_source_attachment(
     )
 }
 
+/// Optional metadata and relationship overrides for PDF/A compilation.
+#[derive(Debug, Clone)]
+pub struct PdfaCompileOptions {
+    /// `/AFRelationship` for PDF/A-3u embedded XML attachments.
+    pub relationship: AttachedFileRelationship,
+    /// Data injection mode into Typst.
+    pub data_mode: DataInjectionMode,
+    /// Optional PDF `/Creator` metadata string (defaults to Axioma Render Engine).
+    pub creator: Option<String>,
+    /// Optional PDF/A-3u attachment description string (defaults to `"Embedded XML Attachment"`).
+    pub attachment_description: Option<String>,
+}
+
+impl Default for PdfaCompileOptions {
+    fn default() -> Self {
+        Self {
+            relationship: AttachedFileRelationship::Alternative,
+            data_mode: DataInjectionMode::LegacyCompatInputs,
+            creator: None,
+            attachment_description: None,
+        }
+    }
+}
+
+/// Compiles a sandboxed Typst template into deterministic `PDF/A-3u` with an explicit attachment relationship.
+pub fn compile_pdfa_with_relationship(
+    req: &RenderTypstPdfaRequest,
+    relationship: AttachedFileRelationship,
+) -> Result<RenderedPdfaArtifact, RenderError> {
+    compile_with_mode(req, relationship, DataInjectionMode::LegacyCompatInputs)
+}
+
+/// Compiles a sandboxed Typst template with explicit [`PdfaCompileOptions`].
+pub fn compile_pdfa_with_options(
+    req: &RenderTypstPdfaRequest,
+    opts: &PdfaCompileOptions,
+) -> Result<RenderedPdfaArtifact, RenderError> {
+    compile_with_mode_and_meta(
+        req,
+        opts.relationship,
+        opts.data_mode,
+        opts.creator
+            .as_deref()
+            .unwrap_or("Axioma Render Engine (Typst 0.15.1)"),
+        opts.attachment_description
+            .as_deref()
+            .unwrap_or("Embedded XML Attachment"),
+    )
+}
+
 pub(crate) fn compile_with_mode(
     req: &RenderTypstPdfaRequest,
     relationship: AttachedFileRelationship,
     data_mode: DataInjectionMode,
+) -> Result<RenderedPdfaArtifact, RenderError> {
+    compile_with_mode_and_meta(
+        req,
+        relationship,
+        data_mode,
+        "Axioma Render Engine (Typst 0.15.1)",
+        "Embedded XML Attachment",
+    )
+}
+
+fn compile_with_mode_and_meta(
+    req: &RenderTypstPdfaRequest,
+    relationship: AttachedFileRelationship,
+    data_mode: DataInjectionMode,
+    creator: &str,
+    attachment_description: &str,
 ) -> Result<RenderedPdfaArtifact, RenderError> {
     let started = Instant::now();
 
@@ -235,9 +302,12 @@ pub(crate) fn compile_with_mode(
                 } else {
                     "alternative"
                 });
+                augmented_main.push_str("\", mime-type: \"application/xml\", description: ");
                 augmented_main.push_str(
-                    "\", mime-type: \"application/xml\", description: \"Embedded XML Attachment\")\n",
+                    &serde_json::to_string(attachment_description)
+                        .unwrap_or_else(|_| "\"Embedded XML Attachment\"".to_owned()),
                 );
+                augmented_main.push_str(")\n");
                 document = compile_world(
                     &augmented_main,
                     &virtual_files,
@@ -274,7 +344,7 @@ pub(crate) fn compile_with_mode(
 
     let pdf_options = PdfOptions {
         ident: Smart::Custom(deterministic_ident_hex.clone()),
-        creator: Smart::Custom(Some("Axioma Render Engine (Typst 0.15.1)".to_owned())),
+        creator: Smart::Custom(Some(creator.to_owned())),
         timestamp: Some(Timestamp::new_utc(det_datetime)),
         page_ranges: None,
         standards,

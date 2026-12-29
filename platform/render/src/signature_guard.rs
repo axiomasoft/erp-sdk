@@ -199,16 +199,58 @@ fn is_valid_guid_36(guid: &str) -> bool {
     true
 }
 
-/// Renders a deterministic vector SVG `BlueEsigStamp` badge (including mandate GUID if present).
+/// Localized text labels used by [`render_blue_esig_stamp_svg_with_labels`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlueEsigStampLabels<'a> {
+    /// Header text (e.g. `"DIGITALLY SIGNED DOCUMENT"`).
+    pub header: &'a str,
+    /// Label prefix before certificate serial hex.
+    pub cert_prefix: &'a str,
+    /// Label prefix before signer name and title.
+    pub signer_prefix: &'a str,
+    /// Label prefix before TSP UTC timestamp.
+    pub timestamp_prefix: &'a str,
+    /// Label prefix before optional delegation mandate GUID.
+    pub mandate_prefix: &'a str,
+}
+
+impl Default for BlueEsigStampLabels<'static> {
+    fn default() -> Self {
+        Self {
+            header: "DIGITALLY SIGNED DOCUMENT",
+            cert_prefix: "Certificate",
+            signer_prefix: "Signer",
+            timestamp_prefix: "TSP Timestamp (UTC)",
+            mandate_prefix: "Mandate",
+        }
+    }
+}
+
+/// Renders a deterministic vector SVG `BlueEsigStamp` badge (including mandate GUID if present)
+/// using default English labels.
 #[must_use]
 pub fn render_blue_esig_stamp_svg(stamp: &BlueEsigStamp) -> String {
+    render_blue_esig_stamp_svg_with_labels(stamp, &BlueEsigStampLabels::default())
+}
+
+/// Renders a deterministic vector SVG `BlueEsigStamp` badge with caller-supplied localized labels.
+#[must_use]
+pub fn render_blue_esig_stamp_svg_with_labels(
+    stamp: &BlueEsigStamp,
+    labels: &BlueEsigStampLabels<'_>,
+) -> String {
     let cert = escape_xml_text(&stamp.cert_serial_hex);
     let fio = escape_xml_text(&stamp.signer_fio);
     let title = escape_xml_text(&stamp.signer_title);
     let tsp = escape_xml_text(&stamp.tsp_utc);
+    let header = escape_xml_text(labels.header);
+    let cert_prefix = escape_xml_text(labels.cert_prefix);
+    let signer_prefix = escape_xml_text(labels.signer_prefix);
+    let timestamp_prefix = escape_xml_text(labels.timestamp_prefix);
+    let mandate_prefix = escape_xml_text(labels.mandate_prefix);
     let mandate_line = match &stamp.mandate_guid {
         Some(guid) => format!(
-            r##"<text x="12" y="88" font-size="8.5" fill="#1D4ED8">Mandate: {}</text>"##,
+            r##"<text x="12" y="88" font-size="8.5" fill="#1D4ED8">{mandate_prefix}: {}</text>"##,
             escape_xml_text(guid)
         ),
         None => String::new(),
@@ -218,13 +260,17 @@ pub fn render_blue_esig_stamp_svg(stamp: &BlueEsigStamp) -> String {
         concat!(
             r##"<svg xmlns="http://www.w3.org/2000/svg" width="320" height="102" viewBox="0 0 320 102">"##,
             r##"<rect x="1.5" y="1.5" width="317" height="99" rx="6" ry="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>"##,
-            r##"<text x="12" y="20" font-size="10" font-weight="bold" fill="#1D4ED8">DIGITALLY SIGNED DOCUMENT</text>"##,
-            r##"<text x="12" y="37" font-size="9" fill="#1E3A8A">Certificate: {cert}</text>"##,
-            r##"<text x="12" y="52" font-size="9" fill="#1E3A8A">Signer: {fio} ({title})</text>"##,
-            r##"<text x="12" y="67" font-size="9" fill="#1E3A8A">TSP Timestamp (UTC): {tsp}</text>"##,
+            r##"<text x="12" y="20" font-size="10" font-weight="bold" fill="#1D4ED8">{header}</text>"##,
+            r##"<text x="12" y="37" font-size="9" fill="#1E3A8A">{cert_prefix}: {cert}</text>"##,
+            r##"<text x="12" y="52" font-size="9" fill="#1E3A8A">{signer_prefix}: {fio} ({title})</text>"##,
+            r##"<text x="12" y="67" font-size="9" fill="#1E3A8A">{timestamp_prefix}: {tsp}</text>"##,
             "{mandate_line}",
             r##"</svg>"##
         ),
+        header = header,
+        cert_prefix = cert_prefix,
+        signer_prefix = signer_prefix,
+        timestamp_prefix = timestamp_prefix,
         cert = cert,
         fio = fio,
         title = title,

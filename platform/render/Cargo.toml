@@ -13,6 +13,7 @@ erp-sdk-core = { workspace = true }
 erp-sdk-ports = { workspace = true }
 blake3 = { workspace = true }
 hex = { workspace = true }
+lopdf = { workspace = true }
 qrcode = { workspace = true }
 rust_decimal = { workspace = true }
 rust_xlsxwriter = { workspace = true, features = ["rust_decimal"] }

@@ -1,8 +1,16 @@
 //! 3-phase online `Promote to Code Module` engine (`Zero-DDL cst_* -> plg_<short>_<uid8>`).
+pub mod cutover_policy;
 pub mod cutover_verifier;
 pub mod dual_write_router;
 pub mod physical_package_emitter;
 pub mod promote_service;
+
+pub use cutover_policy::{
+    PARITY_SAMPLE_DIVISOR, PROMOTE_THRESHOLD_P95_MS, PROMOTE_THRESHOLD_ROWS, ParitySampleResult,
+    PromotionDecision, REPACK_SPACE_DEN, REPACK_SPACE_NUM, VerifiedParityToken, authorize_cleanup,
+    check_repack_free_space, evaluate_promotion_thresholds, guard_version_advance,
+    required_parity_sample_size, required_repack_free_bytes, verify_cutover_sample_parity,
+};
 
 pub use cutover_verifier::{
     BACKFILL_MAX_BATCH_ROWS, CutoverSnapshot, PG_IDENT_MAX_BYTES, advisory_lock_key_fnv1a32,

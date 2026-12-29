@@ -34,4 +34,15 @@ pub async fn dispatch<R: StudioRepository>(
 }
 
 pub mod form_edit;
+pub mod ordered_edit;
+pub mod palette_search;
+pub mod pending_recovery;
+pub mod session_window;
+pub mod spreadsheet;
 pub mod yaml_loader;
+
+pub use ordered_edit::{
+    EditConflictSnapshot, OrderedDispatch, OrderedEditAck, OrderedEditChange, OrderedEditQueue,
+    OrderedRowSnapshot, SubmitStatus,
+};
+pub use session_window::{Draft, DraftState, WindowSession, form_checkpoint, paste_spreadsheet};

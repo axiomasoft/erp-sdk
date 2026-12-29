@@ -1,5 +1,7 @@
 //! Organization directory command registration.
 
+pub mod evidence_files;
+
 use crate::{application::CatalogService, ports::CatalogRepository};
 use erp_sdk_core::{PrefixedUlid, ProblemDetails, TenantCtx};
 use serde::Deserialize;

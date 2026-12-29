@@ -3,9 +3,11 @@
 
 pub mod adapters;
 pub mod application;
+pub mod compat_catalog;
 pub mod domain;
 pub mod ports;
 pub mod promote;
+pub mod ui_plugin_l1;
 
 #[cfg(test)]
 mod studio_authoring_tests;
