@@ -13,6 +13,7 @@ default = ["storage-safety-gate"]
 storage-safety-gate = []
 
 [dependencies]
+axioma-tenant-sqlite = { workspace = true }
 erp-sdk-core = { workspace = true }
 erp-sdk-ports = { workspace = true }
 erp-sdk-schema-gen = { workspace = true }

@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+pub use axioma_tenant_core as tenant_core;
 use serde::{Deserialize, Serialize};
 
 use crate::problem::ProblemDetails;
@@ -55,6 +56,23 @@ pub struct TenantCtx {
     /// Optional additive product/unit scoping attributes (`venue_id`, `seller_org_id`, etc.).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub scope_attrs: BTreeMap<String, String>,
+}
+
+impl TenantCtx {
+    /// Projects this verified context's independent epochs onto the shared
+    /// [`tenant_core::BindingEpochs`] contract without conflating epoch domains.
+    #[must_use]
+    pub const fn to_binding_epochs(&self, placement_epoch: u64) -> tenant_core::BindingEpochs {
+        tenant_core::BindingEpochs {
+            binding_version: 1,
+            placement_epoch,
+            writer_epoch: placement_epoch,
+            policy_epoch: self.policy_epoch,
+            staff_epoch: Some(self.staff_epoch),
+            recovery_generation: None,
+            venue_authority_epoch: None,
+        }
+    }
 }
 
 /// Pure storage-agnostic unit-of-work transaction boundary (`0` SQL/runtime deps).

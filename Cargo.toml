@@ -191,6 +191,11 @@ futures-util             = { version = "0.3", default-features = false, features
 tokio                    = { version = "1.43", default-features = false, features = ["rt", "rt-multi-thread", "macros", "sync", "time", "io-util", "net", "fs"] }
 tokio-util               = { version = "0.7", default-features = false, features = ["rt", "io"] }
 
+# Shared platform foundation crates (Acyclic DAG: paritone -> tenant -> erp-sdk)
+axioma-tenant-core       = { path = "../tenant/crates/core" }
+axioma-tenant-pg         = { path = "../tenant/crates/pg" }
+axioma-tenant-sqlite     = { path = "../tenant/crates/sqlite" }
+
 # Storage drivers (`PG 19 / sqlx 0.9.1`, `SQLite 3.54 / sqlite3mc 2.8.0`)
 sqlx                     = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "tls-rustls"] }
 sea-query                = { version = "1.0.2", default-features = false, features = ["backend-postgres", "derive", "thread-safe"] }

@@ -22,6 +22,7 @@
 
 #![deny(unsafe_code)]
 
+pub use axioma_tenant_sqlite;
 pub mod authority_keychain;
 pub mod branding;
 pub mod encrypted_vacuum_backup;

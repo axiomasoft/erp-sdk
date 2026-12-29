@@ -503,6 +503,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "axioma-paritone-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
+ "hex",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_json_canonicalizer",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "axioma-tenant-core"
+version = "0.1.0"
+dependencies = [
+ "axioma-paritone-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "axioma-tenant-pg"
+version = "0.1.0"
+dependencies = [
+ "axioma-tenant-core",
+ "sqlx",
+ "tokio",
+]
+
+[[package]]
+name = "axioma-tenant-sqlite"
+version = "0.1.0"
+dependencies = [
+ "axioma-tenant-core",
+ "rusqlite",
+]
+
+[[package]]
 name = "axum"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1959,6 +2001,7 @@ dependencies = [
 name = "erp-sdk-core"
 version = "0.2.0"
 dependencies = [
+ "axioma-tenant-core",
  "base64 0.23.1",
  "getrandom 0.4.4",
  "hex",
@@ -2323,6 +2366,8 @@ dependencies = [
 name = "erp-sdk-store-pg"
 version = "0.2.0"
 dependencies = [
+ "axioma-tenant-core",
+ "axioma-tenant-pg",
  "blake3",
  "erp-sdk-core",
  "erp-sdk-ports",
@@ -2350,6 +2395,7 @@ version = "0.2.0"
 dependencies = [
  "android-native-keyring-store",
  "argon2",
+ "axioma-tenant-sqlite",
  "bip39",
  "blake3",
  "chacha20poly1305",

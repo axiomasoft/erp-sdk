@@ -6,6 +6,7 @@
 pub mod dual_db_sql;
 pub mod module_epoch;
 mod prologue;
+pub use axioma_tenant_pg;
 pub use module_epoch::{
     APPLY_MODULE_EPOCHS_LOCAL_SQL, ERR_PLG_MODULE_EPOCH_STALE, MODULE_EPOCHS_GUC,
     apply_module_epochs_guc, encode_module_epochs_jcs, map_module_epoch_error,
@@ -133,6 +134,65 @@ impl VerifiedTxScope {
         expected_staff_epoch: u64,
         expected_placement_epoch: i64,
     ) -> Result<(), PgStoreError> {
+        let expected_placement = u64::try_from(expected_placement_epoch).map_err(|_| {
+            PgStoreError::PlacementFenced(format!(
+                "{}: ERR_PLACEMENT_EPOCH_STALE: invalid expected placement_epoch {expected_placement_epoch}",
+                self.prologue_ctx.org_id
+            ))
+        })?;
+        let observed_placement = u64::try_from(self.prologue_ctx.placement_epoch).map_err(|_| {
+            PgStoreError::PlacementFenced(format!(
+                "{}: ERR_PLACEMENT_EPOCH_STALE: invalid observed placement_epoch {}",
+                self.prologue_ctx.org_id, self.prologue_ctx.placement_epoch
+            ))
+        })?;
+        let expected = axioma_tenant_core::BindingEpochs {
+            binding_version: 1,
+            placement_epoch: expected_placement,
+            writer_epoch: expected_placement,
+            policy_epoch: expected_policy_epoch,
+            staff_epoch: Some(expected_staff_epoch),
+            recovery_generation: None,
+            venue_authority_epoch: None,
+        };
+        let observed = axioma_tenant_core::BindingEpochs {
+            binding_version: 1,
+            placement_epoch: observed_placement,
+            writer_epoch: observed_placement,
+            policy_epoch: self.policy_epoch,
+            staff_epoch: Some(self.staff_epoch),
+            recovery_generation: None,
+            venue_authority_epoch: None,
+        };
+        // Delegate monotonic checks to the shared Tenant core, then enforce strict equality.
+        if let Err(err) = axioma_tenant_core::BindingValidator::check_epochs(&expected, &observed) {
+            return match err {
+                axioma_tenant_core::TenantError::EpochMismatch {
+                    epoch: "placement_epoch" | "writer_epoch",
+                    ..
+                } => Err(PgStoreError::PlacementFenced(format!(
+                    "{}: ERR_PLACEMENT_EPOCH_STALE: expected placement_epoch {}, got {}",
+                    self.prologue_ctx.org_id,
+                    expected_placement_epoch,
+                    self.prologue_ctx.placement_epoch
+                ))),
+                axioma_tenant_core::TenantError::EpochMismatch {
+                    epoch: "policy_epoch",
+                    ..
+                } => Err(PgStoreError::PartnerSessionRevoked(format!(
+                    "{}: stale policy_epoch: expected {}, got {}",
+                    self.prologue_ctx.org_id, expected_policy_epoch, self.policy_epoch
+                ))),
+                axioma_tenant_core::TenantError::EpochMismatch {
+                    epoch: "staff_epoch",
+                    ..
+                } => Err(PgStoreError::PartnerSessionRevoked(format!(
+                    "{}: stale staff_epoch: expected {}, got {}",
+                    self.prologue_ctx.org_id, expected_staff_epoch, self.staff_epoch
+                ))),
+                _ => Err(PgStoreError::PartnerSessionRevoked(err.to_string())),
+            };
+        }
         if self.prologue_ctx.placement_epoch != expected_placement_epoch {
             return Err(PgStoreError::PlacementFenced(format!(
                 "{}: ERR_PLACEMENT_EPOCH_STALE: expected placement_epoch {}, got {}",
