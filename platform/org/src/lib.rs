@@ -7,6 +7,7 @@
 pub mod adapters;
 pub mod application;
 pub mod domain;
+pub mod pii_vault;
 pub mod ports;
 pub mod tenancy_hierarchy;
 

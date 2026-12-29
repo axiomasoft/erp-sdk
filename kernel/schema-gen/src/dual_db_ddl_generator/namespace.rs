@@ -23,8 +23,10 @@ pub enum SchemaNamespace {
 const LEGACY_BASELINE_PREFIXES: &[&str] = &[
     "accum_",
     "agt_",
+    "ai_chat_",
     "auth_",
     "authz_",
+    "axioma_",
     "bank_",
     "bnk_",
     "calc_",
@@ -37,6 +39,7 @@ const LEGACY_BASELINE_PREFIXES: &[&str] = &[
     "cst_",
     "doc_",
     "edo_",
+    "ent_",
     "fa_",
     "fin_",
     "finbridge_",

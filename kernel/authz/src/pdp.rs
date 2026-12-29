@@ -240,6 +240,54 @@ fn deny_decision(
     }
 }
 
+/// Stage at which server-side direction and context checks are enforced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScopeCheckStage {
+    /// Before aggregating a summary/report.
+    BeforeAggregation,
+    /// When drilling down from a summary row into a primary document.
+    RowDrilldown,
+    /// When preparing or committing a write operation.
+    WriteCommit,
+}
+
+/// Safe recovery step returned when a context-bound authorization check fails.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextRecoveryAction {
+    /// Operation is authorized and may proceed.
+    Proceed,
+    /// Unknown scope or org mismatch: stop query and return to company selection.
+    ReturnToOrgSelection,
+    /// Context/epoch/assignment changed or direction denied: cancel write and re-read in new context.
+    CancelWriteAndReRead,
+}
+
+/// Parses `TenantCtx::visible_direction_ids` fail-closed.
+/// Empty or malformed scopes are rejected with `axioma.auth.direction_scope_unknown`.
+pub fn parse_direction_scope(raw: &str) -> Result<Vec<String>, ProblemDetails> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(ProblemDetails::from_code(
+            "axioma.auth.direction_scope_unknown",
+            "visible_direction_ids is empty or unknown; stop query and select organization",
+        ));
+    }
+    let mut out = Vec::new();
+    for part in trimmed.split(',') {
+        let token = part.trim();
+        if token.is_empty() {
+            return Err(ProblemDetails::from_code(
+                "axioma.auth.direction_scope_unknown",
+                format!("malformed visible_direction_ids `{raw}` contains empty direction entry"),
+            ));
+        }
+        out.push(token.to_owned());
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

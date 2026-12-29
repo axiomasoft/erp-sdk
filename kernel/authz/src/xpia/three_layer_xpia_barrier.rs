@@ -2,15 +2,17 @@
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use erp_sdk_core::{
-    ActorKind, OrgId, PrefixedUlid, ProblemDetails, SessionId, TenantCtx, canonicalize_jcs_bytes,
-    jcs_sha256_hex,
+    ActorKind, Money, OrgId, PrefixedUlid, ProblemDetails, SessionId, TenantCtx,
+    canonicalize_jcs_bytes, jcs_sha256_hex,
 };
 use erp_sdk_ports::{HitlDecision, HumanActorProof, Proposal};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
-use crate::{HumanActorProofVerifier, OperationProofBinding, TrustedMfaEvidence};
+use crate::human_actor_proof::GenericAiForbiddenCommitGuard;
+use crate::spi::AbilityCatalog;
+use crate::{ExecutionPhase, HumanActorProofVerifier, OperationProofBinding, TrustedMfaEvidence};
 
 fn denied(reason: &str) -> ProblemDetails {
     ProblemDetails::from_code("axioma.auth.ai_execution_forbidden", reason)
@@ -178,6 +180,73 @@ impl FrozenPlanBounds {
         })
     }
 
+    /// Freezes `proposal` with full catalog (`ai_forbidden`), [`Money`], currency, and rate checks.
+    pub fn freeze_with_catalog(
+        catalog: &dyn AbilityCatalog,
+        proposal: Proposal,
+    ) -> Result<Self, ProblemDetails> {
+        if !catalog
+            .lookup(&proposal.ability_key)
+            .is_some_and(|ability| !ability.ai_forbidden)
+            || catalog.is_ai_forbidden(&proposal.ability_key)
+        {
+            return Err(denied("Unknown or AI-forbidden plan ability"));
+        }
+        for amount in [proposal.preview.before, proposal.preview.after] {
+            Money::new(amount.minor, amount.currency).map_err(invalid)?;
+        }
+        if proposal.revision == 0
+            || proposal.preview.before.currency != proposal.preview.after.currency
+            || proposal.preview.rate.is_some_and(|r| r.den() <= 0)
+        {
+            return Err(invalid("Invalid plan revision, currency or rate"));
+        }
+        Self::freeze(proposal)
+    }
+
+    /// Binary form of [`Self::plan_sha256`] for transaction-bound comparisons.
+    pub fn plan_digest(&self) -> Result<Vec<u8>, ProblemDetails> {
+        hex::decode(&self.plan_sha256).map_err(invalid)
+    }
+
+    /// Derives a [`PendingDecision`] binding both predecessor and new plan hashes
+    /// (`hitl.{action}/{prev}/{new}`) so concurrent edits cannot share a proof.
+    pub fn decision_with_predecessor(
+        &self,
+        catalog: &dyn AbilityCatalog,
+        choice: &HitlDecision,
+    ) -> Result<PendingDecision, ProblemDetails> {
+        let (action, plan) = match choice {
+            HitlDecision::Approve => ("approve", self.clone()),
+            HitlDecision::Reject => ("reject", self.clone()),
+            HitlDecision::EditAndCommit { after } => {
+                let mut edited = self.proposal.clone();
+                if edited.preview.after.currency != after.currency {
+                    return Err(invalid("edited amount currency mismatch"));
+                }
+                edited.preview.after = *after;
+                edited.revision = edited
+                    .revision
+                    .checked_add(1)
+                    .ok_or_else(|| invalid("proposal revision overflow"))?;
+                (
+                    "edit_and_commit",
+                    Self::freeze_with_catalog(catalog, edited)?,
+                )
+            }
+        };
+        let challenge = format!(
+            "hitl.{action}/{}/{}",
+            self.plan_sha256(),
+            plan.plan_sha256()
+        );
+        Ok(PendingDecision {
+            plan,
+            decision: choice.clone(),
+            challenge,
+        })
+    }
+
     /// Returns the sealed proposal.
     #[must_use]
     pub const fn proposal(&self) -> &Proposal {
@@ -298,5 +367,65 @@ impl PendingDecision {
             }
             HitlDecision::Reject => Ok(ConfirmedDecision::Rejected),
         }
+    }
+
+    /// Verifies human actor, SoD separation, clean confirmation session, amount binding, and
+    /// `ai_forbidden` elevation guard against `catalog`.
+    pub fn verify_with_catalog(
+        self,
+        catalog: &dyn AbilityCatalog,
+        ctx: &TenantCtx,
+        confirmation_session: &TwoSessionTaintAirlock,
+        proof: &HumanActorProof,
+        evidence: &TrustedMfaEvidence,
+        now_epoch_seconds: i64,
+    ) -> Result<ConfirmedDecision, ProblemDetails> {
+        let p = self.plan.proposal();
+        if ctx.actor_kind != ActorKind::Human
+            || ctx.org_id != p.org_id
+            || ctx.actor_id == p.initiator_actor_id
+            || ctx.session_id == p.source_session_id
+        {
+            return Err(denied(
+                "Confirmation requires an independent human in a clean session of the owning organization",
+            ));
+        }
+        confirmation_session.ensure_clean_confirmation_session(&ctx.org_id, &ctx.session_id)?;
+        if evidence.bound_operation.as_deref() != Some(self.challenge()) {
+            return Err(denied(
+                "Human proof does not cover this plan revision and decision",
+            ));
+        }
+        let binding = OperationProofBinding {
+            resource_scope: None,
+            ability_key: self.challenge.clone(),
+            amount_minor: Some(p.preview.after.minor),
+            account: None,
+        };
+        HumanActorProofVerifier::verify(
+            Some(proof),
+            Some(evidence),
+            &ctx.actor_id,
+            &ctx.session_id,
+            Some(&binding),
+            now_epoch_seconds,
+        )?;
+        if matches!(self.decision, HitlDecision::Reject) {
+            return Ok(ConfirmedDecision::Rejected);
+        }
+        GenericAiForbiddenCommitGuard::check(
+            catalog,
+            ExecutionPhase::Tx2Commit,
+            &p.ability_key,
+            ctx.actor_kind,
+            true,
+            Some(proof),
+            Some(evidence),
+            &ctx.actor_id,
+            &ctx.session_id,
+            Some(&binding),
+            now_epoch_seconds,
+        )?;
+        Ok(ConfirmedDecision::Commit(Box::new(self.plan)))
     }
 }

@@ -170,6 +170,12 @@ impl DualDbDdlCompiler {
         t: &TableSpec,
         hooks: &dyn DdlCompilerHooks,
     ) -> Result<String, SchemaGenError> {
+        let is_envelope = crate::entity_envelope::AxiomaEntityEnvelope::validate_table(t).is_ok();
+        let raw_name = if is_envelope {
+            Some(format!("_raw_{}", t.name))
+        } else {
+            None
+        };
         let mut out = Self::sqlite_table_with_hooks(t, hooks)?;
 
         for idx in &t.indexes {
@@ -284,6 +290,15 @@ impl DualDbDdlCompiler {
         }
 
         hooks.append_sqlite_after_triggers(t, &mut out);
+        if let Some(ref raw) = raw_name {
+            out = out.replace(
+                &format!("TABLE IF NOT EXISTS {}", t.name),
+                &format!("TABLE IF NOT EXISTS {raw}"),
+            );
+            out = out.replace(&format!("ON {}", t.name), &format!("ON {raw}"));
+            out = out.replace(&format!("FROM {}", t.name), &format!("FROM {raw}"));
+            crate::entity_envelope::AxiomaEntityEnvelope::append_sqlite_isolated_view(t, &mut out);
+        }
         parity::validate_sqlite_text_json_only(&out, t.name)?;
         parity::validate_no_cascade_on_synced(t, &out)?;
         Ok(out)

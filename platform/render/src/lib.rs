@@ -6,7 +6,9 @@
 
 pub mod barcodes;
 pub mod pdfa_compiler;
+pub mod pivot_export;
 pub mod port_adapter;
+pub mod scan_normalizer;
 pub mod signature_guard;
 pub mod typst_worker_pool;
 pub mod typst_world;
@@ -114,12 +116,15 @@ pub use barcodes::{
     render_pdf417_typst_cmyk, render_qr_svg,
 };
 pub use pdfa_compiler::{
-    EmbeddedXmlAttachment, PdfaProfile, RenderTypstPdfaRequest, RenderedPdfaArtifact,
-    TypstTemplateBundle, compile_pdfa, compile_pdfa_strict,
+    AttachedFileRelationship, EmbeddedXmlAttachment, PdfaCompileOptions, PdfaProfile,
+    RenderTypstPdfaRequest, RenderedPdfaArtifact, TypstTemplateBundle, compile_pdfa,
+    compile_pdfa_strict, compile_pdfa_with_options, compile_pdfa_with_relationship,
+    compile_pdfa_with_source_attachment,
 };
 pub use port_adapter::TypstDocumentRenderAdapter;
 pub use signature_guard::{
-    BlueEsigStamp, DocKind, RenderSignaturePolicyGuard, StampMode, render_blue_esig_stamp_svg,
+    BlueEsigStamp, BlueEsigStampLabels, DocKind, RenderSignaturePolicyGuard, StampMode,
+    render_blue_esig_stamp_svg, render_blue_esig_stamp_svg_with_labels,
 };
 pub use typst_worker_pool::{TypstWorkerPool, TypstWorkerPoolConfig, TypstWorkerPoolStats};
 pub use typst_world::{
