@@ -192,9 +192,9 @@ tokio                    = { version = "1.43", default-features = false, feature
 tokio-util               = { version = "0.7", default-features = false, features = ["rt", "io"] }
 
 # Shared platform foundation crates (Acyclic DAG: paritone -> tenant -> erp-sdk)
-axioma-tenant-core       = { path = "../tenant/crates/core" }
-axioma-tenant-pg         = { path = "../tenant/crates/pg" }
-axioma-tenant-sqlite     = { path = "../tenant/crates/sqlite" }
+axioma-tenant-core       = { git = "https://github.com/axiomasoft/tenant.git", rev = "6f29e3f6d51c0c31b6046cedb8321281c1f30f25", default-features = false }
+axioma-tenant-pg         = { git = "https://github.com/axiomasoft/tenant.git", rev = "6f29e3f6d51c0c31b6046cedb8321281c1f30f25", default-features = false }
+axioma-tenant-sqlite     = { git = "https://github.com/axiomasoft/tenant.git", rev = "6f29e3f6d51c0c31b6046cedb8321281c1f30f25", default-features = false }
 
 # Storage drivers (`PG 19 / sqlx 0.9.1`, `SQLite 3.54 / sqlite3mc 2.8.0`)
 sqlx                     = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "tls-rustls"] }

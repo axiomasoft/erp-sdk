@@ -1,0 +1,7 @@
+# Optional local multi-repo override for lockstep development.
+# Copy to `.cargo/config.local.toml` (gitignored); Cargo includes it automatically.
+#
+# [patch."https://github.com/axiomasoft/tenant.git"]
+# axioma-tenant-core   = { path = "../tenant/crates/core" }
+# axioma-tenant-pg     = { path = "../tenant/crates/pg" }
+# axioma-tenant-sqlite = { path = "../tenant/crates/sqlite" }

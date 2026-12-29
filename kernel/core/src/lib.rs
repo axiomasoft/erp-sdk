@@ -18,8 +18,10 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic)]
 
+pub mod action_contract;
 pub mod context;
 pub mod domain;
+pub mod drilldown_codec;
 pub mod event;
 pub mod fencing;
 pub mod jcs;
@@ -33,7 +35,12 @@ pub mod ui_ext;
 pub mod ulid;
 pub mod wire_contract;
 
+pub use action_contract::{
+    ActionAttemptBinding, ActionCompatibilityDecision, ActionCompatibilityMode, ActionOutcomeKind,
+    evaluate_client_core_compatibility,
+};
 pub use context::{ActorKind, RingBuffer, RingBufferResume, TenantCtx, UnitOfWork};
+pub use drilldown_codec::{ct_eq, encode_signed_uri, hmac_sha256, verify_signed_uri};
 pub use domain::money_allocation::{
     AllocationError, MoneyAllocation, PlannedTargetDelta, TargetBucket,
 };

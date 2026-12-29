@@ -1,6 +1,7 @@
 //! Bound estimated scan and pivot costs before materialization.
 
-pub(super) const EAGER_CELLS: u64 = 5_000;
+/// Threshold below which 2D pivot expansion runs eagerly instead of deferring.
+pub const EAGER_CELLS: u64 = 5_000;
 
 /// Expansion strategy for a two-dimensional report.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
