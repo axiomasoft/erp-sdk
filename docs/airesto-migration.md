@@ -7,7 +7,7 @@ This guide documents all Layer 1 (`axiomasoft/erp-sdk`) changes made during the 
 | Repository | Current Pin / SHA | Role |
 | --- | --- | --- |
 | `axiomasoft/erp-sdk` (base before overhaul) | `96b3dfade4f550abc475748fdf01e7e0c582e63c` | Layer 1 pre-overhaul baseline |
-| `axiomasoft/erp-sdk` (verified Layer 1 code) | `71194c2cf7d69b6c20eb7b4ebb050790a3e800d5` | Layer 1 Раздел 1 overhaul commit |
+| `axiomasoft/erp-sdk` (verified Layer 1 code) | `5f9437b65a583fb82c5362cd9f6f9d2130cb0855` | Layer 1 Раздел 1 + physical dedup Stage 1 (`ff9173dc..5f9437b6`, +16,437 / -28 across 74 files) |
 | `axiomasoft/airesto` | pins `erp-sdk@e7e286a0fe008f6efff1d883f8ea376602101de9` | Read-only audited consumer (15 `erp_sdk_*` crates) |
 | `axiomasoft/airesto-sdk` | pins `erp-sdk@e7e286a0fe008f6efff1d883f8ea376602101de9` | Read-only audited SDK (`erp_sdk_core` only) |
 
@@ -33,6 +33,16 @@ This guide documents all Layer 1 (`axiomasoft/erp-sdk`) changes made during the 
 | `kernel/runtime` (`erp-sdk-runtime`) | `override_chain.rs` (`OverrideChain` / `InterceptorPipeline`: prioritized `Before`/`Around`/`After` hooks, `replace_base`, fail-closed `ModuleEpoch` rollback); `outbox_relay.rs` (`DurableOutboxPort`, `InboxDeduplicationPort`, `EventRelayEngine` with lease/fencing, backoff, DLQ); `scheduler_runtime.rs` (`SchedulerPort`, `SchedulerRuntime` with distributed lease, `Skip`/`CatchUpOne`, idempotent `run_key`). Still zero `tokio`/`axum`/`sqlx`/`rusqlite` deps. |
 | `kernel/wasm-host` (`erp-sdk-wasm-host`) | `contracts/wit/erp-sdk-plugin-1.0.wit`, `kernel/wasm-host/wit/erp-sdk-plugin-1.0.wit`, and `plugin_world.rs` adding the generic `erp-sdk:plugin@1.0.0` world alongside backwards-compatible `doc-posting-hook`. Zero-float `wasmparser` gate, fuel/memory limits, `ModuleEpoch` kill-switch. |
 | `tooling/ci` (`erp-sdk-ci`) | Extended `dag_gate.rs` and `clean_core_gate.rs` covering all new modules and enforcing zero product/country tokens and zero DB/HTTP/async runtime leaks in pure crates. |
+
+### Physical Deduplication Stage 1 Additions (`ff9173dc..5f9437b6`, +16,437 / -28 lines across 74 files)
+
+| Crate / Path | Added Universal Capabilities (Available for `airesto` Deduplication) | Breaking Changes |
+| --- | --- | --- |
+| `kernel/authz` (`erp-sdk-authz`) | `audit_read`, `fls`, `human_actor_proof` (`GenericAiForbiddenCommitGuard`, `GenericMcpToolRegistry`), `pdp` (`parse_direction_scope`), `pii_scrubber` (`surrogates()`), `pii_vault_isolated`, `role_store`, `sod_engine`, `xpia::three_layer_xpia_barrier`. | **0** |
+| `platform/org` (`erp-sdk-org`) | Universal `pii_vault` (`blind_index`, `domain_crypto`, `envelope_crypto`, `ledger_sanitizer`, `profile`, `records`, `replay_and_bundle`, `retention`, `sensitive_value`, `store_port`, `subject_payload`, `types`, `vault_orchestrator`, `vault_service`) + `adapters::evidence_files`. | **0** (not yet imported by `airesto`) |
+| `platform/render` (`erp-sdk-render`) | `pivot_export`, `scan_normalizer`, extended `pdfa_compiler`, `port_adapter`, `signature_guard`. | **0** (not yet imported by `airesto`) |
+| `kernel/schema-gen` (`erp-sdk-schema-gen`) | `entity_envelope` (`AxiomaEntityEnvelope`), `sync_registry`, `schemas::core::*` (`agent_tables`, `ai_chat_tables`, `assistant_metering_tables`, `metadata_tables`, `reghub_tables`, `scenario_tables`, `seat_lease_tables`, `sibling_basis`). PG19/SQLite hooks fire only on tables passing `AxiomaEntityEnvelope::validate_table`. | **0** |
+| `platform/studio` (`erp-sdk-studio`) | `compat_catalog`, `ui_plugin_l1` (`ContributionRegistry::register_with_slots`), `adapters::ordered_edit` (+ generic studio adapters). | **0** |
 
 ### Earlier Layer 1 Foundations Retained
 - `erp-sdk-core`: checked money arithmetic (`checked_neg`, `checked_mul_i64`, `abs_checked`, `checked_sum`, `is_zero`/`is_positive`/`is_negative`), `EventId`, `LeaseId`, `pagination`, `fencing`, `event`, `module`, `ui_ext`.
