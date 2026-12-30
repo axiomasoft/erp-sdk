@@ -24,3 +24,6 @@ build/
 # Python runtime artifacts
 __pycache__/
 *.py[cod]
+
+# Optional local Cargo overrides
+/.cargo/config.local.toml

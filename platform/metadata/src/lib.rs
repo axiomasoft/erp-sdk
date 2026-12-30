@@ -7,6 +7,7 @@
 
 pub mod extension_patch;
 pub mod forms;
+pub mod numbering;
 pub mod permissions;
 pub mod query_dsl;
 pub mod reporting;
@@ -19,6 +20,9 @@ pub use extension_patch::{
 };
 pub use forms::{
     UiActionEmphasis, UiActionSpec, UiFieldKind, UiFormDocument, UiGridColumn, UiNode,
+};
+pub use numbering::{
+    NumberSequenceTracker, format_series_number, parse_series_sequence, period_bucket_key,
 };
 pub use permissions::{FieldPermissionSpec, ObjectOperation, ObjectPermissionSpec};
 pub use query_dsl::{

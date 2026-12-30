@@ -505,6 +505,7 @@ dependencies = [
 [[package]]
 name = "axioma-paritone-core"
 version = "0.1.0"
+source = "git+https://github.com/axiomasoft/paritone.git?rev=dde09b7ff0c91d93f4ac2c8d8bbe717af7789658#dde09b7ff0c91d93f4ac2c8d8bbe717af7789658"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -520,6 +521,7 @@ dependencies = [
 [[package]]
 name = "axioma-tenant-core"
 version = "0.1.0"
+source = "git+https://github.com/axiomasoft/tenant.git?rev=6f29e3f6d51c0c31b6046cedb8321281c1f30f25#6f29e3f6d51c0c31b6046cedb8321281c1f30f25"
 dependencies = [
  "axioma-paritone-core",
  "serde",
@@ -530,6 +532,7 @@ dependencies = [
 [[package]]
 name = "axioma-tenant-pg"
 version = "0.1.0"
+source = "git+https://github.com/axiomasoft/tenant.git?rev=6f29e3f6d51c0c31b6046cedb8321281c1f30f25#6f29e3f6d51c0c31b6046cedb8321281c1f30f25"
 dependencies = [
  "axioma-tenant-core",
  "sqlx",
@@ -539,6 +542,7 @@ dependencies = [
 [[package]]
 name = "axioma-tenant-sqlite"
 version = "0.1.0"
+source = "git+https://github.com/axiomasoft/tenant.git?rev=6f29e3f6d51c0c31b6046cedb8321281c1f30f25#6f29e3f6d51c0c31b6046cedb8321281c1f30f25"
 dependencies = [
  "axioma-tenant-core",
  "rusqlite",

@@ -7,12 +7,17 @@
 pub mod adapters;
 pub mod application;
 pub mod domain;
+pub mod onboarding;
 pub mod pii_vault;
 pub mod ports;
 pub mod tenancy_hierarchy;
 
 pub use domain::residency::{
     EntityTimezone, OrgResidencyMetadata, PodReplicationPolicy, RegionPod,
+};
+pub use onboarding::{
+    DemoSandboxState, OnboardingBranch, OnboardingChecklistStep, OnboardingProgress,
+    OnboardingScopeGuard,
 };
 pub use tenancy_hierarchy::{
     CoreOrganization, ExtIdentityAlias, ExtIdentityLink, ExternalSystemCode, OrgDomainError,
