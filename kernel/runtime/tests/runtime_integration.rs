@@ -557,3 +557,31 @@ fn ui_registry_di_overrides_billing_and_quota_work_end_to_end() -> Result<(), Pr
     assert_eq!(bal.available, 75);
     Ok(())
 }
+
+#[test]
+fn runtime_requirements_are_checked_before_any_registration()
+-> Result<(), Box<dyn std::error::Error>> {
+    let version = Version::parse(erp_sdk_runtime::SDK_VERSION)?;
+    let requirement = semver::VersionReq::parse(erp_sdk_runtime::DEFAULT_SDK_REQUIREMENT)?;
+    assert!(requirement.matches(&version));
+    assert!(!requirement.matches(&Version::new(version.major, version.minor + 1, 0)));
+    let host = erp_sdk_runtime::ModuleHostBuilder::default().build()?;
+    assert_eq!(host.sdk_version(), &version);
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let make = |id, range: &str| -> Result<Arc<dyn ErpModule>, ProblemDetails> {
+        let mut manifest = manifest_with_deps(id, &[])?;
+        manifest.sdk_version_req = range.to_owned();
+        Ok(Arc::new(LifecycleModule {
+            manifest,
+            log: log.clone(),
+        }))
+    };
+    let legacy = make("vendor.legacy", ">=0.1.0, <1.0.0")?;
+    let future = make("vendor.future", ">=99")?;
+    let result = host.register_batch(vec![legacy.clone(), future]);
+    assert!(matches!(result, Err(problem) if problem.status == 422));
+    assert!(log.lock().map_err(|_| "poisoned")?.is_empty());
+    host.register_batch(vec![legacy])?;
+    assert_eq!(log.lock().map_err(|_| "poisoned")?.len(), 1);
+    Ok(())
+}

@@ -196,7 +196,7 @@ pub struct ModuleHostBuilder {
 
 impl Default for ModuleHostBuilder {
     fn default() -> Self {
-        Self::new(Version::new(0, 2, 0))
+        Self::new(crate::sdk_version())
     }
 }
 
@@ -275,6 +275,12 @@ impl ModuleHost {
     #[must_use]
     pub fn builder(host_sdk_version: Version) -> ModuleHostBuilder {
         ModuleHostBuilder::new(host_sdk_version)
+    }
+
+    /// Effective compatibility target, including an explicit host override.
+    #[must_use]
+    pub fn sdk_version(&self) -> &Version {
+        &self.host_sdk_version
     }
 
     /// Returns the shared modular command bus.
@@ -366,6 +372,14 @@ impl ModuleHost {
                     ),
                 )
                 .with_status(422));
+            }
+            // Transitional diagnostics for manifests that also accept the next minor.
+            let current = self.sdk_version();
+            if let Some(minor) = current.minor.checked_add(1)
+                && manifest.is_compatible_with_sdk(&Version::new(current.major, minor, 0))?
+            {
+                tracing::warn!(module = %manifest.id, requirement = %manifest.sdk_version_req,
+                    host = %current, "module accepts a future SDK minor, narrow its SDK requirement");
             }
             if all_manifests.contains_key(&manifest.id) || new_by_id.contains_key(&manifest.id) {
                 return Err(ProblemDetails::from_code(
