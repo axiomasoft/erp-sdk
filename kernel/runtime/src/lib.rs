@@ -54,3 +54,19 @@ pub use ui_registry::{ResolvedNavigation, UiExtensionRegistry};
 
 /// Crate identifier.
 pub const CRATE_NAME: &str = "erp-sdk-runtime";
+
+/// Runtime version used for module compatibility (independent of kit labels).
+pub const SDK_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// New modules support this runtime and compatible patches on the same minor.
+pub const DEFAULT_SDK_REQUIREMENT: &str = concat!("~", env!("CARGO_PKG_VERSION"));
+
+/// Runtime version validated by Cargo when parsing the package manifest.
+#[must_use]
+#[expect(
+    clippy::expect_used,
+    reason = "Cargo enforces SemVer for CARGO_PKG_VERSION"
+)]
+pub fn sdk_version() -> semver::Version {
+    semver::Version::parse(SDK_VERSION).expect("Cargo package version is valid SemVer")
+}
